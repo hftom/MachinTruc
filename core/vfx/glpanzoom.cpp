@@ -4,11 +4,11 @@
 
 GLPanZoom::GLPanZoom( QString id, QString name ) : GLSize( id, name ), pw(0), ph(0), sw(0), sh(0)
 {
-	sizePercent->hidden = true;
+	/*sizePercent->hidden = true;
 	xOffset->hidden = true;
 	yOffset->hidden = true;
 	rotateAngle->hidden = true;
-	blurFiller->hidden = true;
+	blurFiller->hidden = true;*/
 	//softBorder->hidden = true;
 	
 	animType = rand() % 2;
