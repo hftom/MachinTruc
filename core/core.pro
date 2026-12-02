@@ -131,8 +131,12 @@ HEADERS = \
 	output/output_ff.h \
 	\
 	audioout/ao_sdl.h \
+	audioout/audiometer.h \
 	\
 	afx/audiofilter.h \
+	afx/audiostate.h \
+	afx/audiolimiter.h \
+	afx/audiocompressor.h \
 	afx/audiocopy.h \
 	afx/audiomix.h \
 	afx/audiovolume.h \

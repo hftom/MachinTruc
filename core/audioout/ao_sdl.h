@@ -8,6 +8,7 @@
 #include <SDL2/SDL_audio.h>
 
 #include "engine/playbackbuffer.h"
+#include "audioout/audiometer.h"
 
 typedef void (*READDATACALLBACK) ( Frame **data, double time, void *userdata );
 
@@ -23,6 +24,7 @@ public:
 
 	void go();
 	void stop();
+	AudioMeter* getMeter() { return &meter; }
 
 private:
 	static void streamRequestCallback( void *userdata, uint8_t *stream, int len );
@@ -35,6 +37,7 @@ private:
 	void *readUserData;
 	
 	PlaybackBuffer *playbackBuffer;
+	AudioMeter meter;
 	
 	QMutex mutex;
 	bool running;

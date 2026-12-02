@@ -73,9 +73,11 @@ FilterCollection::FilterCollection()
 	audioFilters.append( FilterEntry( "sound", "AudioFadeIn", tr("Fade in"), &Maker<AudioFadeIn>::make ) );
 	audioFilters.append( FilterEntry( "sound", "AudioFadeOut", tr("Fade out"), &Maker<AudioFadeOut>::make ) );
 	audioFilters.append( FilterEntry( "sound", "AudioVolume", tr("Volume"), &Maker<AudioVolume>::make ) );
+	audioFilters.append( FilterEntry( "sound", "AudioCompressor", tr("Voice compressor"), &Maker<AudioCompressor>::make ) );
 	
 	// source audio filters, a subset of audioFilters
 	sourceAudioFilters.append( FilterEntry( "sound", "AudioVolume", tr("Volume"), &Maker<AudioVolume>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioCompressor", tr("Voice compressor"), &Maker<AudioCompressor>::make ) );
 	
 	// audio transitions
 	audioTransitions.append( FilterEntry( "sound", "AudioCrossFade", tr("Crossfade"), &Maker<AudioCrossFade>::make ) );

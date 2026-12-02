@@ -6,6 +6,7 @@
 #include <QShortcut>
 #include <QStyle>
 
+#include "gui/vumeter.h"
 #include "engine/util.h"
 #include "gui/topwindow.h"
 #include "renderingdialog.h"
@@ -80,6 +81,8 @@ TopWindow::TopWindow()
 	connect( thumbnailer, SIGNAL(thumbReady(ThumbRequest)), this, SLOT(thumbResultReady(ThumbRequest)) );
 
 	sampler = new Sampler();
+	// audio levels, on the right of the video
+	gridLayout_3->addWidget( new VuMeter( sampler->getMetronom()->getAudioMeter(), baseVideoWidget ), 0, 1 );
 	undoStack.setUndoLimit(100);
 	timeline = new Timeline( this, &undoStack );
 

@@ -236,6 +236,10 @@
         <translation>Incrustación croma</translation>
     </message>
     <message>
+        <source>Voice compressor</source>
+        <translation>Compresor de voz</translation>
+    </message>
+    <message>
         <location filename="core/engine/filtercollection.cpp" line="33"/>
         <source>Border color</source>
         <translation type="unfinished"></translation>
@@ -2250,6 +2254,40 @@ The file seems corrupted.</source>
     <message>
         <source>Repaint edges:</source>
         <translation>Repintar los bordes:</translation>
+    </message>
+</context>
+<context>
+    <name>AudioCompressor</name>
+    <message>
+        <source>Threshold:</source>
+        <translation>Umbral:</translation>
+    </message>
+    <message>
+        <source>Ratio:</source>
+        <translation>Relación:</translation>
+    </message>
+    <message>
+        <source>Attack:</source>
+        <translation>Ataque:</translation>
+    </message>
+    <message>
+        <source>Release:</source>
+        <translation>Relajación:</translation>
+    </message>
+    <message>
+        <source>Output gain:</source>
+        <translation>Ganancia de salida:</translation>
+    </message>
+</context>
+<context>
+    <name>VuMeter</name>
+    <message>
+        <source>Peak level (dBFS) and loudness (LUFS)
+M: momentary, S: short-term
+LIM: the limiter is reducing the level</source>
+        <translation>Nivel de pico (dBFS) y sonoridad (LUFS)
+M: momentánea, S: a corto plazo
+LIM: el limitador está reduciendo el nivel</translation>
     </message>
 </context>
 </TS>

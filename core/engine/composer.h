@@ -5,6 +5,7 @@
 #include "movitchain.h"
 #include "vfx/movitbackground.h"
 #include "filtercollection.h"
+#include "afx/audiolimiter.h"
 
 #include <QGLWidget>
 #include <QThread>
@@ -109,6 +110,7 @@ private:
 
 	MovitBackground movitBackground;
 	MovitChain movitChain;
+	AudioLimiter limiter;
 	ResourcePool *movitPool;
 
 	Sampler *sampler;

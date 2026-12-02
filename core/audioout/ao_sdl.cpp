@@ -51,6 +51,7 @@ void AudioOutSDL::setPlaybackBuffer( PlaybackBuffer *pb )
 
 void AudioOutSDL::go()
 {
+	meter.reset();
 	running = true;
 	SDL_PauseAudio( 0 );
 }
@@ -126,6 +127,8 @@ void AudioOutSDL::streamRequestCallback( void *userdata, uint8_t *stream, int le
 		}
 		ao->readData( &data, (tv.tv_sec * MICROSECOND) + tv.tv_usec + latency, ao->readUserData );
 		if ( data ) {
+			if ( data->profile.getAudioFormat() == Profile::SAMPLE_FMT_32F )
+				ao->meter.process( (float*)data->data(), data->audioSamples(), data->profile.getAudioChannels(), data->profile.getAudioSampleRate() );
 			int s = Profile::bytesPerChannel( &data->profile ) * data->profile.getAudioChannels() * data->audioSamples();
 			latency += MICROSECOND * ( (double)s / (double)ao->bytesPerSample ) / (double)ao->sampleRate;
 			if ( size < s ) {

@@ -888,6 +888,9 @@ bool Composer::renderAudioFrame( Frame *dst, int nSamples )
 		BufferPool::globalInstance()->releaseBuffer( buf );
 	}
 
+	if ( profile.getAudioFormat() == Profile::SAMPLE_FMT_32F )
+		limiter.process( (float*)dst->data(), nSamples, profile.getAudioChannels(), profile.getAudioSampleRate(), sampler->currentPTSAudio() );
+
 	return true;
 }
 

@@ -40,6 +40,7 @@ public:
 	Metronom( PlaybackBuffer *pb );
 	~Metronom();
 	void setRenderMode( bool b );
+	AudioMeter* getAudioMeter() { return ao.getMeter(); }
 	void play( bool b, bool backward = false );
 	bool isPlaying() { return isRunning(); }
 	void changeSpeed( int s );

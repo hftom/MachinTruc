@@ -8,6 +8,7 @@ SOURCES = \
 	DarkStyle.cpp \
 	gui/appconfig.cpp \
 	gui/shadercollection.cpp \
+	gui/vumeter.cpp \
 	gui/renderingdialog.cpp \
 	gui/projectprofiledialog.cpp \
 	gui/projectfile.cpp \
@@ -56,6 +57,7 @@ HEADERS = \
 	DarkStyle.h \
 	gui/appconfig.h \
 	gui/shadercollection.h \
+	gui/vumeter.h \
 	gui/renderingdialog.h \
 	gui/projectprofiledialog.h \
 	gui/projectfile.h \
