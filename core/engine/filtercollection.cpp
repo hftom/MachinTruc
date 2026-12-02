@@ -31,6 +31,7 @@ FilterCollection::FilterCollection()
 	videoFilters.append( FilterEntry( "size", "GLVignette", tr("Vignette"), &Maker<GLVignette>::make ) );
 	videoFilters.append( FilterEntry( "draw", "GLText", tr("Text"), &Maker<GLText>::make ) );
 	videoFilters.append( FilterEntry( "draw", "GLVideoText", tr("Video text"), &Maker<GLVideoText>::make ) );
+	videoFilters.append( FilterEntry( "draw", "GLFlames", tr("Flames"), &Maker<GLFlames>::make ) );
 	videoFilters.append( FilterEntry( "draw", "GLBorder", tr("Border color"), &Maker<GLBorder>::make ) );
 	videoFilters.append( FilterEntry( "draw", "GLBackgroundColor", tr("Background color"), &Maker<GLBackgroundColor>::make ) );
 	//videoFilters.append( FilterEntry( "draw", "GLEdge", tr("Edge"), &Maker<GLEdge>::make ) );

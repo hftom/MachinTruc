@@ -224,6 +224,10 @@
         <translation>Texto con vídeo</translation>
     </message>
     <message>
+        <source>Flames</source>
+        <translation>Llamas</translation>
+    </message>
+    <message>
         <location filename="core/engine/filtercollection.cpp" line="33"/>
         <source>Border color</source>
         <translation type="unfinished"></translation>
@@ -2102,6 +2106,29 @@ Wait until the operation has completed.</source>
         <source>Project loading failed.
 The file seems corrupted.</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>GLFlames</name>
+    <message>
+        <source>Height:</source>
+        <translation>Altura:</translation>
+    </message>
+    <message>
+        <source>Intensity:</source>
+        <translation>Intensidad:</translation>
+    </message>
+    <message>
+        <source>Turbulence:</source>
+        <translation>Turbulencia:</translation>
+    </message>
+    <message>
+        <source>Speed:</source>
+        <translation>Velocidad:</translation>
+    </message>
+    <message>
+        <source>From the bottom of the image</source>
+        <translation>Desde abajo de la imagen</translation>
     </message>
 </context>
 </TS>

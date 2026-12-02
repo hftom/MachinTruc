@@ -81,6 +81,7 @@ SOURCES = \
 	vfx/glnoise.cpp \
 	vfx/gltext.cpp \
 	vfx/glvideotext.cpp \
+	vfx/glflames.cpp \
 	vfx/glcustom.cpp \
 	vfx/gldenoise.cpp \
 	vfx/glstabilize.cpp \
@@ -172,6 +173,7 @@ HEADERS = \
 	vfx/glnoise.h \
 	vfx/gltext.h \
 	vfx/glvideotext.h \
+	vfx/glflames.h \
 	vfx/glcustom.h \
 	vfx/gldenoise.h \
 	vfx/glstabilize.h \

@@ -228,6 +228,10 @@
         <translation>Texte vidéo</translation>
     </message>
     <message>
+        <source>Flames</source>
+        <translation>Flammes</translation>
+    </message>
+    <message>
         <location filename="core/engine/filtercollection.cpp" line="33"/>
         <source>Border color</source>
         <translation>Bordure colorée</translation>
@@ -2267,6 +2271,29 @@ Patientez jusqu&apos;à la fin de l&apos;opération.</translation>
 The file seems corrupted.</source>
         <translation>Echec de chargement du projet.
 Le fichier semble corrompu.</translation>
+    </message>
+</context>
+<context>
+    <name>GLFlames</name>
+    <message>
+        <source>Height:</source>
+        <translation>Hauteur :</translation>
+    </message>
+    <message>
+        <source>Intensity:</source>
+        <translation>Intensité :</translation>
+    </message>
+    <message>
+        <source>Turbulence:</source>
+        <translation>Turbulence :</translation>
+    </message>
+    <message>
+        <source>Speed:</source>
+        <translation>Vitesse :</translation>
+    </message>
+    <message>
+        <source>From the bottom of the image</source>
+        <translation>Depuis le bas de l'image</translation>
     </message>
 </context>
 </TS>

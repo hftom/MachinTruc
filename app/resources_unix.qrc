@@ -62,6 +62,7 @@
     <file>shaders/stabilize.frag</file>
     <file>shaders/text.frag</file>
     <file>shaders/video_text.frag</file>
+    <file>shaders/flames.frag</file>
     <file>shaders/warp_input.frag</file>
     <file>shaders/warp2_input.frag</file>
     <file>shaders/water.frag</file>
