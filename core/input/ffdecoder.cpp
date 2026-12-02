@@ -1018,9 +1018,9 @@ bool Yadif::reset( bool sendFields, int videoStreamIndex, AVFormatContext *fmtCt
 
 	const char *filter_descr;
 	if ( twice )
-		filter_descr = "yadif=1";
+		filter_descr = "yadif=1,format=pix_fmts=yuv420p|yuv422p";
 	else
-		filter_descr = "yadif=0";
+		filter_descr = "yadif=0,format=pix_fmts=yuv420p|yuv422p";
 	char args[512];
 	int ret = 0;
 	const AVFilter *buffersrc  = avfilter_get_by_name("buffer");
@@ -1028,7 +1028,6 @@ bool Yadif::reset( bool sendFields, int videoStreamIndex, AVFormatContext *fmtCt
 	AVFilterInOut *outputs = avfilter_inout_alloc();
 	AVFilterInOut *inputs  = avfilter_inout_alloc();
 	AVRational time_base = fmtCtx->streams[videoStreamIndex]->time_base;
-	enum AVPixelFormat pixFmts[] = { AV_PIX_FMT_YUV420P, AV_PIX_FMT_YUV422P, AV_PIX_FMT_NONE };
 
 	filterGraph = avfilter_graph_alloc();
 	if (!outputs || !inputs || !filterGraph) {
@@ -1058,14 +1057,6 @@ bool Yadif::reset( bool sendFields, int videoStreamIndex, AVFormatContext *fmtCt
 	ret = avfilter_graph_create_filter( &bufferSinkCtx, buffersink, "out", NULL, NULL, filterGraph );
 	if ( ret < 0 ) {
 		qDebug() << "Cannot create buffer sink";
-		avfilter_inout_free( &inputs );
-		avfilter_inout_free( &outputs );
-		return false;
-	}
-
-	ret = av_opt_set_int_list( bufferSinkCtx, "pix_fmts", pixFmts, AV_PIX_FMT_NONE, AV_OPT_SEARCH_CHILDREN );
-	if ( ret < 0 ) {
-		qDebug() << "Cannot set output pixel format";
 		avfilter_inout_free( &inputs );
 		avfilter_inout_free( &outputs );
 		return false;

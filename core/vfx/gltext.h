@@ -23,7 +23,7 @@ public:
 		//setText( ".", 1, 1 );
 	}
 	
-	~MyTextEffect() {
+	virtual ~MyTextEffect() {
 		glDeleteTextures( 1, &texnum );
 		if (currentImage) {
 			delete currentImage;
@@ -70,9 +70,13 @@ public:
 		++*sampler_num;
 	}
 	
-	QImage* drawImage();
+	// FULL: the whole title. DECORATION: background and outline only.
+	// MATTE: glyphs fill only, opaque. All layers share the same geometry.
+	enum Layer { FULL, DECORATION, MATTE };
 
-	void setText( const QString &text, int iw, int ih ) {
+	QImage* drawImage( Layer layer = FULL );
+
+	virtual void setText( const QString &text, int iw, int ih ) {
 		if ( text != currentText ) {
 			currentText = text;
 			iwidth = iw;
@@ -89,7 +93,7 @@ public:
 	float getImageWidth() { return imgWidth; }
 	float getImageHeight() { return imgHeight; }
 
-private:
+protected:
 	float iwidth, iheight;
 	float imgWidth, imgHeight;
 	float top, left;
@@ -114,7 +118,12 @@ public:
 	
 	QList<Effect*> getMovitEffects();
 	
+protected:
+	GLText( QString id, QString name, QString defaultText );
+	
 private:
+	void addParameters( const QString &defaultText );
+	
 	Parameter *editor;
 	Parameter *opacity;
 	Parameter *xOffset, *yOffset;

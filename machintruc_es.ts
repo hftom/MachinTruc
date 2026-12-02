@@ -220,6 +220,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Video text</source>
+        <translation>Texto con vídeo</translation>
+    </message>
+    <message>
         <location filename="core/engine/filtercollection.cpp" line="33"/>
         <source>Border color</source>
         <translation type="unfinished"></translation>

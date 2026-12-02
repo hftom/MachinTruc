@@ -9,7 +9,21 @@
 
 GLText::GLText( QString id, QString name ) : GLFilter( id, name )
 {
-	editor = addParameter( "editor", tr("Editor:"), Parameter::PSTRING, "Arial,12,-1,5,50,0,0,0,0,0|100|0|0|#ffffff.255|#000000.0|1|0|#000000.255|0|50|50\nText", "", "", false );
+	addParameters( "Arial,12,-1,5,50,0,0,0,0,0|100|0|0|#ffffff.255|#000000.0|1|0|#000000.255|0|50|50\nText" );
+}
+
+
+
+GLText::GLText( QString id, QString name, QString defaultText ) : GLFilter( id, name )
+{
+	addParameters( defaultText );
+}
+
+
+
+void GLText::addParameters( const QString &defaultText )
+{
+	editor = addParameter( "editor", tr("Editor:"), Parameter::PSTRING, defaultText, "", "", false );
 	opacity = addParameter( "opacity", tr("Opacity:"), Parameter::PDOUBLE, 1.0, 0.0, 1.0, true );
 	xOffset = addParameter( "xOffset", tr("X offset:"), Parameter::PINPUTDOUBLE, 0.0, -110.0, 110.0, true, "%" );
 	yOffset = addParameter( "yOffset", tr("Y offset:"), Parameter::PINPUTDOUBLE, 0.0, -110.0, 110.0, true, "%" );
@@ -87,7 +101,7 @@ QList<Effect*> GLText::getMovitEffects()
 #define MAXW 1920.0
 #define MAXH 1080.0
 
-QImage* MyTextEffect::drawImage()
+QImage* MyTextEffect::drawImage( Layer layer )
 {
 	QFont myFont;
 	myFont.setStyleHint(QFont::Helvetica, QFont::PreferAntialias);
@@ -288,7 +302,7 @@ QImage* MyTextEffect::drawImage()
 	image.fill( bk );
 	painter.begin( &image );
 	painter.setRenderHints( QPainter::Antialiasing );
-	if ( backgroundColor.alpha() > 0 ) {
+	if ( layer != MATTE && backgroundColor.alpha() > 0 ) {
 		painter.setPen( QColor(0,0,0,0) );
 		painter.setBrush( backgroundColor );
 		if (arrowType) {
@@ -324,14 +338,16 @@ QImage* MyTextEffect::drawImage()
 		y += metrics.lineSpacing();
 	}
 	
-	if ( outline ) {
+	if ( layer != MATTE && outline ) {
 		painter.setPen( myOutlinePen );
 		painter.setBrush(Qt::NoBrush);
 		painter.drawPath( myPath );
 	}
-	painter.setPen( Qt::NoPen );
-	painter.setBrush(myBrush);
-	painter.drawPath( myPath );
+	if ( layer != DECORATION ) {
+		painter.setPen( Qt::NoPen );
+		painter.setBrush( layer == MATTE ? QBrush( Qt::white ) : myBrush );
+		painter.drawPath( myPath );
+	}
 	
 	painter.end();
 	

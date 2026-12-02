@@ -36,6 +36,7 @@
 #include "vfx/glsoftborder.h"
 #include "vfx/glstabilize.h"
 #include "vfx/gltext.h"
+#include "vfx/glvideotext.h"
 #include "vfx/glvignette.h"
 #include "vfx/glwater.h"
 #include "vfx/glwhitebalance.h"

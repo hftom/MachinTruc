@@ -80,6 +80,7 @@ SOURCES = \
 	vfx/gldefish.cpp \
 	vfx/glnoise.cpp \
 	vfx/gltext.cpp \
+	vfx/glvideotext.cpp \
 	vfx/glcustom.cpp \
 	vfx/gldenoise.cpp \
 	vfx/glstabilize.cpp \
@@ -170,6 +171,7 @@ HEADERS = \
 	vfx/gldefish.h \
 	vfx/glnoise.h \
 	vfx/gltext.h \
+	vfx/glvideotext.h \
 	vfx/glcustom.h \
 	vfx/gldenoise.h \
 	vfx/glstabilize.h \

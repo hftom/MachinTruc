@@ -19,7 +19,14 @@ int SDL_main(int argc, char **argv)
 	QCoreApplication::setAttribute( Qt::AA_X11InitThreads );
 	QCoreApplication::setAttribute( Qt::AA_DontUseNativeDialogs );
 #endif
-	
+
+#ifdef Q_OS_LINUX
+	// QGLWidget doesn't render properly on native Wayland, so use X11 (XWayland).
+	// Setting QT_QPA_PLATFORM in the environment still overrides this.
+	if ( qEnvironmentVariableIsEmpty( "QT_QPA_PLATFORM" ) )
+		qputenv( "QT_QPA_PLATFORM", "xcb" );
+#endif
+
 	QApplication app(argc, argv);
 	//qDebug() << QStyleFactory::keys();
 	app.setStyle(new DarkStyle);
