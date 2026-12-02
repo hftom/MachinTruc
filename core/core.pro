@@ -82,6 +82,9 @@ SOURCES = \
 	vfx/gltext.cpp \
 	vfx/glvideotext.cpp \
 	vfx/glflames.cpp \
+	vfx/gllut.cpp \
+	vfx/glchromakey.cpp \
+	vfx/cubelut.cpp \
 	vfx/glcustom.cpp \
 	vfx/gldenoise.cpp \
 	vfx/glstabilize.cpp \
@@ -174,6 +177,9 @@ HEADERS = \
 	vfx/gltext.h \
 	vfx/glvideotext.h \
 	vfx/glflames.h \
+	vfx/gllut.h \
+	vfx/glchromakey.h \
+	vfx/cubelut.h \
 	vfx/glcustom.h \
 	vfx/gldenoise.h \
 	vfx/glstabilize.h \

@@ -16,6 +16,7 @@ FilterCollection::FilterCollection()
 	videoFilters.append( FilterEntry( "colors", "GLContrast", tr("Contrast Brightness"), &Maker<GLContrast>::make ) );
 	videoFilters.append( FilterEntry( "colors", "GLWhiteBalance", tr("White balance"), &Maker<GLWhiteBalance>::make ) );
 	videoFilters.append( FilterEntry( "colors", "GLLiftGammaGain", tr("Color grading"), &Maker<GLLiftGammaGain>::make ) );
+	videoFilters.append( FilterEntry( "colors", "GLLut", tr("3D LUT"), &Maker<GLLut>::make ) );
 	videoFilters.append( FilterEntry( "lens", "GLBlur", tr("Blur"), &Maker<GLBlur>::make ) );
 	//videoFilters.append( FilterEntry( "lens", "GLDeconvolutionSharpen", tr("Sharpen (deconvolution)"), &Maker<GLDeconvolutionSharpen>::make ) );
 	videoFilters.append( FilterEntry( "lens", "GLSharpen", tr("Sharpen"), &Maker<GLSharpen>::make ) );
@@ -36,6 +37,7 @@ FilterCollection::FilterCollection()
 	videoFilters.append( FilterEntry( "draw", "GLBackgroundColor", tr("Background color"), &Maker<GLBackgroundColor>::make ) );
 	//videoFilters.append( FilterEntry( "draw", "GLEdge", tr("Edge"), &Maker<GLEdge>::make ) );
 	videoFilters.append( FilterEntry( "draw", "GLHandDrawing", tr("Hand drawing"), &Maker<GLHandDrawing>::make ) );
+	videoFilters.append( FilterEntry( "alpha", "GLChromaKey", tr("Chroma key"), &Maker<GLChromaKey>::make ) );
 	videoFilters.append( FilterEntry( "alpha", "GLSoftBorder", tr("Soft border"), &Maker<GLSoftBorder>::make ) );
 	videoFilters.append( FilterEntry( "alpha", "GLOpacity", tr("Opacity"), &Maker<GLOpacity>::make ) );
 	videoFilters.append( FilterEntry( "alpha", "GLCut", tr("Erase"), &Maker<GLCut>::make ) );

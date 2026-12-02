@@ -379,6 +379,11 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 			return;
 		p->value = value;
 	}
+	else if ( type == "filechoice" ) {
+		if ( p->type != Parameter::PFILECHOICE )
+			return;
+		p->value = value;
+	}
 	else if ( type == "groupcombo" ) {
 		if ( p->type != Parameter::PGROUPCOMBO )
 			return;
@@ -532,6 +537,11 @@ void XMLizer::writeFilter( QDomDocument &document, QDomNode &parent, bool audio,
 			case Parameter::PSTATUS: {
 				pel.setAttribute( "type", "status" );
 				pel.setAttribute( "value", "" );
+				break;
+			}
+			case Parameter::PFILECHOICE: {
+				pel.setAttribute( "type", "filechoice" );
+				pel.setAttribute( "value", p->value.toString() );
 				break;
 			}
 			case Parameter::PGROUPCOMBO: {

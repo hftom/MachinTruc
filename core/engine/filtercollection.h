@@ -38,6 +38,8 @@
 #include "vfx/gltext.h"
 #include "vfx/glvideotext.h"
 #include "vfx/glflames.h"
+#include "vfx/gllut.h"
+#include "vfx/glchromakey.h"
 #include "vfx/glvignette.h"
 #include "vfx/glwater.h"
 #include "vfx/glwhitebalance.h"

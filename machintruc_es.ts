@@ -228,6 +228,14 @@
         <translation>Llamas</translation>
     </message>
     <message>
+        <source>3D LUT</source>
+        <translation>LUT 3D</translation>
+    </message>
+    <message>
+        <source>Chroma key</source>
+        <translation>Incrustación croma</translation>
+    </message>
+    <message>
         <location filename="core/engine/filtercollection.cpp" line="33"/>
         <source>Border color</source>
         <translation type="unfinished"></translation>
@@ -2129,6 +2137,119 @@ The file seems corrupted.</source>
     <message>
         <source>From the bottom of the image</source>
         <translation>Desde abajo de la imagen</translation>
+    </message>
+</context>
+<context>
+    <name>GLLut</name>
+    <message>
+        <source>Teal and orange</source>
+        <translation>Verde azulado y naranja</translation>
+    </message>
+    <message>
+        <source>Warm</source>
+        <translation>Cálido</translation>
+    </message>
+    <message>
+        <source>Cool</source>
+        <translation>Frío</translation>
+    </message>
+    <message>
+        <source>Contrasted black and white</source>
+        <translation>Blanco y negro contrastado</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sepia</translation>
+    </message>
+    <message>
+        <source>Faded film</source>
+        <translation>Película desteñida</translation>
+    </message>
+    <message>
+        <source>Bleach bypass</source>
+        <translation>Sin blanqueo</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Vivo</translation>
+    </message>
+    <message>
+        <source>Style:</source>
+        <translation>Estilo:</translation>
+    </message>
+    <message>
+        <source>Intensity:</source>
+        <translation>Intensidad:</translation>
+    </message>
+</context>
+<context>
+    <name>FileChoice</name>
+    <message>
+        <source>Custom file...</source>
+        <translation>Archivo personalizado...</translation>
+    </message>
+    <message>
+        <source>Open a .cube file</source>
+        <translation>Abrir un archivo .cube</translation>
+    </message>
+    <message>
+        <source>This file is missing or is not a 3D .cube table.</source>
+        <translation>Este archivo no existe o no es una tabla 3D .cube.</translation>
+    </message>
+    <message>
+        <source>3D LUT (*.cube *.CUBE)</source>
+        <translation>LUT 3D (*.cube *.CUBE)</translation>
+    </message>
+</context>
+<context>
+    <name>GLChromaKey</name>
+    <message>
+        <source>Screen color:</source>
+        <translation>Color de la pantalla:</translation>
+    </message>
+    <message>
+        <source>Show matte</source>
+        <translation>Mostrar la máscara</translation>
+    </message>
+    <message>
+        <source>Strength:</source>
+        <translation>Fuerza:</translation>
+    </message>
+    <message>
+        <source>Color protection:</source>
+        <translation>Protección de colores:</translation>
+    </message>
+    <message>
+        <source>Clean background:</source>
+        <translation>Limpiar el fondo:</translation>
+    </message>
+    <message>
+        <source>Solid foreground:</source>
+        <translation>Sujeto opaco:</translation>
+    </message>
+    <message>
+        <source>Noise smoothing:</source>
+        <translation>Suavizado del ruido:</translation>
+    </message>
+    <message>
+        <source>Shrink edge:</source>
+        <translation>Encoger el borde:</translation>
+    </message>
+    <message>
+        <source>Soften edge:</source>
+        <translation>Suavizar el borde:</translation>
+    </message>
+    <message>
+        <source>Spill removal:</source>
+        <translation>Eliminar reflejos:</translation>
+    </message>
+    <message>
+        <source>Fill interior:</source>
+        <translation>Rellenar el interior:</translation>
+    </message>
+    <message>
+        <source>Repaint edges:</source>
+        <translation>Repintar los bordes:</translation>
     </message>
 </context>
 </TS>

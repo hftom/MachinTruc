@@ -1,0 +1,146 @@
+#ifndef GLCHROMAKEY_H
+#define GLCHROMAKEY_H
+
+#include <movit/blur_effect.h>
+#include <movit/effect.h>
+#include <movit/effect_chain.h>
+#include <movit/effect_util.h>
+
+#include "vfx/glfilter.h"
+
+
+
+// uniforms shared by the shaders of the keyer
+class KeyShaderEffect : public Effect {
+public:
+	KeyShaderEffect();
+
+	virtual bool needs_texture_bounce() const { return true; }
+	virtual void inform_input_size( unsigned input_num, unsigned width, unsigned height );
+	virtual void set_gl_state( GLuint glsl_program_num, const std::string &prefix, unsigned *sampler_num );
+
+protected:
+	RGBTriplet keyColor;
+	float blue, balance;
+	float width, height;
+};
+
+
+
+class KeyScreenEffect : public KeyShaderEffect {
+public:
+	virtual std::string effect_type_id() const { return "KeyScreenEffect"; }
+	std::string output_fragment_shader() { return GLFilter::getShader("key_screen.frag"); }
+};
+
+
+
+class KeyMatteEffect : public KeyShaderEffect {
+public:
+	KeyMatteEffect();
+	virtual std::string effect_type_id() const { return "KeyMatteEffect"; }
+	std::string output_fragment_shader() { return GLFilter::getShader("key_matte.frag"); }
+	virtual unsigned num_inputs() const { return 2; }
+
+private:
+	float gain, clipBlack, clipWhite, smoothing;
+};
+
+
+
+class KeyCoreEffect : public KeyShaderEffect {
+public:
+	virtual std::string effect_type_id() const { return "KeyCoreEffect"; }
+	std::string output_fragment_shader() { return GLFilter::getShader("key_core.frag"); }
+};
+
+
+
+class KeyFinalEffect : public KeyShaderEffect {
+public:
+	KeyFinalEffect();
+	virtual std::string effect_type_id() const { return "KeyFinalEffect"; }
+	std::string output_fragment_shader() { return GLFilter::getShader("key_final.frag"); }
+	virtual unsigned num_inputs() const { return 6; }
+
+private:
+	float shrink, soften, spill, showMatte, fill, edgeColor;
+};
+
+
+
+class KeySolidEffect : public KeyShaderEffect {
+public:
+	virtual std::string effect_type_id() const { return "KeySolidEffect"; }
+	std::string output_fragment_shader() { return GLFilter::getShader("key_solid.frag"); }
+	virtual unsigned num_inputs() const { return 2; }
+};
+
+
+
+class KeyRefineEffect : public KeyShaderEffect {
+public:
+	KeyRefineEffect();
+	virtual std::string effect_type_id() const { return "KeyRefineEffect"; }
+	std::string output_fragment_shader() { return GLFilter::getShader("key_refine.frag"); }
+	virtual unsigned num_inputs() const { return 4; }
+
+private:
+	float clipBlack, clipWhite;
+};
+
+
+
+class KeyDetailEffect : public KeyShaderEffect {
+public:
+	virtual std::string effect_type_id() const { return "KeyDetailEffect"; }
+	std::string output_fragment_shader() { return GLFilter::getShader("key_detail.frag"); }
+	virtual unsigned num_inputs() const { return 2; }
+};
+
+
+
+// Graph: screen color estimate -> color difference matte -> foreground color
+// estimate -> refined matte -> details from luma -> core, edges and color
+class ChromaKeyEffect : public Effect {
+public:
+	ChromaKeyEffect();
+
+	virtual std::string effect_type_id() const { return "ChromaKeyEffect"; }
+	std::string output_fragment_shader() { assert(false); }
+	virtual void rewrite_graph( EffectChain *graph, Node *self );
+
+	// "screen_radius", "solid_radius", "core_radius" and "shrink_radius" are the blur radii in pixels,
+	// other parameters are dispatched to the shaders that use them
+	virtual bool set_float( const std::string &key, float value );
+	virtual bool set_vec3( const std::string &key, const float *values );
+
+private:
+	movit::BlurEffect *screenBlur, *erodeBlur, *solidBlur, *coreBlur, *shrinkBlur;
+	KeyScreenEffect *screen;
+	KeyMatteEffect *matte;
+	KeySolidEffect *solid;
+	KeyRefineEffect *refine;
+	KeyDetailEffect *detail;
+	KeyCoreEffect *core;
+	KeyFinalEffect *finalPass;
+};
+
+
+
+class GLChromaKey : public GLFilter
+{
+	Q_OBJECT
+public:
+	GLChromaKey( QString id, QString name );
+
+	bool process( const QList<Effect*> &el, double pts, Frame *src, Profile *p );
+
+	QList<Effect*> getMovitEffects();
+
+private:
+	Parameter *color, *gain, *balance, *clipBlack, *clipWhite, *smoothing;
+	Parameter *shrink, *soften, *spill, *showMatte, *fill, *edgeColor;
+};
+
+#endif //GLCHROMAKEY_H

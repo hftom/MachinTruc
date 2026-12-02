@@ -33,6 +33,7 @@ SOURCES = \
 	gui/filter/shaderedit.cpp \
 	gui/filter/statustext.cpp \
 	gui/filter/combobox.cpp \
+	gui/filter/filechoice.cpp \
 	\
 	timeline/timeline.cpp \
 	timeline/abstractviewitem.cpp \
@@ -85,6 +86,7 @@ HEADERS = \
 	gui/filter/shaderedit.h \
 	gui/filter/statustext.h \
 	gui/filter/combobox.h \
+	gui/filter/filechoice.h \
 	\
 	timeline/timelinegraphicsview.h \
 	timeline/timeline.h \

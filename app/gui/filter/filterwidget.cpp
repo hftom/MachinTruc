@@ -11,6 +11,7 @@
 #include "textedit.h"
 #include "statustext.h"
 #include "combobox.h"
+#include "filechoice.h"
 
 
 
@@ -78,6 +79,10 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 			}
 			case Parameter::PCOLORWHEEL: {
 				pw = new ColorWheel( this, p, clip != 0 );
+				break;
+			}
+			case Parameter::PFILECHOICE: {
+				pw = new FileChoice( this, p );
 				break;
 			}
 			case Parameter::PSTRING: {

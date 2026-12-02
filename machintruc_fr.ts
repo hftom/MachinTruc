@@ -232,6 +232,14 @@
         <translation>Flammes</translation>
     </message>
     <message>
+        <source>3D LUT</source>
+        <translation>LUT 3D</translation>
+    </message>
+    <message>
+        <source>Chroma key</source>
+        <translation>Incrustation fond vert</translation>
+    </message>
+    <message>
         <location filename="core/engine/filtercollection.cpp" line="33"/>
         <source>Border color</source>
         <translation>Bordure colorée</translation>
@@ -2294,6 +2302,119 @@ Le fichier semble corrompu.</translation>
     <message>
         <source>From the bottom of the image</source>
         <translation>Depuis le bas de l'image</translation>
+    </message>
+</context>
+<context>
+    <name>GLLut</name>
+    <message>
+        <source>Teal and orange</source>
+        <translation>Bleu-vert et orange</translation>
+    </message>
+    <message>
+        <source>Warm</source>
+        <translation>Chaud</translation>
+    </message>
+    <message>
+        <source>Cool</source>
+        <translation>Froid</translation>
+    </message>
+    <message>
+        <source>Contrasted black and white</source>
+        <translation>Noir et blanc contrasté</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sépia</translation>
+    </message>
+    <message>
+        <source>Faded film</source>
+        <translation>Film délavé</translation>
+    </message>
+    <message>
+        <source>Bleach bypass</source>
+        <translation>Sans blanchiment</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Éclatant</translation>
+    </message>
+    <message>
+        <source>Style:</source>
+        <translation>Style :</translation>
+    </message>
+    <message>
+        <source>Intensity:</source>
+        <translation>Intensité :</translation>
+    </message>
+</context>
+<context>
+    <name>FileChoice</name>
+    <message>
+        <source>Custom file...</source>
+        <translation>Fichier personnalisé...</translation>
+    </message>
+    <message>
+        <source>Open a .cube file</source>
+        <translation>Ouvrir un fichier .cube</translation>
+    </message>
+    <message>
+        <source>This file is missing or is not a 3D .cube table.</source>
+        <translation>Ce fichier est introuvable ou n&apos;est pas une table 3D .cube.</translation>
+    </message>
+    <message>
+        <source>3D LUT (*.cube *.CUBE)</source>
+        <translation>LUT 3D (*.cube *.CUBE)</translation>
+    </message>
+</context>
+<context>
+    <name>GLChromaKey</name>
+    <message>
+        <source>Screen color:</source>
+        <translation>Couleur de l&apos;écran :</translation>
+    </message>
+    <message>
+        <source>Show matte</source>
+        <translation>Montrer le masque</translation>
+    </message>
+    <message>
+        <source>Strength:</source>
+        <translation>Force :</translation>
+    </message>
+    <message>
+        <source>Color protection:</source>
+        <translation>Protection des couleurs :</translation>
+    </message>
+    <message>
+        <source>Clean background:</source>
+        <translation>Nettoyer le fond :</translation>
+    </message>
+    <message>
+        <source>Solid foreground:</source>
+        <translation>Sujet opaque :</translation>
+    </message>
+    <message>
+        <source>Noise smoothing:</source>
+        <translation>Lissage du bruit :</translation>
+    </message>
+    <message>
+        <source>Shrink edge:</source>
+        <translation>Rétrécir le bord :</translation>
+    </message>
+    <message>
+        <source>Soften edge:</source>
+        <translation>Adoucir le bord :</translation>
+    </message>
+    <message>
+        <source>Spill removal:</source>
+        <translation>Retrait des reflets :</translation>
+    </message>
+    <message>
+        <source>Fill interior:</source>
+        <translation>Remplir l&apos;intérieur :</translation>
+    </message>
+    <message>
+        <source>Repaint edges:</source>
+        <translation>Repeindre les bords :</translation>
     </message>
 </context>
 </TS>
