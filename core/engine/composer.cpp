@@ -845,10 +845,36 @@ Buffer* Composer::processAudioFrame( FrameSample *sample, int nsamples, int bits
 
 
 
+template <class T>
+void Composer::duckTracks( QList<T> &tracks, int nSamples, Profile *profile )
+{
+	bool needed = false;
+	for ( int i = 0; i < tracks.count(); ++i )
+		needed |= tracks[i].ducker != NULL;
+	if ( !needed )
+		return;
+
+	// duckers listen to the tracks which are not ducked themselves
+	int channels = profile->getAudioChannels();
+	std::vector<float> key( nSamples * channels, 0.0f );
+	for ( int i = 0; i < tracks.count(); ++i ) {
+		if ( tracks[i].ducker )
+			continue;
+		const float *data = (const float*)tracks[i].buffer->data();
+		for ( int k = 0; k < nSamples * channels; ++k )
+			key[k] += data[k];
+	}
+	for ( int i = 0; i < tracks.count(); ++i ) {
+		if ( tracks[i].ducker )
+			tracks[i].ducker->duck( (float*)tracks[i].buffer->data(), key.data(), nSamples, channels, profile->getAudioSampleRate(), sampler->currentPTSAudio() );
+	}
+}
+
+
+
 bool Composer::renderAudioFrame( Frame *dst, int nSamples )
 {
 	int i = 0;
-	Frame *f;
 	FrameSample *sample;
 
 	Profile profile = sampler->getProfile();
@@ -862,31 +888,47 @@ bool Composer::renderAudioFrame( Frame *dst, int nSamples )
 		return true;
 	}
 
-	// process first frame
-	sample = dst->sample->frames[i - 1];
-	// copy in dst
-	AudioCopy ac;
-	f = sample->frame;
-	if ( !f )
-		f = sample->transitionFrame.frame;
-	nSamples = f->audioSamples();
-	Buffer *buf = processAudioFrame( sample, nSamples, bps, &profile );
-	dst->setAudioFrame( f->profile.getAudioChannels(), f->profile.getAudioSampleRate(), f->profile.bytesPerChannel( &f->profile ), nSamples, f->pts() );
-	ac.process( f, buf, dst->getBuffer(), &profile );
-	BufferPool::globalInstance()->releaseBuffer( buf );
-
-	// process remaining frames
-	AudioMix am;
+	// process each track
+	struct Track {
+		Frame *frame;
+		Buffer *buffer;
+		AudioDucker *ducker;
+	};
+	QList<Track> tracks;
+	i = 0;
 	while ( getNextAudioFrame( dst, i ) ) {
 		sample = dst->sample->frames[i - 1];
-		buf = processAudioFrame( sample, nSamples, bps, &profile );
-		// mix
-		f = sample->frame;
-		if ( !f )
-			f = sample->transitionFrame.frame;
-		am.process( f, buf, dst, dst->getBuffer(), dst->getBuffer(), &profile );
-		BufferPool::globalInstance()->releaseBuffer( buf );
+		Track t;
+		t.frame = sample->frame ? sample->frame : sample->transitionFrame.frame;
+		if ( tracks.isEmpty() )
+			nSamples = t.frame->audioSamples();
+		t.buffer = processAudioFrame( sample, nSamples, bps, &profile );
+		if ( !t.buffer )
+			continue;
+		t.ducker = NULL;
+		QList< QSharedPointer<AudioFilter> > filters = sample->audioFilters + sample->transitionFrame.audioFilters;
+		for ( int k = 0; k < filters.count() && !t.ducker; ++k )
+			t.ducker = dynamic_cast<AudioDucker*>( filters[k].data() );
+		tracks.append( t );
 	}
+	if ( tracks.isEmpty() ) {
+		dst->setAudioFrame( profile.getAudioChannels(), profile.getAudioSampleRate(), profile.bytesPerChannel( &profile ), nSamples, sampler->currentPTSAudio() );
+		memset( dst->data(), 0, nSamples * bps );
+		return true;
+	}
+
+	if ( profile.getAudioFormat() == Profile::SAMPLE_FMT_32F )
+		duckTracks( tracks, nSamples, &profile );
+
+	// mix
+	Frame *f = tracks[0].frame;
+	dst->setAudioFrame( f->profile.getAudioChannels(), f->profile.getAudioSampleRate(), f->profile.bytesPerChannel( &f->profile ), nSamples, f->pts() );
+	memcpy( dst->data(), tracks[0].buffer->data(), nSamples * bps );
+	AudioMix am;
+	for ( int k = 1; k < tracks.count(); ++k )
+		am.process( tracks[k].frame, tracks[k].buffer, dst, dst->getBuffer(), dst->getBuffer(), &profile );
+	for ( int k = 0; k < tracks.count(); ++k )
+		BufferPool::globalInstance()->releaseBuffer( tracks[k].buffer );
 
 	if ( profile.getAudioFormat() == Profile::SAMPLE_FMT_32F )
 		limiter.process( (float*)dst->data(), nSamples, profile.getAudioChannels(), profile.getAudioSampleRate(), sampler->currentPTSAudio() );

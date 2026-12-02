@@ -244,6 +244,22 @@
         <translation>Compresseur de voix</translation>
     </message>
     <message>
+        <source>Equalizer</source>
+        <translation>Égaliseur</translation>
+    </message>
+    <message>
+        <source>Normalize loudness</source>
+        <translation>Normaliser le volume</translation>
+    </message>
+    <message>
+        <source>Noise reduction</source>
+        <translation>Réduction de bruit</translation>
+    </message>
+    <message>
+        <source>Duck under other tracks</source>
+        <translation>Atténuer sous la voix</translation>
+    </message>
+    <message>
         <location filename="core/engine/filtercollection.cpp" line="33"/>
         <source>Border color</source>
         <translation>Bordure colorée</translation>
@@ -2284,6 +2300,12 @@ The file seems corrupted.</source>
         <translation>Echec de chargement du projet.
 Le fichier semble corrompu.</translation>
     </message>
+    <message>
+        <source>The sound of some clips is still being analyzed.
+Continue anyway?</source>
+        <translation>Le son de certains clips est encore en cours d&apos;analyse.
+Continuer quand même ?</translation>
+    </message>
 </context>
 <context>
     <name>GLFlames</name>
@@ -2453,6 +2475,89 @@ LIM: the limiter is reducing the level</source>
         <translation>Niveau crête (dBFS) et volume perçu (LUFS)
 M : momentané, S : court terme
 LIM : le limiteur réduit le niveau</translation>
+    </message>
+</context>
+<context>
+    <name>AudioEqualizer</name>
+    <message>
+        <source>Low cut:</source>
+        <translation>Coupe-bas :</translation>
+    </message>
+    <message>
+        <source>Bass:</source>
+        <translation>Graves :</translation>
+    </message>
+    <message>
+        <source>Mid:</source>
+        <translation>Médiums :</translation>
+    </message>
+    <message>
+        <source>Mid frequency:</source>
+        <translation>Fréquence des médiums :</translation>
+    </message>
+    <message>
+        <source>Treble:</source>
+        <translation>Aigus :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioNormalize</name>
+    <message>
+        <source>Loudness:</source>
+        <translation>Volume :</translation>
+    </message>
+    <message>
+        <source>Target:</source>
+        <translation>Cible :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioDenoise</name>
+    <message>
+        <source>Noise:</source>
+        <translation>Bruit :</translation>
+    </message>
+    <message>
+        <source>Reduction:</source>
+        <translation>Réduction :</translation>
+    </message>
+    <message>
+        <source>Sensitivity:</source>
+        <translation>Sensibilité :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioDucker</name>
+    <message>
+        <source>Reduction:</source>
+        <translation>Réduction :</translation>
+    </message>
+    <message>
+        <source>Voice threshold:</source>
+        <translation>Seuil de la voix :</translation>
+    </message>
+    <message>
+        <source>Fade down:</source>
+        <translation>Descente :</translation>
+    </message>
+    <message>
+        <source>Fade up:</source>
+        <translation>Remontée :</translation>
+    </message>
+</context>
+<context>
+    <name>AnalysisStatus</name>
+    <message>
+        <source>Measured: %1 LUFS, peak %2 dB</source>
+        <translation>Mesuré : %1 LUFS, crête %2 dB</translation>
+    </message>
+    <message>
+        <source>Analyzing...</source>
+        <translation>Analyse en cours...</translation>
+    </message>
+    <message>
+        <source>No sound in this part of the file.</source>
+        <translation>Aucun son dans cette partie du fichier.</translation>
     </message>
 </context>
 </TS>

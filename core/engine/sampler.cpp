@@ -708,6 +708,40 @@ int Sampler::updateVideoFrame( Frame *dst )
 
 
 
+// tell the filters working on measures of the file what they are applied to
+static void setAnalysisClip( const QList< QSharedPointer<AudioFilter> > &filters, Clip *c )
+{
+	for ( int i = 0; i < filters.count(); ++i ) {
+		AudioAnalyzedFilter *f = dynamic_cast<AudioAnalyzedFilter*>( filters[i].data() );
+		if ( f )
+			f->setClip( c->sourcePath(), c->start(), c->length() * qAbs( c->getSpeed() ) );
+	}
+}
+
+
+
+int Sampler::requestAudioAnalyses()
+{
+	int pending = 0;
+	for ( int i = 0; i < sceneList.count(); ++i ) {
+		for ( int j = 0; j < sceneList[i]->tracks.count(); ++j ) {
+			Track *t = sceneList[i]->tracks[j];
+			for ( int k = 0; k < t->clipCount(); ++k ) {
+				Clip *c = t->clipAt( k );
+				QList< QSharedPointer<AudioFilter> > filters = c->audioFilters.copy();
+				for ( int l = 0; l < filters.count(); ++l ) {
+					if ( dynamic_cast<AudioAnalyzedFilter*>( filters[l].data() )
+						&& !AudioAnalysisCache::instance()->get( c->sourcePath() ) )
+						++pending;
+				}
+			}
+		}
+	}
+	return pending;
+}
+
+
+
 void Sampler::getAudioTracks( Frame *dst, int nSamples )
 {
 	int i, j;
@@ -749,6 +783,7 @@ void Sampler::getAudioTracks( Frame *dst, int nSamples )
 				fs->frame = f;
 				fs->audioFilters = c->getSource()->audioFilters.copy();
 				fs->audioFilters.append( c->audioFilters.getCurrentFilters( currentScene->currentPTSAudio, margin * 4 ) );
+				setAnalysisClip( fs->audioFilters, c );
 			}
 			// Check for transition
 			if ( playBackward ? i > 0 : i < t->clipCount() - 1 ) {
@@ -764,6 +799,7 @@ void Sampler::getAudioTracks( Frame *dst, int nSamples )
 						fs->transitionFrame.frame = f;
 						fs->transitionFrame.audioFilters = ct->getSource()->audioFilters.copy();
 						fs->transitionFrame.audioFilters.append( ct->audioFilters.getCurrentFilters( currentScene->currentPTSAudio, margin * 4 ) );
+						setAnalysisClip( fs->transitionFrame.audioFilters, ct );
 						if ( ct->position() + trans->length() + margin > currentScene->currentPTSAudio )
 							fs->transitionFrame.audioTransitionFilter = trans->getAudioFilter();
 					}
@@ -773,6 +809,7 @@ void Sampler::getAudioTracks( Frame *dst, int nSamples )
 						fs->transitionFrame.audioFilters = fs->audioFilters;
 						fs->audioFilters = ct->getSource()->audioFilters.copy();
 						fs->audioFilters.append( ct->audioFilters.getCurrentFilters( currentScene->currentPTSAudio, margin * 4 ) );
+						setAnalysisClip( fs->audioFilters, ct );
 						if ( c->position() + trans->length() + margin > currentScene->currentPTSAudio )
 							fs->transitionFrame.audioTransitionFilter = trans->getAudioFilter();
 					}
@@ -814,6 +851,7 @@ void Sampler::updateAudioFrame( Frame *dst )
 			fs->clear( false );
 			fs->audioFilters = c->getSource()->audioFilters.copy();
 			fs->audioFilters.append( c->audioFilters.getCurrentFilters( dst->pts(), margin * 4 ) );
+			setAnalysisClip( fs->audioFilters, c );
 			// Check for transition
 			if ( playBackward ? i > 0 : i < t->clipCount() - 1 ) {
 				Clip *ct = playBackward ? t->clipAt( i - 1 ) : t->clipAt( i + 1 );
@@ -822,6 +860,7 @@ void Sampler::updateAudioFrame( Frame *dst )
 					if ( !playBackward ) {
 						fs->transitionFrame.audioFilters = ct->getSource()->audioFilters.copy();
 						fs->transitionFrame.audioFilters.append( ct->audioFilters.getCurrentFilters( dst->pts(), margin * 4 ) );
+						setAnalysisClip( fs->transitionFrame.audioFilters, ct );
 						if ( ct->position() + trans->length() + margin > dst->pts() )
 							fs->transitionFrame.audioTransitionFilter = trans->getAudioFilter();
 					}
@@ -829,6 +868,7 @@ void Sampler::updateAudioFrame( Frame *dst )
 						fs->transitionFrame.audioFilters = fs->audioFilters;
 						fs->audioFilters = ct->getSource()->audioFilters.copy();
 						fs->audioFilters.append( ct->audioFilters.getCurrentFilters( dst->pts(), margin * 4 ) );
+						setAnalysisClip( fs->audioFilters, ct );
 						if ( c->position() + trans->length() + margin > dst->pts() )
 							fs->transitionFrame.audioTransitionFilter = trans->getAudioFilter();
 					}

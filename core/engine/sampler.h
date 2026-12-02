@@ -6,6 +6,7 @@
 #include "input/input_glsl.h"
 
 #include "engine/scene.h"
+#include "afx/audioanalyzedfilter.h"
 #include "engine/metronom.h"
 
 
@@ -23,6 +24,8 @@ public:
 
 	void getVideoTracks( Frame *dst );
 	void getAudioTracks( Frame *dst, int nSamples );
+	// starts the missing analyses of the files, returns how many clips still wait for one
+	int requestAudioAnalyses();
 	void prepareInputs();
 	bool sceneEndReached();
 	double currentSceneDuration();

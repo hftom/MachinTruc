@@ -58,6 +58,10 @@
 // audio filters
 #include "afx/audiovolume.h"
 #include "afx/audiocompressor.h"
+#include "afx/audioequalizer.h"
+#include "afx/audionormalize.h"
+#include "afx/audiodenoise.h"
+#include "afx/audioducker.h"
 
 // audio compositions
 #include "afx/audiocopy.h"

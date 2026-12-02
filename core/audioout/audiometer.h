@@ -8,6 +8,33 @@
 
 
 
+// ITU-R BS.1770 K weighting (high shelf then high pass), for 48 kHz
+class KWeighting
+{
+public:
+	KWeighting() { reset(); }
+
+	void reset() { memset( z, 0, sizeof( z ) ); }
+
+	double process( double x ) {
+		double v = filter( z[0], x, 1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585 );
+		return filter( z[1], v, 1.0, -2.0, 1.0, -1.99004745483398, 0.99007225036621 );
+	}
+
+private:
+	// transposed direct form II
+	static double filter( double *z, double x, double b0, double b1, double b2, double a1, double a2 ) {
+		double y = b0 * x + z[0];
+		z[0] = b1 * x - a1 * y + z[1];
+		z[1] = b2 * x - a2 * y;
+		return y;
+	}
+
+	double z[2][2];
+};
+
+
+
 // Sample peak and loudness (ITU-R BS.1770 / EBU R128 momentary and short-term)
 // of the audio being played. Fed by the audio thread, read by the interface.
 class AudioMeter
@@ -27,7 +54,8 @@ public:
 	void reset() {
 		QMutexLocker ml( &mutex );
 		peak[0] = peak[1] = 0;
-		memset( state, 0, sizeof( state ) );
+		for ( int j = 0; j < MAXCHANNELS; ++j )
+			weighting[j].reset();
 		blockSum = 0;
 		blockSamples = 0;
 		blockCount = 0;
@@ -45,9 +73,7 @@ public:
 				float x = data[i * channels + j];
 				if ( j < 2 )
 					peak[j] = qMax( peak[j], fabsf( x ) );
-				// high shelf then high pass
-				double v = filter( state[j][0], x, 1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585 );
-				v = filter( state[j][1], v, 1.0, -2.0, 1.0, -1.99004745483398, 0.99007225036621 );
+				double v = weighting[j].process( x );
 				blockSum += v * v;
 			}
 			if ( channels == 1 )
@@ -80,14 +106,6 @@ public:
 private:
 	enum { MAXCHANNELS = 8, NBLOCKS = 30 };
 
-	// transposed direct form II
-	static double filter( double *z, double x, double b0, double b1, double b2, double a1, double a2 ) {
-		double y = b0 * x + z[0];
-		z[0] = b1 * x - a1 * y + z[1];
-		z[1] = b2 * x - a2 * y;
-		return y;
-	}
-
 	float loudness( int n ) {
 		n = qMin( n, blockCount );
 		double sum = 0;
@@ -100,7 +118,7 @@ private:
 
 	QMutex mutex;
 	float peak[2];
-	double state[MAXCHANNELS][2][2];
+	KWeighting weighting[MAXCHANNELS];
 	double blockSum;
 	int blockSamples;
 	double blocks[NBLOCKS];

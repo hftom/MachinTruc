@@ -240,6 +240,22 @@
         <translation>Compresor de voz</translation>
     </message>
     <message>
+        <source>Equalizer</source>
+        <translation>Ecualizador</translation>
+    </message>
+    <message>
+        <source>Normalize loudness</source>
+        <translation>Normalizar el volumen</translation>
+    </message>
+    <message>
+        <source>Noise reduction</source>
+        <translation>Reducción de ruido</translation>
+    </message>
+    <message>
+        <source>Duck under other tracks</source>
+        <translation>Atenuar bajo la voz</translation>
+    </message>
+    <message>
         <location filename="core/engine/filtercollection.cpp" line="33"/>
         <source>Border color</source>
         <translation type="unfinished"></translation>
@@ -2119,6 +2135,12 @@ Wait until the operation has completed.</source>
 The file seems corrupted.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The sound of some clips is still being analyzed.
+Continue anyway?</source>
+        <translation>El sonido de algunos clips todavía se está analizando.
+¿Continuar de todos modos?</translation>
+    </message>
 </context>
 <context>
     <name>GLFlames</name>
@@ -2288,6 +2310,89 @@ LIM: the limiter is reducing the level</source>
         <translation>Nivel de pico (dBFS) y sonoridad (LUFS)
 M: momentánea, S: a corto plazo
 LIM: el limitador está reduciendo el nivel</translation>
+    </message>
+</context>
+<context>
+    <name>AudioEqualizer</name>
+    <message>
+        <source>Low cut:</source>
+        <translation>Corte de graves:</translation>
+    </message>
+    <message>
+        <source>Bass:</source>
+        <translation>Graves:</translation>
+    </message>
+    <message>
+        <source>Mid:</source>
+        <translation>Medios:</translation>
+    </message>
+    <message>
+        <source>Mid frequency:</source>
+        <translation>Frecuencia de medios:</translation>
+    </message>
+    <message>
+        <source>Treble:</source>
+        <translation>Agudos:</translation>
+    </message>
+</context>
+<context>
+    <name>AudioNormalize</name>
+    <message>
+        <source>Loudness:</source>
+        <translation>Volumen:</translation>
+    </message>
+    <message>
+        <source>Target:</source>
+        <translation>Objetivo:</translation>
+    </message>
+</context>
+<context>
+    <name>AudioDenoise</name>
+    <message>
+        <source>Noise:</source>
+        <translation>Ruido:</translation>
+    </message>
+    <message>
+        <source>Reduction:</source>
+        <translation>Reducción:</translation>
+    </message>
+    <message>
+        <source>Sensitivity:</source>
+        <translation>Sensibilidad:</translation>
+    </message>
+</context>
+<context>
+    <name>AudioDucker</name>
+    <message>
+        <source>Reduction:</source>
+        <translation>Reducción:</translation>
+    </message>
+    <message>
+        <source>Voice threshold:</source>
+        <translation>Umbral de la voz:</translation>
+    </message>
+    <message>
+        <source>Fade down:</source>
+        <translation>Bajada:</translation>
+    </message>
+    <message>
+        <source>Fade up:</source>
+        <translation>Subida:</translation>
+    </message>
+</context>
+<context>
+    <name>AnalysisStatus</name>
+    <message>
+        <source>Measured: %1 LUFS, peak %2 dB</source>
+        <translation>Medido: %1 LUFS, pico %2 dB</translation>
+    </message>
+    <message>
+        <source>Analyzing...</source>
+        <translation>Analizando...</translation>
+    </message>
+    <message>
+        <source>No sound in this part of the file.</source>
+        <translation>No hay sonido en esta parte del archivo.</translation>
     </message>
 </context>
 </TS>

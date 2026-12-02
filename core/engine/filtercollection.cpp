@@ -74,10 +74,15 @@ FilterCollection::FilterCollection()
 	audioFilters.append( FilterEntry( "sound", "AudioFadeOut", tr("Fade out"), &Maker<AudioFadeOut>::make ) );
 	audioFilters.append( FilterEntry( "sound", "AudioVolume", tr("Volume"), &Maker<AudioVolume>::make ) );
 	audioFilters.append( FilterEntry( "sound", "AudioCompressor", tr("Voice compressor"), &Maker<AudioCompressor>::make ) );
+	audioFilters.append( FilterEntry( "sound", "AudioEqualizer", tr("Equalizer"), &Maker<AudioEqualizer>::make ) );
+	audioFilters.append( FilterEntry( "sound", "AudioNormalize", tr("Normalize loudness"), &Maker<AudioNormalize>::make ) );
+	audioFilters.append( FilterEntry( "sound", "AudioDenoise", tr("Noise reduction"), &Maker<AudioDenoise>::make ) );
+	audioFilters.append( FilterEntry( "sound", "AudioDucker", tr("Duck under other tracks"), &Maker<AudioDucker>::make ) );
 	
 	// source audio filters, a subset of audioFilters
 	sourceAudioFilters.append( FilterEntry( "sound", "AudioVolume", tr("Volume"), &Maker<AudioVolume>::make ) );
 	sourceAudioFilters.append( FilterEntry( "sound", "AudioCompressor", tr("Voice compressor"), &Maker<AudioCompressor>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioEqualizer", tr("Equalizer"), &Maker<AudioEqualizer>::make ) );
 	
 	// audio transitions
 	audioTransitions.append( FilterEntry( "sound", "AudioCrossFade", tr("Crossfade"), &Maker<AudioCrossFade>::make ) );

@@ -80,6 +80,7 @@ SOURCES = \
 	vfx/gldefish.cpp \
 	vfx/glnoise.cpp \
 	vfx/gltext.cpp \
+	engine/audioanalysis.cpp \
 	vfx/glvideotext.cpp \
 	vfx/glflames.cpp \
 	vfx/gllut.cpp \
@@ -137,6 +138,13 @@ HEADERS = \
 	afx/audiostate.h \
 	afx/audiolimiter.h \
 	afx/audiocompressor.h \
+	afx/spectrum.h \
+	afx/audioequalizer.h \
+	afx/audionormalize.h \
+	afx/audioanalyzedfilter.h \
+	afx/audiodenoise.h \
+	afx/audioducker.h \
+	engine/audioanalysis.h \
 	afx/audiocopy.h \
 	afx/audiomix.h \
 	afx/audiovolume.h \

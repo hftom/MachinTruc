@@ -6,6 +6,7 @@
 #include "vfx/movitbackground.h"
 #include "filtercollection.h"
 #include "afx/audiolimiter.h"
+#include "afx/audioducker.h"
 
 #include <QGLWidget>
 #include <QThread>
@@ -87,6 +88,7 @@ private:
 	void movitRender( Frame *dst, bool update = false );
 	bool getNextAudioFrame( Frame *dst, int &track );
 	Buffer* processAudioFrame( FrameSample *sample, int nsamples, int bitsPerSample, Profile *profile );
+	template <class T> void duckTracks( QList<T> &tracks, int nSamples, Profile *profile );
 	bool renderAudioFrame( Frame *dst, int nSamples );
 
 	bool playBackward;

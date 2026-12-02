@@ -486,6 +486,16 @@ void TopWindow::renderDialog()
 		return;
 	}
 
+	// without their analysis, these effects would be missing from the export
+	if ( sampler->requestAudioAnalyses() > 0 ) {
+		int ret = QMessageBox::question(this, tr("Running jobs"),
+										tr("The sound of some clips is still being analyzed.\nContinue anyway?"),
+										QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+		if (ret == QMessageBox::No) {
+			return;
+		}
+	}
+
 	double playhead = 0;
 	Frame *f = sampler->getMetronom()->getLastFrame();
 	if ( f && !sampler->previewMode() )
@@ -1018,6 +1028,7 @@ void TopWindow::thumbResultReady( ThumbRequest result )
 		if ( !projectLoader->sourcesList.count() ) {
 			setEnabled( true );
 			sampler->setSceneList( projectLoader->sceneList );
+			sampler->requestAudioAnalyses();
 			timeline->setScene( sampler->getCurrentScene() );
 			timelineSeek( 0 );
 			emit startOSDTimer( false );

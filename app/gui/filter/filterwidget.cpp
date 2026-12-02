@@ -12,6 +12,7 @@
 #include "statustext.h"
 #include "combobox.h"
 #include "filechoice.h"
+#include "analysisstatus.h"
 
 
 
@@ -79,6 +80,10 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 			}
 			case Parameter::PCOLORWHEEL: {
 				pw = new ColorWheel( this, p, clip != 0 );
+				break;
+			}
+			case Parameter::PANALYSIS: {
+				pw = new AnalysisStatus( this, p, clip );
 				break;
 			}
 			case Parameter::PFILECHOICE: {
