@@ -17,6 +17,8 @@ AudioOutSDL::AudioOutSDL()
 	buffer = (uint8_t*)malloc( bufferSize );
 	Profile p;
 
+	// SDL would catch SIGINT and SIGTERM and turn them into events that nobody reads
+	SDL_SetHint( SDL_HINT_NO_SIGNAL_HANDLERS, "1" );
 	SDL_Init( SDL_INIT_AUDIO );
 
 	SDL_AudioSpec ss, obt;
