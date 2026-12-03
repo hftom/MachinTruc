@@ -2306,6 +2306,10 @@ Continue anyway?</source>
         <translation>Le son de certains clips est encore en cours d&apos;analyse.
 Continuer quand même ?</translation>
     </message>
+    <message>
+        <source>Scopes</source>
+        <translation>Oscilloscopes</translation>
+    </message>
 </context>
 <context>
     <name>GLFlames</name>
@@ -2558,6 +2562,36 @@ LIM : le limiteur réduit le niveau</translation>
     <message>
         <source>No sound in this part of the file.</source>
         <translation>Aucun son dans cette partie du fichier.</translation>
+    </message>
+</context>
+<context>
+    <name>ScopeView</name>
+    <message>
+        <source>black: %1%</source>
+        <translation>noir : %1 %</translation>
+    </message>
+    <message>
+        <source>white: %1%</source>
+        <translation>blanc : %1 %</translation>
+    </message>
+</context>
+<context>
+    <name>ScopePanel</name>
+    <message>
+        <source>Histogram</source>
+        <translation>Histogramme</translation>
+    </message>
+    <message>
+        <source>Waveform (luma)</source>
+        <translation>Forme d&apos;onde (luminance)</translation>
+    </message>
+    <message>
+        <source>RGB parade</source>
+        <translation>Parade RVB</translation>
+    </message>
+    <message>
+        <source>Vectorscope</source>
+        <translation>Vecteurscope</translation>
     </message>
 </context>
 </TS>

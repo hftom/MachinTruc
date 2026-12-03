@@ -165,6 +165,11 @@ public:
 	
 	void controlKeyPressed( bool down );
 
+	// Asynchronous read back of a reduced copy of the displayed frame, for the
+	// scopes. Pixels are picked, not averaged, to keep the extreme values.
+	bool startScopeGrab( int maxWidth, int maxHeight );
+	QImage finishScopeGrab();
+
 public slots:
 	void showFrame( Frame *frame );
 	void shot();
@@ -206,6 +211,9 @@ private:
 	bool playing;
 	
 	bool glInitialized;
+
+	GLuint scopeReadFbo, scopeDrawFbo, scopeRenderBuffer, scopePbo;
+	QSize scopeSize;
 
 signals:
 	void playPause();

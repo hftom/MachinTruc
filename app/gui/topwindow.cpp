@@ -7,6 +7,7 @@
 #include <QStyle>
 
 #include "gui/vumeter.h"
+#include "gui/scopes.h"
 #include "engine/util.h"
 #include "gui/topwindow.h"
 #include "renderingdialog.h"
@@ -213,6 +214,20 @@ TopWindow::TopWindow()
 	connect( actionProjectSettings, SIGNAL(triggered()), this, SLOT(menuProjectSettings()) );
 	connect( actionMoveMulti, SIGNAL(triggered()), this, SLOT(moveMulti()) );
 	connect( actionSaveImage, SIGNAL(triggered()), vw, SLOT(shot()) );
+
+	// video scopes beside the player, hidden until asked for
+	scopePanel = new ScopePanel( vw );
+	timelineSplitter->addWidget( scopePanel );
+	timelineSplitter->setCollapsible( timelineSplitter->indexOf( scopePanel ), false );
+	timelineSplitter->setStretchFactor( timelineSplitter->indexOf( scopePanel ), 0 );
+	scopePanel->hide();
+	connect( vw, SIGNAL(frameShown(Frame*)), scopePanel, SLOT(frameChanged()) );
+	scopeAction = new QAction( tr("Scopes"), this );
+	scopeAction->setCheckable( true );
+	scopeAction->setShortcut( QKeySequence( "Ctrl+H" ) );
+	connect( scopeAction, SIGNAL(toggled(bool)), scopePanel, SLOT(setVisible(bool)) );
+	menuPlayer->addAction( scopeAction );
+	addAction( scopeAction );
 	connect( actionRenderToFile, SIGNAL(triggered()), this, SLOT(renderDialog()) );
 
 	clipboard = new ClipBoard(actionCopy, actionCut, actionPaste);
@@ -237,6 +252,8 @@ TopWindow::TopWindow()
 
 	appConfig.beginGroup("MainWindowGeometry");
 	restoreGeometry( appConfig.value("mainWindow").toByteArray() );
+	scopePanel->setType( appConfig.value("scopeType").toInt() );
+	scopeAction->setChecked( appConfig.value("scopesVisible").toBool() );
 	videoSplitter->restoreState( appConfig.value("videoSplitter").toByteArray() );
 	timelineSplitter->restoreState( appConfig.value("timelineSplitter").toByteArray() );
 	//sourcePage->getSplitter()->restoreState( appConfig.value("sourceSplitter").toByteArray() );
@@ -414,6 +431,8 @@ void TopWindow::closeEvent( QCloseEvent *event )
 
 	appConfig.beginGroup( "MainWindowGeometry" );
 	appConfig.setValue( "mainWindow", saveGeometry() );
+	appConfig.setValue( "scopeType", scopePanel->type() );
+	appConfig.setValue( "scopesVisible", scopeAction->isChecked() );
 	appConfig.setValue( "videoSplitter", videoSplitter->saveState() );
 	appConfig.setValue( "timelineSplitter", timelineSplitter->saveState() );
 	//appConfig.setValue( "sourceSplitter", sourcePage->getSplitter()->saveState() );

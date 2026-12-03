@@ -46,7 +46,11 @@ VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBu
 	leftButtonPressed( false ),
 	ovdTarget( 0 ),
 	playing( false ),
-	glInitialized(false)
+	glInitialized(false),
+	scopeReadFbo( 0 ),
+	scopeDrawFbo( 0 ),
+	scopeRenderBuffer( 0 ),
+	scopePbo( 0 )
 {
 	setAttribute( Qt::WA_OpaquePaintEvent );
 	setAutoFillBackground( false );
@@ -269,6 +273,75 @@ QImage VideoWidget::lastImage()
 	glPopMatrix();
 
 	return fb.toImage();
+}
+
+
+
+bool VideoWidget::startScopeGrab( int maxWidth, int maxHeight )
+{
+	if ( !lastFrame || !lastFrame->fbo() )
+		return false;
+
+	makeCurrent();
+	int w = lastFrame->fbo()->width(), h = lastFrame->fbo()->height();
+	QSize size( qMin( w, maxWidth ), qMin( h, maxHeight ) );
+
+	if ( !scopePbo ) {
+		glGenFramebuffers( 1, &scopeReadFbo );
+		glGenFramebuffers( 1, &scopeDrawFbo );
+		glGenRenderbuffers( 1, &scopeRenderBuffer );
+		glGenBuffers( 1, &scopePbo );
+	}
+	if ( size != scopeSize ) {
+		scopeSize = size;
+		glBindRenderbuffer( GL_RENDERBUFFER, scopeRenderBuffer );
+		glRenderbufferStorage( GL_RENDERBUFFER, GL_RGBA8, size.width(), size.height() );
+		glBindRenderbuffer( GL_RENDERBUFFER, 0 );
+		glBindFramebuffer( GL_FRAMEBUFFER, scopeDrawFbo );
+		glFramebufferRenderbuffer( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, scopeRenderBuffer );
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, scopePbo );
+		glBufferData( GL_PIXEL_PACK_BUFFER, size.width() * size.height() * 4, NULL, GL_STREAM_READ );
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, 0 );
+	}
+
+	glBindFramebuffer( GL_READ_FRAMEBUFFER, scopeReadFbo );
+	glFramebufferTexture2D( GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, lastFrame->fbo()->texture(), 0 );
+	glBindFramebuffer( GL_DRAW_FRAMEBUFFER, scopeDrawFbo );
+	glBlitFramebuffer( 0, 0, w, h, 0, 0, size.width(), size.height(), GL_COLOR_BUFFER_BIT, GL_NEAREST );
+	// don't keep a hand on the frame texture
+	glFramebufferTexture2D( GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0 );
+
+	glBindFramebuffer( GL_READ_FRAMEBUFFER, scopeDrawFbo );
+	glBindBuffer( GL_PIXEL_PACK_BUFFER, scopePbo );
+	glReadPixels( 0, 0, size.width(), size.height(), GL_BGRA, GL_UNSIGNED_BYTE, NULL );
+	glBindBuffer( GL_PIXEL_PACK_BUFFER, 0 );
+	glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+	glFlush();
+	return true;
+}
+
+
+
+QImage VideoWidget::finishScopeGrab()
+{
+	if ( !scopePbo || scopeSize.isEmpty() )
+		return QImage();
+
+	makeCurrent();
+	QImage img( scopeSize, QImage::Format_RGB32 );
+	glBindBuffer( GL_PIXEL_PACK_BUFFER, scopePbo );
+	void *data = glMapBuffer( GL_PIXEL_PACK_BUFFER, GL_READ_ONLY );
+	if ( data ) {
+		// rows are bottom up
+		int line = scopeSize.width() * 4;
+		for ( int y = 0; y < scopeSize.height(); ++y )
+			memcpy( img.scanLine( scopeSize.height() - 1 - y ), (const uchar*)data + y * line, line );
+		glUnmapBuffer( GL_PIXEL_PACK_BUFFER );
+	}
+	else
+		img = QImage();
+	glBindBuffer( GL_PIXEL_PACK_BUFFER, 0 );
+	return img;
 }
 
 

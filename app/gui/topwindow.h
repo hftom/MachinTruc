@@ -130,6 +130,10 @@ class Thumbnailer;
 
 
 
+class ScopePanel;
+
+
+
 class TopWindow : public QMainWindow, protected Ui::MainWindow
 {
 	Q_OBJECT
@@ -235,6 +239,8 @@ private:
 	AnimEditor *animEditor;
 	
 	VideoWidget *vw;
+	ScopePanel *scopePanel;
+	QAction *scopeAction;
 	Sampler *sampler;
 
 	SeekSlider *seekSlider;	
