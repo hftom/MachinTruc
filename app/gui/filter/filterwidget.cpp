@@ -271,7 +271,7 @@ void FilterWidget::valueChanged( Parameter *p, QVariant val )
 	switch ( p->type ) {
 		case Parameter::PDOUBLE:
 		case Parameter::PINPUTDOUBLE: {
-			p->value = val.toInt() / 100.0;
+			p->value = qRound( val.toDouble() ) / 100.0;
 			break;
 		}
 		default: {
