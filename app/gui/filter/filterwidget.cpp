@@ -104,6 +104,14 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 				pw = new AnalysisStatus( this, p, clip );
 				break;
 			}
+			case Parameter::PTEXTBLOCK: {
+				pw = new TextBlock( this, p );
+				break;
+			}
+			case Parameter::PSRTFILE: {
+				pw = new SrtFile( this, p );
+				break;
+			}
 			case Parameter::PLINETEXT: {
 				pw = new LineText( this, p );
 				break;

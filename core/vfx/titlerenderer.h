@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QImage>
 #include <QRect>
+#include <QSharedPointer>
 #include <QString>
 
 
@@ -12,11 +13,15 @@
 class TitleSpec
 {
 public:
-	enum Style{ BAR, BOX, UNDERLINE, CENTERED, STYLECOUNT };
+	enum Style{ BAR, BOX, UNDERLINE, CENTERED, CREDITS, SUBTITLES, STYLECOUNT };
+	// how the letters of the first four styles appear
+	enum Reveal{ WHOLE, TYPEWRITER, LETTERS, WORDS, LINES };
+	// ready made titles, in the order of the titles tab
+	enum Preset{ PRESETBAR, PRESETBOX, PRESETUNDERLINE, PRESETCENTERED, PRESETTYPEWRITER, PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
 
 	TitleSpec();
-	// the default texts and colors of a style
-	static TitleSpec preset( int style );
+	// the settings of a ready made title
+	static TitleSpec preset( int number );
 
 	int style;
 	QString title, subtitle, family;
@@ -24,6 +29,21 @@ public:
 	double size;                  // percent
 	double xOffset, yOffset;      // percent of the image
 	double inDuration, outDuration;  // seconds
+	int reveal;
+	// credits: one line per row, "role : name", "# heading"
+	QString credits;
+	// subtitles: what is shown at the moment
+	QString caption;
+};
+
+
+
+// The whole rolling credits, drawn once: playing them only moves this image.
+struct CreditsRoll {
+	QImage image;   // premultiplied
+	double left;    // where it goes, in pixels
+	double margin;  // empty rows above and below the text
+	double total;   // height of the text
 };
 
 
@@ -33,11 +53,16 @@ public:
 class TitleRenderer
 {
 public:
-	// Returns the image to put over the frame, with straight alpha, at "area".
+	// Returns the image to put over the frame, premultiplied, at "area".
 	// "layout" is the room taken by the title once fully shown.
 	// time and length are in seconds, sar is the pixel aspect ratio.
 	static QImage render( const TitleSpec &spec, int width, int height, double sar,
 		double time, double length, QRect &area, QRectF &layout );
+
+	// null if there is nothing to show. The last ones are kept.
+	static QSharedPointer<const CreditsRoll> credits( const TitleSpec &spec, int width, int height, double sar );
+	// where the top of the image is at a given time
+	static double creditsTop( const TitleSpec &spec, const CreditsRoll &roll, int height, double time, double length );
 
 	// what changes the picture over time, to avoid drawing the same one again
 	static double state( const TitleSpec &spec, double time, double length );

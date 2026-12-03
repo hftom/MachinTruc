@@ -60,28 +60,35 @@ void ProjectSourcesPage::populateBuiltins()
 
 
 
-// one item per style, in the order of the styles
+// one item per ready made title, in the order of the presets
 void ProjectSourcesPage::populateTitles()
 {
 	QStringList names;
-	names << tr("Name with accent bar") << tr("Name in boxes") << tr("Underlined name") << tr("Centered title");
+	names << tr("Name with accent bar") << tr("Name in boxes") << tr("Underlined name") << tr("Centered title")
+		<< tr("Typewriter") << tr("Rolling credits") << tr("Subtitles (.srt)");
+	// a dragged title is identified by its row: it must stay the number of the preset
+	titlesListWidget->setSortingEnabled( false );
 	titlesListWidget->clear();
-	for ( int style = 0; style < TitleSpec::STYLECOUNT; ++style ) {
+	for ( int preset = 0; preset < TitleSpec::PRESETCOUNT; ++preset ) {
 		// the title as it looks once shown, over a dark background
 		QRect area;
 		QRectF layout;
-		TitleSpec spec = TitleSpec::preset( style );
+		TitleSpec spec = TitleSpec::preset( preset );
+		spec.caption = tr("Subtitle of the video");
+		// the credits are shown halfway through their scroll
 		QImage title = TitleRenderer::render( spec, 640, 360, 1.0, 2.5, 5.0, area, layout );
 		QImage icon( 640, 360, QImage::Format_RGB32 );
 		icon.fill( QColor( 55, 60, 70 ) );
 		QPainter p( &icon );
 		p.drawImage( area.topLeft(), title );
 		p.end();
-		// lower thirds are small in a whole frame: show their corner
-		if ( style != TitleSpec::CENTERED )
+		// lower thirds and subtitles are small in a whole frame: zoom on them
+		if ( spec.style == TitleSpec::SUBTITLES )
+			icon = icon.copy( 160, 180, 320, 180 );
+		else if ( spec.style != TitleSpec::CENTERED && spec.style != TitleSpec::CREDITS )
 			icon = icon.copy( 0, 180, 320, 180 );
 		QListWidgetItem *it = new QListWidgetItem( QPixmap::fromImage( icon.scaled( ICONSIZEWIDTH, ICONSIZEHEIGHT,
-			Qt::IgnoreAspectRatio, Qt::SmoothTransformation ) ), names[style] );
+			Qt::IgnoreAspectRatio, Qt::SmoothTransformation ) ), names[preset] );
 		titlesListWidget->addItem( it );
 	}
 }

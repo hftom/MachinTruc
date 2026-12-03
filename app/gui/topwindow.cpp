@@ -7,6 +7,7 @@
 #include <QStyle>
 
 #include "gui/vumeter.h"
+#include "vfx/titlerenderer.h"
 #include "gui/scopes.h"
 #include "timeline/clipviewitem.h"
 #include "engine/util.h"
@@ -786,6 +787,11 @@ Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, dou
 			return NULL;
 		start = source->getProfile().getStreamStartTime();
 		len = source->getProfile().getStreamDuration();
+		// some titles need more time than a still image
+		if ( title == TitleSpec::PRESETCREDITS )
+			len = 20 * MICROSECOND;
+		else if ( title == TitleSpec::PRESETSUBTITLES )
+			len = 60 * MICROSECOND;
 		return source;
 	}
 	return NULL;

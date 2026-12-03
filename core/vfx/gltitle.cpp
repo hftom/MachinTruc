@@ -1,6 +1,11 @@
 #include "engine/util.h"
 
+#include <math.h>
+
+#include <QFileInfo>
+
 #include "vfx/gltitle.h"
+#include "vfx/subtitles.h"
 
 
 
@@ -8,9 +13,14 @@ GLTitle::GLTitle( QString id, QString name ) : GLFilter( id, name )
 {
 	TitleSpec s;
 	style = addParameter( "style", tr("Style:"), Parameter::PCHOICE, s.style, 0,
-		QStringList() << tr("Accent bar") << tr("Boxes") << tr("Underline") << tr("Centered title"), false );
+		QStringList() << tr("Accent bar") << tr("Boxes") << tr("Underline") << tr("Centered title") << tr("Rolling credits") << tr("Subtitles"), false );
 	title = addParameter( "title", tr("Title:"), Parameter::PLINETEXT, s.title, "", "", false );
 	subtitle = addParameter( "subtitle", tr("Subtitle:"), Parameter::PLINETEXT, s.subtitle, "", "", false );
+	reveal = addParameter( "reveal", tr("Reveal:"), Parameter::PCHOICE, s.reveal, 0,
+		QStringList() << tr("Style animation") << tr("Typewriter") << tr("Letter by letter") << tr("Word by word") << tr("Line by line"), false );
+	credits = addParameter( "credits", tr("Credits (role : name, # heading):"), Parameter::PTEXTBLOCK, s.credits, "", "", false );
+	srtFile = addParameter( "srtFile", tr("Subtitles file:"), Parameter::PSRTFILE, "", "", "", false );
+	srtDelay = addParameter( "srtDelay", tr("Delay:"), Parameter::PDOUBLE, 0.0, -60.0, 60.0, false, " s" );
 	font = addParameter( "font", tr("Font:"), Parameter::PFONT, s.family, "", "", false );
 	size = addParameter( "size", tr("Size:"), Parameter::PDOUBLE, s.size, 20.0, 300.0, true, "%" );
 	textColor = addParameter( "textColor", tr("Text color:"), Parameter::PRGBACOLOR, s.textColor, "", "", false );
@@ -20,6 +30,15 @@ GLTitle::GLTitle( QString id, QString name ) : GLFilter( id, name )
 	opacity = addParameter( "opacity", tr("Opacity:"), Parameter::PDOUBLE, 1.0, 0.0, 1.0, true );
 	inDuration = addParameter( "inDuration", tr("Appearance:"), Parameter::PDOUBLE, s.inDuration, 0.0, 5.0, false, " s" );
 	outDuration = addParameter( "outDuration", tr("Disappearance:"), Parameter::PDOUBLE, s.outDuration, 0.0, 5.0, false, " s" );
+
+	// what each style uses
+	foreach ( Parameter *p, QList<Parameter*>() << title << subtitle << reveal << inDuration << outDuration ) {
+		p->dependsOn = "style";
+		p->shownFor << TitleSpec::BAR << TitleSpec::BOX << TitleSpec::UNDERLINE << TitleSpec::CENTERED;
+	}
+	credits->dependsOn = srtFile->dependsOn = srtDelay->dependsOn = "style";
+	credits->shownFor << TitleSpec::CREDITS;
+	srtFile->shownFor = srtDelay->shownFor = QList<int>() << TitleSpec::SUBTITLES;
 }
 
 
@@ -30,6 +49,8 @@ void GLTitle::applyPreset( int number )
 	style->value = s.style;
 	title->value = s.title;
 	subtitle->value = s.subtitle;
+	reveal->value = s.reveal;
+	font->value = s.family;
 	accentColor->value = s.accentColor;
 	inDuration->value = s.inDuration;
 	outDuration->value = s.outDuration;
@@ -39,7 +60,16 @@ void GLTitle::applyPreset( int number )
 
 QString GLTitle::titleText()
 {
-	return title->value.toString();
+	switch ( style->value.toInt() ) {
+		case TitleSpec::CREDITS:
+			return tr("Rolling credits");
+		case TitleSpec::SUBTITLES: {
+			QString file = QFileInfo( srtFile->value.toString() ).fileName();
+			return file.isEmpty() ? tr("Subtitles") : file;
+		}
+		default:
+			return title->value.toString();
+	}
 }
 
 
@@ -77,6 +107,17 @@ bool GLTitle::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 	s.yOffset = getParamValue( yOffset, pts ).toDouble();
 	s.inDuration = getParamValue( inDuration ).toDouble();
 	s.outDuration = getParamValue( outDuration ).toDouble();
+	s.reveal = getParamValue( reveal ).toInt();
+	s.credits = getParamValue( credits ).toString();
+	if ( s.style == TitleSpec::SUBTITLES ) {
+		// subtitles follow the timeline, so that the clip can be cut or moved
+		QSharedPointer<const Subtitles> subtitles = Subtitles::load( getParamValue( srtFile ).toString() );
+		if ( subtitles ) {
+			int i = subtitles->indexAt( pts / MICROSECOND - getParamValue( srtDelay ).toDouble() );
+			if ( i >= 0 )
+				s.caption = subtitles->entries[i].text;
+		}
+	}
 
 	// without a range (as a source filter), stay fully shown
 	double length = getLength() / MICROSECOND;
@@ -90,12 +131,25 @@ bool GLTitle::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 	QString key = QString( "%1|%2|%3|%4|%5|%6|%7|%8|%9" ).arg( s.style ).arg( s.title ).arg( s.subtitle ).arg( s.family )
 		.arg( s.size ).arg( s.textColor.rgba() ).arg( s.accentColor.rgba() ).arg( s.xOffset ).arg( s.yOffset )
 		+ QString( "|%1|%2|%3|%4" ).arg( src->glWidth ).arg( src->glHeight ).arg( src->glSAR )
-		.arg( TitleRenderer::state( s, time, length ), 0, 'f', 5 );
+		.arg( TitleRenderer::state( s, time, length ), 0, 'g', 17 );
+	key += QString::number( s.reveal ) + s.caption + (s.style == TitleSpec::CREDITS ? s.credits + QString::number( length ) : QString());
 
 	QRect area;
 	QRectF layout;
 	bool changed = key != e->key;
-	if ( changed || ovdEnabled() ) {
+	if ( s.style == TitleSpec::CREDITS ) {
+		// drawn once, then only moved
+		QSharedPointer<const CreditsRoll> roll = TitleRenderer::credits( s, src->glWidth, src->glHeight, src->glSAR );
+		if ( roll ) {
+			double top = TitleRenderer::creditsTop( s, *roll, src->glHeight, time, length );
+			e->setRoll( roll, QPointF( roll->left, top ) );
+			layout = QRectF( roll->left, 0, roll->image.width(), src->glHeight );
+		}
+		else
+			e->setImage( QImage(), QPoint() );
+		e->key.clear();
+	}
+	else if ( changed || ovdEnabled() ) {
 		QImage image = TitleRenderer::render( s, src->glWidth, src->glHeight, src->glSAR, time, length, area, layout );
 		if ( changed ) {
 			e->setImage( image, area.topLeft() );
@@ -125,7 +179,7 @@ QList<Effect*> GLTitle::getMovitEffects()
 
 
 
-TitleEffect::TitleEffect() : opacity( 1 ), frameWidth( 1 ), frameHeight( 1 ), reload( true )
+TitleEffect::TitleEffect() : opacity( 1 ), frameWidth( 1 ), frameHeight( 1 ), reload( true ), smooth( false )
 {
 	register_float( "opacity", &opacity );
 	glGenTextures( 1, &texnum );
@@ -150,9 +204,26 @@ void TitleEffect::inform_input_size( unsigned, unsigned width, unsigned height )
 
 void TitleEffect::setImage( const QImage &img, const QPoint &pos )
 {
+	roll.clear();
 	image = img;
 	position = pos;
 	reload = true;
+	smooth = false;
+}
+
+
+
+void TitleEffect::setRoll( const QSharedPointer<const CreditsRoll> &r, const QPointF &pos )
+{
+	roll = r;
+	// the rows which are on screen, they stay in the roll
+	int first = qBound( 0, (int)floor( -pos.y() ), r->image.height() - 1 );
+	int rows = qBound( 1, (int)frameHeight + 2, r->image.height() - first );
+	image = QImage( r->image.constScanLine( first ), r->image.width(), rows, r->image.bytesPerLine(), r->image.format() );
+	// between two pixels, the shader interpolates: the motion stays regular
+	position = QPointF( pos.x(), pos.y() + first );
+	reload = true;
+	smooth = true;
 }
 
 
@@ -163,17 +234,17 @@ void TitleEffect::set_gl_state( GLuint glsl_program_num, const std::string &pref
 
 	// nothing to show is a transparent pixel
 	if ( image.isNull() && reload ) {
-		image = QImage( 1, 1, QImage::Format_ARGB32 );
+		image = QImage( 1, 1, QImage::Format_ARGB32_Premultiplied );
 		image.fill( 0 );
-		position = QPoint( -10, -10 );
+		position = QPointF( -10, -10 );
 	}
 
 	glActiveTexture( GL_TEXTURE0 + *sampler_num );
 	glBindTexture( GL_TEXTURE_2D, texnum );
 	if ( reload ) {
-		// drawn pixel for pixel
-		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
-		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+		GLint filter = smooth ? GL_LINEAR : GL_NEAREST;
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter );
 		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
 		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
 		glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, image.width(), image.height(), 0, GL_BGRA, GL_UNSIGNED_BYTE, image.constBits() );

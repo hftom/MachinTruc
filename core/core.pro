@@ -82,6 +82,7 @@ SOURCES = \
 	vfx/gltext.cpp \
 	vfx/gltitle.cpp \
 	vfx/titlerenderer.cpp \
+	vfx/subtitles.cpp \
 	engine/audioanalysis.cpp \
 	engine/thumbstrip.cpp \
 	vfx/glvideotext.cpp \
@@ -195,6 +196,7 @@ HEADERS = \
 	vfx/gltext.h \
 	vfx/gltitle.h \
 	vfx/titlerenderer.h \
+	vfx/subtitles.h \
 	vfx/glvideotext.h \
 	vfx/glflames.h \
 	vfx/gllut.h \

@@ -3,7 +3,9 @@
 
 #include <QBoxLayout>
 #include <QFontComboBox>
+#include <QLabel>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 
 #include "parameterwidget.h"
 
@@ -42,6 +44,46 @@ private slots:
 	void fontChanged( const QFont &font );
 
 private:
+	QBoxLayout *box;
+};
+
+// several lines of text
+class TextBlock : public ParameterWidget
+{
+	Q_OBJECT
+public:
+	TextBlock( QWidget *parent, Parameter *p );
+	QLayout *getLayout() { return box; }
+
+	virtual void animValueChanged( double /*val*/ ) {};
+
+private slots:
+	void textChanged();
+
+private:
+	QPlainTextEdit *edit;
+	QBoxLayout *box;
+};
+
+
+
+// a subtitles file
+class SrtFile : public ParameterWidget
+{
+	Q_OBJECT
+public:
+	SrtFile( QWidget *parent, Parameter *p );
+	QLayout *getLayout() { return box; }
+
+	virtual void animValueChanged( double /*val*/ ) {};
+
+private slots:
+	void browse();
+
+private:
+	void showValue( const QString &path );
+
+	QLabel *status;
 	QBoxLayout *box;
 };
 

@@ -303,7 +303,7 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 	QString saturation;
 	
 	// an empty line of text is a value
-	if ( type.isEmpty() || name.isEmpty() || (value.isEmpty() && type != "line") )
+	if ( type.isEmpty() || name.isEmpty() || (value.isEmpty() && type != "line" && type != "block" && type != "srt") )
 		return;
 	
 	if ( type == "colorwheel" ) {
@@ -345,6 +345,16 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 		if ( p->type != Parameter::PINT )
 			return;
 		p->value = value.toInt();
+	}
+	else if ( type == "block" ) {
+		if ( p->type != Parameter::PTEXTBLOCK )
+			return;
+		p->value = value.replace( QString::fromUtf8("¶"), "\n" );
+	}
+	else if ( type == "srt" ) {
+		if ( p->type != Parameter::PSRTFILE )
+			return;
+		p->value = value;
 	}
 	else if ( type == "line" ) {
 		if ( p->type != Parameter::PLINETEXT )
@@ -579,6 +589,16 @@ void XMLizer::writeFilter( QDomDocument &document, QDomNode &parent, bool audio,
 			case Parameter::PSTATUS: {
 				pel.setAttribute( "type", "status" );
 				pel.setAttribute( "value", "" );
+				break;
+			}
+			case Parameter::PTEXTBLOCK: {
+				pel.setAttribute( "type", "block" );
+				pel.setAttribute( "value", p->value.toString().replace( "\n", QString::fromUtf8("¶") ) );
+				break;
+			}
+			case Parameter::PSRTFILE: {
+				pel.setAttribute( "type", "srt" );
+				pel.setAttribute( "value", p->value.toString() );
 				break;
 			}
 			case Parameter::PLINETEXT: {

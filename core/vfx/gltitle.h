@@ -20,7 +20,10 @@ public:
 	virtual void inform_input_size( unsigned, unsigned width, unsigned height );
 	virtual void set_gl_state( GLuint glsl_program_num, const std::string &prefix, unsigned *sampler_num );
 
+	// a premultiplied image drawn pixel for pixel
 	void setImage( const QImage &img, const QPoint &pos );
+	// a tall image scrolling, its top left corner at "pos"
+	void setRoll( const QSharedPointer<const CreditsRoll> &r, const QPointF &pos );
 
 	// what the current image was made from
 	QString key;
@@ -30,8 +33,10 @@ private:
 	float frameWidth, frameHeight;
 	GLuint texnum;
 	QImage image;
-	QPoint position;
-	bool reload;
+	QPointF position;
+	bool reload, smooth;
+	// scrolling: only the part on screen is uploaded
+	QSharedPointer<const CreditsRoll> roll;
 };
 
 
@@ -45,7 +50,7 @@ public:
 	GLTitle( QString id, QString name );
 
 	// set the parameters of a ready made title
-	void applyPreset( int style );
+	void applyPreset( int number );
 	// the text of the title, for the timeline
 	QString titleText();
 
@@ -57,6 +62,7 @@ public:
 private:
 	Parameter *style, *title, *subtitle, *font, *size, *textColor, *accentColor;
 	Parameter *xOffset, *yOffset, *opacity, *inDuration, *outDuration;
+	Parameter *reveal, *credits, *srtFile, *srtDelay;
 	QVariant ovdOffset;
 };
 

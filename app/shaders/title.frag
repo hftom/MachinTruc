@@ -13,8 +13,10 @@ vec4 FUNCNAME( vec2 tc ) {
 	vec2 uv = (vec2( tc.x, 1.0 - tc.y ) * PREFIX(frame_size) - PREFIX(position)) / PREFIX(image_size);
 	if ( any( lessThan( uv, vec2( 0.0 ) ) ) || any( greaterThan( uv, vec2( 1.0 ) ) ) )
 		return background;
-	// encoded colors with straight alpha
+	// encoded colors, premultiplied
 	vec4 color = tex2D( PREFIX(image), uv );
+	if ( color.a <= 0.0 )
+		return background;
 	float alpha = color.a * PREFIX(opacity);
-	return vec4( PREFIX(decode)( color.rgb ) * alpha, alpha ) + (1.0 - alpha) * background;
+	return vec4( PREFIX(decode)( color.rgb / color.a ) * alpha, alpha ) + (1.0 - alpha) * background;
 }

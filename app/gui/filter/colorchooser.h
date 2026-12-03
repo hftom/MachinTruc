@@ -23,6 +23,9 @@ private slots:
 	void colorChanged( const QColor &col );
 	
 private:
+	// the color on the button
+	void showColor( const QColor &col );
+
 	QPushButton *btn;
 	QLabel *label;
 	QBoxLayout *box;

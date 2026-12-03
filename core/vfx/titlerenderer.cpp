@@ -3,8 +3,14 @@
 #include <QCoreApplication>
 #include <QFont>
 #include <QFontMetricsF>
+#include <QList>
+#include <QMutex>
+#include <QPair>
 #include <QPainter>
 #include <QPainterPath>
+#include <QStringList>
+#include <QTextBoundaryFinder>
+#include <QVector>
 
 #include "titlerenderer.h"
 
@@ -21,29 +27,49 @@ TitleSpec::TitleSpec()
 	xOffset( 0 ),
 	yOffset( 0 ),
 	inDuration( 0.8 ),
-	outDuration( 0.6 )
+	outDuration( 0.6 ),
+	reveal( WHOLE ),
+	credits( QCoreApplication::translate( "TitleSpec", "# Cast\nThe journalist : First Last\nThe witness : First Last\n\n# Crew\nDirector : First Last\nCamera : First Last\nEditing : First Last\n\nThanks for watching" ) )
 {
 }
 
 
 
-TitleSpec TitleSpec::preset( int style )
+TitleSpec TitleSpec::preset( int number )
 {
 	TitleSpec s;
-	s.style = style;
-	switch ( style ) {
-		case BOX:
+	switch ( number ) {
+		case PRESETBOX:
+			s.style = BOX;
 			s.accentColor = QColor( 20, 110, 220 );
 			break;
-		case UNDERLINE:
+		case PRESETUNDERLINE:
+			s.style = UNDERLINE;
 			s.accentColor = QColor( 235, 235, 235 );
 			break;
-		case CENTERED:
+		case PRESETCENTERED:
+		case PRESETTYPEWRITER:
+			s.style = CENTERED;
 			s.title = QCoreApplication::translate( "TitleSpec", "TITLE" );
 			s.subtitle = QCoreApplication::translate( "TitleSpec", "Subtitle" );
 			s.accentColor = QColor( 220, 220, 220 );
 			s.inDuration = 1.4;
 			s.outDuration = 1.0;
+			if ( number == PRESETTYPEWRITER ) {
+				s.reveal = TYPEWRITER;
+				s.family = "Monospace";
+				s.inDuration = 2.0;
+				s.outDuration = 0.5;
+			}
+			break;
+		case PRESETCREDITS:
+			s.style = CREDITS;
+			s.accentColor = QColor( 255, 196, 70 );
+			break;
+		case PRESETSUBTITLES:
+			s.style = SUBTITLES;
+			// background of the text
+			s.accentColor = QColor( 0, 0, 0, 150 );
 			break;
 		default:
 			break;
@@ -70,16 +96,23 @@ static double visibility( const TitleSpec &spec, double time, double length )
 		v = qMin( v, time / spec.inDuration );
 	if ( spec.outDuration > 0 )
 		v = qMin( v, (length - time) / spec.outDuration );
-	return qBound( 0.0, v, 1.0 );
+	// Times are rounded: the end of the appearance, exactly on a frame, must
+	// not come out as 0.9999999, which would still miss the last letter.
+	if ( v > 1.0 - 1e-4 )
+		return 1.0;
+	return qMax( 0.0, v );
 }
 
 
 
 double TitleRenderer::state( const TitleSpec &spec, double time, double length )
 {
-	// the letters of the centered title keep drifting apart
-	if ( spec.style == TitleSpec::CENTERED )
+	// moving all the time: the credits scroll, and the letters of the
+	// centered title keep drifting apart
+	if ( spec.style == TitleSpec::CREDITS || spec.style == TitleSpec::CENTERED )
 		return time;
+	if ( spec.style == TitleSpec::SUBTITLES )
+		return 0;
 	return visibility( spec, time, length );
 }
 
@@ -87,12 +120,19 @@ double TitleRenderer::state( const TitleSpec &spec, double time, double length )
 
 namespace {
 
+// a part of a line which appears on its own: a letter, a word
+struct Unit {
+	QPainterPath path;
+	double end;  // right side, where a cursor goes
+};
+
 struct Line {
 	QPainterPath path;  // baseline at the origin, starting at x = 0
 	double width, ascent, descent;
+	QVector<Unit> units;
 };
 
-Line makeLine( const QString &text, const QString &family, double pixels, bool bold, double spacing )
+QFont makeFont( const QString &family, double pixels, bool bold, double spacing )
 {
 	QFont font( family );
 	font.setPixelSize( qMax( 4, qRound( pixels ) ) );
@@ -100,13 +140,61 @@ Line makeLine( const QString &text, const QString &family, double pixels, bool b
 	font.setStyleStrategy( QFont::ForceOutline );
 	if ( spacing != 0 )
 		font.setLetterSpacing( QFont::AbsoluteSpacing, spacing );
+	return font;
+}
+
+Line makeLine( const QString &text, const QString &family, double pixels, bool bold, double spacing, int reveal = TitleSpec::WHOLE )
+{
+	QFont font = makeFont( family, pixels, bold, spacing );
 	QFontMetricsF metrics( font );
 	Line line;
 	line.path.addText( 0, 0, font, text );
 	line.width = text.isEmpty() ? 0 : metrics.horizontalAdvance( text ) - (spacing > 0 ? spacing : 0);
 	line.ascent = text.isEmpty() ? 0 : metrics.ascent();
 	line.descent = text.isEmpty() ? 0 : metrics.descent();
+	if ( text.isEmpty() || reveal == TitleSpec::WHOLE )
+		return line;
+
+	// where the parts begin and end
+	QVector<int> cuts;
+	cuts << 0;
+	if ( reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::LETTERS ) {
+		// letters as seen, not the code units
+		QTextBoundaryFinder finder( QTextBoundaryFinder::Grapheme, text );
+		int pos;
+		while ( (pos = finder.toNextBoundary()) > 0 )
+			cuts << pos;
+	}
+	else if ( reveal == TitleSpec::WORDS ) {
+		for ( int i = 1; i < text.size(); ++i ) {
+			if ( !text[i].isSpace() && text[i - 1].isSpace() )
+				cuts << i;
+		}
+		cuts << text.size();
+	}
+	else
+		cuts << text.size();
+
+	for ( int i = 0; i + 1 < cuts.count(); ++i ) {
+		Unit u;
+		double x = metrics.horizontalAdvance( text.left( cuts[i] ) );
+		u.path.addText( x, 0, font, text.mid( cuts[i], cuts[i + 1] - cuts[i] ) );
+		u.end = metrics.horizontalAdvance( text.left( cuts[i + 1] ) );
+		line.units << u;
+	}
 	return line;
+}
+
+void fillWithShadow( QPainter &p, const QPainterPath &path, const QColor &color, double shadow )
+{
+	if ( shadow > 0 ) {
+		// a few translucent copies make a soft edge
+		QColor dark( 0, 0, 0, 32 );
+		const double offsets[][2] = { { 1.0, 1.6 }, { 1.6, 1.0 }, { 0.4, 1.0 }, { 1.0, 0.4 }, { 1.0, 1.0 } };
+		for ( int i = 0; i < 5; ++i )
+			p.fillPath( path.translated( offsets[i][0] * shadow, offsets[i][1] * shadow ), dark );
+	}
+	p.fillPath( path, color );
 }
 
 // Text drawn only where it is inside the clip rectangle. A shadow, when it has
@@ -119,17 +207,247 @@ void drawLine( QPainter &p, const Line &line, double x, double baseline, const Q
 	p.setClipRect( clip );
 	p.setOpacity( opacity );
 	p.translate( x, baseline );
-	if ( shadow > 0 ) {
-		// a few translucent copies make a soft edge
-		QColor dark( 0, 0, 0, 32 );
-		const double offsets[][2] = { { 1.0, 1.6 }, { 1.6, 1.0 }, { 0.4, 1.0 }, { 1.0, 0.4 }, { 1.0, 1.0 } };
-		for ( int i = 0; i < 5; ++i )
-			p.fillPath( line.path.translated( offsets[i][0] * shadow, offsets[i][1] * shadow ), dark );
-	}
-	p.fillPath( line.path, color );
+	fillWithShadow( p, line.path, color, shadow );
 	p.restore();
 }
 
+// The letters, words or lines of the title appearing one after the other.
+// "progress" counts them from the first one of the title, "first" is the rank
+// of the first one of this line.
+void drawUnits( QPainter &p, const Line &line, double x, double baseline, const QColor &color, double shadow,
+	int reveal, double progress, int first )
+{
+	for ( int i = 0; i < line.units.count(); ++i ) {
+		double shown = qBound( 0.0, progress - first - i, 1.0 );
+		if ( reveal == TitleSpec::TYPEWRITER )
+			shown = shown >= 1.0 ? 1.0 : 0.0;
+		if ( shown <= 0 )
+			continue;
+		double rise = reveal == TitleSpec::TYPEWRITER ? 0 : pow( 1.0 - shown, 2 ) * 0.5 * line.ascent;
+		p.save();
+		p.setOpacity( shown );
+		p.translate( x, baseline + rise );
+		fillWithShadow( p, line.units[i].path, color, shadow );
+		p.restore();
+	}
+	// the cursor of the typewriter follows the last letter while it types
+	if ( reveal == TitleSpec::TYPEWRITER ) {
+		int typed = (int)progress - first;
+		if ( typed >= 0 && typed < line.units.count() ) {
+			double end = typed > 0 ? line.units[typed - 1].end : 0;
+			p.fillRect( QRectF( x + end + 0.05 * line.ascent, baseline - line.ascent * 0.85, qMax( 2.0, line.ascent * 0.07 ), line.ascent ), color );
+		}
+	}
+}
+
+// Credits are drawn with the glyph cache of Qt: much faster than outlines, and
+// there may be hundreds of lines.
+struct Cell {
+	QString text;
+	QFont font;
+	double width;
+};
+
+Cell makeCell( const QString &text, const QString &family, double pixels, bool bold, double spacing )
+{
+	Cell c;
+	c.text = text;
+	c.font = makeFont( family, pixels, bold, spacing );
+	c.font.setStyleStrategy( QFont::PreferAntialias );
+	c.width = QFontMetricsF( c.font ).horizontalAdvance( text ) - (spacing > 0 ? spacing : 0);
+	return c;
+}
+
+void drawCell( QPainter &p, const Cell &cell, double x, double baseline, const QColor &color, double opacity, double shadow )
+{
+	p.setFont( cell.font );
+	p.setOpacity( opacity );
+	p.setPen( QColor( 0, 0, 0, 150 ) );
+	p.drawText( QPointF( x + shadow, baseline + shadow ), cell.text );
+	p.setPen( color );
+	p.drawText( QPointF( x, baseline ), cell.text );
+}
+
+struct Row {
+	Cell left, right;
+	int kind;  // 0 empty, 1 centered, 2 role and name, 3 heading
+	double height;
+};
+
+// All the rows of the credits in one tall image.
+CreditsRoll* drawCredits( const TitleSpec &spec, int width, int height, double sar )
+{
+	double w = width * sar, h = height;
+	double u = h / 1080.0 * qMax( 1.0, spec.size ) / 100.0;
+	double cx = w / 2 + spec.xOffset / 100.0 * w;
+	double column = 22 * u, margin = ceil( 8 * u ) + 2;
+
+	QVector<Row> rows;
+	double total = 0, widest = 1;
+	foreach ( QString text, spec.credits.split( '\n' ) ) {
+		Row row;
+		text = text.trimmed();
+		row.kind = 1;
+		row.height = 64 * u;
+		int colon = text.indexOf( ':' );
+		if ( text.isEmpty() ) {
+			row.kind = 0;
+			row.height = 44 * u;
+		}
+		else if ( text.startsWith( '#' ) ) {
+			row.kind = 3;
+			row.height = 96 * u;
+			row.left = makeCell( text.mid( 1 ).trimmed(), spec.family, 52 * u, true, 4 * u );
+			widest = qMax( widest, row.left.width );
+		}
+		else if ( colon > 0 && colon < text.size() - 1 ) {
+			row.kind = 2;
+			row.left = makeCell( text.left( colon ).trimmed(), spec.family, 38 * u, false, 0 );
+			row.right = makeCell( text.mid( colon + 1 ).trimmed(), spec.family, 42 * u, true, 0 );
+			widest = qMax( widest, 2 * (qMax( row.left.width, row.right.width ) + column) );
+		}
+		else {
+			row.left = makeCell( text, spec.family, 42 * u, false, 0 );
+			widest = qMax( widest, row.left.width );
+		}
+		total += row.height;
+		rows << row;
+	}
+
+	double half = widest / 2 + margin + 4 * u;
+	int x0 = qMax( 0, (int)floor( (cx - half) / sar ) );
+	int x1 = qMin( width, (int)ceil( (cx + half) / sar ) );
+	// several hundred lines at most
+	int tall = qMin( (int)ceil( total + 2 * margin ), 40000 );
+	if ( x1 <= x0 || total <= 0 )
+		return NULL;
+
+	QImage image( x1 - x0, tall, QImage::Format_ARGB32_Premultiplied );
+	if ( image.isNull() )
+		return NULL;
+	image.fill( Qt::transparent );
+	QPainter p( &image );
+	p.setRenderHints( QPainter::Antialiasing | QPainter::TextAntialiasing );
+	p.translate( -x0, 0 );
+	p.scale( 1.0 / sar, 1.0 );
+
+	double y = margin;
+	double shadow = 2.0 * u;
+	foreach ( const Row &row, rows ) {
+		if ( row.kind != 0 ) {
+			double baseline = y + row.height * 0.7;
+			if ( row.kind == 2 ) {
+				drawCell( p, row.left, cx - column - row.left.width, baseline, spec.textColor, 0.75, shadow );
+				drawCell( p, row.right, cx + column, baseline, spec.textColor, 1.0, shadow );
+			}
+			else
+				drawCell( p, row.left, cx - row.left.width / 2, baseline, row.kind == 3 ? spec.accentColor : spec.textColor, 1.0, shadow );
+		}
+		y += row.height;
+	}
+	p.end();
+
+	CreditsRoll *roll = new CreditsRoll();
+	roll->image = image;
+	roll->left = x0;
+	roll->margin = margin;
+	roll->total = total;
+	return roll;
+}
+
+
+
+// centered at the bottom, long lines are broken
+QImage renderSubtitle( const TitleSpec &spec, int width, int height, double sar, QRect &area, QRectF &layout )
+{
+	double w = width * sar, h = height;
+	double u = h / 1080.0 * qMax( 1.0, spec.size ) / 100.0;
+	QFont font = makeFont( spec.family, 46 * u, false, 0 );
+	QFontMetricsF metrics( font );
+	double maxWidth = 0.84 * w;
+
+	QStringList lines;
+	foreach ( QString text, spec.caption.split( '\n' ) ) {
+		QString line;
+		foreach ( QString word, text.split( ' ', Qt::SkipEmptyParts ) ) {
+			QString longer = line.isEmpty() ? word : line + " " + word;
+			if ( !line.isEmpty() && metrics.horizontalAdvance( longer ) > maxWidth ) {
+				lines << line;
+				line = word;
+			}
+			else
+				line = longer;
+		}
+		if ( !line.isEmpty() )
+			lines << line;
+	}
+
+	double pad = 16 * u, step = metrics.lineSpacing() * 1.12;
+	double widest = 1;
+	foreach ( const QString &line, lines )
+		widest = qMax( widest, metrics.horizontalAdvance( line ) );
+	double cx = w / 2 + spec.xOffset / 100.0 * w;
+	double bottom = 0.93 * h + spec.yOffset / 100.0 * h;
+	double top = bottom - qMax( 1, lines.count() ) * step;
+	QRectF box( cx - widest / 2 - pad, top, widest + 2 * pad, bottom - top );
+	layout = QRectF( box.x() / sar, box.y(), box.width() / sar, box.height() );
+	area = layout.adjusted( -4 * u - 2, -4 * u - 2, 4 * u + 2, 4 * u + 2 ).toAlignedRect() & QRect( 0, 0, width, height );
+	if ( area.isEmpty() || lines.isEmpty() )
+		return QImage();
+
+	QImage image( area.size(), QImage::Format_ARGB32_Premultiplied );
+	image.fill( Qt::transparent );
+	QPainter p( &image );
+	p.setRenderHints( QPainter::Antialiasing );
+	p.translate( -area.x(), -area.y() );
+	p.scale( 1.0 / sar, 1.0 );
+	for ( int i = 0; i < lines.count(); ++i ) {
+		double lw = metrics.horizontalAdvance( lines[i] );
+		p.fillRect( QRectF( cx - lw / 2 - pad, top + i * step, lw + 2 * pad, step ), spec.accentColor );
+		QPainterPath path;
+		path.addText( cx - lw / 2, top + i * step + (step - metrics.height()) / 2 + metrics.ascent(), font, lines[i] );
+		fillWithShadow( p, path, spec.textColor, 2.0 * u );
+	}
+	p.end();
+	return image;
+}
+
+}
+
+
+
+QSharedPointer<const CreditsRoll> TitleRenderer::credits( const TitleSpec &spec, int width, int height, double sar )
+{
+	// drawing them takes a while, and the effects are often rebuilt
+	static QMutex mutex;
+	static QList< QPair< QString, QSharedPointer<const CreditsRoll> > > cache;
+
+	if ( width < 1 || height < 1 )
+		return QSharedPointer<const CreditsRoll>();
+	if ( sar <= 0 )
+		sar = 1;
+	QString key = QString( "%1x%2 %3 %4 %5 %6 %7 %8|" ).arg( width ).arg( height ).arg( sar ).arg( spec.size ).arg( spec.xOffset )
+		.arg( spec.textColor.rgba() ).arg( spec.accentColor.rgba() ).arg( spec.family ) + spec.credits;
+
+	QMutexLocker ml( &mutex );
+	for ( int i = 0; i < cache.count(); ++i ) {
+		if ( cache[i].first == key )
+			return cache[i].second;
+	}
+	QSharedPointer<const CreditsRoll> roll( drawCredits( spec, width, height, sar ) );
+	cache.prepend( qMakePair( key, roll ) );
+	while ( cache.count() > 4 )
+		cache.removeLast();
+	return roll;
+}
+
+
+
+double TitleRenderer::creditsTop( const TitleSpec &spec, const CreditsRoll &roll, int height, double time, double length )
+{
+	// the whole clip is used to go through the list
+	double progress = qBound( 0.0, time / qMax( length, 0.1 ), 1.0 );
+	return height - progress * (height + roll.total) - roll.margin + spec.yOffset / 100.0 * height;
 }
 
 
@@ -144,6 +462,19 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	if ( sar <= 0 )
 		sar = 1;
 
+	if ( spec.style == TitleSpec::CREDITS ) {
+		// only used for still pictures, the effect moves the whole roll
+		QSharedPointer<const CreditsRoll> roll = credits( spec, width, height, sar );
+		if ( !roll )
+			return QImage();
+		int top = qRound( creditsTop( spec, *roll, height, time, length ) );
+		layout = QRectF( roll->left, 0, roll->image.width(), height );
+		area = layout.toAlignedRect();
+		return roll->image.copy( 0, -top, roll->image.width(), height );
+	}
+	if ( spec.style == TitleSpec::SUBTITLES )
+		return renderSubtitle( spec, width, height, sar, area, layout );
+
 	// laid out in square pixels, squeezed horizontally when drawn
 	double w = width * sar, h = height;
 	double u = h / 1080.0 * qMax( 1.0, spec.size ) / 100.0;
@@ -153,8 +484,14 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	bool centered = spec.style == TitleSpec::CENTERED;
 	// letters slowly drifting apart
 	double drift = centered ? qMax( 0.0, time ) / qMax( length, 0.1 ) : 0;
-	Line title = makeLine( spec.title, spec.family, (centered ? 130 : 62) * u, true, centered ? (6 + 18 * drift) * u : 0 );
-	Line sub = makeLine( spec.subtitle, spec.family, (centered ? 48 : 42) * u, false, centered ? (3 + 5 * drift) * u : 0 );
+	Line title = makeLine( spec.title, spec.family, (centered ? 130 : 62) * u, true, centered ? (6 + 18 * drift) * u : 0, spec.reveal );
+	Line sub = makeLine( spec.subtitle, spec.family, (centered ? 48 : 42) * u, false, centered ? (3 + 5 * drift) * u : 0, spec.reveal );
+
+	// letters, words or lines appearing in turn, title first
+	bool revealed = spec.reveal != TitleSpec::WHOLE;
+	int count = title.units.count() + sub.units.count();
+	// each one fades in while the next ones start
+	double fade = spec.reveal == TitleSpec::TYPEWRITER ? 1 : (spec.reveal == TitleSpec::LETTERS ? 4 : 1.5);
 
 	// margin of the lower thirds
 	double left = 0.07 * w + dx, bottom = 0.87 * h + dy;
@@ -193,6 +530,34 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	p.translate( -area.x(), -area.y() );
 	p.scale( 1.0 / sar, 1.0 );
 
+	// Draws one of the two lines, either with the animation of the style or
+	// letter by letter. "moving" is the horizontal position during the former.
+	auto text = [&]( const Line &line, bool second, double x, double baseline, double movedX, double movedY,
+		const QColor &color, const QRectF &clip, double opacity, double shadowSize ) {
+		if ( !revealed ) {
+			drawLine( p, line, movedX, movedY, color, clip, opacity, shadowSize );
+			return;
+		}
+		int first = second ? title.units.count() : 0;
+		double position;
+		if ( spec.reveal == TitleSpec::TYPEWRITER )
+			position = v * count;
+		else
+			// each unit takes "fade" steps and the next one starts one step later
+			position = v * (count - 1 + fade);
+		for ( int i = 0; spec.reveal != TitleSpec::TYPEWRITER && i < line.units.count(); ++i ) {
+			// how far this one is
+			double done = (position - first - i) / fade;
+			if ( done <= 0 )
+				continue;
+			Line single = line;
+			single.units = QVector<Unit>() << line.units[i];
+			drawUnits( p, single, x, baseline, color, shadowSize, spec.reveal, done, 0 );
+		}
+		if ( spec.reveal == TitleSpec::TYPEWRITER )
+			drawUnits( p, line, x, baseline, color, shadowSize, spec.reveal, position, first );
+	};
+
 	switch ( spec.style ) {
 		case TitleSpec::BAR: {
 			double top = bottom - textHeight;
@@ -202,8 +567,9 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 			double x = left + bar + pad;
 			QRectF clip( left + bar, top - margin, w, textHeight + 2 * margin );
 			double a = part( v, 0.3, 0.85 ), b = part( v, 0.45, 1.0 );
-			drawLine( p, title, x - (1 - a) * (title.width + pad), top + title.ascent, spec.textColor, clip, a, shadow );
-			drawLine( p, sub, x - (1 - b) * (sub.width + pad), top + titleHeight + gap + sub.ascent, spec.textColor, clip, b, shadow );
+			double y1 = top + title.ascent, y2 = top + titleHeight + gap + sub.ascent;
+			text( title, false, x, y1, x - (1 - a) * (title.width + pad), y1, spec.textColor, clip, a, shadow );
+			text( sub, true, x, y2, x - (1 - b) * (sub.width + pad), y2, spec.textColor, clip, b, shadow );
 			break;
 		}
 		case TitleSpec::BOX: {
@@ -211,13 +577,13 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 			double wipe = part( v, 0.0, 0.55 );
 			QRectF first( left, top, (title.width + 2 * pad) * wipe, titleHeight + pad );
 			p.fillRect( first, spec.accentColor );
-			drawLine( p, title, left + pad, top + pad / 2 + title.ascent, spec.textColor, first, part( v, 0.35, 0.8 ) );
+			text( title, false, left + pad, top + pad / 2 + title.ascent, left + pad, top + pad / 2 + title.ascent, spec.textColor, first, part( v, 0.35, 0.8 ), 0 );
 			if ( subHeight > 0 ) {
 				double second_wipe = part( v, 0.35, 0.9 );
 				QRectF second( left, first.bottom(), (sub.width + 2 * pad) * second_wipe, subHeight + pad );
 				QColor dark( 20, 20, 24, 225 );
 				p.fillRect( second, dark );
-				drawLine( p, sub, left + pad, second.top() + pad / 2 + sub.ascent, spec.textColor, second, part( v, 0.6, 1.0 ) );
+				text( sub, true, left + pad, second.top() + pad / 2 + sub.ascent, left + pad, second.top() + pad / 2 + sub.ascent, spec.textColor, second, part( v, 0.6, 1.0 ), 0 );
 			}
 			break;
 		}
@@ -230,9 +596,9 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 			// the title rises from the line, the subtitle drops from it
 			double a = part( v, 0.35, 0.85 ), b = part( v, 0.5, 1.0 );
 			double titleBase = line - gap - title.descent;
-			drawLine( p, title, left, titleBase + (1 - a) * titleHeight, spec.textColor,
+			text( title, false, left, titleBase, left, titleBase + (1 - a) * titleHeight, spec.textColor,
 				QRectF( left - margin, line - titleHeight - gap - margin, w, titleHeight + gap + margin ), a, shadow );
-			drawLine( p, sub, left, line + gap + sub.ascent - (1 - b) * subHeight, spec.textColor,
+			text( sub, true, left, line + gap + sub.ascent, left, line + gap + sub.ascent - (1 - b) * subHeight, spec.textColor,
 				QRectF( left - margin, line + thickness, w, subHeight + gap + margin ), b, shadow );
 			break;
 		}
@@ -240,11 +606,13 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 			double top = h / 2 - textHeight / 2 + dy;
 			double cx = w / 2 + dx;
 			QRectF all( 0, 0, w, h );
-			drawLine( p, title, cx - title.width / 2, top + title.ascent, spec.textColor, all, part( v, 0.0, 0.8 ), 1.4 * shadow );
-			drawLine( p, sub, cx - sub.width / 2, top + titleHeight + gap + sub.ascent, spec.accentColor, all, part( v, 0.35, 1.0 ), shadow );
+			double x1 = cx - title.width / 2, y1 = top + title.ascent;
+			double x2 = cx - sub.width / 2, y2 = top + titleHeight + gap + sub.ascent;
+			text( title, false, x1, y1, x1, y1, spec.textColor, all, part( v, 0.0, 0.8 ), 1.4 * shadow );
+			text( sub, true, x2, y2, x2, y2, spec.accentColor, all, part( v, 0.35, 1.0 ), shadow );
 		}
 	}
 	p.end();
 
-	return image.convertToFormat( QImage::Format_ARGB32 );
+	return image;
 }
