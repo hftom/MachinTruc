@@ -8,6 +8,7 @@
 
 #include "gui/vumeter.h"
 #include "gui/scopes.h"
+#include "timeline/clipviewitem.h"
 #include "engine/util.h"
 #include "gui/topwindow.h"
 #include "renderingdialog.h"
@@ -99,6 +100,7 @@ TopWindow::TopWindow()
 	connect( timeline, SIGNAL(ensureVisible(const QGraphicsItem*)), this, SLOT(ensureVisible(const QGraphicsItem*)) );
 	connect( timeline, SIGNAL(centerOn(const QGraphicsItem*)), this, SLOT(centerOn(const QGraphicsItem*)) );
 	connect( timeline, SIGNAL(updateFrame()), sampler, SLOT(updateFrame()) );
+	connect( timeline, SIGNAL(updateFrame()), timeline, SLOT(update()) );
 	connect( timeline, SIGNAL(clipAddedToTimeline(Profile)), this, SLOT(clipAddedToTimeline(Profile)) );
 	connect( timeline, SIGNAL(trackRequest(bool,int)), this, SLOT(trackRequest(bool,int)) );
 	connect( timelineView, SIGNAL(sizeChanged(const QSize&)), timeline, SLOT(viewSizeChanged(const QSize&)) );
@@ -109,6 +111,8 @@ TopWindow::TopWindow()
 	connect( this, SIGNAL(setCursorPos(double,bool)), animEditor, SLOT(setCursorPos(double,bool)) );
 	connect( animEditor, SIGNAL(quitEditor()), this, SLOT(quitEditor()) );
 	connect( animEditor, SIGNAL(updateFrame()), sampler, SLOT(updateFrame()) );
+	// volume changes are visible on the waveforms
+	connect( animEditor, SIGNAL(updateFrame()), timeline, SLOT(update()) );
 	timelineStackedWidget->addWidget( animEditor );
 
 	sourcePage = new ProjectSourcesPage( sampler );
@@ -131,6 +135,7 @@ TopWindow::TopWindow()
 	connect( fxPage, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)),
 			 timeline, SLOT(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)) );
 	connect( fxPage, SIGNAL(updateFrame()), sampler, SLOT(updateFrame()) );
+	connect( fxPage, SIGNAL(updateFrame()), timeline, SLOT(update()) );
 	connect( fxPage, SIGNAL(editAnimation(FilterWidget*,ParameterWidget*,Parameter*)),
 			 this, SLOT(editAnimation(FilterWidget*,ParameterWidget*,Parameter*)) );
 	connect( fxPage, SIGNAL(showEffect(bool,int)), timeline, SLOT(showEffect(bool,int)) );
@@ -142,6 +147,7 @@ TopWindow::TopWindow()
 	connect( timeline, SIGNAL(clipSelected(ClipViewItem*)), fxSettingsPage, SLOT(clipSelected(ClipViewItem*)) );
 	connect( timeline, SIGNAL(showTransition()), fxSettingsToolButton, SLOT(click()) );
 	connect( fxSettingsPage, SIGNAL(updateFrame()), sampler, SLOT(updateFrame()) );
+	connect( fxSettingsPage, SIGNAL(updateFrame()), timeline, SLOT(update()) );
 	connect( fxSettingsPage, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)),
 			 timeline, SLOT(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)) );
 	connect( fxSettingsPage, SIGNAL(transitionChanged(Clip*,QString,bool)), timeline, SLOT(transitionChanged(Clip*,QString,bool)) );
@@ -244,6 +250,11 @@ TopWindow::TopWindow()
 	redoToolButton->setDefaultAction( act );
 	menuTimeline->insertAction( actionCopy, act );
 	menuTimeline->insertSeparator( actionCopy );
+	waveformAction = new QAction( tr("Audio waveforms"), this );
+	waveformAction->setCheckable( true );
+	waveformAction->setChecked( true );
+	connect( waveformAction, SIGNAL(toggled(bool)), this, SLOT(showWaveforms(bool)) );
+	menuTimeline->addAction( waveformAction );
 
 	new QShortcut( QKeySequence( "Ctrl+M" ), this, SLOT(showMemoryInfo()) );
 	new QShortcut( QKeySequence( "Space" ), this, SLOT(videoPlayPause()) );
@@ -254,6 +265,7 @@ TopWindow::TopWindow()
 	restoreGeometry( appConfig.value("mainWindow").toByteArray() );
 	scopePanel->setType( appConfig.value("scopeType").toInt() );
 	scopeAction->setChecked( appConfig.value("scopesVisible").toBool() );
+	waveformAction->setChecked( appConfig.value("waveforms", true).toBool() );
 	videoSplitter->restoreState( appConfig.value("videoSplitter").toByteArray() );
 	timelineSplitter->restoreState( appConfig.value("timelineSplitter").toByteArray() );
 	//sourcePage->getSplitter()->restoreState( appConfig.value("sourceSplitter").toByteArray() );
@@ -422,6 +434,14 @@ bool TopWindow::ignoreBackgroundJobsRunning()
 
 
 
+void TopWindow::showWaveforms( bool b )
+{
+	ClipViewItem::showWaveforms = b;
+	timeline->update();
+}
+
+
+
 void TopWindow::closeEvent( QCloseEvent *event )
 {
 	if (!ignoreBackgroundJobsRunning() || !saveAndContinue()) {
@@ -433,6 +453,7 @@ void TopWindow::closeEvent( QCloseEvent *event )
 	appConfig.setValue( "mainWindow", saveGeometry() );
 	appConfig.setValue( "scopeType", scopePanel->type() );
 	appConfig.setValue( "scopesVisible", scopeAction->isChecked() );
+	appConfig.setValue( "waveforms", waveformAction->isChecked() );
 	appConfig.setValue( "videoSplitter", videoSplitter->saveState() );
 	appConfig.setValue( "timelineSplitter", timelineSplitter->saveState() );
 	//appConfig.setValue( "sourceSplitter", sourcePage->getSplitter()->saveState() );

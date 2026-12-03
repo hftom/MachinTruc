@@ -21,7 +21,9 @@ extern "C" {
 #include "audioanalysis.h"
 
 #define CACHE_MAGIC 0x4d544141
-#define CACHE_VERSION 1
+#define CACHE_VERSION 2
+// 10 ms
+#define WAVEWINDOW 480
 #define BLOCKDURATION 100000.0
 
 #define RATE 48000
@@ -106,6 +108,27 @@ static bool readFloats( QDataStream &in, std::vector<float> &v )
 
 
 
+static void writeBytes( QDataStream &out, const std::vector<quint8> &v )
+{
+	out << (quint32)v.size();
+	out.writeRawData( (const char*)v.data(), v.size() );
+}
+
+
+
+static bool readBytes( QDataStream &in, std::vector<quint8> &v )
+{
+	quint32 n;
+	in >> n;
+	// 100 hours
+	if ( in.status() != QDataStream::Ok || n > 36000000 )
+		return false;
+	v.resize( n );
+	return in.readRawData( (char*)v.data(), n ) == (int)n;
+}
+
+
+
 bool AnalysisData::save( const QString &cacheFile, const QString &path ) const
 {
 	QSaveFile file( cacheFile );
@@ -117,6 +140,8 @@ bool AnalysisData::save( const QString &cacheFile, const QString &path ) const
 	writeFloats( out, blocks );
 	writeFloats( out, peaks );
 	writeFloats( out, noise );
+	writeBytes( out, wavePeak );
+	writeBytes( out, waveRms );
 	return file.commit();
 }
 
@@ -141,7 +166,8 @@ bool AnalysisData::load( const QString &cacheFile, const QString &path )
 	fileTime = time;
 	valid = readFloats( in, blocks ) && readFloats( in, peaks ) && readFloats( in, noise )
 		&& !blocks.empty() && blocks.size() == peaks.size()
-		&& (noise.empty() || noise.size() == Spectrum::BINS);
+		&& (noise.empty() || noise.size() == Spectrum::BINS)
+		&& readBytes( in, wavePeak ) && readBytes( in, waveRms ) && wavePeak.size() == waveRms.size();
 	return valid;
 }
 
@@ -151,6 +177,9 @@ AudioMeasure::AudioMeasure()
 	: blockSum( 0 ),
 	blockPeak( 0 ),
 	blockSamples( 0 ),
+	windowPeak( 0 ),
+	windowSum( 0 ),
+	windowSamples( 0 ),
 	filled( 0 ),
 	smoothed( Spectrum::BINS, 0 ),
 	smoothCount( 0 ),
@@ -167,10 +196,14 @@ void AudioMeasure::process( const float *data, int samples )
 		for ( int j = 0; j < 2; ++j ) {
 			float x = data[i * 2 + j];
 			blockPeak = qMax( blockPeak, fabsf( x ) );
+			windowPeak = qMax( windowPeak, fabsf( x ) );
+			windowSum += x * x;
 			double v = weighting[j].process( x );
 			blockSum += v * v;
 			input[j][filled] = x;
 		}
+		if ( ++windowSamples == WAVEWINDOW )
+			closeWaveWindow();
 		if ( ++blockSamples == RATE / 10 ) {
 			blocks.push_back( blockSum / blockSamples );
 			peaks.push_back( blockPeak );
@@ -187,6 +220,24 @@ void AudioMeasure::process( const float *data, int samples )
 		}
 	}
 }
+
+static quint8 waveValue( double amplitude )
+{
+	return qMin( 255.0, sqrt( amplitude ) * 255.0 + 0.5 );
+}
+
+
+
+void AudioMeasure::closeWaveWindow()
+{
+	wavePeak.push_back( waveValue( windowPeak ) );
+	waveRms.push_back( waveValue( sqrt( windowSum / (2 * windowSamples) ) ) );
+	windowPeak = 0;
+	windowSum = 0;
+	windowSamples = 0;
+}
+
+
 
 void AudioMeasure::spectrumFrame()
 {
@@ -224,6 +275,10 @@ void AudioMeasure::spectrumFrame()
 
 void AudioMeasure::finish( AnalysisData &data )
 {
+	if ( windowSamples )
+		closeWaveWindow();
+	data.wavePeak.swap( wavePeak );
+	data.waveRms.swap( waveRms );
 	data.blocks.swap( blocks );
 	data.peaks.swap( peaks );
 	data.valid = !data.blocks.empty();

@@ -25,6 +25,13 @@ public:
 	Clip* getClip() { return clip; }
 	
 	TransitionViewItem* getTransition() { return transition; }
+
+	// global setting
+	static bool showWaveforms;
+	// effect being moved or resized: where it is drawn, its own values only
+	// change on release. NULL when there is none.
+	static Filter *draggedFilter;
+	static double draggedStart, draggedLength;
 	
 protected:
 	void mousePressEvent( QGraphicsSceneMouseEvent *event );
@@ -36,6 +43,8 @@ protected:
 	void dropEvent( QGraphicsSceneDragDropEvent *event );
 
 private:	
+	void drawWaveform( QPainter *painter, const QRectF &exposed );
+
 	QString filename;
 	QPen normalPen, selectionPen, currentPen;
 	QBrush normalBrush, selectionBrush, currentBrush;

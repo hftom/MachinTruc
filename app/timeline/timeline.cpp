@@ -618,6 +618,19 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 
 
 
+// the waveforms follow the audio effect while it is dragged
+void Timeline::previewEffect()
+{
+	if ( !effectItem || effectItem->isVideoEffect() )
+		return;
+	ClipViewItem::draggedFilter = effectItem->getClip()->audioFilters.at( effectItem->getIndex() ).data();
+	ClipViewItem::draggedStart = effectItem->getPosition();
+	ClipViewItem::draggedLength = effectItem->getLength();
+	update();
+}
+
+
+
 void Timeline::effectCanMove( QPointF mouse, double clipStartPos, QPointF clipStartMouse, bool unsnap )
 {
 	double newPos = ( mouse.x() * zoom ) - ( (clipStartMouse.x() * zoom) - clipStartPos );
@@ -627,6 +640,7 @@ void Timeline::effectCanMove( QPointF mouse, double clipStartPos, QPointF clipSt
 
 	if ( scene->effectCanMove( effectItem->getClip(), newPos, effectItem->isVideoEffect(), effectItem->getIndex() ) ) {
 		effectItem->setPosition( newPos );
+		previewEffect();
 	}
 }
 
@@ -635,6 +649,7 @@ void Timeline::effectCanMove( QPointF mouse, double clipStartPos, QPointF clipSt
 void Timeline::effectMoved( QPointF clipMouseStart )
 {
 	Q_UNUSED(clipMouseStart);
+	ClipViewItem::draggedFilter = NULL;
 	QSharedPointer<Filter> f;
 	if ( effectItem->isVideoEffect() )
 		f = effectItem->getClip()->videoFilters.at( effectItem->getIndex() );
@@ -663,6 +678,7 @@ void Timeline::effectCanResize( int way, QPointF mouse, double clipStartPos, dou
 			snapResize( effectItem, way, newLength, mouse.x(), ( clipStartMouse.x() - ((effectItem->getPosition() + clipStartLen) / zoom) ) );
 		if ( scene->effectCanResize( effectItem->getClip(), newLength, effectItem->isVideoEffect(), effectItem->getIndex() ) ) {
 			effectItem->setLength( newLength );
+			previewEffect();
 		}
 	}
 	else {
@@ -674,6 +690,7 @@ void Timeline::effectCanResize( int way, QPointF mouse, double clipStartPos, dou
 		double endPos = clipStartPos + clipStartLen;
 		if ( scene->effectCanResizeStart( effectItem->getClip(), newPos, endPos, effectItem->isVideoEffect(), effectItem->getIndex() ) ) {
 			effectItem->setGeometry( newPos, endPos - newPos );
+			previewEffect();
 		}
 	}
 }
@@ -682,6 +699,7 @@ void Timeline::effectCanResize( int way, QPointF mouse, double clipStartPos, dou
 
 void Timeline::effectResized( int way )
 {
+	ClipViewItem::draggedFilter = NULL;
 	QSharedPointer<Filter> f;
 	if ( effectItem->isVideoEffect() )
 		f = effectItem->getClip()->videoFilters.at( effectItem->getIndex() );

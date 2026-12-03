@@ -11,6 +11,24 @@
 
 #include "clipeffectviewitem.h"
 
+#include <QStyleOptionGraphicsItem>
+#include <QTimer>
+#include <QVector>
+
+#include "engine/audioanalysis.h"
+#include "afx/audiovolume.h"
+
+// height of the waveform over thumbnails, tracks are low
+#define WAVEHEIGHT 15
+#define TITLEHEIGHT 13
+
+
+
+bool ClipViewItem::showWaveforms = true;
+Filter *ClipViewItem::draggedFilter = NULL;
+double ClipViewItem::draggedStart = 0;
+double ClipViewItem::draggedLength = 0;
+
 
 
 ClipViewItem::ClipViewItem( Clip *c, double scale ) : AbstractViewItem(),
@@ -28,6 +46,8 @@ ClipViewItem::ClipViewItem( Clip *c, double scale ) : AbstractViewItem(),
 	//setFlag(QGraphicsItem::ItemIsFocusable, true);
 	setAcceptHoverEvents(true);
 	setAcceptDrops( true );
+	// to only draw the exposed part of the waveforms
+	setFlag( QGraphicsItem::ItemUsesExtendedStyleOption, true );
 	 
 	setClip( c );
 	filename = clip->getSource()->getDisplayName();
@@ -131,6 +151,121 @@ bool ClipViewItem::setThumb( ThumbRequest res )
 
 
 
+// The sound of the source with the volume and fades of the clip, not the other effects.
+void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
+{
+	Source *source = clip->getSource();
+	InputBase::InputType type = source->getType();
+	if ( type != InputBase::FFMPEG || !source->getProfile().hasAudio() )
+		return;
+
+	QSharedPointer<const AnalysisData> data = AudioAnalysisCache::instance()->get( source->getFileName() );
+	if ( !data ) {
+		// look again later
+		static QTimer *timer = NULL;
+		if ( !timer && scene() ) {
+			timer = new QTimer( scene() );
+			timer->setSingleShot( true );
+			timer->setInterval( 500 );
+			QObject::connect( timer, SIGNAL(timeout()), scene(), SLOT(update()) );
+		}
+		if ( timer && !timer->isActive() )
+			timer->start();
+		return;
+	}
+	if ( !data->valid || data->wavePeak.empty() )
+		return;
+
+	QRectF r = rect();
+	// over the thumbnails if there are some, otherwise all the room under the title
+	double height = source->getProfile().hasVideo() ? WAVEHEIGHT : r.height() - TITLEHEIGHT;
+	QRectF area( r.left() + 1, r.bottom() - height, r.width() - 1, height );
+	int first = qMax( (int)area.left(), (int)exposed.left() - 1 );
+	int last = qMin( (int)area.right(), (int)exposed.right() + 1 );
+	if ( last < first || height < 4 )
+		return;
+
+	// volume and fades of the clip and of its source
+	QList< QSharedPointer<AudioFilter> > filters = source->audioFilters.copy();
+	filters.append( clip->audioFilters.copy() );
+	QList<AudioVolume*> volumes;
+	QList<bool> ofSource;
+	for ( int i = 0; i < filters.count(); ++i ) {
+		AudioVolume *v = dynamic_cast<AudioVolume*>( filters[i].data() );
+		if ( v ) {
+			volumes << v;
+			ofSource << (i < source->audioFilters.count());
+		}
+	}
+
+	painter->save();
+	painter->fillRect( QRectF( first, area.top(), last - first + 1, area.height() ), QColor( 0, 0, 0, 130 ) );
+	painter->setRenderHint( QPainter::Antialiasing, false );
+
+	double speed = clip->getSpeed();
+	double used = length * qAbs( speed );
+	int count = data->wavePeak.size();
+	QVector<QLineF> peaks, levels, loud;
+	for ( int x = first; x <= last; ++x ) {
+		// part of the timeline covered by this column
+		double t0 = qMax( 0.0, (x - 0.5) * scaleFactor ), t1 = qMin( length, (x + 0.5) * scaleFactor );
+		if ( t1 <= t0 )
+			continue;
+		// and the same part in the file
+		double s0 = t0 * qAbs( speed ), s1 = t1 * qAbs( speed );
+		if ( speed < 0 ) {
+			double tmp = used - s1;
+			s1 = used - s0;
+			s0 = tmp;
+		}
+		int i0 = qBound( 0, (int)((clip->start() + s0 - data->firstPts) / AnalysisData::waveDuration()), count - 1 );
+		int i1 = qBound( i0 + 1, (int)ceil( (clip->start() + s1 - data->firstPts) / AnalysisData::waveDuration() ), count );
+		int peak = 0;
+		double sum = 0;
+		for ( int i = i0; i < i1; ++i ) {
+			peak = qMax( peak, (int)data->wavePeak[i] );
+			sum += (double)data->waveRms[i] * data->waveRms[i];
+		}
+
+		double gain = 1.0;
+		double pts = position + (t0 + t1) / 2.0;
+		for ( int i = 0; i < volumes.count(); ++i ) {
+			AudioVolume *v = volumes[i];
+			double from = v->getPosition() + v->getPositionOffset();
+			if ( ofSource[i] && v->getLength() <= 0 )
+				gain *= v->gainAt( pts );
+			else if ( v == draggedFilter ) {
+				if ( pts >= draggedStart && pts <= draggedStart + draggedLength && draggedLength > 0 )
+					gain *= v->gainAt( from + (pts - draggedStart) * v->getLength() / draggedLength );
+			}
+			else if ( pts >= from && pts <= from + v->getLength() )
+				gain *= v->gainAt( pts );
+		}
+		// values are square roots of amplitudes
+		double scale = sqrt( qMax( 0.0, gain ) ) * area.height() / 255.0;
+		double hp = qMin( area.height(), peak * scale );
+		double hr = qMin( area.height(), sqrt( sum / (i1 - i0) ) * scale );
+		double bottom = area.bottom(), column = x + 0.5;
+		if ( hp >= 0.5 ) {
+			// red when the sound reaches full scale
+			double amplitude = peak / 255.0 * (peak / 255.0) * gain;
+			(amplitude >= 0.97 ? loud : peaks) << QLineF( column, bottom - hp, column, bottom );
+		}
+		if ( hr >= 0.5 )
+			levels << QLineF( column, bottom - hr, column, bottom );
+	}
+
+	painter->setPen( QPen( QColor( 120, 190, 230 ), 1 ) );
+	painter->drawLines( peaks );
+	painter->setPen( QPen( QColor( 240, 90, 70 ), 1 ) );
+	painter->drawLines( loud );
+	painter->setPen( QPen( QColor( 210, 240, 255 ), 1 ) );
+	painter->drawLines( levels );
+	painter->restore();
+}
+
+
+
 void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget )
 {
 	QGraphicsRectItem::paint( painter, option, widget );
@@ -176,6 +311,9 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 		else
 			painter->drawImage( ir, startThumb );
 	}
+
+	if ( showWaveforms )
+		drawWaveform( painter, option->exposedRect );
 	
 	// draw title
 	painter->setPen( QColor(0,0,0,0) );

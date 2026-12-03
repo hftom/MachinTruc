@@ -31,6 +31,9 @@ public:
 		return true;
 	}
 
+	// for the timeline waveforms
+	double gainAt( double pts ) { return getParamValue( volume, pts ).toDouble(); }
+
 protected:
 	Parameter *volume;
 };

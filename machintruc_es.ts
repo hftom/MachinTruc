@@ -2106,6 +2106,10 @@ Continue anyway?</source>
         <source>Scopes</source>
         <translation>Osciloscopios</translation>
     </message>
+    <message>
+        <source>Audio waveforms</source>
+        <translation>Formas de onda de audio</translation>
+    </message>
 </context>
 <context>
     <name>GLFlames</name>

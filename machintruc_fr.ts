@@ -2271,6 +2271,10 @@ Continuer quand même ?</translation>
         <source>Scopes</source>
         <translation>Oscilloscopes</translation>
     </message>
+    <message>
+        <source>Audio waveforms</source>
+        <translation>Formes d&apos;onde audio</translation>
+    </message>
 </context>
 <context>
     <name>GLFlames</name>

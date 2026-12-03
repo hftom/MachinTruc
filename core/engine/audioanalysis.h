@@ -34,6 +34,11 @@ public:
 	std::vector<float> blocks;  // K weighted mean square of 100 ms blocks
 	std::vector<float> peaks;   // sample peak of the same blocks
 	std::vector<float> noise;   // noise power per frequency bin, may be empty
+
+	// Waveform, one value every 10 ms: square root of the amplitude, so that
+	// quiet sounds keep some precision, scaled to 255.
+	std::vector<quint8> wavePeak, waveRms;
+	static double waveDuration() { return 10000.0; }  // microseconds
 };
 
 
@@ -54,6 +59,12 @@ private:
 	float blockPeak;
 	int blockSamples;
 	std::vector<float> blocks, peaks;
+
+	void closeWaveWindow();
+	std::vector<quint8> wavePeak, waveRms;
+	float windowPeak;
+	double windowSum;
+	int windowSamples;
 
 	float input[2][Spectrum::SIZE];
 	int filled;

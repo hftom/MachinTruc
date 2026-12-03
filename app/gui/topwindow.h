@@ -148,6 +148,7 @@ public:
 	QList<Source*> getSelectedSources();
 
 public slots:
+	void showWaveforms( bool b );
 	void clipThumbRequest( ThumbRequest request );
 	
 protected:
@@ -241,6 +242,7 @@ private:
 	VideoWidget *vw;
 	ScopePanel *scopePanel;
 	QAction *scopeAction;
+	QAction *waveformAction;
 	Sampler *sampler;
 
 	SeekSlider *seekSlider;	
