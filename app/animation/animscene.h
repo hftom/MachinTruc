@@ -15,6 +15,7 @@ public:
 	
 public slots:
 	void viewSizeChanged( const QSize &size );
+	void viewChanged( double width, double scroll );
 	
 private:
 	AnimItem *anim;

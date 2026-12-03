@@ -1,4 +1,6 @@
 #include <QDebug>
+#include <QGraphicsView>
+#include <QScrollBar>
 
 #include "animscene.h"
 
@@ -22,8 +24,20 @@ AnimScene::AnimScene( AnimItem *a ) : QGraphicsScene(),
 
 void AnimScene::viewSizeChanged( const QSize &size )
 {
-	anim->setSize( size );
-	setSceneRect( 0, 0, size.width(), size.height() );
-	//viewWidth = size.width();
-	//QTimer::singleShot ( 1, this, SLOT(updateLength()) );
+	anim->setSize( size ); // emits viewChanged, which sets the scene rect
+	setSceneRect( 0, 0, anim->rect().width(), size.height() );
+}
+
+
+
+// The item is zoomed: the scene is as wide as it and the view shows the part at scroll.
+void AnimScene::viewChanged( double width, double scroll )
+{
+	setSceneRect( 0, 0, width, sceneRect().height() );
+	foreach ( QGraphicsView *view, views() )
+		view->horizontalScrollBar()->setValue( qRound( scroll ) );
+
+	// what the view really scrolled to (its range can be smaller)
+	if ( !views().isEmpty() )
+		anim->setScrollX( views().first()->horizontalScrollBar()->value() );
 }

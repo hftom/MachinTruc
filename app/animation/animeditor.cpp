@@ -3,6 +3,7 @@
 #include <QPainter>
 #include <QIcon>
 #include <QSignalMapper>
+#include <QScrollBar>
 
 #include "animeditor.h"
 
@@ -49,6 +50,12 @@ AnimEditor::AnimEditor( QWidget *parent ) : QWidget( parent ),
 	graphicsView->setAlignment( Qt::AlignLeft | Qt::AlignTop );
 	graphicsView->setScene( animScene );
 
+	// zoomed in time: the item is wider than the view, which scrolls (without scroll bar: the item draws where the view is)
+	graphicsView->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
+	// the scroll bar is drawn in the item, it moves with the scene: no partial repaint after a scroll
+	graphicsView->setViewportUpdateMode( QGraphicsView::FullViewportUpdate );
+	connect( animItem, SIGNAL(viewChanged(double,double)), animScene, SLOT(viewChanged(double,double)) );
+	connect( graphicsView->horizontalScrollBar(), SIGNAL(valueChanged(int)), this, SLOT(viewScrolled(int)) );
 	connect( graphicsView, SIGNAL(sizeChanged(const QSize&)), animScene, SLOT(viewSizeChanged(const QSize&)) );
 	connect( quitBtn, SIGNAL(clicked()), this, SLOT(editorQuit()) );
 	connect( removeGraphBtn, SIGNAL(clicked()), this, SLOT(removeGraph()) );
@@ -136,6 +143,13 @@ void AnimEditor::typeButtonClicked( int type )
 {
 	animItem->setKeyTypeAtCursor( type );
 	showKeyType( shownType ); // the button only shows the state of the key
+}
+
+
+
+void AnimEditor::viewScrolled( int value )
+{
+	animItem->setScrollX( value );
 }
 
 

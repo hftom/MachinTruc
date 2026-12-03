@@ -31,7 +31,11 @@ public:
 	bool keyIsEnd( KeyItem *it ) { int i = keys.indexOf( it ); return i == 0 || i == keys.count() - 1; }
 	void seekToKey( KeyItem *it );
 	void setFrameDuration( double d ) { frameDuration = d; }
+	void setScrollX( double x ) { scrollX = x; update(); } // the view was scrolled (scene coordinates of its left edge)
 
+	// the item reaches the top of the view: the scroll bar is above the graph
+	QRectF boundingRect() const;
+	QPainterPath shape() const;
 	void paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget );
 	void setSize( const QSize &size );
 
@@ -49,9 +53,16 @@ protected:
 	void mousePressEvent( QGraphicsSceneMouseEvent *event );
 	void mouseMoveEvent( QGraphicsSceneMouseEvent *event );
 	void mouseReleaseEvent( QGraphicsSceneMouseEvent *event );
+	void wheelEvent( QGraphicsSceneWheelEvent *event );
 
 private:
 	void reset();
+	void relayout();
+	double maxZoom();
+	void zoomAt( double factor, double sceneX );
+	void scrollTo( double x );
+	void ensureCursorVisible();
+	QRectF scrollThumb(); // in scene coordinates
 	void updateCursor();
 	int keyAtCursor( bool create );
 	int createKeyAt( double x );
@@ -88,6 +99,12 @@ private:
 	QList<Parameter*> ghostParams; // other parameters shown behind the edited one
 	QList<QColor> ghostColors;
 	QHash<Parameter*, QList<AnimationKey> > committed; // the graphs as of the last undo step
+	double height; // height of the view
+	double viewWidth; // width of the view, the item is zoom times wider
+	double zoom; // 1 = the whole effect fits in the view
+	bool draggingBar; // the thumb of the scroll bar is dragged
+	double barGrab; // from the left of the thumb to the mouse
+	double scrollX; // scene coordinates of the left edge of the view
 	double cursorPos; // normalized position of the playback cursor in the clip, <0 or >1 when outside
 
 private slots:
@@ -98,6 +115,7 @@ signals:
 	void ovdValueChanged(ParameterWidget *exclude);
 	void updateFrame();
 	void seekTo( double pts );
+	void viewChanged( double width, double scroll ); // zoom or scroll to apply to the view
 	void keyTypeChanged( int type ); // interpolation of the selected key (AnimationKey::type), -1 if none
 	void animUndoCommand( QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable );
 };

@@ -27,6 +27,7 @@ public slots:
 private slots:
 	void removeGraph();
 	void editorQuit();
+	void viewScrolled( int value );
 	void paramRowChanged( int row );
 	void paramItemChanged( QListWidgetItem *item );
 	void typeButtonClicked( int type );

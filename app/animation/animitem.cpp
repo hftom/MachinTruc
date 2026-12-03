@@ -4,13 +4,21 @@
 #include <QKeyEvent>
 #include <QGraphicsScene>
 #include <QGraphicsView>
+#include <QGraphicsSceneWheelEvent>
 #include <QPainter>
+#include <QtMath>
 #include <QDebug>
 
 #include "engine/util.h"
+
 #include "animitem.h"
 
-#define BORDER 5
+#define BORDER 12 // above the graph: the scroll bar is there
+#define BOTTOMBORDER 5
+#define SCROLLBARH 7 // height of the scroll bar (while zoomed), at the top of the view
+#define SCROLLHIT 10 // the clicks above this are for the scroll bar
+#define MAXFRAMEWIDTH 24.0 // pixels of a frame at the maximum zoom
+#define CURSORMARGIN 20 // pixels from the edges of the view where the cursor makes it scroll
 #define SNAPCURSOR 8 // pixels from the cursor where a key dragged in time snaps to it
 #define DRAGSETTLE 250 // ms after a drag where the positions coming from the video are ignored
 #define SNAPKEY 5 // pixels from a key where the cursor snaps to it
@@ -27,9 +35,15 @@ AnimItem::AnimItem() : QGraphicsRectItem(),
 	draggingKey( false ),
 	frameDuration( 40000 ),
 	draggingCursor( false ),
+	height( 10 ),
+	viewWidth( 10 ),
+	zoom( 1 ),
+	draggingBar( false ),
+	barGrab( 0 ),
+	scrollX( 0 ),
 	cursorPos( -1 )
 {
-	setToolTip( tr( "Click: move the cursor. Double-click: add a key." ) );
+	setToolTip( tr( "Click: move the cursor. Double-click: add a key. Ctrl+wheel: zoom, wheel: scroll." ) );
 	setRect( 0, 0, 10, 10 );
 	setPen( QPen( QColor("silver") ) );
 	setBrush( QBrush( QColor(255,255,200) ) );
@@ -89,6 +103,7 @@ void AnimItem::updateCursor()
 
 	if ( qAbs( pos - cursorPos ) > 0.00001 ) {
 		cursorPos = pos;
+		ensureCursorVisible();
 		syncSelection();
 		update();
 	}
@@ -237,8 +252,30 @@ void AnimItem::seekFromX( double x )
 
 
 
+// The thumb of the scroll bar: the visible part of the effect on the track, which is as wide as the view.
+QRectF AnimItem::scrollThumb()
+{
+	double w = rect().width();
+	double trackW = viewWidth - 8;
+	double thumbW = qMax( 12.0, trackW * viewWidth / w );
+	double thumbX = scrollX + 4 + ( trackW - thumbW ) * ( scrollX / qMax( 1.0, w - viewWidth ) );
+	return QRectF( thumbX, 1, thumbW, SCROLLBARH );
+}
+
+
+
 void AnimItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 {
+	// scroll bar: drag the thumb, or click on the track to put the thumb there
+	if ( event->button() == Qt::LeftButton && zoom > 1 && event->scenePos().y() < SCROLLHIT ) {
+		QRectF thumb = scrollThumb();
+		double x = event->scenePos().x();
+		barGrab = ( x >= thumb.left() && x <= thumb.right() ) ? x - thumb.left() : thumb.width() / 2;
+		draggingBar = true;
+		mouseMoveEvent( event );
+		return;
+	}
+
 	if ( event->button() == Qt::LeftButton && currentParam ) {
 		draggingCursor = true;
 		seekFromX( event->scenePos().x() );
@@ -251,6 +288,18 @@ void AnimItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 
 void AnimItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 {
+	if ( draggingBar ) {
+		// the position of the mouse in the view: it doesn't depend on the scroll, which the view answers
+		// to by replaying the mouse event (a measure in the scene would feed back and run away)
+		double mouse = event->scenePos().x() - scrollX;
+		if ( event->widget() )
+			mouse = event->widget()->mapFromGlobal( event->screenPos() ).x();
+		double trackW = viewWidth - 8;
+		double thumbW = scrollThumb().width();
+		double f = ( mouse - barGrab - 4 ) / qMax( 1.0, trackW - thumbW );
+		scrollTo( qBound( 0.0, f, 1.0 ) * ( rect().width() - viewWidth ) );
+		return;
+	}
 	if ( draggingCursor )
 		seekFromX( event->scenePos().x() );
 }
@@ -260,6 +309,10 @@ void AnimItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 void AnimItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 {
 	Q_UNUSED( event );
+	if ( draggingBar ) {
+		draggingBar = false;
+		return;
+	}
 	draggingCursor = false;
 	dragEnd.restart();
 }
@@ -557,7 +610,16 @@ bool AnimItem::refresh( Parameter *p )
 
 void AnimItem::setCurrentParam( FilterWidget *f, ParameterWidget *pw, Parameter *p )
 {
+	FilterWidget *previous = currentFilterWidget;
 	reset();
+
+	// the zoom stays while the parameters of the same effect are edited
+	if ( f != previous && zoom != 1 ) {
+		zoom = 1;
+		relayout();
+		scrollX = 0;
+		emit viewChanged( rect().width(), scrollX );
+	}
 
 	while ( !keys.isEmpty() )
 		delete keys.takeFirst();
@@ -600,24 +662,113 @@ bool AnimItem::filterDeleted( Clip *c, QSharedPointer<Filter> f )
 void AnimItem::quitEditor()
 {
 	reset();
+	if ( zoom != 1 ) {
+		zoom = 1;
+		relayout();
+		scrollX = 0;
+		emit viewChanged( rect().width(), scrollX );
+	}
 }
 
 
 
 void AnimItem::setSize( const QSize &size )
 {
-	int i;
+	viewWidth = size.width();
+	height = size.height();
+	relayout();
+	scrollX = qBound( 0.0, scrollX, qMax( 0.0, rect().width() - viewWidth ) );
+	emit viewChanged( rect().width(), scrollX );
+}
 
-	double w = size.width();
-	double h = size.height() - 2 * BORDER;
+
+
+// Size of the item from the one of the view and the zoom, and the keys in place.
+void AnimItem::relayout()
+{
+	double w = viewWidth * zoom;
+	double h = height - BORDER - BOTTOMBORDER;
 	setRect( 0, BORDER, w, h );
 	if ( currentParam ) {
-		for ( i = 0; i < keys.count(); ++i ) {
+		for ( int i = 0; i < keys.count(); ++i ) {
 			double x = currentParam->graph.keys[i].x * w - HALFKEYSIZE;
 			double y = h - currentParam->graph.keys[i].y * h - HALFKEYSIZE + BORDER;
 			keys[i]->setPos( x, y );
 		}
 	}
+	update();
+}
+
+
+
+// Zoom limit: a frame is a few pixels wide.
+double AnimItem::maxZoom()
+{
+	if ( currentFilterWidget && frameDuration > 0 && viewWidth > 0 ) {
+		QSharedPointer<Filter> f = currentFilterWidget->getFilter();
+		if ( f && f->getLength() > 0 )
+			return qMax( 1.0, f->getLength() / frameDuration * MAXFRAMEWIDTH / viewWidth );
+	}
+	return 1;
+}
+
+
+
+// The time under the mouse stays under it.
+void AnimItem::zoomAt( double factor, double sceneX )
+{
+	double newZoom = qBound( 1.0, zoom * factor, maxZoom() );
+	if ( newZoom == zoom )
+		return;
+
+	double t = sceneX / rect().width();
+	double offset = sceneX - scrollX;
+	zoom = newZoom;
+	relayout();
+	scrollX = qRound( qBound( 0.0, t * rect().width() - offset, qMax( 0.0, rect().width() - viewWidth ) ) );
+	emit viewChanged( rect().width(), scrollX );
+}
+
+
+
+void AnimItem::scrollTo( double x )
+{
+	x = qRound( qBound( 0.0, x, qMax( 0.0, rect().width() - viewWidth ) ) ); // whole pixels, like the view
+	if ( x == scrollX )
+		return;
+	scrollX = x;
+	emit viewChanged( rect().width(), scrollX );
+	update();
+}
+
+
+
+void AnimItem::wheelEvent( QGraphicsSceneWheelEvent *event )
+{
+	if ( event->modifiers() & Qt::ControlModifier )
+		zoomAt( qPow( 1.0015, event->delta() ), event->scenePos().x() );
+	else if ( zoom > 1 )
+		scrollTo( scrollX - event->delta() );
+	else {
+		event->ignore();
+		return;
+	}
+	event->accept();
+}
+
+
+
+// While zoomed the cursor (playing, or put by a click on the video) must stay in the view.
+void AnimItem::ensureCursorVisible()
+{
+	if ( zoom <= 1 || cursorPos < 0 || cursorPos > 1 || draggingCursor )
+		return;
+
+	double x = cursorPos * rect().width();
+	if ( x > scrollX + viewWidth - CURSORMARGIN )
+		scrollTo( x - viewWidth * 0.1 );
+	else if ( x < scrollX + CURSORMARGIN )
+		scrollTo( x - viewWidth * 0.5 );
 }
 
 
@@ -721,7 +872,7 @@ void AnimItem::mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event )
 {
 	int i;
 
-	if ( !currentParam )
+	if ( !currentParam || ( zoom > 1 && event->scenePos().y() < SCROLLHIT ) )
 		return;
 
 	double w = rect().width();
@@ -931,14 +1082,17 @@ void AnimItem::propagateConstant( int index )
 
 
 
-// Quarters of the value range, and a time scale from the start of the effect.
+// Quarters of the value range, a time scale from the start of the effect, and the frames when they are wide enough.
+// Only the visible part is drawn: the item is as wide as the zoomed effect.
 void AnimItem::paintGrid( QPainter *painter, int w, int h )
 {
+	double vx0 = scrollX - 2, vx1 = scrollX + viewWidth + 2;
+
 	QPen pen( QColor(225, 225, 165) );
 	pen.setStyle( Qt::DotLine );
 	painter->setPen( pen );
 	for ( int k = 1; k < 4; ++k )
-		painter->drawLine( 0, BORDER + h * k / 4, w, BORDER + h * k / 4 );
+		painter->drawLine( QPointF( vx0, BORDER + h * k / 4 ), QPointF( vx1, BORDER + h * k / 4 ) );
 
 	QSharedPointer<Filter> f = currentFilterWidget ? currentFilterWidget->getFilter() : QSharedPointer<Filter>();
 	if ( !f || f->getLength() <= 0 )
@@ -946,36 +1100,56 @@ void AnimItem::paintGrid( QPainter *painter, int w, int h )
 
 	// pts are in microseconds
 	double seconds = f->getLength() / 1000000.0;
-	static const double steps[] = { 0.1, 0.2, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1800, 3600 };
+	double pxPerSec = w / seconds;
+
+	if ( frameDuration > 0 ) {
+		double framePx = frameDuration / f->getLength() * w;
+		if ( framePx >= 6 ) {
+			painter->setPen( QColor(200, 200, 140) );
+			for ( qint64 n = qMax( 0, (int)( vx0 / framePx ) ); n * framePx <= vx1; ++n ) {
+				int x = (int)( n * framePx );
+				painter->drawLine( x, BORDER, x, BORDER + 4 );
+			}
+		}
+	}
+
+	static const double steps[] = { 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1800, 3600 };
 	double step = steps[sizeof(steps) / sizeof(steps[0]) - 1];
 	for ( unsigned i = 0; i < sizeof(steps) / sizeof(steps[0]); ++i ) {
-		if ( steps[i] / seconds * w >= 50 ) {
+		if ( steps[i] * pxPerSec >= 50 ) {
 			step = steps[i];
 			break;
 		}
 	}
 
-	for ( double t = step; t < seconds; t += step ) {
-		int x = (int)( t / seconds * w );
+	for ( qint64 n = qMax( 1, (int)( vx0 / ( step * pxPerSec ) ) ); ; ++n ) {
+		double t = n * step;
+		if ( t >= seconds || t * pxPerSec > vx1 )
+			break;
+		int x = (int)( t * pxPerSec );
 		painter->setPen( pen );
 		painter->drawLine( x, BORDER, x, BORDER + h );
 		painter->setPen( QColor(170, 170, 120) );
-		painter->drawText( x + 2, BORDER + h - 2, QString( "%1 s" ).arg( t ) );
+		painter->drawText( x + 2, BORDER + h - 2, QString( "%1 s" ).arg( t, 0, 'g', 6 ) );
 	}
 }
 
 
 
 // Draws the curve of a parameter. The edited one is colored by interpolation type, the others by the given color.
+// Only the visible part is drawn.
 void AnimItem::paintGraph( QPainter *painter, Parameter *p, int w, int h, const QColor *color )
 {
 	int i, j;
 	QPen pen;
 	pen.setWidth( 1 );
+	int vx0 = (int)scrollX - 2, vx1 = (int)( scrollX + viewWidth ) + 2;
 
 	for ( i = 0; i < p->graph.keys.count() - 1; ++i ) {
 		int x1 = p->graph.keys[i].x * w;
 		int x2 = p->graph.keys[i+1].x * w;
+		if ( x2 <= x1 || x2 < vx0 || x1 > vx1 )
+			continue;
 		double y1 = p->graph.keys[i].y;
 		double y2 = p->graph.keys[i+1].y;
 		int type = p->graph.keys[i].keyType;
@@ -986,11 +1160,12 @@ void AnimItem::paintGraph( QPainter *painter, Parameter *p, int w, int h, const 
 			pen.setColor( KeyItem::typeColor( type ) );
 		painter->setPen( pen );
 
-		double ipol = AnimationKey::interpolate( type, y1, y2, 0 );
-		int lastX = x1;
+		int first = qMax( x1, vx0 );
+		double ipol = AnimationKey::interpolate( type, y1, y2, (double)( first - x1 ) / (double)( x2 - x1 ) );
+		int lastX = first;
 		int lastY = h - (ipol * h);
-		painter->drawPoint( lastX, lastY );
-		for ( j = x1 + 1; j < x2 + 1; ++j ) {
+		painter->drawPoint( lastX, lastY + BORDER );
+		for ( j = first + 1; j < qMin( x2 + 1, vx1 + 1 ); ++j ) {
 			ipol = AnimationKey::interpolate( type, y1, y2, (double)(j - x1) / (double)( x2 - x1 ) );
 			int y = h - (ipol * h);
 			painter->drawLine( lastX, lastY + BORDER, j, y + BORDER );
@@ -1009,6 +1184,22 @@ void AnimItem::setGhosts( const QList<Parameter*> &params, const QList<QColor> &
 	for ( int i = 0; i < ghostParams.count(); ++i )
 		committed[ghostParams[i]] = ghostParams[i]->graph.keys;
 	update();
+}
+
+
+
+QRectF AnimItem::boundingRect() const
+{
+	return QGraphicsRectItem::boundingRect().adjusted( 0, -rect().top(), 0, 0 );
+}
+
+
+
+QPainterPath AnimItem::shape() const
+{
+	QPainterPath path;
+	path.addRect( boundingRect() );
+	return path;
 }
 
 
@@ -1050,8 +1241,20 @@ void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option,
 		if ( f )
 			text += QString( "  (%1 s)" ).arg( cursorPos * f->getLength() / 1000000.0, 0, 'f', 2 );
 		int tw = painter->fontMetrics().horizontalAdvance( text );
-		int tx = ( x + 4 + tw < w ) ? x + 4 : x - 4 - tw;
+		int tx = ( x + 4 + tw < scrollX + viewWidth ) ? x + 4 : x - 4 - tw;
 		painter->setPen( QColor(80, 80, 80) );
 		painter->drawText( tx, BORDER + painter->fontMetrics().ascent() + 2, text );
+	}
+
+	// scroll bar when zoomed
+	if ( zoom > 1 ) {
+		QRectF track( scrollX + 4, 1, viewWidth - 8, SCROLLBARH );
+		painter->setRenderHint( QPainter::Antialiasing );
+		painter->setPen( QPen( QColor(200, 200, 140), 1 ) );
+		painter->setBrush( QColor(240, 240, 190) );
+		painter->drawRoundedRect( track, 3, 3 );
+		painter->setPen( Qt::NoPen );
+		painter->setBrush( draggingBar ? QColor(120, 120, 80) : QColor(160, 160, 110) );
+		painter->drawRoundedRect( scrollThumb(), 3, 3 );
 	}
 }
