@@ -110,6 +110,9 @@ TopWindow::TopWindow()
 	animEditor = new AnimEditor( 0 );
 	connect( this, SIGNAL(setCursorPos(double,bool)), animEditor, SLOT(setCursorPos(double,bool)) );
 	connect( animEditor, SIGNAL(seekTo(double)), this, SLOT(animEditorSeek(double)) );
+	connect( animEditor, SIGNAL(animUndoCommand(QSharedPointer<Filter>,Parameter*,QList<AnimationKey>,QList<AnimationKey>,bool)),
+			 timeline, SLOT(animUndoCommand(QSharedPointer<Filter>,Parameter*,QList<AnimationKey>,QList<AnimationKey>,bool)) );
+	connect( timeline, SIGNAL(animGraphRestored(Parameter*)), this, SLOT(animGraphRestored(Parameter*)) );
 	connect( animEditor, SIGNAL(quitEditor()), this, SLOT(quitEditor()) );
 	connect( animEditor, SIGNAL(updateFrame()), sampler, SLOT(updateFrame()) );
 	// volume changes are visible on the waveforms
@@ -960,6 +963,14 @@ void TopWindow::animEditorSeek( double pts )
 	// same frame alignment as when the playhead is dragged on the timeline
 	double d = sampler->getCurrentScene()->getProfile().getVideoFrameDuration();
 	timelineSeek( (qint64)( pts / d ) * d );
+}
+
+
+
+void TopWindow::animGraphRestored( Parameter *p )
+{
+	if ( !animEditor->refreshParam( p ) )
+		timeline->refreshSelection();
 }
 
 

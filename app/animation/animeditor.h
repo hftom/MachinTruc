@@ -15,6 +15,7 @@ public:
 	AnimEditor( QWidget *parent );
 
 	void setCurrentParam( FilterWidget *f, ParameterWidget *pw, Parameter *p );
+	bool refreshParam( Parameter *p );
 
 public slots:
 	void filterDeleted( Clip *c, QSharedPointer<Filter> f );
@@ -34,6 +35,7 @@ signals:
 	void quitEditor();
 	void updateFrame();
 	void seekTo( double pts );
+	void animUndoCommand( QSharedPointer<Filter>, Parameter*, QList<AnimationKey>, QList<AnimationKey>, bool );
 };
 
 #endif // ANIMEDITOR_H

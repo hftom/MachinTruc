@@ -17,6 +17,7 @@
 #include "undoeffectresize.h"
 #include "undoeffectreorder.h"
 #include "undoeffectparam.h"
+#include "undoeffectanim.h"
 #include "undotransitionchanged.h"
 
 #include "engine/filtercollection.h"
@@ -2122,6 +2123,26 @@ void Timeline::commandEffectParam(QSharedPointer<Filter> filter, Parameter *para
 		f->setCustomParams( value.toString() );
 	}
 	
+	updateAfterEdit(true, false);
+}
+
+
+
+void Timeline::animUndoCommand(QSharedPointer<Filter> f, Parameter *p, QList<AnimationKey> oldKeys, QList<AnimationKey> newKeys, bool mergeable)
+{
+	UndoEffectAnim *u = new UndoEffectAnim(this, f, p, oldKeys, newKeys, mergeable);
+	undoStack->push(u);
+}
+
+
+
+void Timeline::commandEffectAnim(QSharedPointer<Filter> filter, Parameter *param, const QList<AnimationKey> &keys)
+{
+	Q_UNUSED( filter );
+
+	param->graph.keys = keys;
+	// the animation editor reloads the keys in place if it shows this parameter, else the effect widgets are refreshed
+	emit animGraphRestored( param );
 	updateAfterEdit(true, false);
 }
 

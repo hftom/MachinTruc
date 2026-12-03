@@ -99,6 +99,7 @@ void KeyItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 void KeyItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 {
 	Q_UNUSED( event );
+	anim->keyReleased();
 }
 
 

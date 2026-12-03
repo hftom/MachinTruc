@@ -12,6 +12,8 @@ AnimEditor::AnimEditor( QWidget *parent ) : QWidget( parent )
 	connect( animItem, SIGNAL(updateFrame()), this, SIGNAL(updateFrame()) );
 	connect( animItem, SIGNAL(ovdValueChanged(ParameterWidget*)), this, SIGNAL(ovdValueChanged(ParameterWidget*)) );
 	connect( animItem, SIGNAL(seekTo(double)), this, SIGNAL(seekTo(double)) );
+	connect( animItem, SIGNAL(animUndoCommand(QSharedPointer<Filter>,Parameter*,QList<AnimationKey>,QList<AnimationKey>,bool)),
+			 this, SIGNAL(animUndoCommand(QSharedPointer<Filter>,Parameter*,QList<AnimationKey>,QList<AnimationKey>,bool)) );
 	animScene = new AnimScene( animItem );
 
 	graphicsView->setVerticalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
@@ -57,6 +59,13 @@ void AnimEditor::editorQuit()
 void AnimEditor::setCurrentParam( FilterWidget *f, ParameterWidget *pw, Parameter *p )
 {
 	animItem->setCurrentParam( f, pw, p );
+}
+
+
+
+bool AnimEditor::refreshParam( Parameter *p )
+{
+	return animItem->refresh( p );
 }
 
 

@@ -116,6 +116,33 @@ void AnimItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 
 
 
+// Pushes an undo step if the graph differs from the last one.
+void AnimItem::commitEdit( bool mergeable )
+{
+	if ( !currentParam || !currentFilterWidget )
+		return;
+
+	QList<AnimationKey> now = currentParam->graph.keys;
+	bool same = ( now.count() == committedKeys.count() );
+	for ( int i = 0; same && i < now.count(); ++i )
+		same = now[i].keyType == committedKeys[i].keyType && now[i].x == committedKeys[i].x && now[i].y == committedKeys[i].y;
+	if ( same )
+		return;
+
+	QList<AnimationKey> old = committedKeys;
+	committedKeys = now;
+	emit animUndoCommand( currentFilterWidget->getFilter(), currentParam, old, now, mergeable );
+}
+
+
+
+void AnimItem::keyReleased()
+{
+	commitEdit( false );
+}
+
+
+
 void AnimItem::removeGraph()
 {
 	if ( currentParam ) {
@@ -123,7 +150,8 @@ void AnimItem::removeGraph()
 			currentParam->graph.keys.takeFirst();
 		while ( !keys.isEmpty() )
 			delete keys.takeFirst();
-	
+		commitEdit( false );
+
 		sendValue( currentParam->getNormalizedKeyValue( currentParam->value.toDouble() ) );
 		reset();
 	}
@@ -211,6 +239,7 @@ void AnimItem::keyValueChanged( Parameter *p, QVariant val )
 	double y = h - currentParam->graph.keys[currentKeyIndex].y * h - HALFKEYSIZE + BORDER;
 	keys[currentKeyIndex]->setPos( x, y );
 	propagateConstant( currentKeyIndex );
+	commitEdit( true );
 	update();
 	emit updateFrame();
 }
@@ -242,6 +271,24 @@ void AnimItem::buildKeys()
 		keys.append( k );
 	}
 
+	committedKeys = currentParam->graph.keys;
+}
+
+
+
+// The graph of the parameter was changed from outside (undo/redo): reload the keys.
+// Returns false if the editor isn't showing this parameter.
+bool AnimItem::refresh( Parameter *p )
+{
+	if ( !currentParam || currentParam != p )
+		return false;
+
+	int index = currentKeyIndex;
+	buildKeys();
+	itemSelected( keys[qBound( 0, index, keys.count() - 1 )] );
+	update();
+	emit updateFrame();
+	return true;
 }
 
 
@@ -377,7 +424,8 @@ void AnimItem::mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event )
 			keys[i]->setPos( event->scenePos() - QPointF( HALFKEYSIZE, HALFKEYSIZE ) );
 			itemMove( keys[i], QPointF( 0, 0 ), keys[i]->pos(), QPointF( 0, 0 ) );
 			itemSelected( keys[i] );
-					break;
+			commitEdit( false );
+			break;
 		}
 	}
 
@@ -399,6 +447,7 @@ void AnimItem::keyDoubleClicked( KeyItem *it )
 		propagateConstant( index );
 	}
 	it->setKeyType( currentParam->graph.keys[index].keyType );
+	commitEdit( false );
 
 	update();
 	emit updateFrame();
@@ -431,6 +480,7 @@ void AnimItem::deleteKey( int index )
 	// a constant key before the deleted one now holds up to the new next key
 	propagateConstant( index - 1 );
 	itemSelected( keys[index - 1] );
+	commitEdit( false );
 	update();
 	emit updateFrame();
 }

@@ -210,6 +210,7 @@ private slots:
 	void seek( int v );
 	void timelineSeek( double pts );
 	void animEditorSeek( double pts );
+	void animGraphRestored( Parameter *p );
 	
 	void editAnimation( FilterWidget *f, ParameterWidget *pw, Parameter *p );
 	void quitEditor();
