@@ -1,6 +1,11 @@
 #ifndef ANIMITEM_H
 #define ANIMITEM_H
 
+#include <QHash>
+#include <QElapsedTimer>
+#include <QTimer>
+#include <QPair>
+
 #include "engine/parameter.h"
 #include "engine/clip.h"
 #include "gui/filter/filterwidget.h"
@@ -20,13 +25,17 @@ public:
 	void itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF startMouse );
 	void keyDoubleClicked( KeyItem *it );
 	void keyDeleteRequested( KeyItem *it );
+	void keyDragStarted();
 	void keyReleased();
+	void seekToKey( KeyItem *it );
+	void setFrameDuration( double d ) { frameDuration = d; }
 
 	void paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget );
 	void setSize( const QSize &size );
 
 	void setCurrentParam( FilterWidget *f, ParameterWidget *pw, Parameter *p );
 	void removeGraph();
+	void setGhosts( const QList<Parameter*> &params, const QList<QColor> &colors );
 	bool refresh( Parameter *p );
 	bool filterDeleted( Clip *c, QSharedPointer<Filter> f );
 	void ovdUpdate( QList<OVDUpdateMessage> msg );
@@ -41,12 +50,22 @@ protected:
 private:
 	void reset();
 	void updateCursor();
+	int keyAtCursor( bool create );
+	int createKeyAt( double x );
+	void selectIndex( int index );
+	void syncSelection();
+	void setKeyValue( int index, double value );
+	double snapTime( double v, double width );
 	void paintGrid( QPainter *painter, int w, int h );
+	void paintGraph( QPainter *painter, Parameter *p, int w, int h, const QColor *color );
 	void buildKeys();
 	void commitEdit( bool mergeable );
+	QList< QPair<Parameter*, int> > syncedKeysAt( double x, bool interiorOnly );
+	void insertSyncedKeys( double x );
+	static void propagateConstantData( Parameter *p, int index );
 	void propagateConstant( int index );
 	void seekFromX( double x );
-	void sendValue( double val );
+	void sendValue( double val, bool refresh = true );
 
 	Parameter *currentParam;
 	ParameterWidget *currentParamWidget;
@@ -54,8 +73,15 @@ private:
 	QList<KeyItem*> keys;
 	int currentKeyIndex;
 	double lastPts;
+	bool timeDragged; // the dragged key moved in time: at the release the cursor and the video go to it
+	int dragIndex;
+	bool draggingKey; // frames of the previous position still come back after a seek: the cursor ignores them while dragging
+	QElapsedTimer dragEnd;
+	double frameDuration; // microseconds: a key within a frame of the cursor is at the cursor
 	bool draggingCursor;
-	QList<AnimationKey> committedKeys; // the graph as of the last undo step
+	QList<Parameter*> ghostParams; // other parameters shown behind the edited one
+	QList<QColor> ghostColors;
+	QHash<Parameter*, QList<AnimationKey> > committed; // the graphs as of the last undo step
 	double cursorPos; // normalized position of the playback cursor in the clip, <0 or >1 when outside
 
 private slots:
@@ -66,7 +92,7 @@ signals:
 	void ovdValueChanged(ParameterWidget *exclude);
 	void updateFrame();
 	void seekTo( double pts );
-	void animUndoCommand( QSharedPointer<Filter> f, Parameter *p, QList<AnimationKey> oldKeys, QList<AnimationKey> newKeys, bool mergeable );
+	void animUndoCommand( QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable );
 };
 
 #endif // ANIMITEM_H

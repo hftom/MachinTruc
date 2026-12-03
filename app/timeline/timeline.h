@@ -122,7 +122,7 @@ public:
 	void commandEffectReorder(Clip *c, int track, int oldIndex, int newIndex, bool isVideo);
 	void commandEffectParam(QSharedPointer<Filter> filter, Parameter *param, QVariant value);
 	void refreshSelection() { itemSelected( getSelectedClip() ); }
-	void commandEffectAnim(QSharedPointer<Filter> filter, Parameter *param, const QList<AnimationKey> &keys);
+	void commandEffectAnim(QSharedPointer<Filter> filter, const QList<AnimationChange> &changes, bool useNewKeys);
 	void commandTransitionChanged(Clip *clip, QSharedPointer<Filter> oldFilter, QString newFilter, bool isVideo, bool undo);
 	
 public slots:
@@ -141,7 +141,7 @@ public slots:
 	void filterDeleted( Clip *c, QSharedPointer<Filter> f );
 	void filterReordered( Clip *c, bool video, int index, int newIndex );
 	void paramUndoCommand(QSharedPointer<Filter> f, Parameter *p, QVariant oldValue, QVariant newValue);
-	void animUndoCommand(QSharedPointer<Filter> f, Parameter *p, QList<AnimationKey> oldKeys, QList<AnimationKey> newKeys, bool mergeable);
+	void animUndoCommand(QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable);
 	
 	void transitionChanged(Clip *clip, QString filterName, bool isVideo);
 	
@@ -211,7 +211,7 @@ signals:
 	void ensureVisible( const QGraphicsItem* );
 	void centerOn( const QGraphicsItem* );
 	void seekTo( double );
-	void animGraphRestored( Parameter *p );
+	void animGraphRestored( QList<Parameter*> params );
 	void updateFrame();
 	void clipSelected( ClipViewItem* );
 	void showTransition();

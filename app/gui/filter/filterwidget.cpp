@@ -239,6 +239,31 @@ void FilterWidget::setAnimActive( Parameter *p )
 
 
 
+QList<Parameter*> FilterWidget::animatableParams()
+{
+	QList<Parameter*> list;
+	for ( int i = 0; i < paramWidgets.count(); ++i ) {
+		Parameter *p = paramWidgets[i]->getParameter();
+		if ( p->keyframeable && !p->hidden
+				&& ( p->type == Parameter::PDOUBLE || p->type == Parameter::PINT || p->type == Parameter::PINPUTDOUBLE ) )
+			list.append( p );
+	}
+	return list;
+}
+
+
+
+ParameterWidget* FilterWidget::getParamWidget( Parameter *p )
+{
+	for ( int i = 0; i < paramWidgets.count(); ++i ) {
+		if ( paramWidgets[i]->getParameter() == p )
+			return paramWidgets[i];
+	}
+	return NULL;
+}
+
+
+
 void FilterWidget::deleteFilter()
 {
 	if ( clip )

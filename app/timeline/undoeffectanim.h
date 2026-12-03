@@ -8,18 +8,20 @@
 
 
 
-// Change of the animation graph of a parameter, stored as the complete list of keys before and after.
+// Change of the animation graphs of one or several parameters of an effect, stored as the complete key lists before and after.
 class UndoEffectAnim : public QUndoCommand
 {
 public:
-	UndoEffectAnim(Timeline *t, QSharedPointer<Filter> f, Parameter *p, const QList<AnimationKey> &oldK, const QList<AnimationKey> &newK, bool canMerge) {
+	UndoEffectAnim(Timeline *t, QSharedPointer<Filter> f, const QList<AnimationChange> &c, bool canMerge) {
 		timeline = t;
 		filter = f;
-		param = p;
-		oldKeys = oldK;
-		newKeys = newK;
+		changes = c;
+		// only the continuous changes of a value are merged
 		mergeable = canMerge;
-		setText(QObject::tr("%1 animation").arg(param->name));
+		if (changes.count() == 1)
+			setText(QObject::tr("%1 animation").arg(changes[0].param->name));
+		else
+			setText(QObject::tr("Animation"));
 		firstRedo = true;
 	}
 
@@ -28,15 +30,14 @@ public:
 			firstRedo = false;
 		}
 		else {
-			timeline->commandEffectAnim(filter, param, newKeys);
+			timeline->commandEffectAnim(filter, changes, true);
 		}
 	}
 
 	void undo() {
-		timeline->commandEffectAnim(filter, param, oldKeys);
+		timeline->commandEffectAnim(filter, changes, false);
 	}
 
-	// only the continuous changes of a value (slider, overlay) are merged
 	int id() const {
 		return mergeable ? UNDO_EFFECT_ANIM : -1;
 	}
@@ -45,18 +46,22 @@ public:
 		if (!mergeable || other->id() != id())
 			return false;
 		const UndoEffectAnim *o = static_cast<const UndoEffectAnim*>(other);
-		if (o->filter != filter || o->param != param)
+		if (o->filter != filter || o->changes.count() != changes.count())
 			return false;
+		for (int i = 0; i < changes.count(); ++i) {
+			if (o->changes[i].param != changes[i].param)
+				return false;
+		}
 
-		newKeys = o->newKeys;
+		for (int i = 0; i < changes.count(); ++i)
+			changes[i].newKeys = o->changes[i].newKeys;
 		return true;
 	}
 
 private:
 	Timeline *timeline;
 	QSharedPointer<Filter> filter;
-	Parameter *param;
-	QList<AnimationKey> oldKeys, newKeys;
+	QList<AnimationChange> changes;
 	bool mergeable, firstRedo;
 };
 

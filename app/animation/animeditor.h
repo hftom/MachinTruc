@@ -2,6 +2,7 @@
 #define ANIMEDITOR_H
 
 #include <QWidget>
+#include <QListWidget>
 
 #include "ui_animeditor.h"
 #include "animation/animscene.h"
@@ -16,6 +17,7 @@ public:
 
 	void setCurrentParam( FilterWidget *f, ParameterWidget *pw, Parameter *p );
 	bool refreshParam( Parameter *p );
+	void setFrameDuration( double d );
 
 public slots:
 	void filterDeleted( Clip *c, QSharedPointer<Filter> f );
@@ -25,17 +27,26 @@ public slots:
 private slots:
 	void removeGraph();
 	void editorQuit();
+	void paramRowChanged( int row );
+	void paramItemChanged( QListWidgetItem *item );
 
 private:
+	void fillParamList( FilterWidget *f, Parameter *active );
+	void clearParamList();
+	void updateGhosts();
+
 	AnimScene *animScene;
 	AnimItem *animItem;
+	QListWidget *paramList;
+	FilterWidget *currentFilterWidget;
+	QList<Parameter*> listParams; // the parameters of paramList, same order
 
 signals:
 	void ovdValueChanged(ParameterWidget*);
 	void quitEditor();
 	void updateFrame();
 	void seekTo( double pts );
-	void animUndoCommand( QSharedPointer<Filter>, Parameter*, QList<AnimationKey>, QList<AnimationKey>, bool );
+	void animUndoCommand( QSharedPointer<Filter>, QList<AnimationChange>, bool );
 };
 
 #endif // ANIMEDITOR_H

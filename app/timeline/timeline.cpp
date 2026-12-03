@@ -2128,21 +2128,25 @@ void Timeline::commandEffectParam(QSharedPointer<Filter> filter, Parameter *para
 
 
 
-void Timeline::animUndoCommand(QSharedPointer<Filter> f, Parameter *p, QList<AnimationKey> oldKeys, QList<AnimationKey> newKeys, bool mergeable)
+void Timeline::animUndoCommand(QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable)
 {
-	UndoEffectAnim *u = new UndoEffectAnim(this, f, p, oldKeys, newKeys, mergeable);
+	UndoEffectAnim *u = new UndoEffectAnim(this, f, changes, mergeable);
 	undoStack->push(u);
 }
 
 
 
-void Timeline::commandEffectAnim(QSharedPointer<Filter> filter, Parameter *param, const QList<AnimationKey> &keys)
+void Timeline::commandEffectAnim(QSharedPointer<Filter> filter, const QList<AnimationChange> &changes, bool useNewKeys)
 {
 	Q_UNUSED( filter );
 
-	param->graph.keys = keys;
-	// the animation editor reloads the keys in place if it shows this parameter, else the effect widgets are refreshed
-	emit animGraphRestored( param );
+	QList<Parameter*> params;
+	for ( int i = 0; i < changes.count(); ++i ) {
+		changes[i].param->graph.keys = useNewKeys ? changes[i].newKeys : changes[i].oldKeys;
+		params.append( changes[i].param );
+	}
+	// the animation editor reloads the keys in place if it shows one of these parameters, else the effect widgets are refreshed
+	emit animGraphRestored( params );
 	updateAfterEdit(true, false);
 }
 

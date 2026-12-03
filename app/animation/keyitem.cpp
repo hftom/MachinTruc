@@ -78,10 +78,14 @@ void KeyItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 		return;
 	}
 
+	anim->keyDragStarted();
 	firstMove = true;
 	moveStartPosition = scenePos();
 	moveStartMouse = event->scenePos();
 	anim->itemSelected( this );
+	// with Ctrl or Shift the key is going to be dragged in time: the cursor stays as the reference it snaps to
+	if ( !( event->modifiers() & ( Qt::ControlModifier | Qt::ShiftModifier ) ) )
+		anim->seekToKey( this );
 }
 
 
@@ -91,7 +95,16 @@ void KeyItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 	if ( firstMove && (event->scenePos() - moveStartMouse).manhattanLength() < SNAPWIDTH )
 		return;
 	firstMove = false;
-	anim->itemMove( this, event->scenePos(), moveStartPosition, moveStartMouse );
+
+	// by default only the value changes, with Ctrl only the time, with Shift both
+	QPointF mouse = event->scenePos();
+	if ( !( event->modifiers() & Qt::ShiftModifier ) ) {
+		if ( event->modifiers() & Qt::ControlModifier )
+			mouse.setY( moveStartMouse.y() );
+		else
+			mouse.setX( moveStartMouse.x() );
+	}
+	anim->itemMove( this, mouse, moveStartPosition, moveStartMouse );
 }
 
 

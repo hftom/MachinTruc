@@ -18,6 +18,8 @@ public:
 	~FilterWidget();
 	QSharedPointer<Filter> getFilter() { return filter; }
 	void setAnimActive( Parameter *p );
+	QList<Parameter*> animatableParams(); // numeric keyframeable parameters, in display order
+	ParameterWidget* getParamWidget( Parameter *p );
 	
 private slots:
 	void deleteFilter();

@@ -151,6 +151,9 @@ AnimationKey::AnimationKey( int typeKey, double position, double value )
 
 double AnimationGraph::valueAt( double time )
 {
+	if ( keys.isEmpty() )
+		return 0;
+
 	int i;
 	for ( i = keys.count() - 1; i > -1; --i ) {
 		if ( keys[i].x <= time ) {

@@ -34,6 +34,7 @@ void GLDropShadow::ovdUpdate( QString type, QVariant val )
 bool GLDropShadow::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
 {
 	Q_UNUSED( p );
+	ovdReference = QSizeF( src->glWidth, src->glHeight );
 	QColor c = getParamValue( color ).value<QColor>();
 	// convert gamma and premultiply
 	sRgbColorToLinear( c );

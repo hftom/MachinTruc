@@ -104,6 +104,7 @@ bool GLSize::process( const QList<Effect*> &el, double pts, Frame *src, Profile 
 	double pw = p->getVideoWidth();
 	double ph = p->getVideoHeight();
 	double psar = p->getVideoSAR();
+	ovdReference = QSizeF( pw, ph );
 	bool vertical = (double)src->glWidth / (double)src->glHeight < pw / ph;
 	
 	if (!ovdScale.isNull()) {

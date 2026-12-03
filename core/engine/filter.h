@@ -6,6 +6,7 @@
 #include <QList>
 #include <QSharedPointer>
 #include <QPointF>
+#include <QSizeF>
 
 #include "parameter.h"
 
@@ -55,9 +56,12 @@ public:
 	
 	virtual void ovdUpdate( QString /*type*/, QVariant /*val*/ ) {}
 	void enableOVD( bool b ) { showOVD = b; }
+	// size in pixels the overlay translations are relative to (the offset parameters are percents of it); empty until a frame is processed
+	QSizeF getOvdReference() const { return ovdReference; }
 	bool ovdEnabled() { return showOVD; }
 
 protected:
+	QSizeF ovdReference;
 	Parameter* addParameter( QString id, QString name, int type, QVariant def, QVariant min, QVariant max, bool keyframeable, const QString &suffix = QString() );
 	Parameter* addBooleanParameter( QString id, QString name, QVariant def );
 	void prependLastParameter();

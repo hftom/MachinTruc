@@ -42,6 +42,8 @@ void GLText::ovdUpdate( QString type, QVariant val )
 
 bool GLText::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
 {
+	ovdReference = QSizeF( src->glWidth, src->glHeight );
+
 	if (!ovdOffset.isNull()) {
 		QPointF pos = ovdOffset.toPointF();
 		if ( !xOffset->graph.keys.count() )

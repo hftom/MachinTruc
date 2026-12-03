@@ -19,6 +19,18 @@ public:
 
 
 
+class Parameter;
+
+// A change of the animation graph of a parameter, for the undo
+class AnimationChange
+{
+public:
+	Parameter *param;
+	QList<AnimationKey> oldKeys, newKeys;
+};
+
+
+
 class AnimationGraph
 {
 public:

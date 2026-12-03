@@ -7,6 +7,9 @@
 #include "animitem.h"
 
 #define BORDER 5
+#define SNAPCURSOR 8 // pixels from the cursor where a key dragged in time snaps to it
+#define DRAGSETTLE 250 // ms after a drag where the positions coming from the video are ignored
+#define SNAPKEY 5 // pixels from a key where the cursor snaps to it
 
 
 
@@ -14,10 +17,14 @@ AnimItem::AnimItem() : QGraphicsRectItem(),
 	currentParamWidget( NULL ),
 	currentFilterWidget( NULL ),
 	lastPts( 0 ),
+	timeDragged( false ),
+	dragIndex( -1 ),
+	draggingKey( false ),
+	frameDuration( 40000 ),
 	draggingCursor( false ),
 	cursorPos( -1 )
 {
-	setToolTip( tr( "Click or drag to move the cursor, double-click to add a key,\nright-click a key to delete it, double-click a key to change its interpolation\n(square: constant, diamond: linear, circle: curve)" ) );
+	setToolTip( tr( "Click or drag to move the cursor, double-click to add a key,\nright-click a key to delete it, double-click a key to change its interpolation\n(square: constant, diamond: linear, circle: curve)\nDrag a key: value only. Ctrl: time only. Shift: both.\nIn time, a key snaps to the cursor and to the frames." ) );
 	setRect( 0, 0, 10, 10 );
 	setPen( QPen( QColor("silver") ) );
 	setBrush( QBrush( QColor(255,255,200) ) );
@@ -40,7 +47,12 @@ void AnimItem::reset()
 	currentFilterWidget = NULL;
 	currentKeyIndex = 0;
 	draggingCursor = false;
+	timeDragged = false;
+	draggingKey = false;
 	cursorPos = -1;
+	ghostParams.clear();
+	ghostColors.clear();
+	committed.clear();
 }
 
 
@@ -48,6 +60,9 @@ void AnimItem::reset()
 void AnimItem::setCursorPos( double pts, bool isPlaying )
 {
 	Q_UNUSED( isPlaying );
+
+	if ( draggingKey || draggingCursor || ( dragEnd.isValid() && dragEnd.elapsed() < DRAGSETTLE ) )
+		return;
 
 	lastPts = pts;
 	updateCursor();
@@ -66,8 +81,121 @@ void AnimItem::updateCursor()
 
 	if ( qAbs( pos - cursorPos ) > 0.00001 ) {
 		cursorPos = pos;
+		syncSelection();
 		update();
 	}
+}
+
+
+
+// The key at the cursor (within a frame), the nearest one. Created if there is none and create is set:
+// the cursor decides which time of the animation is edited. -1 if the cursor is outside of the effect.
+int AnimItem::keyAtCursor( bool create )
+{
+	if ( !currentParam || !currentFilterWidget || cursorPos < 0 || cursorPos > 1 )
+		return -1;
+	QSharedPointer<Filter> f = currentFilterWidget->getFilter();
+	if ( !f || f->getLength() <= 0 )
+		return -1;
+
+	double best = frameDuration / f->getLength();
+	int index = -1;
+	for ( int i = 0; i < currentParam->graph.keys.count(); ++i ) {
+		double d = qAbs( currentParam->graph.keys[i].x - cursorPos );
+		if ( d <= best ) {
+			best = d;
+			index = i;
+		}
+	}
+	if ( index < 0 && create ) {
+		index = createKeyAt( cursorPos );
+		selectIndex( index );
+	}
+	return index;
+}
+
+
+
+// A key at this time on the edited parameter and on the synchronized ones, at the value of their curves.
+int AnimItem::createKeyAt( double x )
+{
+	QList<AnimationKey> &gk = currentParam->graph.keys;
+	int pos = 0;
+	while ( pos < gk.count() && gk[pos].x <= x )
+		++pos;
+	pos = qBound( 1, pos, gk.count() - 1 );
+
+	double y = currentParam->graph.valueAt( x );
+	gk.insert( pos, AnimationKey( AnimationKey::LINEAR, x, y ) );
+
+	KeyItem *k = new KeyItem( this );
+	k->setKeyType( AnimationKey::LINEAR );
+	k->setPos( x * rect().width() - HALFKEYSIZE, rect().height() - y * rect().height() - HALFKEYSIZE + BORDER );
+	keys.insert( pos, k );
+
+	insertSyncedKeys( x );
+	return pos;
+}
+
+
+
+void AnimItem::selectIndex( int index )
+{
+	for ( int i = 0; i < keys.count(); ++i )
+		keys[i]->setSelected( i == index );
+	currentKeyIndex = index;
+	update();
+}
+
+
+
+// The selected key is the one at the cursor, if any. The widget of the parameter shows the value at the cursor.
+void AnimItem::syncSelection()
+{
+	if ( !currentParam || keys.isEmpty() )
+		return;
+
+	int index = keyAtCursor( false );
+	for ( int i = 0; i < keys.count(); ++i )
+		keys[i]->setSelected( i == index );
+	if ( index >= 0 )
+		currentKeyIndex = index;
+
+	if ( currentParamWidget && cursorPos >= 0 && cursorPos <= 1 && !currentParam->graph.keys.isEmpty() )
+		currentParamWidget->animValueChanged( currentParam->getUnnormalizedValue( currentParam->graph.valueAt( cursorPos ) ) );
+	update();
+}
+
+
+
+// The value is in the units of the parameter and stays within its range.
+void AnimItem::setKeyValue( int index, double value )
+{
+	currentParam->graph.keys[index].y = qBound( 0.0, currentParam->getNormalizedKeyValue( value ), 1.0 );
+	double w = rect().width();
+	double h = rect().height();
+	keys[index]->setPos( currentParam->graph.keys[index].x * w - HALFKEYSIZE,
+			h - currentParam->graph.keys[index].y * h - HALFKEYSIZE + BORDER );
+	propagateConstant( index );
+	currentKeyIndex = index;
+}
+
+
+
+// Selecting a key puts the cursor, and so the video, at its time.
+void AnimItem::seekToKey( KeyItem *it )
+{
+	int index = keys.indexOf( it );
+	if ( index < 0 || !currentFilterWidget )
+		return;
+	QSharedPointer<Filter> f = currentFilterWidget->getFilter();
+	if ( !f || f->getLength() <= 0 )
+		return;
+
+	double pts = f->getPosition() + f->getPositionOffset() + currentParam->graph.keys[index].x * f->getLength();
+	lastPts = pts;
+	updateCursor();
+	emit seekTo( pts );
 }
 
 
@@ -80,7 +208,18 @@ void AnimItem::seekFromX( double x )
 	if ( !f || f->getLength() <= 0 )
 		return;
 
-	double pts = f->getPosition() + f->getPositionOffset() + qBound( 0.0, x / rect().width(), 1.0 ) * f->getLength();
+	// the cursor snaps to the keys which are a few pixels away
+	double snapped = x;
+	double best = SNAPKEY;
+	for ( int i = 0; i < currentParam->graph.keys.count(); ++i ) {
+		double kx = currentParam->graph.keys[i].x * rect().width();
+		if ( qAbs( x - kx ) <= best ) {
+			best = qAbs( x - kx );
+			snapped = kx;
+		}
+	}
+
+	double pts = f->getPosition() + f->getPositionOffset() + qBound( 0.0, snapped / rect().width(), 1.0 ) * f->getLength();
 	lastPts = pts;
 	updateCursor();
 	emit seekTo( pts );
@@ -112,32 +251,70 @@ void AnimItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 {
 	Q_UNUSED( event );
 	draggingCursor = false;
+	dragEnd.restart();
 }
 
 
 
-// Pushes an undo step if the graph differs from the last one.
+static bool sameKeys( const QList<AnimationKey> &a, const QList<AnimationKey> &b )
+{
+	if ( a.count() != b.count() )
+		return false;
+	for ( int i = 0; i < a.count(); ++i ) {
+		if ( a[i].keyType != b[i].keyType || a[i].x != b[i].x || a[i].y != b[i].y )
+			return false;
+	}
+	return true;
+}
+
+
+
+// Pushes an undo step if the graph of the edited parameter, or of one of the synchronized ones, differs from the last one.
 void AnimItem::commitEdit( bool mergeable )
 {
 	if ( !currentParam || !currentFilterWidget )
 		return;
 
-	QList<AnimationKey> now = currentParam->graph.keys;
-	bool same = ( now.count() == committedKeys.count() );
-	for ( int i = 0; same && i < now.count(); ++i )
-		same = now[i].keyType == committedKeys[i].keyType && now[i].x == committedKeys[i].x && now[i].y == committedKeys[i].y;
-	if ( same )
-		return;
+	QList<Parameter*> all;
+	all.append( currentParam );
+	all += ghostParams;
 
-	QList<AnimationKey> old = committedKeys;
-	committedKeys = now;
-	emit animUndoCommand( currentFilterWidget->getFilter(), currentParam, old, now, mergeable );
+	QList<AnimationChange> changes;
+	for ( int i = 0; i < all.count(); ++i ) {
+		Parameter *p = all[i];
+		if ( !committed.contains( p ) || sameKeys( committed[p], p->graph.keys ) ) {
+			committed[p] = p->graph.keys;
+			continue;
+		}
+		AnimationChange change;
+		change.param = p;
+		change.oldKeys = committed[p];
+		change.newKeys = p->graph.keys;
+		changes.append( change );
+		committed[p] = p->graph.keys;
+	}
+
+	if ( !changes.isEmpty() )
+		emit animUndoCommand( currentFilterWidget->getFilter(), changes, mergeable );
+}
+
+
+
+void AnimItem::keyDragStarted()
+{
+	draggingKey = true;
 }
 
 
 
 void AnimItem::keyReleased()
 {
+	// the key was dragged in time: the cursor and the video go to it
+	if ( timeDragged && dragIndex >= 0 && dragIndex < keys.count() )
+		seekToKey( keys[dragIndex] );
+	timeDragged = false;
+	draggingKey = false;
+	dragEnd.restart();
 	commitEdit( false );
 }
 
@@ -159,16 +336,19 @@ void AnimItem::removeGraph()
 
 
 
-void AnimItem::sendValue( double val )
+void AnimItem::sendValue( double val, bool refresh )
 {
 	if ( currentParamWidget ) {
 		currentParamWidget->animValueChanged( currentParam->getUnnormalizedValue( val ) );
-		emit updateFrame();
+		if ( refresh )
+			emit updateFrame();
 	}
 }
 
 
 
+// The overlay on the video moved the element: the value is set at the time of the cursor (a key is created
+// there if needed), on the edited parameter and on the synchronized X and Y offsets.
 void AnimItem::ovdUpdate( QList<OVDUpdateMessage> msg )
 {
 	if ( !msg.count() )
@@ -180,37 +360,74 @@ void AnimItem::ovdUpdate( QList<OVDUpdateMessage> msg )
 		m.filter->ovdUpdate( m.messageType, m.values );
 	}
 
-	bool updated = false;
-	double updatedValue;
+	bool changed = false;
 	if ( currentParam && currentParamWidget && currentFilterWidget && currentFilterWidget->getFilter() == msg[0].filter ) {
+		QSizeF ref = msg[0].filter->getOvdReference();
+		QList<Parameter*> params;
+		params.append( currentParam );
+		params += ghostParams;
+
 		for ( i = 0; i < msg.count(); ++i ) {
 			OVDUpdateMessage m = msg[i];
-			if ( m.messageType == "translate" ) {
-				if ( currentParam->id == "xOffset" ) {
-					currentParamWidget->animValueChanged( updatedValue = m.values.x() );
-					updated = true;
+			if ( m.messageType == "translate" && ref.width() > 0 && ref.height() > 0 ) {
+				bool concerned = false;
+				for ( int j = 0; j < params.count(); ++j )
+					concerned = concerned || params[j]->id == "xOffset" || params[j]->id == "yOffset";
+				if ( !concerned )
+					continue;
+
+				int index = keyAtCursor( true );
+				if ( index < 0 )
 					break;
+				double keyX = currentParam->graph.keys[index].x;
+				insertSyncedKeys( keyX );
+
+				for ( int j = 0; j < params.count(); ++j ) {
+					Parameter *p = params[j];
+					// the translation is in pixels, the offsets are percents of the reference size
+					double v;
+					if ( p->id == "xOffset" )
+						v = m.values.x() * 100.0 / ref.width();
+					else if ( p->id == "yOffset" )
+						v = m.values.y() * 100.0 / ref.height();
+					else
+						continue;
+
+					if ( p == currentParam ) {
+						currentParamWidget->animValueChanged( v );
+						setKeyValue( index, v );
+					}
+					else {
+						for ( int k = 0; k < p->graph.keys.count(); ++k ) {
+							if ( p->graph.keys[k].x == keyX ) {
+								p->graph.keys[k].y = qBound( 0.0, p->getNormalizedKeyValue( v ), 1.0 );
+								propagateConstantData( p, k );
+								break;
+							}
+						}
+					}
 				}
-				else if ( currentParam->id == "yOffset" ) {
-					currentParamWidget->animValueChanged( updatedValue = m.values.y() );
-					updated = true;
-					break;
-				}
+				changed = true;
+				break;
 			}
 			else if ( m.messageType == "scale" && currentParam->id == "sizePercent" ) {
-				currentParamWidget->animValueChanged( updatedValue = m.values.x() );
-				updated = true;
+				int index = keyAtCursor( true );
+				if ( index < 0 )
+					break;
+				currentParamWidget->animValueChanged( m.values.x() );
+				setKeyValue( index, m.values.x() );
+				changed = true;
 				break;
 			}
 		}
 	}
 
 	emit ovdValueChanged( currentParamWidget );
-	if ( updated ) {
-		keyValueChanged( currentParam, updatedValue * 100.0 );
+	if ( changed ) {
+		commitEdit( true );
+		update();
 	}
-	else
-		emit updateFrame();
+	emit updateFrame();
 }
 
 
@@ -231,14 +448,12 @@ void AnimItem::keyValueChanged( Parameter *p, QVariant val )
 			return;
 	}
 
-	QRectF r = rect();
-	double w = r.width();
-	double h = r.height();
-	currentParam->graph.keys[currentKeyIndex].y = currentParam->getNormalizedKeyValue( value );
-	double x = currentParam->graph.keys[currentKeyIndex].x * w - HALFKEYSIZE;
-	double y = h - currentParam->graph.keys[currentKeyIndex].y * h - HALFKEYSIZE + BORDER;
-	keys[currentKeyIndex]->setPos( x, y );
-	propagateConstant( currentKeyIndex );
+	// the value applies at the time of the cursor: a key is created there if needed
+	int index = keyAtCursor( true );
+	if ( index < 0 )
+		return;
+	selectIndex( index );
+	setKeyValue( index, value );
 	commitEdit( true );
 	update();
 	emit updateFrame();
@@ -271,7 +486,7 @@ void AnimItem::buildKeys()
 		keys.append( k );
 	}
 
-	committedKeys = currentParam->graph.keys;
+	committed[currentParam] = currentParam->graph.keys;
 }
 
 
@@ -283,9 +498,10 @@ bool AnimItem::refresh( Parameter *p )
 	if ( !currentParam || currentParam != p )
 		return false;
 
-	int index = currentKeyIndex;
 	buildKeys();
-	itemSelected( keys[qBound( 0, index, keys.count() - 1 )] );
+	for ( int i = 0; i < ghostParams.count(); ++i )
+		committed[ghostParams[i]] = ghostParams[i]->graph.keys;
+	syncSelection();
 	update();
 	emit updateFrame();
 	return true;
@@ -312,7 +528,7 @@ void AnimItem::setCurrentParam( FilterWidget *f, ParameterWidget *pw, Parameter 
 	buildKeys();
 	currentFilterWidget->setAnimActive( currentParam );
 	updateCursor();
-	itemSelected( keys.first() );
+	syncSelection();
 	connect( currentParamWidget, SIGNAL(keyValueChanged(Parameter*,QVariant)), this, SLOT(keyValueChanged(Parameter*,QVariant)) );
 
 	update();
@@ -375,31 +591,78 @@ void AnimItem::itemSelected( KeyItem *it )
 
 
 
+// A time (normalized) for a dragged key: the cursor if it is close, else the nearest frame.
+double AnimItem::snapTime( double v, double width )
+{
+	if ( cursorPos >= 0 && cursorPos <= 1 && qAbs( v - cursorPos ) * width <= SNAPCURSOR )
+		return cursorPos;
+
+	if ( currentFilterWidget && frameDuration > 0 ) {
+		QSharedPointer<Filter> f = currentFilterWidget->getFilter();
+		if ( f && f->getLength() > 0 ) {
+			double start = f->getPosition() + f->getPositionOffset();
+			double pts = qRound64( ( start + v * f->getLength() ) / frameDuration ) * frameDuration;
+			return ( pts - start ) / f->getLength();
+		}
+	}
+	return v;
+}
+
+
+
 void AnimItem::itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF startMouse )
 {
 	int index = keys.indexOf( it );
+	double w = rect().width();
+	double h = rect().height();
+	AnimationKey &key = currentParam->graph.keys[index];
+	double oldX = key.x;
 
-	QPointF newPos = startPos + mouse - startMouse;
-	QPointF center = newPos + QPointF( HALFKEYSIZE, HALFKEYSIZE );
-	QRectF r = rect();
-	r.setBottomRight( r.bottomRight() - QPointF( 1, 1 ) );
+	QPointF center = startPos + mouse - startMouse + QPointF( HALFKEYSIZE, HALFKEYSIZE );
 
-	center.ry() = qBound( r.y(), center.y(), r.height() + BORDER );
+	// the time (or the value) is only changed if the key is dragged in time (or in value):
+	// it must not drift when only the other one changes
+	bool timeDrag = mouse.x() != startMouse.x();
+	bool valueDrag = mouse.y() != startMouse.y();
 
+	// the keys of the synchronized parameters which are at the same time move with this one
+	QList< QPair<Parameter*, int> > others;
+
+	double newX = oldX;
 	if ( index == 0 )
-		center.rx() = 0;
+		newX = 0;
 	else if ( index == keys.count() - 1 )
-		center.rx() = r.width();
-	else
-		center.rx() = qBound( keys[index-1]->scenePos().x() + HALFKEYSIZE + 1.5,
-				center.x(), keys[index+1]->scenePos().x() + HALFKEYSIZE - 1.5 );
+		newX = 1;
+	else if ( timeDrag ) {
+		others = syncedKeysAt( oldX, true );
 
-	currentParam->graph.keys[index].x = center.x() / r.width();
-	currentParam->graph.keys[index].y = 1.0 - (center.y() - BORDER) / r.height();
-	it->setPos( center - QPointF( HALFKEYSIZE, HALFKEYSIZE ) );
+		// the key can't go past its neighbors, nor those of the synchronized keys
+		double eps = 2.0 / w;
+		double lo = currentParam->graph.keys[index-1].x + eps;
+		double hi = currentParam->graph.keys[index+1].x - eps;
+		for ( int i = 0; i < others.count(); ++i ) {
+			QList<AnimationKey> &ok = others[i].first->graph.keys;
+			lo = qMax( lo, ok[others[i].second - 1].x + eps );
+			hi = qMin( hi, ok[others[i].second + 1].x - eps );
+		}
+		newX = qMax( lo, qMin( hi, snapTime( center.x() / w, w ) ) );
+	}
+
+	key.x = newX;
+	for ( int i = 0; i < others.count(); ++i )
+		others[i].first->graph.keys[others[i].second].x = newX;
+	if ( valueDrag )
+		key.y = qBound( 0.0, 1.0 - ( center.y() - BORDER ) / h, 1.0 );
+	it->setPos( newX * w - HALFKEYSIZE, h - key.y * h - HALFKEYSIZE + BORDER );
 
 	propagateConstant( index );
-	sendValue( currentParam->graph.keys[index].y );
+	// the cursor stays where it was while the key is dragged in time: it is the reference the key snaps to
+	bool timeMoved = newX != oldX;
+	if ( timeMoved ) {
+		timeDragged = true;
+		dragIndex = index;
+	}
+	sendValue( key.y, !timeMoved );
 	update();
 }
 
@@ -412,18 +675,26 @@ void AnimItem::mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event )
 	if ( !currentParam )
 		return;
 
-	QRectF r = rect();
-	r.setBottomRight( r.bottomRight() - QPointF( 1, 1 ) );
-	double x = event->scenePos().x() / r.width();
-	double y = 1.0 - event->scenePos().y() / r.height();
+	double w = rect().width();
+	double h = rect().height();
+	double x = qBound( 0.0, event->scenePos().x() / w, 1.0 );
+	double y = qBound( 0.0, 1.0 - ( event->scenePos().y() - BORDER ) / h, 1.0 );
 
-	for ( i = 0; i < currentParam->graph.keys.count(); ++i ) {
+	for ( i = 1; i < currentParam->graph.keys.count(); ++i ) {
 		if ( x < currentParam->graph.keys[i].x ) {
+			// the new key snaps to the cursor or to a frame, between its neighbors
+			double eps = 2.0 / w;
+			double lo = currentParam->graph.keys[i-1].x + eps;
+			double hi = currentParam->graph.keys[i].x - eps;
+			if ( lo <= hi )
+				x = qMax( lo, qMin( hi, snapTime( x, w ) ) );
+
 			currentParam->graph.keys.insert( i, AnimationKey( AnimationKey::LINEAR, x, y ) );
-			keys.insert( i, new KeyItem( this ) );
-			keys[i]->setPos( event->scenePos() - QPointF( HALFKEYSIZE, HALFKEYSIZE ) );
-			itemMove( keys[i], QPointF( 0, 0 ), keys[i]->pos(), QPointF( 0, 0 ) );
-			itemSelected( keys[i] );
+			KeyItem *k = new KeyItem( this );
+			k->setPos( x * w - HALFKEYSIZE, h - y * h - HALFKEYSIZE + BORDER );
+			keys.insert( i, k );
+			itemSelected( k );
+			insertSyncedKeys( x );
 			commitEdit( false );
 			break;
 		}
@@ -437,6 +708,7 @@ void AnimItem::mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event )
 void AnimItem::keyDoubleClicked( KeyItem *it )
 {
 	int index = keys.indexOf( it );
+	QList< QPair<Parameter*, int> > others = syncedKeysAt( currentParam->graph.keys[index].x, false );
 
 	if ( currentParam->graph.keys[index].keyType == AnimationKey::CONSTANT )
 		currentParam->graph.keys[index].keyType = AnimationKey::LINEAR;
@@ -447,6 +719,13 @@ void AnimItem::keyDoubleClicked( KeyItem *it )
 		propagateConstant( index );
 	}
 	it->setKeyType( currentParam->graph.keys[index].keyType );
+
+	// same interpolation for the synchronized keys
+	for ( int i = 0; i < others.count(); ++i ) {
+		others[i].first->graph.keys[others[i].second].keyType = currentParam->graph.keys[index].keyType;
+		if ( currentParam->graph.keys[index].keyType == AnimationKey::CONSTANT )
+			propagateConstantData( others[i].first, others[i].second );
+	}
 	commitEdit( false );
 
 	update();
@@ -474,15 +753,78 @@ void AnimItem::deleteKey( int index )
 	if ( !currentParam || index < 1 || index > keys.count() - 2 )
 		return;
 
+	QList< QPair<Parameter*, int> > others = syncedKeysAt( currentParam->graph.keys[index].x, true );
+
 	delete keys.takeAt( index );
 	currentParam->graph.keys.removeAt( index );
 
+	// the synchronized keys at the same time are deleted too
+	for ( int i = 0; i < others.count(); ++i ) {
+		others[i].first->graph.keys.removeAt( others[i].second );
+		propagateConstantData( others[i].first, others[i].second - 1 );
+	}
+
 	// a constant key before the deleted one now holds up to the new next key
 	propagateConstant( index - 1 );
-	itemSelected( keys[index - 1] );
+	syncSelection();
 	commitEdit( false );
 	update();
 	emit updateFrame();
+}
+
+
+
+// The keys of the synchronized parameters which are exactly at the same time as a key of the edited one.
+QList< QPair<Parameter*, int> > AnimItem::syncedKeysAt( double x, bool interiorOnly )
+{
+	QList< QPair<Parameter*, int> > list;
+	for ( int i = 0; i < ghostParams.count(); ++i ) {
+		QList<AnimationKey> &k = ghostParams[i]->graph.keys;
+		for ( int j = interiorOnly ? 1 : 0; j < ( interiorOnly ? k.count() - 1 : k.count() ); ++j ) {
+			if ( k[j].x == x ) {
+				list.append( QPair<Parameter*, int>( ghostParams[i], j ) );
+				break;
+			}
+		}
+	}
+	return list;
+}
+
+
+
+// A key was created at this time on the edited parameter: create one on the synchronized parameters,
+// at the value of their curve so that it doesn't change.
+void AnimItem::insertSyncedKeys( double x )
+{
+	for ( int i = 0; i < ghostParams.count(); ++i ) {
+		AnimationGraph &g = ghostParams[i]->graph;
+		int pos = 0;
+		while ( pos < g.keys.count() && g.keys[pos].x <= x )
+			++pos;
+		if ( pos == 0 || pos == g.keys.count() || g.keys[pos-1].x == x )
+			continue;
+		g.keys.insert( pos, AnimationKey( g.keys[pos-1].keyType, x, g.valueAt( x ) ) );
+	}
+}
+
+
+
+void AnimItem::propagateConstantData( Parameter *p, int index )
+{
+	QList<AnimationKey> &k = p->graph.keys;
+	if ( index < 0 || index >= k.count() )
+		return;
+
+	int i = index;
+	while ( i != k.count() - 1 && k[i].keyType == AnimationKey::CONSTANT ) {
+		k[i+1].y = k[i].y;
+		++i;
+	}
+	i = index;
+	while ( i > 0 && k[i-1].keyType == AnimationKey::CONSTANT ) {
+		k[i-1].y = k[i].y;
+		--i;
+	}
 }
 
 
@@ -540,48 +882,44 @@ void AnimItem::paintGrid( QPainter *painter, int w, int h )
 
 
 
-void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget )
+// Draws the curve of a parameter. The edited one is colored by interpolation type, the others by the given color.
+void AnimItem::paintGraph( QPainter *painter, Parameter *p, int w, int h, const QColor *color )
 {
-	QGraphicsRectItem::paint( painter, option, widget );
-
-	if ( !currentParam )
-		return;
-
-	int i, j, w = rect().width(), h = rect().height();
+	int i, j;
 	QPen pen;
 	pen.setWidth( 1 );
 
-	paintGrid( painter, w, h );
+	for ( i = 0; i < p->graph.keys.count() - 1; ++i ) {
+		int x1 = p->graph.keys[i].x * w;
+		int x2 = p->graph.keys[i+1].x * w;
+		double y1 = p->graph.keys[i].y;
+		double y2 = p->graph.keys[i+1].y;
+		int type = p->graph.keys[i].keyType;
 
-	for ( i = 0; i < currentParam->graph.keys.count() - 1; ++i ) {
-		int x1 = currentParam->graph.keys[i].x * w;
-		int x2 = currentParam->graph.keys[i+1].x * w;
-		double y1 = currentParam->graph.keys[i].y;
-		double y2 = currentParam->graph.keys[i+1].y;
+		if ( color )
+			pen.setColor( *color );
+		else if ( type == AnimationKey::LINEAR )
+			pen.setColor( QColor("green") );
+		else if ( type == AnimationKey::CURVE )
+			pen.setColor( QColor("red") );
+		else
+			pen.setColor( QColor("blue") );
+		painter->setPen( pen );
 
 		double ipol;
-		if ( currentParam->graph.keys[i].keyType == AnimationKey::LINEAR ) {
-			pen.setColor( QColor("green") );
-			painter->setPen( pen );
+		if ( type == AnimationKey::LINEAR )
 			ipol = linearInterpolate( y1, y2, 0 );
-		}
-		else if ( currentParam->graph.keys[i].keyType == AnimationKey::CURVE ) {
-			pen.setColor( QColor("red") );
-			painter->setPen( pen );
+		else if ( type == AnimationKey::CURVE )
 			ipol = cosineInterpolate( y1, y2, 0 );
-		}
-		else {
-			pen.setColor( QColor("blue") );
-			painter->setPen( pen );
+		else
 			ipol = y1;
-		}
 		int lastX = x1;
 		int lastY = h - (ipol * h);
 		painter->drawPoint( lastX, lastY );
 		for ( j = x1 + 1; j < x2 + 1; ++j ) {
-			if ( currentParam->graph.keys[i].keyType == AnimationKey::LINEAR )
+			if ( type == AnimationKey::LINEAR )
 				ipol = linearInterpolate( y1, y2, (double)(j - x1) / (double)( x2 - x1 ) );
-			else if ( currentParam->graph.keys[i].keyType == AnimationKey::CURVE )
+			else if ( type == AnimationKey::CURVE )
 				ipol = cosineInterpolate( y1, y2, (double)(j - x1) / (double)( x2 - x1 ) );
 			else
 				ipol = y1;
@@ -591,6 +929,42 @@ void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option,
 			lastY = y;
 		}
 	}
+}
+
+
+
+void AnimItem::setGhosts( const QList<Parameter*> &params, const QList<QColor> &colors )
+{
+	ghostParams = params;
+	ghostColors = colors;
+	for ( int i = 0; i < ghostParams.count(); ++i )
+		committed[ghostParams[i]] = ghostParams[i]->graph.keys;
+	update();
+}
+
+
+
+void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget )
+{
+	QGraphicsRectItem::paint( painter, option, widget );
+
+	// the graph can be empty while it is being removed
+	if ( !currentParam || currentParam->graph.keys.isEmpty() )
+		return;
+
+	int i, w = rect().width(), h = rect().height();
+	QPen pen;
+	pen.setWidth( 1 );
+
+	paintGrid( painter, w, h );
+
+	// the curves of the other parameters, behind the edited one
+	for ( i = 0; i < ghostParams.count(); ++i ) {
+		QColor color = ghostColors[i];
+		color.setAlpha( 160 );
+		paintGraph( painter, ghostParams[i], w, h, &color );
+	}
+	paintGraph( painter, currentParam, w, h, NULL );
 
 	if ( cursorPos >= 0 && cursorPos <= 1 ) {
 		pen.setColor( QColor(128, 128, 128) );

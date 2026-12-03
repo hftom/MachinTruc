@@ -110,9 +110,9 @@ TopWindow::TopWindow()
 	animEditor = new AnimEditor( 0 );
 	connect( this, SIGNAL(setCursorPos(double,bool)), animEditor, SLOT(setCursorPos(double,bool)) );
 	connect( animEditor, SIGNAL(seekTo(double)), this, SLOT(animEditorSeek(double)) );
-	connect( animEditor, SIGNAL(animUndoCommand(QSharedPointer<Filter>,Parameter*,QList<AnimationKey>,QList<AnimationKey>,bool)),
-			 timeline, SLOT(animUndoCommand(QSharedPointer<Filter>,Parameter*,QList<AnimationKey>,QList<AnimationKey>,bool)) );
-	connect( timeline, SIGNAL(animGraphRestored(Parameter*)), this, SLOT(animGraphRestored(Parameter*)) );
+	connect( animEditor, SIGNAL(animUndoCommand(QSharedPointer<Filter>,QList<AnimationChange>,bool)),
+			 timeline, SLOT(animUndoCommand(QSharedPointer<Filter>,QList<AnimationChange>,bool)) );
+	connect( timeline, SIGNAL(animGraphRestored(QList<Parameter*>)), this, SLOT(animGraphRestored(QList<Parameter*>)) );
 	connect( animEditor, SIGNAL(quitEditor()), this, SLOT(quitEditor()) );
 	connect( animEditor, SIGNAL(updateFrame()), sampler, SLOT(updateFrame()) );
 	// volume changes are visible on the waveforms
@@ -712,6 +712,7 @@ void TopWindow::projectSettings( int warn )
 void TopWindow::editAnimation( FilterWidget* f, ParameterWidget *pw, Parameter *p )
 {
 	timelineStackedWidget->setCurrentIndex( 1 );
+	animEditor->setFrameDuration( sampler->getCurrentScene()->getProfile().getVideoFrameDuration() );
 	animEditor->setCurrentParam( f, pw, p );
 }
 
@@ -967,9 +968,12 @@ void TopWindow::animEditorSeek( double pts )
 
 
 
-void TopWindow::animGraphRestored( Parameter *p )
+void TopWindow::animGraphRestored( QList<Parameter*> params )
 {
-	if ( !animEditor->refreshParam( p ) )
+	bool shown = false;
+	for ( int i = 0; i < params.count(); ++i )
+		shown = animEditor->refreshParam( params[i] ) || shown;
+	if ( !shown )
 		timeline->refreshSelection();
 }
 

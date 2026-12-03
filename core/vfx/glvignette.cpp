@@ -31,6 +31,7 @@ void GLVignette::ovdUpdate( QString type, QVariant val )
 bool GLVignette::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
 {
 	Q_UNUSED( p );
+	ovdReference = QSizeF( src->glWidth, src->glHeight );
 	
 	if (!ovdOffset.isNull()) {
 		QPointF pos = ovdOffset.toPointF();

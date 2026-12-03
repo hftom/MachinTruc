@@ -91,6 +91,7 @@ QString GLMask::getMaskDescriptor( double pts, Frame *src, Profile *p  )
 bool GLMask::processMask( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
 {
 	Q_UNUSED(p);
+	ovdReference = QSizeF( src->glWidth, src->glHeight );
 	int mode = getParamValue(selectionMode).toInt();
 	int type = getParamValue(shapeType).toInt();
 	bool hasColor = mode == COLORSELECTION || mode == COLORSHAPESELECTION;
