@@ -1586,6 +1586,21 @@ void Timeline::filterReordered( Clip *c, bool video, int index, int newIndex )
 
 
 
+// a ready made title is a blank clip with the title effect
+void Timeline::addTitle( Clip *clip, int style )
+{
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLTitle" );
+	if ( f.isNull() )
+		return;
+	((GLTitle*)f.data())->applyPreset( style );
+	f->setPosition( clip->position() );
+	f->setPositionOffset( 0 );
+	f->setLength( clip->length() );
+	clip->videoFilters.append( f.staticCast<GLFilter>() );
+}
+
+
+
 void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 {
 	const QMimeData *mimeData = event->mimeData();
@@ -1599,7 +1614,8 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 		if ( ok ) {
 			double start, len;
 			QString filename = t.remove( 0, i ).trimmed();
-			Source* source = topParent->getDroppedCut( index, mimeData->formats().at( 0 ), filename, start, len );
+			int title;
+			Source* source = topParent->getDroppedCut( index, mimeData->formats().at( 0 ), filename, start, len, title );
 			if ( source ) {
 				if ( !droppedCut.clip ) {
 					double newPos = event->scenePos().x() * zoom;
@@ -1607,6 +1623,8 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 						newPos = 0;
 					
 					droppedCut.clip = scene->createClip( source, newPos, start, len );
+					if ( title >= 0 )
+						addTitle( droppedCut.clip, title );
 					droppedCut.clipItem = new ClipViewItem( droppedCut.clip, zoom );
 					droppedCut.enterPos = event->scenePos().x() - ( droppedCut.clipItem->getPosition() / zoom );
 					snapMove( droppedCut.clipItem, newPos, event->scenePos().x(), droppedCut.enterPos );

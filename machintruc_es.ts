@@ -371,7 +371,7 @@
     <name>FilterCollection</name>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="15"/>
-        <location filename="core/engine/filtercollection.cpp" line="55"/>
+        <location filename="core/engine/filtercollection.cpp" line="56"/>
         <source>Saturation</source>
         <translation>Saturación</translation>
     </message>
@@ -382,7 +382,7 @@
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="17"/>
-        <location filename="core/engine/filtercollection.cpp" line="56"/>
+        <location filename="core/engine/filtercollection.cpp" line="57"/>
         <source>White balance</source>
         <translation>Balance de blancos</translation>
     </message>
@@ -433,13 +433,13 @@
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="31"/>
-        <location filename="core/engine/filtercollection.cpp" line="61"/>
+        <location filename="core/engine/filtercollection.cpp" line="62"/>
         <source>Crop</source>
         <translation>Recortar</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="32"/>
-        <location filename="core/engine/filtercollection.cpp" line="62"/>
+        <location filename="core/engine/filtercollection.cpp" line="63"/>
         <source>Stabilize</source>
         <translation>Estabilizar</translation>
     </message>
@@ -454,12 +454,12 @@
         <translation>Texto</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="35"/>
+        <location filename="core/engine/filtercollection.cpp" line="36"/>
         <source>Video text</source>
         <translation>Texto con vídeo</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="36"/>
+        <location filename="core/engine/filtercollection.cpp" line="37"/>
         <source>Flames</source>
         <translation>Llamas</translation>
     </message>
@@ -470,165 +470,170 @@
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="19"/>
-        <location filename="core/engine/filtercollection.cpp" line="59"/>
+        <location filename="core/engine/filtercollection.cpp" line="60"/>
         <source>Color curves</source>
         <translation>Curvas de color</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="41"/>
+        <location filename="core/engine/filtercollection.cpp" line="42"/>
         <source>Chroma key</source>
         <translation>Incrustación croma</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="78"/>
-        <location filename="core/engine/filtercollection.cpp" line="86"/>
+        <location filename="core/engine/filtercollection.cpp" line="79"/>
+        <location filename="core/engine/filtercollection.cpp" line="87"/>
         <source>Voice compressor</source>
         <translation>Compresor de voz</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="79"/>
-        <location filename="core/engine/filtercollection.cpp" line="87"/>
+        <location filename="core/engine/filtercollection.cpp" line="80"/>
+        <location filename="core/engine/filtercollection.cpp" line="88"/>
         <source>Equalizer</source>
         <translation>Ecualizador</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="80"/>
+        <location filename="core/engine/filtercollection.cpp" line="81"/>
         <source>Normalize loudness</source>
         <translation>Normalizar el volumen</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="81"/>
+        <location filename="core/engine/filtercollection.cpp" line="82"/>
         <source>Noise reduction</source>
         <translation>Reducción de ruido</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="82"/>
+        <location filename="core/engine/filtercollection.cpp" line="83"/>
         <source>Duck under other tracks</source>
         <translation>Atenuar bajo la voz</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="37"/>
+        <location filename="core/engine/filtercollection.cpp" line="38"/>
         <source>Border color</source>
         <translation>Color del borde</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="38"/>
+        <location filename="core/engine/filtercollection.cpp" line="35"/>
+        <source>Animated title</source>
+        <translation>Título animado</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="39"/>
         <source>Background color</source>
         <translation>Color de fondo</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="40"/>
+        <location filename="core/engine/filtercollection.cpp" line="41"/>
         <source>Hand drawing</source>
         <translation>Dibujo a mano</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="42"/>
+        <location filename="core/engine/filtercollection.cpp" line="43"/>
         <source>Soft border</source>
         <translation>Borde suave</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="43"/>
+        <location filename="core/engine/filtercollection.cpp" line="44"/>
         <source>Opacity</source>
         <translation>Opacidad</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="44"/>
+        <location filename="core/engine/filtercollection.cpp" line="45"/>
         <source>Erase</source>
         <translation>Borrar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="45"/>
-        <location filename="core/engine/filtercollection.cpp" line="75"/>
+        <location filename="core/engine/filtercollection.cpp" line="46"/>
+        <location filename="core/engine/filtercollection.cpp" line="76"/>
         <source>Fade in</source>
         <translation>Fundido de entrada</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="46"/>
-        <location filename="core/engine/filtercollection.cpp" line="76"/>
+        <location filename="core/engine/filtercollection.cpp" line="47"/>
+        <location filename="core/engine/filtercollection.cpp" line="77"/>
         <source>Fade out</source>
         <translation>Fundido de salida</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="47"/>
+        <location filename="core/engine/filtercollection.cpp" line="48"/>
         <source>Drop shadow</source>
         <translation>Sombra proyectada</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="48"/>
-        <location filename="core/engine/filtercollection.cpp" line="63"/>
+        <location filename="core/engine/filtercollection.cpp" line="49"/>
+        <location filename="core/engine/filtercollection.cpp" line="64"/>
         <source>Defish</source>
         <translation>Corregir ojo de pez</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="49"/>
+        <location filename="core/engine/filtercollection.cpp" line="50"/>
         <source>Pixelize</source>
         <translation>Pixelar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="50"/>
+        <location filename="core/engine/filtercollection.cpp" line="51"/>
         <source>Water</source>
         <translation>Agua</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="51"/>
+        <location filename="core/engine/filtercollection.cpp" line="52"/>
         <source>Kaleidoscope</source>
         <translation>Caleidoscopio</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="52"/>
+        <location filename="core/engine/filtercollection.cpp" line="53"/>
         <source>Custom</source>
         <translation>Personalizado</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="57"/>
+        <location filename="core/engine/filtercollection.cpp" line="58"/>
         <source>Lift Gamma Gain</source>
         <translation>Lift Gamma Gain</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="60"/>
+        <location filename="core/engine/filtercollection.cpp" line="61"/>
         <source>Sharpen (fast)</source>
         <translation>Nitidez (rápida)</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="66"/>
-        <location filename="core/engine/filtercollection.cpp" line="90"/>
+        <location filename="core/engine/filtercollection.cpp" line="67"/>
+        <location filename="core/engine/filtercollection.cpp" line="91"/>
         <source>Crossfade</source>
         <translation>Fundido cruzado</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="67"/>
+        <location filename="core/engine/filtercollection.cpp" line="68"/>
         <source>Push</source>
         <translation>Empujar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="68"/>
+        <location filename="core/engine/filtercollection.cpp" line="69"/>
         <source>Cover</source>
         <translation>Cubrir</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="69"/>
-        <location filename="core/engine/filtercollection.cpp" line="91"/>
+        <location filename="core/engine/filtercollection.cpp" line="70"/>
+        <location filename="core/engine/filtercollection.cpp" line="92"/>
         <source>Hard cut</source>
         <translation>Corte seco</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="70"/>
+        <location filename="core/engine/filtercollection.cpp" line="71"/>
         <source>Fade out in</source>
         <translation>Fundido de salida y entrada</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="71"/>
+        <location filename="core/engine/filtercollection.cpp" line="72"/>
         <source>Frosted glass</source>
         <translation>Vidrio esmerilado</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="72"/>
+        <location filename="core/engine/filtercollection.cpp" line="73"/>
         <source>Zoom in</source>
         <translation>Acercar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="77"/>
-        <location filename="core/engine/filtercollection.cpp" line="85"/>
+        <location filename="core/engine/filtercollection.cpp" line="78"/>
+        <location filename="core/engine/filtercollection.cpp" line="86"/>
         <source>Volume</source>
         <translation>Volumen</translation>
     </message>
@@ -1479,6 +1484,89 @@
     </message>
 </context>
 <context>
+    <name>GLTitle</name>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="10"/>
+        <source>Style:</source>
+        <translation>Estilo:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="11"/>
+        <source>Accent bar</source>
+        <translation>Barra de color</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="11"/>
+        <source>Boxes</source>
+        <translation>Recuadros</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="11"/>
+        <source>Underline</source>
+        <translation>Subrayado</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="11"/>
+        <source>Centered title</source>
+        <translation>Título centrado</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="12"/>
+        <source>Title:</source>
+        <translation>Título:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="13"/>
+        <source>Subtitle:</source>
+        <translation>Subtítulo:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="14"/>
+        <source>Font:</source>
+        <translation>Fuente:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="15"/>
+        <source>Size:</source>
+        <translation>Tamaño:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="16"/>
+        <source>Text color:</source>
+        <translation>Color del texto:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="17"/>
+        <source>Accent color:</source>
+        <translation>Color de acento:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="18"/>
+        <source>X offset:</source>
+        <translation>Desplazamiento X:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="19"/>
+        <source>Y offset:</source>
+        <translation>Desplazamiento Y:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="20"/>
+        <source>Opacity:</source>
+        <translation>Opacidad:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="21"/>
+        <source>Appearance:</source>
+        <translation>Aparición:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="22"/>
+        <source>Disappearance:</source>
+        <translation>Desaparición:</translation>
+    </message>
+</context>
+<context>
     <name>GLVignette</name>
     <message>
         <location filename="core/vfx/glvignette.cpp" line="8"/>
@@ -2136,42 +2224,62 @@
 <context>
     <name>ProjectSourcesPage</name>
     <message>
-        <location filename="app/gui/projectclipspage.cpp" line="42"/>
+        <location filename="app/gui/projectclipspage.cpp" line="44"/>
         <source>Blank</source>
         <translation>Vacío</translation>
     </message>
     <message>
-        <location filename="app/gui/projectclipspage.cpp" line="43"/>
+        <location filename="app/gui/projectclipspage.cpp" line="45"/>
         <source>OpticalFiber</source>
         <translation>Fibra óptica</translation>
     </message>
     <message>
-        <location filename="app/gui/projectclipspage.cpp" line="44"/>
+        <location filename="app/gui/projectclipspage.cpp" line="46"/>
         <source>LaserGrid</source>
         <translation>Rejilla láser</translation>
     </message>
     <message>
-        <location filename="app/gui/projectclipspage.cpp" line="45"/>
+        <location filename="app/gui/projectclipspage.cpp" line="47"/>
         <source>Warp</source>
         <translation>Hiperespacio</translation>
     </message>
     <message>
-        <location filename="app/gui/projectclipspage.cpp" line="46"/>
+        <location filename="app/gui/projectclipspage.cpp" line="48"/>
         <source>Warp2</source>
         <translation>Hiperespacio 2</translation>
     </message>
     <message>
-        <location filename="app/gui/projectclipspage.cpp" line="47"/>
+        <location filename="app/gui/projectclipspage.cpp" line="49"/>
         <source>Clouds</source>
         <translation>Nubes</translation>
     </message>
     <message>
-        <location filename="app/gui/projectclipspage.cpp" line="200"/>
+        <location filename="app/gui/projectclipspage.cpp" line="67"/>
+        <source>Name with accent bar</source>
+        <translation>Rótulo con barra de color</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="67"/>
+        <source>Name in boxes</source>
+        <translation>Rótulo en recuadros</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="67"/>
+        <source>Underlined name</source>
+        <translation>Rótulo subrayado</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="67"/>
+        <source>Centered title</source>
+        <translation>Título centrado</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="232"/>
         <source>Add selection to track...</source>
         <translation>Añadir la selección a la pista...</translation>
     </message>
     <message>
-        <location filename="app/gui/projectclipspage.cpp" line="202"/>
+        <location filename="app/gui/projectclipspage.cpp" line="234"/>
         <source>Source properties</source>
         <translation>Propiedades de la fuente</translation>
     </message>
@@ -2691,6 +2799,29 @@ Do you want to overwrite?</source>
     </message>
 </context>
 <context>
+    <name>TitleSpec</name>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="15"/>
+        <source>First Last</source>
+        <translation>Nombre Apellido</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="16"/>
+        <source>Position</source>
+        <translation>Cargo</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="42"/>
+        <source>TITLE</source>
+        <translation>TÍTULO</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="43"/>
+        <source>Subtitle</source>
+        <translation>Subtítulo</translation>
+    </message>
+</context>
+<context>
     <name>TopWindow</name>
     <message>
         <location filename="app/gui/topwindow.cpp" line="350"/>
@@ -2781,63 +2912,63 @@ Check clips alignment.</source>
 Compruebe la alineación de los clips.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="985"/>
+        <location filename="app/gui/topwindow.cpp" line="994"/>
         <source>OpenGL error</source>
         <translation>Error de OpenGL</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="985"/>
+        <location filename="app/gui/topwindow.cpp" line="994"/>
         <source>Sorry, we require OpenGL 3.0 or higher.</source>
         <translation>Lo sentimos, se necesita OpenGL 3.0 o superior.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1008"/>
+        <location filename="app/gui/topwindow.cpp" line="1017"/>
         <source>Open files</source>
         <translation>Abrir archivos</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1037"/>
+        <location filename="app/gui/topwindow.cpp" line="1046"/>
         <source>Some files are unsupported or already part of the project.</source>
         <translation>Algunos archivos no son compatibles o ya forman parte del proyecto.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1118"/>
+        <location filename="app/gui/topwindow.cpp" line="1127"/>
         <source>Some errors occured while reading the project file.
 Check the timeline.</source>
         <translation>Se produjeron errores al leer el proyecto.
 Compruebe el montaje.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1123"/>
+        <location filename="app/gui/topwindow.cpp" line="1132"/>
         <source>Some sources are unsupported or missing.
 Corresponding clips have been removed.</source>
         <translation>Faltan algunos medios o no son compatibles.
 Se han eliminado los clips correspondientes.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1151"/>
+        <location filename="app/gui/topwindow.cpp" line="1160"/>
         <source>Save project</source>
         <translation>Guardar el proyecto</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1165"/>
+        <location filename="app/gui/topwindow.cpp" line="1174"/>
         <source>Saved: %1</source>
         <translation>Guardado: %1</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1177"/>
+        <location filename="app/gui/topwindow.cpp" line="1186"/>
         <source>You can&apos;t load a project while files are being loaded.
 Wait until the operation has completed.</source>
         <translation>No se puede cargar un proyecto mientras se cargan archivos.
 Espere a que termine la operación.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1186"/>
+        <location filename="app/gui/topwindow.cpp" line="1195"/>
         <source>Open project</source>
         <translation>Abrir un proyecto</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1212"/>
+        <location filename="app/gui/topwindow.cpp" line="1221"/>
         <source>Project loading failed.
 The file seems corrupted.</source>
         <translation>No se pudo cargar el proyecto.

@@ -77,6 +77,7 @@ public:
 	void effectMoved( QPointF clipMouseStart );
 	void effectCanResize( int way, QPointF mouse, double clipStartPos, double clipStartLen, QPointF clipStartMouse, bool unsnap );
 	void effectResized( int way );
+	void addTitle( Clip *clip, int style );
 	void previewEffect();
 	
 	void transitionSelected( TransitionViewItem *it );

@@ -80,6 +80,8 @@ SOURCES = \
 	vfx/gldefish.cpp \
 	vfx/glnoise.cpp \
 	vfx/gltext.cpp \
+	vfx/gltitle.cpp \
+	vfx/titlerenderer.cpp \
 	engine/audioanalysis.cpp \
 	engine/thumbstrip.cpp \
 	vfx/glvideotext.cpp \
@@ -191,6 +193,8 @@ HEADERS = \
 	vfx/gldefish.h \
 	vfx/glnoise.h \
 	vfx/gltext.h \
+	vfx/gltitle.h \
+	vfx/titlerenderer.h \
 	vfx/glvideotext.h \
 	vfx/glflames.h \
 	vfx/gllut.h \

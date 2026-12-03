@@ -771,10 +771,19 @@ void TopWindow::setOutPoint()
 
 
 
-Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, double &start, double &len )
+Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title )
 {
+	title = -1;
 	if ( mime == MIMETYPESOURCE ) {
-		Source *source = sourcePage->getSource( index, filename );
+		Source *source;
+		if ( filename == "TITLE" ) {
+			source = sourcePage->getBlankSource();
+			title = index;
+		}
+		else
+			source = sourcePage->getSource( index, filename );
+		if ( !source )
+			return NULL;
 		start = source->getProfile().getStreamStartTime();
 		len = source->getProfile().getStreamDuration();
 		return source;

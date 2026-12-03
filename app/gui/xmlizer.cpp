@@ -302,7 +302,8 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 	QString hue;
 	QString saturation;
 	
-	if ( type.isEmpty() || name.isEmpty() || value.isEmpty() )
+	// an empty line of text is a value
+	if ( type.isEmpty() || name.isEmpty() || (value.isEmpty() && type != "line") )
 		return;
 	
 	if ( type == "colorwheel" ) {
@@ -344,6 +345,16 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 		if ( p->type != Parameter::PINT )
 			return;
 		p->value = value.toInt();
+	}
+	else if ( type == "line" ) {
+		if ( p->type != Parameter::PLINETEXT )
+			return;
+		p->value = value;
+	}
+	else if ( type == "font" ) {
+		if ( p->type != Parameter::PFONT )
+			return;
+		p->value = value;
 	}
 	else if ( type == "choice" ) {
 		if ( p->type != Parameter::PCHOICE )
@@ -568,6 +579,16 @@ void XMLizer::writeFilter( QDomDocument &document, QDomNode &parent, bool audio,
 			case Parameter::PSTATUS: {
 				pel.setAttribute( "type", "status" );
 				pel.setAttribute( "value", "" );
+				break;
+			}
+			case Parameter::PLINETEXT: {
+				pel.setAttribute( "type", "line" );
+				pel.setAttribute( "value", p->value.toString() );
+				break;
+			}
+			case Parameter::PFONT: {
+				pel.setAttribute( "type", "font" );
+				pel.setAttribute( "value", p->value.toString() );
 				break;
 			}
 			case Parameter::PCHOICE: {

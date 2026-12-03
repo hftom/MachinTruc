@@ -82,6 +82,8 @@ public:
 	QList<Source*> getAllSources(bool withBuiltins = true);
 	QList<Source*> getBuiltinSources();
 	Source* getSource( int index, const QString &filename );
+	// the transparent source the titles are made of
+	Source* getBlankSource();
 	QList<Source*> getSelectedSources();
 	void addSource( QPixmap pix, Source *src );
 	void addBuiltin( QString name, QPixmap pix );
@@ -111,6 +113,6 @@ private:
 	SourceListItem *activeSource;
 	
 	QMap<QString,QString> patternsBuiltins;
-	QMap<QString,QString> titlesBuiltins;
+	void populateTitles();
 };
 #endif // PROJECTCLIPSPAGE_H

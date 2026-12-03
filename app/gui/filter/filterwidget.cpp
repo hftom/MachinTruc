@@ -15,6 +15,7 @@
 #include "curveeditor.h"
 #include "pickcolor.h"
 #include "choice.h"
+#include "linetext.h"
 #include "analysisstatus.h"
 
 
@@ -101,6 +102,14 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 			}
 			case Parameter::PANALYSIS: {
 				pw = new AnalysisStatus( this, p, clip );
+				break;
+			}
+			case Parameter::PLINETEXT: {
+				pw = new LineText( this, p );
+				break;
+			}
+			case Parameter::PFONT: {
+				pw = new FontChoice( this, p );
 				break;
 			}
 			case Parameter::PCHOICE: {

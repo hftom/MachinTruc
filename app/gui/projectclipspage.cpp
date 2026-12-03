@@ -1,4 +1,5 @@
 #include <QMenu>
+#include <QPainter>
 
 #include <movit/resample_effect.h>
 #include "engine/movitchain.h"
@@ -10,6 +11,7 @@
 #include "gui/projectclipspage.h"
 #include "gui/profiledialog.h"
 #include "gui/filtersdialog.h"
+#include "vfx/titlerenderer.h"
 
 
 
@@ -53,12 +55,47 @@ void ProjectSourcesPage::populateBuiltins()
 	}
 	
 
-	// titlesBuiltins << 
-	QMapIterator<QString, QString> tb(titlesBuiltins);
-	while (tb.hasNext()) {
-		tb.next();
-		emit requestBuiltinThumb(tb.key(), InputBase::GLSL);
+	populateTitles();
+}
+
+
+
+// one item per style, in the order of the styles
+void ProjectSourcesPage::populateTitles()
+{
+	QStringList names;
+	names << tr("Name with accent bar") << tr("Name in boxes") << tr("Underlined name") << tr("Centered title");
+	titlesListWidget->clear();
+	for ( int style = 0; style < TitleSpec::STYLECOUNT; ++style ) {
+		// the title as it looks once shown, over a dark background
+		QRect area;
+		QRectF layout;
+		TitleSpec spec = TitleSpec::preset( style );
+		QImage title = TitleRenderer::render( spec, 640, 360, 1.0, 2.5, 5.0, area, layout );
+		QImage icon( 640, 360, QImage::Format_RGB32 );
+		icon.fill( QColor( 55, 60, 70 ) );
+		QPainter p( &icon );
+		p.drawImage( area.topLeft(), title );
+		p.end();
+		// lower thirds are small in a whole frame: show their corner
+		if ( style != TitleSpec::CENTERED )
+			icon = icon.copy( 0, 180, 320, 180 );
+		QListWidgetItem *it = new QListWidgetItem( QPixmap::fromImage( icon.scaled( ICONSIZEWIDTH, ICONSIZEHEIGHT,
+			Qt::IgnoreAspectRatio, Qt::SmoothTransformation ) ), names[style] );
+		titlesListWidget->addItem( it );
 	}
+}
+
+
+
+Source* ProjectSourcesPage::getBlankSource()
+{
+	for ( int i = 0; i < patternsListWidget->count(); ++i ) {
+		SourceListItem *it = (SourceListItem*)patternsListWidget->item( i );
+		if ( it->getSource()->getFileName() == "GLSL_Blank" )
+			return it->getSource();
+	}
+	return NULL;
 }
 
 
@@ -120,11 +157,6 @@ QList<Source*> ProjectSourcesPage::getBuiltinSources()
 		SourceListItem *it = (SourceListItem*)patternsListWidget->item( i );
 		list.append( it->getSource() );
 	}
-	for ( int i = 0; i < titlesListWidget->count(); ++i ) {
-		SourceListItem *it = (SourceListItem*)titlesListWidget->item( i );
-		list.append( it->getSource() );
-	}
-	
 	return list;
 }
 

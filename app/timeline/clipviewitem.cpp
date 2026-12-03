@@ -18,6 +18,7 @@
 #include "engine/audioanalysis.h"
 #include "engine/thumbstrip.h"
 #include "afx/audiovolume.h"
+#include "vfx/gltitle.h"
 
 // height of the waveform over thumbnails, tracks are low
 #define WAVEHEIGHT 15
@@ -339,7 +340,17 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 	inside.moveTop( inside.y() + 1 );
 	inside.setWidth( inside.width() - 2 );
 	inside.setHeight( inside.height() - 2 );
-	QRectF r = painter->boundingRect( inside, Qt::AlignHCenter, QFileInfo(filename).fileName() );
+	QString label = QFileInfo(filename).fileName();
+	if ( clip->getSource()->getType() == InputBase::GLSL ) {
+		for ( int i = 0; i < clip->videoFilters.count(); ++i ) {
+			GLTitle *title = dynamic_cast<GLTitle*>( clip->videoFilters.at( i ).data() );
+			if ( title ) {
+				label = title->titleText();
+				break;
+			}
+		}
+	}
+	QRectF r = painter->boundingRect( inside, Qt::AlignHCenter, label );
 	if ( r.width() > inside.width() ) {
 		r.setX( inside.x() );
 		r.setWidth( inside.width() );
@@ -395,7 +406,7 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 		painter->drawRect( r );
 		painter->setPen( QColor(255,255,255) );
 		painter->setFont( QFont( "Sans", 8 ) );
-		painter->drawText( r, Qt::AlignHCenter, QFileInfo(filename).fileName() );
+		painter->drawText( r, Qt::AlignHCenter, label );
 	}
 }
 

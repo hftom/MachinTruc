@@ -140,7 +140,7 @@ class TopWindow : public QMainWindow, protected Ui::MainWindow
 public:
 	TopWindow();
 	
-	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len );
+	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title );
 	Sampler* getSampler() { return sampler; };
 	void timelineTrackAddRemove( int index, bool remove );
 	QList<Source*> getAllSources();
