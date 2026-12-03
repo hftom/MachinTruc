@@ -1,0 +1,369 @@
+// movit and epoxy before any Qt OpenGL header
+#include <movit/init.h>
+#include <movit/effect_chain.h>
+#include <movit/flat_input.h>
+#include <movit/resource_pool.h>
+
+#include <QImage>
+#include <QPainter>
+#include <QPolygonF>
+#include <QTransform>
+#include <QOffscreenSurface>
+#include <QOpenGLContext>
+
+#include "engine/filtercollection.h"
+#include "engine/util.h"
+
+#include "testeffects.h"
+#include "testutil.h"
+
+
+
+namespace {
+
+const int W = 640, H = 360;
+
+// a gradient with colored squares, opaque
+QImage picture()
+{
+	QImage image( W, H, QImage::Format_ARGB32 );
+	QPainter p( &image );
+	QLinearGradient gradient( 0, 0, W, H );
+	gradient.setColorAt( 0, QColor( 20, 20, 30 ) );
+	gradient.setColorAt( 1, QColor( 230, 220, 200 ) );
+	p.fillRect( image.rect(), gradient );
+	const QColor colors[] = { Qt::red, Qt::green, Qt::blue, Qt::yellow };
+	for ( int i = 0; i < 4; ++i )
+		p.fillRect( 60 + i * 140, 130, 100, 100, colors[i] );
+	return image;
+}
+
+// A chain made of one filter, as the composer builds them: one input, or
+// two for a transition. The images must outlive it.
+class Chain
+{
+public:
+	// pts is the time of the first image, which decides the structure of some effects
+	Chain( GLFilter *filter, const QImage &first, const QImage *second = NULL, double pts = 0 )
+		: chain( W, H, &pool ), filter( filter ), texture( 0 ), fbo( 0 )
+	{
+		profile.setVideoWidth( W );
+		profile.setVideoHeight( H );
+		profile.setVideoSAR( 1 );
+		profile.setVideoFrameRate( 25 );
+		profile.setVideoFrameDuration( MICROSECOND / 25 );
+		resetFrame( frame );
+		resetFrame( frame2 );
+		// as the composer does before building a chain
+		if ( second ) {
+			filter->getDescriptorFirst( pts, &frame, &profile );
+			filter->getDescriptorSecond( pts, &frame2, &profile );
+		}
+		filter->getDescriptor( pts, &frame, &profile );
+		resetFrame( frame );
+		resetFrame( frame2 );
+
+		ImageFormat format;
+		format.color_space = COLORSPACE_sRGB;
+		format.gamma_curve = GAMMA_REC_709;
+		FlatInput *in = new FlatInput( format, FORMAT_BGRA_POSTMULTIPLIED_ALPHA, GL_UNSIGNED_BYTE, W, H );
+		Effect *last = chain.add_input( in );
+		if ( !second ) {
+			effects = filter->getMovitEffects();
+			foreach ( Effect *e, effects )
+				chain.add_effect( e );
+		}
+		else {
+			foreach ( Effect *e, filter->getMovitEffectsFirst() )
+				last = chain.add_effect( e );
+			FlatInput *in2 = new FlatInput( format, FORMAT_BGRA_POSTMULTIPLIED_ALPHA, GL_UNSIGNED_BYTE, W, H );
+			Effect *other = chain.add_input( in2 );
+			foreach ( Effect *e, filter->getMovitEffectsSecond() )
+				other = chain.add_effect( e );
+			effects = filter->getMovitEffects();
+			for ( int i = 0; i < effects.count(); ++i ) {
+				if ( i == 0 )
+					chain.add_effect( effects[i], last, other );
+				else
+					chain.add_effect( effects[i] );
+			}
+			in2->set_pixel_data( second->constBits() );
+		}
+		chain.add_output( format, OUTPUT_ALPHA_FORMAT_POSTMULTIPLIED );
+		chain.set_dither_bits( 0 );
+		chain.finalize();
+		in->set_pixel_data( first.constBits() );
+
+		glGenTextures( 1, &texture );
+		glBindTexture( GL_TEXTURE_2D, texture );
+		glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL );
+		glGenFramebuffers( 1, &fbo );
+		glBindFramebuffer( GL_FRAMEBUFFER, fbo );
+		glFramebufferTexture2D( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0 );
+	}
+
+	~Chain() {
+		glDeleteFramebuffers( 1, &fbo );
+		glDeleteTextures( 1, &texture );
+	}
+
+	static void resetFrame( Frame &f ) {
+		f.glWidth = W;
+		f.glHeight = H;
+		f.glSAR = 1;
+		f.profile.setVideoWidth( W );
+		f.profile.setVideoHeight( H );
+		f.profile.setVideoSAR( 1 );
+		f.glOVD = 0;
+		f.glOVDTransformList.clear();
+	}
+
+	void process( double pts, bool transition = false ) {
+		resetFrame( frame );
+		resetFrame( frame2 );
+		if ( transition )
+			filter->process( effects, pts, &frame, &frame2, &profile );
+		else
+			filter->process( effects, pts, &frame, &profile );
+	}
+
+	QImage render() {
+		chain.render_to_fbo( fbo, W, H );
+		QImage image( W, H, QImage::Format_ARGB32 );
+		glBindFramebuffer( GL_FRAMEBUFFER, fbo );
+		glReadPixels( 0, 0, W, H, GL_BGRA, GL_UNSIGNED_BYTE, image.bits() );
+		return image;
+	}
+
+	Frame frame, frame2;
+
+private:
+	ResourcePool pool;
+	EffectChain chain;
+	GLFilter *filter;
+	QList<Effect*> effects;
+	Profile profile;
+	GLuint texture, fbo;
+};
+
+GLFilter* gl( const QSharedPointer<Filter> &f )
+{
+	return static_cast<GLFilter*>( f.data() );
+}
+
+// render_to_fbo writes the first line of the input at the bottom of the
+// framebuffer, so the lines come back in reverse order
+QImage renderOnce( const QSharedPointer<Filter> &f, const QImage &source, double pts = 0 )
+{
+	Chain chain( gl( f ), source );
+	chain.process( pts );
+	return chain.render().mirrored();
+}
+
+int maxDifference( const QImage &a, const QImage &b )
+{
+	int m = 0;
+	for ( int y = 0; y < H; ++y ) {
+		for ( int x = 0; x < W; ++x ) {
+			QRgb p = a.pixel( x, y ), q = b.pixel( x, y );
+			m = qMax( m, qAbs( qRed( p ) - qRed( q ) ) );
+			m = qMax( m, qAbs( qGreen( p ) - qGreen( q ) ) );
+			m = qMax( m, qAbs( qBlue( p ) - qBlue( q ) ) );
+		}
+	}
+	return m;
+}
+
+}
+
+
+
+void TestEffects::initTestCase()
+{
+	ready = false;
+	surface = new QOffscreenSurface();
+	surface->create();
+	context = new QOpenGLContext();
+	if ( context->create() && context->makeCurrent( surface ) )
+		ready = init_movit( MOVIT_SHADERDIR, MOVIT_DEBUG_OFF );
+}
+
+
+
+void TestEffects::init()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL context" );
+}
+
+
+
+void TestEffects::cleanupTestCase()
+{
+	context->doneCurrent();
+	delete context;
+	delete surface;
+}
+
+
+
+void TestEffects::everyVideoFilterRenders()
+{
+	QImage source = picture();
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QList<FilterEntry> entries = fc->videoFilters + fc->sourceVideoFilters;
+	for ( int i = 0; i < entries.count(); ++i ) {
+		// a shader error stops the program: tell which filter was drawn
+		qDebug( "%s", qPrintable( entries[i].identifier ) );
+		QSharedPointer<Filter> f = entries[i].create();
+		f->setLength( 5 * MICROSECOND );
+		Chain chain( gl( f ), source );
+		// twice, as when playing
+		for ( int k = 1; k <= 2; ++k ) {
+			chain.process( k * MICROSECOND );
+			chain.render();
+		}
+		QVERIFY2( glGetError() == GL_NO_ERROR, qPrintable( entries[i].identifier ) );
+	}
+}
+
+
+
+void TestEffects::everyTransitionRenders()
+{
+	QImage first = picture(), second = picture().mirrored( true, true );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	for ( int i = 0; i < fc->videoTransitions.count(); ++i ) {
+		qDebug( "%s", qPrintable( fc->videoTransitions[i].identifier ) );
+		QSharedPointer<Filter> f = fc->videoTransitions[i].create();
+		f->setLength( MICROSECOND );
+		Chain chain( gl( f ), first, &second );
+		for ( double t : { 0.0, 0.5, 0.999 } ) {
+			chain.process( t * MICROSECOND, true );
+			chain.render();
+		}
+		QVERIFY2( glGetError() == GL_NO_ERROR, qPrintable( fc->videoTransitions[i].identifier ) );
+	}
+}
+
+
+
+void TestEffects::neutralSettingsChangeNothing()
+{
+	QImage source = picture();
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+
+	QSharedPointer<Filter> curves = fc->createVideoFilter( "GLCurves" );
+	curves->setLength( MICROSECOND );
+	QVERIFY( maxDifference( renderOnce( curves, source ), source ) <= 2 );
+
+	QSharedPointer<Filter> lut = fc->createVideoFilter( "GLLut" );
+	lut->setLength( MICROSECOND );
+	set( *lut, "intensity", 0.0 );
+	QVERIFY( maxDifference( renderOnce( lut, source ), source ) <= 2 );
+
+	// while a style does change the picture
+	set( *lut, "intensity", 1.0 );
+	QVERIFY( maxDifference( renderOnce( lut, source ), source ) > 10 );
+}
+
+
+
+void TestEffects::chromaKeyRemovesTheScreen()
+{
+	QImage source( W, H, QImage::Format_ARGB32 );
+	source.fill( QColor( 0, 177, 64 ) );
+	QPainter p( &source );
+	p.fillRect( 220, 100, 200, 160, QColor( 190, 120, 100 ) );
+	p.end();
+
+	QSharedPointer<Filter> key = FilterCollection::getGlobalInstance()->createVideoFilter( "GLChromaKey" );
+	key->setLength( MICROSECOND );
+	QImage out = renderOnce( key, source );
+	QVERIFY( qAlpha( out.pixel( 40, 40 ) ) < 5 );
+	QVERIFY( qAlpha( out.pixel( 600, 320 ) ) < 5 );
+	QVERIFY( qAlpha( out.pixel( W / 2, H / 2 ) ) > 250 );
+	QVERIFY( qAbs( qRed( out.pixel( W / 2, H / 2 ) ) - 190 ) < 6 );
+}
+
+
+
+void TestEffects::shapeMaskMatchesItsFrame()
+{
+	// the mask against the frame drawn over the video
+	QImage source = picture();
+	for ( int shape = 0; shape < 2; ++shape ) {  // ellipse, rectangle
+		QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLCut" );
+		f->setLength( MICROSECOND );
+		set( *f, "selectionMode", 2 );
+		set( *f, "showColor", 1 );
+		set( *f, "shapeType", shape );
+		set( *f, "xOffset", 15.0 );
+		set( *f, "yOffset", -10.0 );
+		set( *f, "shapeWidth", 40.0 );
+		set( *f, "shapeHeight", 20.0 );
+		set( *f, "sizePercent", 120.0 );
+		set( *f, "shapeAngle", 30.0 );
+		set( *f, "shapeSoft", 0.0 );
+		f->enableOVD( true );
+
+		Chain chain( gl( f ), source );
+		chain.process( 0 );
+		QImage mask = chain.render().mirrored();
+
+		// same transforms as VideoWidget::drawOVD
+		QPolygonF polygon( chain.frame.glOVDRect );
+		foreach ( const FilterTransform &t, chain.frame.glOVDTransformList ) {
+			if ( t.transformType == FilterTransform::SCALE )
+				polygon = QTransform::fromScale( t.v1, t.v2 ).map( polygon );
+			if ( t.transformType == FilterTransform::TRANSLATE )
+				polygon = QTransform::fromTranslate( t.v1, t.v2 ).map( polygon );
+			if ( t.transformType == FilterTransform::ROTATE )
+				polygon = QTransform().rotateRadians( -t.v1 ).map( polygon );
+		}
+		polygon.translate( W / 2.0, H / 2.0 );
+		QVERIFY( polygon.count() >= 4 );
+		QPointF center( 0, 0 );
+		for ( int i = 0; i < 4; ++i )
+			center += polygon[i] / 4;
+		// just inside and outside: the corners of a rectangle, the middle of the sides for an ellipse
+		for ( int i = 0; i < 4; ++i ) {
+			QPointF p = shape ? polygon[i] : (polygon[i] + polygon[(i + 1) % 4]) / 2;
+			QVERIFY( qRed( mask.pixel( (center + (p - center) * 0.94).toPoint() ) ) > 200 );
+			QVERIFY( qRed( mask.pixel( (center + (p - center) * 1.06).toPoint() ) ) < 50 );
+		}
+	}
+}
+
+
+
+void TestEffects::titlePlaybackEndsOnTheFullTitle()
+{
+	// the typewriter used to stop before the last letter, depending on how the
+	// times of the frames were rounded
+	QImage source = picture();
+	for ( double in : { 0.8, 1.2, 2.0 } ) {
+		for ( double fps : { 25.0, 30.0, 30000.0 / 1001.0, 50.0 } ) {
+			for ( int position : { 0, 1, 7, 83, 301, 1000, 1537, 5000 } ) {
+				QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLTitle" );
+				set( *f, "reveal", 1 );  // typewriter
+				set( *f, "inDuration", in );
+				double duration = MICROSECOND / fps, pts = position * duration, start = pts;
+				f->setPosition( start );
+				f->setLength( 5 * MICROSECOND );
+
+				// frame after frame, until well after the appearance
+				Chain played( gl( f ), source );
+				while ( pts < start + 3.0 * MICROSECOND ) {
+					played.process( pts );
+					pts += duration;
+				}
+				// the finished title, drawn directly
+				Chain direct( gl( f ), source );
+				direct.process( start + 3.5 * MICROSECOND );
+				QVERIFY2( played.render() == direct.render(),
+					qPrintable( QString( "appearance %1 s, %2 fps, frame %3" ).arg( in ).arg( fps ).arg( position ) ) );
+			}
+		}
+	}
+}

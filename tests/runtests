@@ -1,4 +1,35 @@
 #!/bin/bash
+# Builds the library and the tests in ../build, then runs them.
+# Arguments are given to the tests, for instance: runtests -suite TestAudio
 
-make clean && make && ./tests 2>/dev/null | ./coloredtest
+root=$(cd "$(dirname "$0")/.." && pwd)
+qmake=/usr/lib/qt5/bin/qmake
+[ -x "$qmake" ] || qmake=qmake
 
+build() {
+	mkdir -p "$root/build/tests" &&
+	cd "$root/build" &&
+	{ [ -f Makefile ] || "$qmake" ..; } &&
+	make -j"$(nproc)" sub-core &&
+	cd tests &&
+	"$qmake" "$root/tests" &&
+	make -j"$(nproc)"
+}
+
+log=$(mktemp)
+if ! build > "$log" 2>&1; then
+	grep -E 'error|Error' "$log" | head -20
+	echo "build failed, see $log"
+	exit 1
+fi
+
+cd "$root/build/tests" || exit 1
+./tests "$@" 2> "$log" | "$root/tests/coloredtest"
+status=${PIPESTATUS[0]}
+if [ "$status" != 0 ]; then
+	tail -20 "$log"
+	echo "messages of the tests: $log"
+else
+	rm -f "$log"
+fi
+exit "$status"

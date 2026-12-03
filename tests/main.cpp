@@ -1,22 +1,43 @@
-#include "AutoTest.h"
-#include <QDebug>
+#include <cstdio>
 
-#if 1
-// This is all you need to run all the tests
-TEST_MAIN
-#else
-// Or supply your own main function
-int main(int argc, char *argv[])
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+
+#include "AutoTest.h"
+
+
+
+// usage: tests [-suite Name] [QtTest options]
+int main( int argc, char *argv[] )
 {
-    int failures = AutoTest::run(argc, argv);
-    if (failures == 0)
-    {
-	qDebug() << "ALL TESTS PASSED";
-    }
-    else
-    {
-	qDebug() << failures << " TESTS FAILED!";
-    }
-    return failures;
+	// nothing must be read from or written to the home of the user, where
+	// the application keeps its caches
+	QTemporaryDir home;
+	if ( !home.isValid() )
+		return 1;
+	qputenv( "HOME", home.path().toLocal8Bit() );
+	// the tests write their files here
+	QFile::copy( QString( TESTDIR ) + "/test.mp4", home.path() + "/test.mp4" );
+	QDir::setCurrent( home.path() );
+
+	QApplication app( argc, argv );
+
+	QStringList args = app.arguments();
+	QString only;
+	int i = args.indexOf( "-suite" );
+	if ( i > 0 && i + 1 < args.count() ) {
+		only = args[i + 1];
+		args.removeAt( i + 1 );
+		args.removeAt( i );
+	}
+
+	int failures = 0;
+	foreach ( QObject *test, AutoTest::testList() ) {
+		if ( only.isEmpty() || test->objectName() == only )
+			failures += QTest::qExec( test, args );
+	}
+	printf( failures ? "FAIL!  : %d test(s) failed\n" : "PASS   : all tests\n", failures );
+	return failures ? 1 : 0;
 }
-#endif
