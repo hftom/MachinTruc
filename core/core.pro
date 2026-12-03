@@ -81,6 +81,7 @@ SOURCES = \
 	vfx/glnoise.cpp \
 	vfx/gltext.cpp \
 	engine/audioanalysis.cpp \
+	engine/thumbstrip.cpp \
 	vfx/glvideotext.cpp \
 	vfx/glflames.cpp \
 	vfx/gllut.cpp \
@@ -146,6 +147,7 @@ HEADERS = \
 	afx/audiodenoise.h \
 	afx/audioducker.h \
 	engine/audioanalysis.h \
+	engine/thumbstrip.h \
 	afx/audiocopy.h \
 	afx/audiomix.h \
 	afx/audiovolume.h \

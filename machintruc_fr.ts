@@ -2275,6 +2275,10 @@ Continuer quand même ?</translation>
         <source>Audio waveforms</source>
         <translation>Formes d&apos;onde audio</translation>
     </message>
+    <message>
+        <source>Thumbnails along the clips</source>
+        <translation>Vignettes sur toute la longueur</translation>
+    </message>
 </context>
 <context>
     <name>GLFlames</name>

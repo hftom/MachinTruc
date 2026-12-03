@@ -28,6 +28,7 @@ public:
 
 	// global setting
 	static bool showWaveforms;
+	static bool showFilmstrip;
 	// effect being moved or resized: where it is drawn, its own values only
 	// change on release. NULL when there is none.
 	static Filter *draggedFilter;
@@ -44,6 +45,9 @@ protected:
 
 private:	
 	void drawWaveform( QPainter *painter, const QRectF &exposed );
+	void drawFilmstrip( QPainter *painter, const QRectF &inside, const QRectF &exposed );
+	// repaint a bit later, for what is still being computed
+	void updateLater();
 
 	QString filename;
 	QPen normalPen, selectionPen, currentPen;

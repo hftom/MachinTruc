@@ -2110,6 +2110,10 @@ Continue anyway?</source>
         <source>Audio waveforms</source>
         <translation>Formas de onda de audio</translation>
     </message>
+    <message>
+        <source>Thumbnails along the clips</source>
+        <translation>Miniaturas a lo largo de los clips</translation>
+    </message>
 </context>
 <context>
     <name>GLFlames</name>

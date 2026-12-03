@@ -149,6 +149,7 @@ public:
 
 public slots:
 	void showWaveforms( bool b );
+	void showFilmstrip( bool b );
 	void clipThumbRequest( ThumbRequest request );
 	
 protected:
@@ -243,6 +244,7 @@ private:
 	ScopePanel *scopePanel;
 	QAction *scopeAction;
 	QAction *waveformAction;
+	QAction *filmstripAction;
 	Sampler *sampler;
 
 	SeekSlider *seekSlider;	

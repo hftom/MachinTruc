@@ -250,6 +250,11 @@ TopWindow::TopWindow()
 	redoToolButton->setDefaultAction( act );
 	menuTimeline->insertAction( actionCopy, act );
 	menuTimeline->insertSeparator( actionCopy );
+	filmstripAction = new QAction( tr("Thumbnails along the clips"), this );
+	filmstripAction->setCheckable( true );
+	filmstripAction->setChecked( true );
+	connect( filmstripAction, SIGNAL(toggled(bool)), this, SLOT(showFilmstrip(bool)) );
+	menuTimeline->addAction( filmstripAction );
 	waveformAction = new QAction( tr("Audio waveforms"), this );
 	waveformAction->setCheckable( true );
 	waveformAction->setChecked( true );
@@ -266,6 +271,7 @@ TopWindow::TopWindow()
 	scopePanel->setType( appConfig.value("scopeType").toInt() );
 	scopeAction->setChecked( appConfig.value("scopesVisible").toBool() );
 	waveformAction->setChecked( appConfig.value("waveforms", true).toBool() );
+	filmstripAction->setChecked( appConfig.value("filmstrip", true).toBool() );
 	videoSplitter->restoreState( appConfig.value("videoSplitter").toByteArray() );
 	timelineSplitter->restoreState( appConfig.value("timelineSplitter").toByteArray() );
 	//sourcePage->getSplitter()->restoreState( appConfig.value("sourceSplitter").toByteArray() );
@@ -434,6 +440,14 @@ bool TopWindow::ignoreBackgroundJobsRunning()
 
 
 
+void TopWindow::showFilmstrip( bool b )
+{
+	ClipViewItem::showFilmstrip = b;
+	timeline->update();
+}
+
+
+
 void TopWindow::showWaveforms( bool b )
 {
 	ClipViewItem::showWaveforms = b;
@@ -454,6 +468,7 @@ void TopWindow::closeEvent( QCloseEvent *event )
 	appConfig.setValue( "scopeType", scopePanel->type() );
 	appConfig.setValue( "scopesVisible", scopeAction->isChecked() );
 	appConfig.setValue( "waveforms", waveformAction->isChecked() );
+	appConfig.setValue( "filmstrip", filmstripAction->isChecked() );
 	appConfig.setValue( "videoSplitter", videoSplitter->saveState() );
 	appConfig.setValue( "timelineSplitter", timelineSplitter->saveState() );
 	//appConfig.setValue( "sourceSplitter", sourcePage->getSplitter()->saveState() );

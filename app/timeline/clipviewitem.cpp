@@ -16,6 +16,7 @@
 #include <QVector>
 
 #include "engine/audioanalysis.h"
+#include "engine/thumbstrip.h"
 #include "afx/audiovolume.h"
 
 // height of the waveform over thumbnails, tracks are low
@@ -25,6 +26,7 @@
 
 
 bool ClipViewItem::showWaveforms = true;
+bool ClipViewItem::showFilmstrip = true;
 Filter *ClipViewItem::draggedFilter = NULL;
 double ClipViewItem::draggedStart = 0;
 double ClipViewItem::draggedLength = 0;
@@ -151,6 +153,77 @@ bool ClipViewItem::setThumb( ThumbRequest res )
 
 
 
+void ClipViewItem::updateLater()
+{
+	static QTimer *timer = NULL;
+	if ( !timer && scene() ) {
+		timer = new QTimer( scene() );
+		timer->setSingleShot( true );
+		timer->setInterval( 500 );
+		QObject::connect( timer, SIGNAL(timeout()), scene(), SLOT(update()) );
+	}
+	if ( timer && !timer->isActive() )
+		timer->start();
+}
+
+
+
+// Images along the clip, from the strip of the file. The exact first and
+// last ones are drawn over it.
+void ClipViewItem::drawFilmstrip( QPainter *painter, const QRectF &inside, const QRectF &exposed )
+{
+	Source *source = clip->getSource();
+	InputBase::InputType type = source->getType();
+	QSharedPointer<const ThumbStrip> strip;
+	QImage still;
+	double tileWidth;
+
+	if ( type == InputBase::IMAGE ) {
+		still = startThumb;
+		if ( still.isNull() )
+			return;
+		tileWidth = inside.height() * still.width() / still.height();
+	}
+	else if ( type == InputBase::FFMPEG && source->getProfile().hasVideo() ) {
+		strip = ThumbStripCache::instance()->get( source->getFileName() );
+		if ( !strip || !strip->complete )
+			updateLater();
+		if ( !strip || strip->times.empty() )
+			return;
+		QImage first = strip->image( 0 );
+		if ( first.isNull() )
+			return;
+		tileWidth = inside.height() * first.width() / first.height();
+	}
+	else
+		return;
+
+	if ( tileWidth < 2 )
+		return;
+	double speed = clip->getSpeed();
+	double used = length * qAbs( speed );
+	int from = qMax( 0, (int)((exposed.left() - inside.left()) / tileWidth) );
+	int to = (int)((qMin( exposed.right(), inside.right() ) - inside.left()) / tileWidth);
+	painter->save();
+	painter->setClipRect( inside, Qt::IntersectClip );
+	painter->setRenderHint( QPainter::SmoothPixmapTransform );
+	for ( int k = from; k <= to; ++k ) {
+		QRectF tile( inside.left() + k * tileWidth, inside.top(), tileWidth, inside.height() );
+		if ( strip ) {
+			// the image of the middle of the tile
+			double t = qBound( 0.0, (k + 0.5) * tileWidth * scaleFactor, length ) * qAbs( speed );
+			if ( speed < 0 )
+				t = used - t;
+			painter->drawImage( tile, strip->image( strip->indexAt( clip->start() + t ) ) );
+		}
+		else
+			painter->drawImage( tile, still );
+	}
+	painter->restore();
+}
+
+
+
 // The sound of the source with the volume and fades of the clip, not the other effects.
 void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
 {
@@ -161,16 +234,7 @@ void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
 
 	QSharedPointer<const AnalysisData> data = AudioAnalysisCache::instance()->get( source->getFileName() );
 	if ( !data ) {
-		// look again later
-		static QTimer *timer = NULL;
-		if ( !timer && scene() ) {
-			timer = new QTimer( scene() );
-			timer->setSingleShot( true );
-			timer->setInterval( 500 );
-			QObject::connect( timer, SIGNAL(timeout()), scene(), SLOT(update()) );
-		}
-		if ( timer && !timer->isActive() )
-			timer->start();
+		updateLater();
 		return;
 	}
 	if ( !data->valid || data->wavePeak.empty() )
@@ -287,6 +351,8 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 #endif
 	inside.setHeight( inside.height() + 1 );
 	qreal w = inside.width();
+	if ( showFilmstrip && w > 1 )
+		drawFilmstrip( painter, inside, option->exposedRect );
 	if ( !endThumb.isNull() && w > 1 ) {
 		QRectF src = endThumb.rect();
 		QRectF ir( inside ); 
