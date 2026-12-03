@@ -4,6 +4,7 @@
 
 #include <QTimer>
 
+#include "input/rotation.h"
 #include "input/ffdecoder.h"
 
 #define DECODEAUDIOSYNC 1
@@ -292,9 +293,7 @@ bool FFDecoder::ffOpen( QString fn )
 				videoCodecCtx = avcodec_alloc_context3( videoCodec );
 				if ( videoCodecCtx && avcodec_parameters_to_context( videoCodecCtx, stream->codecpar ) >= 0 ) {
 					videoStream = i;
-					AVDictionaryEntry *tag = NULL;
-					if ( (tag = av_dict_get( stream->metadata, "rotate", tag, AV_DICT_IGNORE_SUFFIX )) )
-						orientation = QString( tag->value ).toInt();
+					orientation = videoRotation( stream );
 					haveVideo = true;
 					videoCodecCtx->thread_count = 0;
 				}

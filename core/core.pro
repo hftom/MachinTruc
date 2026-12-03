@@ -148,6 +148,7 @@ HEADERS = \
 	afx/audioducker.h \
 	engine/audioanalysis.h \
 	engine/thumbstrip.h \
+	input/rotation.h \
 	afx/audiocopy.h \
 	afx/audiomix.h \
 	afx/audiovolume.h \

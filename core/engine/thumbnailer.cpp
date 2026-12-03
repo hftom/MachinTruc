@@ -331,7 +331,15 @@ QImage Thumbnailer::getSourceThumb( Frame *f, bool border )
 
 	MovitChain *movitChain = new MovitChain();
 	double ar = f->profile.getVideoSAR() * f->profile.getVideoWidth() / f->profile.getVideoHeight();
-	movitChain->chain = new EffectChain( ar, 1.0 );
+	double inputAr = ar;
+	// phone videos are often recorded sideways
+	GLOrientation orientation;
+	if ( f->orientation() ) {
+		orientation.setOrientation( f->orientation() );
+		if ( f->orientation() == 90 || f->orientation() == 270 )
+			ar = 1.0 / ar;
+	}
+	movitChain->chain = new EffectChain( inputAr, 1.0 );
 	MovitInput *in = new MovitInput();
 	MovitBranch *branch = new MovitBranch( in );
 	movitChain->branches.append( branch );
@@ -348,6 +356,11 @@ QImage Thumbnailer::getSourceThumb( Frame *f, bool border )
 	else {
 		ih = ICONSIZEHEIGHT;
 		iw = qMax( 1.0, ih * ar );
+	}
+	if ( f->orientation() ) {
+		QList<Effect*> list = orientation.getMovitEffects();
+		for ( int i = 0; i < list.count(); ++i )
+			movitChain->chain->add_effect( list.at( i ) );
 	}
 	// resize
 	Effect *e = new ResampleEffect();

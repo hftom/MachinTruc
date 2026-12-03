@@ -21,10 +21,11 @@ extern "C" {
 #include <QTransform>
 
 #include "engine/util.h"
+#include "input/rotation.h"
 #include "thumbstrip.h"
 
 #define STRIP_MAGIC 0x4d545354
-#define STRIP_VERSION 1
+#define STRIP_VERSION 2
 #define MAXIMAGES 3600
 
 
@@ -288,10 +289,7 @@ void ThumbStripCache::run( const QString &path )
 		AVStream *stream = format->streams[index];
 		double base = av_q2d( stream->time_base ) * 1000000.0;
 		// as the engine does
-		int rotation = 0;
-		AVDictionaryEntry *tag = av_dict_get( stream->metadata, "rotate", NULL, AV_DICT_IGNORE_SUFFIX );
-		if ( tag )
-			rotation = ((QString( tag->value ).toInt() % 360) + 360) % 360;
+		int rotation = videoRotation( stream );
 
 		double interval = 1000000.0;
 		if ( format->duration > 0 )
