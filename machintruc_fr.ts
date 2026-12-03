@@ -2683,6 +2683,26 @@ LIM : le limiteur réduit le niveau</translation>
         <source>Soft edge:</source>
         <translation>Bord adouci :</translation>
     </message>
+    <message>
+        <source>Type:</source>
+        <translation>Type :</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Ellipse</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <translation>Dégradé</translation>
+    </message>
+    <message>
+        <source>Gradient width:</source>
+        <translation>Largeur du dégradé :</translation>
+    </message>
+    <message>
+        <source>Color and shape</source>
+        <translation>Couleur et forme</translation>
+    </message>
 </context>
 <context>
     <name>PickColor</name>

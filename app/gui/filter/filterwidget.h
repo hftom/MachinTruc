@@ -33,6 +33,8 @@ private:
 	Clip *clip;
 	QSharedPointer<Filter> filter;
 	QList<ParameterWidget*> paramWidgets;
+	// hide the parameters which don't apply to the current choices
+	void updateVisibility();
 	
 signals:
 	void filterDeleted( Clip*, QSharedPointer<Filter> );

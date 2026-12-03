@@ -25,7 +25,7 @@ private:
 
 
 
-// selection of a shape
+// selection of a shape or of a gradient
 class ShapeMaskEffect : public Effect
 {
 public:
@@ -37,8 +37,18 @@ public:
 
 private:
 	float centerX, centerY, shapeWidth, shapeHeight;
-	float angle, rounding, feather, sar, rectangle;
+	float angle, rounding, feather, sar, shapeType, gradient;
 	float width, height;
+};
+
+
+
+class MultiplyMaskEffect : public Effect
+{
+public:
+	std::string effect_type_id() const { return "MultiplyMaskEffect"; }
+	std::string output_fragment_shader() { return GLFilter::getShader("mask_multiply.frag"); }
+	unsigned num_inputs() const { return 2; }
 };
 
 
@@ -67,7 +77,8 @@ class GLMask : public GLFilter
 {
 	Q_OBJECT
 public:
-	enum SelectionMode{ NOSELECTION, COLORSELECTION, SHAPESELECTION };
+	enum SelectionMode{ NOSELECTION, COLORSELECTION, SHAPESELECTION, COLORSHAPESELECTION };
+	enum ShapeType{ ELLIPSE, RECTANGLE, GRADIENT };
 
 	GLMask( QString id, QString name );
 
@@ -87,7 +98,7 @@ private:
 
 	Parameter *selectionMode, *invertColor, *showColor;
 	Parameter *color, *tolerance, *softness, *lumaWeight, *smoothColor;
-	Parameter *rectangle, *xOffset, *yOffset, *sizePercent;
+	Parameter *shapeType, *gradientWidth, *xOffset, *yOffset, *sizePercent;
 	Parameter *shapeWidth, *shapeHeight, *shapeAngle, *shapeRound, *shapeSoft;
 };
 
@@ -99,7 +110,7 @@ private:
 class PseudoEffect : public Effect
 {
 public:
-	PseudoEffect( GLMask *parent, Effect *effect ) : mask(NULL), mix(NULL), blur(NULL), mode(0), realEffect(effect), glMask(parent) {}
+	PseudoEffect( GLMask *parent, Effect *effect ) : colorMask(NULL), shapeMask(NULL), mix(NULL), blur(NULL), mode(0), realEffect(effect), glMask(parent) {}
 	std::string effect_type_id() const {return "PseudoEffect";}
 	std::string output_fragment_shader() {assert(false);}
 
@@ -127,7 +138,7 @@ public:
 		return realEffect->set_vec4(key, values);
 	}
 
-	Effect *mask, *mix, *blur;
+	Effect *colorMask, *shapeMask, *mix, *blur;
 	int mode;
 
 protected:

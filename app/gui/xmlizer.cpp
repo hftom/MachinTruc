@@ -312,6 +312,12 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 			return;
 	}
 	
+	// shapes used to be ellipses or rectangles only, chosen with a check box
+	if ( name == "shapeRectangle" ) {
+		name = "shapeType";
+		type = "choice";
+	}
+
 	Parameter *p = NULL;
 	QList<Parameter*> params = f->getParameters();
 	for ( int i = 0; i < params.count(); ++i ) {
@@ -336,6 +342,11 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 	}
 	else if ( type == "int" ) {
 		if ( p->type != Parameter::PINT )
+			return;
+		p->value = value.toInt();
+	}
+	else if ( type == "choice" ) {
+		if ( p->type != Parameter::PCHOICE )
 			return;
 		p->value = value.toInt();
 	}
@@ -553,6 +564,11 @@ void XMLizer::writeFilter( QDomDocument &document, QDomNode &parent, bool audio,
 			case Parameter::PSTATUS: {
 				pel.setAttribute( "type", "status" );
 				pel.setAttribute( "value", "" );
+				break;
+			}
+			case Parameter::PCHOICE: {
+				pel.setAttribute( "type", "choice" );
+				pel.setAttribute( "value", QString::number( p->value.toInt() ) );
 				break;
 			}
 			case Parameter::PPICKCOLOR: {

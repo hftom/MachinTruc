@@ -2518,6 +2518,26 @@ LIM: el limitador está reduciendo el nivel</translation>
         <source>Soft edge:</source>
         <translation>Borde suave:</translation>
     </message>
+    <message>
+        <source>Type:</source>
+        <translation>Tipo:</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elipse</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <translation>Degradado</translation>
+    </message>
+    <message>
+        <source>Gradient width:</source>
+        <translation>Anchura del degradado:</translation>
+    </message>
+    <message>
+        <source>Color and shape</source>
+        <translation>Color y forma</translation>
+    </message>
 </context>
 <context>
     <name>PickColor</name>

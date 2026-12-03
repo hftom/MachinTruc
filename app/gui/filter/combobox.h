@@ -16,6 +16,8 @@ public:
 	QLayout *getLayout() { return box; }
 
 	void addItem(QString item, QWidget *widget);
+	// an item showing several groups at once
+	void addItem(QString item, const QList<QWidget*> &widgets);
 	void initialize();
 
 	virtual void animValueChanged( double /*val*/ ) {};
@@ -28,7 +30,7 @@ private:
 
 	QComboBox *combo;
 	QBoxLayout *box;
-	QList<QWidget*> itemList;
+	QList< QList<QWidget*> > itemList;
 };
 
 #endif // COMBOBOX_H

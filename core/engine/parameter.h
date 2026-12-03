@@ -52,7 +52,7 @@ public:
 class Parameter
 {
 public:
-	enum ParameterType{ PDOUBLE, PINT, PBOOL, PRGBCOLOR, PRGBACOLOR, PCOLORWHEEL, PSTRING, PINPUTDOUBLE, PSHADEREDIT, PSTATUS, PGROUPCOMBO, PGROUPITEM, PFILECHOICE, PANALYSIS, PCURVES, PPICKCOLOR };
+	enum ParameterType{ PDOUBLE, PINT, PBOOL, PRGBCOLOR, PRGBACOLOR, PCOLORWHEEL, PSTRING, PINPUTDOUBLE, PSHADEREDIT, PSTATUS, PGROUPCOMBO, PGROUPITEM, PFILECHOICE, PANALYSIS, PCURVES, PPICKCOLOR, PCHOICE };
 	
 	double getUnnormalizedKeyValue( int keyIndex );	
 	double getNormalizedKeyValue( double val );
@@ -76,6 +76,10 @@ public:
 	AnimationGraph graph;
 	
 	ParamLayout layout;
+
+	// when set, only shown while the parameter with this id has one of these values
+	QString dependsOn;
+	QList<int> shownFor;
 };
 
 #endif // PARAMETER_H

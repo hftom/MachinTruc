@@ -21,8 +21,15 @@ ComboBox::ComboBox( QWidget *parent, Parameter *p ) : ParameterWidget( parent, p
 
 void ComboBox::addItem(QString item, QWidget *widget)
 {
+	addItem(item, QList<QWidget*>() << widget);
+}
+
+
+
+void ComboBox::addItem(QString item, const QList<QWidget*> &widgets)
+{
 	combo->addItem(item);
-	itemList.append(widget);
+	itemList.append(widgets);
 }
 
 
@@ -37,13 +44,15 @@ void ComboBox::initialize()
 
 void ComboBox::showItem()
 {
-	int val = combo->currentIndex();
+	int v = combo->currentIndex() - 1;
+	// a group can belong to several items: hide everything first
 	for (int i = 0; i < itemList.count(); ++i) {
-		itemList.at(i)->hide();
+		foreach (QWidget *w, itemList.at(i))
+			w->hide();
 	}
-	int v = val - 1;
 	if (v >= 0 && v < itemList.count()) {
-		itemList.at(v)->show();
+		foreach (QWidget *w, itemList.at(v))
+			w->show();
 	}
 }
 

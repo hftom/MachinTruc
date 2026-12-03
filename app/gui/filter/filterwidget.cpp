@@ -14,6 +14,7 @@
 #include "filechoice.h"
 #include "curveeditor.h"
 #include "pickcolor.h"
+#include "choice.h"
 #include "analysisstatus.h"
 
 
@@ -28,6 +29,7 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 	QGridLayout* grid = new QGridLayout();
 	QGroupBox *groupBox = NULL;
 	ComboBox *combo = NULL;
+	QMap<QString, QWidget*> groups;
 	grid->setContentsMargins( 0, 0, 0, 0 );
 	int row = 0;
 	
@@ -46,6 +48,18 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 				break;
 			}
 			case Parameter::PGROUPITEM: {
+				// the default value of a combined item names the groups it shows
+				if (p->defValue.type() == QVariant::StringList) {
+					QList<QWidget*> list;
+					foreach (QString id, p->defValue.toStringList()) {
+						if (groups.contains(id))
+							list << groups.value(id);
+					}
+					if (combo) {
+						combo->addItem(p->name, list);
+					}
+					break;
+				}
 				if (groupBox) {
 					groupBox->setLayout(grid);
 					vBoxLayout->addWidget(groupBox);
@@ -54,6 +68,7 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 					vBoxLayout->addLayout(grid);
 				}
 				groupBox = new QGroupBox(this);
+				groups.insert(p->id, groupBox);
 				if (combo) {
 					combo->addItem(p->name, groupBox);
 				}
@@ -86,6 +101,10 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 			}
 			case Parameter::PANALYSIS: {
 				pw = new AnalysisStatus( this, p, clip );
+				break;
+			}
+			case Parameter::PCHOICE: {
+				pw = new Choice( this, p );
 				break;
 			}
 			case Parameter::PPICKCOLOR: {
@@ -142,8 +161,47 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 	else {
 		vBoxLayout->addLayout(grid);
 	}
+	// the height varies with what is shown: keep everything packed at the top
+	if (combo) {
+		foreach (QWidget *w, groups)
+			w->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+		vBoxLayout->addStretch(1);
+	}
 	
+	updateVisibility();
+
 	filter->enableOVD( true );
+}
+
+
+
+static void setLayoutVisible( QLayout *layout, bool visible )
+{
+	for ( int i = 0; i < layout->count(); ++i ) {
+		QLayoutItem *item = layout->itemAt( i );
+		if ( item->widget() )
+			item->widget()->setVisible( visible );
+		else if ( item->layout() )
+			setLayoutVisible( item->layout(), visible );
+	}
+}
+
+
+
+void FilterWidget::updateVisibility()
+{
+	QList<Parameter*> parameters = filter->getParameters();
+	for ( int i = 0; i < paramWidgets.count(); ++i ) {
+		Parameter *p = paramWidgets[i]->getParameter();
+		if ( p->dependsOn.isEmpty() )
+			continue;
+		for ( int j = 0; j < parameters.count(); ++j ) {
+			if ( parameters[j]->id == p->dependsOn ) {
+				setLayoutVisible( paramWidgets[i]->getLayout(), p->shownFor.contains( parameters[j]->value.toInt() ) );
+				break;
+			}
+		}
+	}
 }
 
 
@@ -221,6 +279,8 @@ void FilterWidget::valueChanged( Parameter *p, QVariant val )
 			break;
 		}
 	}
+
+	updateVisibility();
 
 	emit paramUndoCommand(filter, p, old, p->value);
 	

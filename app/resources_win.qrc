@@ -44,6 +44,7 @@
     <file>shaders/laser_grid_input.frag</file>
     <file>shaders/mask.frag</file>
     <file>shaders/mask_shape.frag</file>
+    <file>shaders/mask_multiply.frag</file>
     <file>shaders/mirror.frag</file>
     <file>shaders/mix_mask.frag</file>
     <file>shaders/mix_window.frag</file>
