@@ -39,6 +39,7 @@
 #include "vfx/glvideotext.h"
 #include "vfx/glflames.h"
 #include "vfx/gllut.h"
+#include "vfx/glcurves.h"
 #include "vfx/glchromakey.h"
 #include "vfx/glvignette.h"
 #include "vfx/glwater.h"

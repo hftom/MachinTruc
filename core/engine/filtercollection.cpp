@@ -16,6 +16,7 @@ FilterCollection::FilterCollection()
 	videoFilters.append( FilterEntry( "colors", "GLContrast", tr("Contrast Brightness"), &Maker<GLContrast>::make ) );
 	videoFilters.append( FilterEntry( "colors", "GLWhiteBalance", tr("White balance"), &Maker<GLWhiteBalance>::make ) );
 	videoFilters.append( FilterEntry( "colors", "GLLiftGammaGain", tr("Color grading"), &Maker<GLLiftGammaGain>::make ) );
+	videoFilters.append( FilterEntry( "colors", "GLCurves", tr("Color curves"), &Maker<GLCurves>::make ) );
 	videoFilters.append( FilterEntry( "colors", "GLLut", tr("3D LUT"), &Maker<GLLut>::make ) );
 	videoFilters.append( FilterEntry( "lens", "GLBlur", tr("Blur"), &Maker<GLBlur>::make ) );
 	//videoFilters.append( FilterEntry( "lens", "GLDeconvolutionSharpen", tr("Sharpen (deconvolution)"), &Maker<GLDeconvolutionSharpen>::make ) );
@@ -55,6 +56,7 @@ FilterCollection::FilterCollection()
 	sourceVideoFilters.append( FilterEntry( "colors", "GLWhiteBalance", tr("White balance"), &Maker<GLWhiteBalance>::make ) );
 	sourceVideoFilters.append( FilterEntry( "colors", "GLLiftGammaGain", tr("Lift Gamma Gain"), &Maker<GLLiftGammaGain>::make ) );
 	//sourceVideoFilters.append( FilterEntry( "lens", "GLDeconvolutionSharpen", tr("Sharpen"), &Maker<GLDeconvolutionSharpen>::make ) );
+	sourceVideoFilters.append( FilterEntry( "colors", "GLCurves", tr("Color curves"), &Maker<GLCurves>::make ) );
 	sourceVideoFilters.append( FilterEntry( "lens", "GLSharpen", tr("Sharpen (fast)"), &Maker<GLSharpen>::make ) );
 	sourceVideoFilters.append( FilterEntry( "size", "GLCrop", tr("Crop"), &Maker<GLCrop>::make ) );
 	sourceVideoFilters.append( FilterEntry( "size", "GLStabilize", tr("Stabilize"), &Maker<GLStabilize>::make ) );

@@ -379,6 +379,11 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 			return;
 		p->value = value;
 	}
+	else if ( type == "curves" ) {
+		if ( p->type != Parameter::PCURVES )
+			return;
+		p->value = value;
+	}
 	else if ( type == "filechoice" ) {
 		if ( p->type != Parameter::PFILECHOICE )
 			return;
@@ -537,6 +542,11 @@ void XMLizer::writeFilter( QDomDocument &document, QDomNode &parent, bool audio,
 			case Parameter::PSTATUS: {
 				pel.setAttribute( "type", "status" );
 				pel.setAttribute( "value", "" );
+				break;
+			}
+			case Parameter::PCURVES: {
+				pel.setAttribute( "type", "curves" );
+				pel.setAttribute( "value", p->value.toString() );
 				break;
 			}
 			case Parameter::PFILECHOICE: {

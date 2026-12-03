@@ -232,6 +232,10 @@
         <translation>LUT 3D</translation>
     </message>
     <message>
+        <source>Color curves</source>
+        <translation>Curvas de color</translation>
+    </message>
+    <message>
         <source>Chroma key</source>
         <translation>Incrustación croma</translation>
     </message>
@@ -2427,6 +2431,48 @@ LIM: el limitador está reduciendo el nivel</translation>
     <message>
         <source>Vectorscope</source>
         <translation>Vectorscopio</translation>
+    </message>
+</context>
+<context>
+    <name>GLCurves</name>
+    <message>
+        <source>Curves:</source>
+        <translation>Curvas:</translation>
+    </message>
+    <message>
+        <source>Intensity:</source>
+        <translation>Intensidad:</translation>
+    </message>
+</context>
+<context>
+    <name>CurveEditor</name>
+    <message>
+        <source>Master</source>
+        <translation>Maestra</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rojo</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Verde</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Azul</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Restablecer</translation>
+    </message>
+    <message>
+        <source>Reset this curve</source>
+        <translation>Restablecer esta curva</translation>
+    </message>
+    <message>
+        <source>Click to add a point, drag to move it, right click to remove it</source>
+        <translation>Clic para añadir un punto, arrastrar para moverlo, clic derecho para quitarlo</translation>
     </message>
 </context>
 </TS>

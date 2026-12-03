@@ -64,6 +64,7 @@
     <file>shaders/video_text.frag</file>
     <file>shaders/flames.frag</file>
     <file>shaders/lut.frag</file>
+    <file>shaders/curves.frag</file>
     <file>shaders/key_screen.frag</file>
     <file>shaders/key_matte.frag</file>
     <file>shaders/key_final.frag</file>

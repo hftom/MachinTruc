@@ -12,6 +12,7 @@
 #include "statustext.h"
 #include "combobox.h"
 #include "filechoice.h"
+#include "curveeditor.h"
 #include "analysisstatus.h"
 
 
@@ -84,6 +85,10 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 			}
 			case Parameter::PANALYSIS: {
 				pw = new AnalysisStatus( this, p, clip );
+				break;
+			}
+			case Parameter::PCURVES: {
+				pw = new CurveEditor( this, p );
 				break;
 			}
 			case Parameter::PFILECHOICE: {
