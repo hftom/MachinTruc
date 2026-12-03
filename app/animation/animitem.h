@@ -25,8 +25,9 @@ public:
 	void itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF startMouse );
 	void keyDoubleClicked( KeyItem *it );
 	void keyDeleteRequested( KeyItem *it );
-	void keyDragStarted();
+	void keyDragStarted( KeyItem *it );
 	void keyReleased();
+	bool keyIsEnd( KeyItem *it ) { int i = keys.indexOf( it ); return i == 0 || i == keys.count() - 1; }
 	void seekToKey( KeyItem *it );
 	void setFrameDuration( double d ) { frameDuration = d; }
 
@@ -42,6 +43,7 @@ public:
 	void quitEditor();
 
 protected:
+	bool eventFilter( QObject *obj, QEvent *event );
 	void mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event );
 	void mousePressEvent( QGraphicsSceneMouseEvent *event );
 	void mouseMoveEvent( QGraphicsSceneMouseEvent *event );
@@ -75,6 +77,7 @@ private:
 	double lastPts;
 	bool timeDragged; // the dragged key moved in time: at the release the cursor and the video go to it
 	int dragIndex;
+	KeyItem *draggedKey;
 	bool draggingKey; // frames of the previous position still come back after a seek: the cursor ignores them while dragging
 	QElapsedTimer dragEnd;
 	double frameDuration; // microseconds: a key within a frame of the cursor is at the cursor

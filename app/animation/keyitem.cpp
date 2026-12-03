@@ -1,3 +1,6 @@
+#include <QGraphicsScene>
+#include <QGraphicsView>
+
 #include "animitem.h"
 
 
@@ -7,6 +10,8 @@ KeyItem::KeyItem( AnimItem *parent ) : QGraphicsRectItem( parent ),
 	anim( parent )
 {
 	setRect( 0, 0, HALFKEYSIZE * 2, HALFKEYSIZE * 2 );
+	setAcceptHoverEvents( true );
+	setCursor( Qt::SizeVerCursor );
 
 	normalPen.setColor( QColor("black") );
 	selectionPen.setColor( QColor("magenta") );
@@ -39,6 +44,54 @@ void KeyItem::setKeyType( int type )
 {
 	keyType = type;
 	update();
+}
+
+
+
+// The pointer shows what a drag does: value only by default, time only with Ctrl, both with Shift
+// (the first and last keys can't move in time).
+void KeyItem::updateCursor( Qt::KeyboardModifiers modifiers, bool dragging )
+{
+	Qt::CursorShape shape = Qt::SizeVerCursor;
+	if ( !anim->keyIsEnd( this ) ) {
+		if ( modifiers & Qt::ShiftModifier )
+			shape = Qt::SizeAllCursor;
+		else if ( modifiers & Qt::ControlModifier )
+			shape = Qt::SizeHorCursor;
+	}
+	setCursor( shape );
+
+	// during a drag the item isn't under the pointer any more: set it on the views
+	if ( dragging && scene() ) {
+		foreach ( QGraphicsView *view, scene()->views() )
+			view->viewport()->setCursor( shape );
+	}
+}
+
+
+
+QString KeyItem::toolTipText()
+{
+	QString type = keyType == AnimationKey::CONSTANT ? tr( "Constant" )
+			: keyType == AnimationKey::LINEAR ? tr( "Linear" ) : tr( "Curve" );
+	if ( anim->keyIsEnd( this ) )
+		return type + "\n" + tr( "Drag: value. Double-click: interpolation." );
+	return type + "\n" + tr( "Drag: value. Ctrl: time. Shift: both." ) + "\n" + tr( "Right-click: delete. Double-click: interpolation." );
+}
+
+
+
+void KeyItem::hoverEnterEvent( QGraphicsSceneHoverEvent *event )
+{
+	setToolTip( toolTipText() );
+	updateCursor( event->modifiers(), false );
+}
+
+
+
+void KeyItem::hoverMoveEvent( QGraphicsSceneHoverEvent *event )
+{
+	updateCursor( event->modifiers(), false );
 }
 
 
@@ -78,7 +131,7 @@ void KeyItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 		return;
 	}
 
-	anim->keyDragStarted();
+	anim->keyDragStarted( this );
 	firstMove = true;
 	moveStartPosition = scenePos();
 	moveStartMouse = event->scenePos();
@@ -92,6 +145,8 @@ void KeyItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 
 void KeyItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 {
+	updateCursor( event->modifiers(), true );
+
 	if ( firstMove && (event->scenePos() - moveStartMouse).manhattanLength() < SNAPWIDTH )
 		return;
 	firstMove = false;
@@ -112,6 +167,10 @@ void KeyItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 void KeyItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 {
 	Q_UNUSED( event );
+	if ( scene() ) {
+		foreach ( QGraphicsView *view, scene()->views() )
+			view->viewport()->unsetCursor();
+	}
 	anim->keyReleased();
 }
 

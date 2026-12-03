@@ -20,7 +20,7 @@ AnimEditor::AnimEditor( QWidget *parent ) : QWidget( parent ),
 	paramList = new QListWidget( this );
 	paramList->setMaximumWidth( 150 );
 	paramList->setFocusPolicy( Qt::NoFocus );
-	paramList->setToolTip( tr( "Parameter to edit. The checked parameters are shown in the graph and edited together:\nkeys created, moved horizontally, deleted or changed at the same time apply to all of them." ) );
+	paramList->setToolTip( tr( "Parameter to edit. The checked parameters are shown and edited together." ) );
 	paramList->setVisible( false );
 	horizontalLayout->insertWidget( 0, paramList );
 	connect( paramList, SIGNAL(currentRowChanged(int)), this, SLOT(paramRowChanged(int)) );

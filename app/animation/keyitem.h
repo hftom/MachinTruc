@@ -3,6 +3,8 @@
 
 #include <QGraphicsRectItem>
 #include <QGraphicsSceneMouseEvent>
+#include <QGraphicsSceneHoverEvent>
+#include <QCoreApplication>
 #include <QPainter>
 
 #include "engine/parameter.h"
@@ -18,10 +20,12 @@ class AnimItem;
 
 class KeyItem : public QGraphicsRectItem
 {
+	Q_DECLARE_TR_FUNCTIONS(KeyItem)
 public:
 	KeyItem( AnimItem *parent );
 	void setSelected( bool b );
 	void setKeyType( int type ); // AnimationKey::type: square = constant, diamond = linear, circle = curve
+	void updateCursor( Qt::KeyboardModifiers modifiers, bool dragging );
 	
 	void paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget );
 	
@@ -30,8 +34,12 @@ protected:
 	void mouseMoveEvent( QGraphicsSceneMouseEvent *event );
 	void mouseReleaseEvent( QGraphicsSceneMouseEvent *event );
 	void mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event );
+	void hoverEnterEvent( QGraphicsSceneHoverEvent *event );
+	void hoverMoveEvent( QGraphicsSceneHoverEvent *event );
 	
 private:
+	QString toolTipText();
+
 	QPen normalPen, selectionPen;
 	QBrush normalBrush, selectionBrush;
 	bool selected;

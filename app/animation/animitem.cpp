@@ -1,5 +1,9 @@
 #include <math.h>
 
+#include <QApplication>
+#include <QKeyEvent>
+#include <QGraphicsScene>
+#include <QGraphicsView>
 #include <QPainter>
 #include <QDebug>
 
@@ -19,12 +23,13 @@ AnimItem::AnimItem() : QGraphicsRectItem(),
 	lastPts( 0 ),
 	timeDragged( false ),
 	dragIndex( -1 ),
+	draggedKey( NULL ),
 	draggingKey( false ),
 	frameDuration( 40000 ),
 	draggingCursor( false ),
 	cursorPos( -1 )
 {
-	setToolTip( tr( "Click or drag to move the cursor, double-click to add a key,\nright-click a key to delete it, double-click a key to change its interpolation\n(square: constant, diamond: linear, circle: curve)\nDrag a key: value only. Ctrl: time only. Shift: both.\nIn time, a key snaps to the cursor and to the frames." ) );
+	setToolTip( tr( "Click: move the cursor. Double-click: add a key." ) );
 	setRect( 0, 0, 10, 10 );
 	setPen( QPen( QColor("silver") ) );
 	setBrush( QBrush( QColor(255,255,200) ) );
@@ -49,6 +54,8 @@ void AnimItem::reset()
 	draggingCursor = false;
 	timeDragged = false;
 	draggingKey = false;
+	draggedKey = NULL;
+	qApp->removeEventFilter( this );
 	cursorPos = -1;
 	ghostParams.clear();
 	ghostColors.clear();
@@ -300,9 +307,44 @@ void AnimItem::commitEdit( bool mergeable )
 
 
 
-void AnimItem::keyDragStarted()
+void AnimItem::keyDragStarted( KeyItem *it )
 {
+	draggedKey = it;
 	draggingKey = true;
+}
+
+
+
+// The pointer over a key shows what a drag does, which depends on Ctrl and Shift: update it when they
+// are pressed or released, not only when the mouse moves.
+bool AnimItem::eventFilter( QObject *obj, QEvent *event )
+{
+	Q_UNUSED( obj );
+
+	if ( ( event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease ) && scene() ) {
+		QKeyEvent *ke = static_cast<QKeyEvent*>( event );
+		if ( ke->key() == Qt::Key_Control || ke->key() == Qt::Key_Shift ) {
+			if ( draggingKey && draggedKey ) {
+				draggedKey->updateCursor( ke->modifiers(), true );
+			}
+			else {
+				foreach ( QGraphicsView *view, scene()->views() ) {
+					QWidget *vp = view->viewport();
+					QPoint p = vp->mapFromGlobal( QCursor::pos() );
+					if ( !vp->isVisible() || !vp->rect().contains( p ) )
+						continue;
+					foreach ( QGraphicsItem *it, view->items( p ) ) {
+						KeyItem *key = dynamic_cast<KeyItem*>( it );
+						if ( key && keys.contains( key ) ) {
+							key->updateCursor( ke->modifiers(), false );
+							return false;
+						}
+					}
+				}
+			}
+		}
+	}
+	return false;
 }
 
 
@@ -314,6 +356,7 @@ void AnimItem::keyReleased()
 		seekToKey( keys[dragIndex] );
 	timeDragged = false;
 	draggingKey = false;
+	draggedKey = NULL;
 	dragEnd.restart();
 	commitEdit( false );
 }
@@ -526,6 +569,8 @@ void AnimItem::setCurrentParam( FilterWidget *f, ParameterWidget *pw, Parameter 
 	currentFilterWidget = f;
 
 	buildKeys();
+	// Ctrl and Shift change what a drag does
+	qApp->installEventFilter( this );
 	currentFilterWidget->setAnimActive( currentParam );
 	updateCursor();
 	syncSelection();
