@@ -13,6 +13,7 @@
 #include "combobox.h"
 #include "filechoice.h"
 #include "curveeditor.h"
+#include "pickcolor.h"
 #include "analysisstatus.h"
 
 
@@ -85,6 +86,11 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 			}
 			case Parameter::PANALYSIS: {
 				pw = new AnalysisStatus( this, p, clip );
+				break;
+			}
+			case Parameter::PPICKCOLOR: {
+				pw = new PickColor( this, p, filter );
+				connect( pw, SIGNAL(refreshRequest()), this, SIGNAL(updateFrame()) );
 				break;
 			}
 			case Parameter::PCURVES: {

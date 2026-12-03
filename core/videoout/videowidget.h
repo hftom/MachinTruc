@@ -167,6 +167,11 @@ public:
 
 	// Asynchronous read back of a reduced copy of the displayed frame, for the
 	// scopes. Pixels are picked, not averaged, to keep the extreme values.
+	// the next click on the video gives its color
+	static VideoWidget* instance() { return mainInstance; }
+	void startPick();
+	void cancelPick();
+
 	bool startScopeGrab( int maxWidth, int maxHeight );
 	QImage finishScopeGrab();
 
@@ -211,11 +216,17 @@ private:
 	bool playing;
 	
 	bool glInitialized;
+	bool picking;
+	bool keepRatio;
+	static VideoWidget *mainInstance;
+	QColor colorAt( const QPointF &pos );
 
 	GLuint scopeReadFbo, scopeDrawFbo, scopeRenderBuffer, scopePbo;
 	QSize scopeSize;
 
 signals:
+	void colorPicked( const QColor &color );
+	void pickCancelled();
 	void playPause();
 	void wheelSeek( int );
 	void move( int, int );

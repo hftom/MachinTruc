@@ -25,7 +25,7 @@ bool GLContrast::process( const QList<Effect*> &el, double pts, Frame *src, Prof
 	Q_UNUSED( src );
 	bool ok = el.at(0)->set_float( "contrast", getParamValue(contrast, pts).toFloat() )
 		&& el.at(0)->set_float( "brightness", getParamValue(brightness, pts).toFloat() );
-	ok |= GLMask::processMask(pts, src, p);
+	ok |= GLMask::processMask(el, pts, src, p);
 
 	return ok;
 }

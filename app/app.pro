@@ -37,6 +37,7 @@ SOURCES = \
 	gui/filter/combobox.cpp \
 	gui/filter/filechoice.cpp \
 	gui/filter/curveeditor.cpp \
+	gui/filter/pickcolor.cpp \
 	gui/filter/analysisstatus.cpp \
 	\
 	timeline/timeline.cpp \
@@ -94,6 +95,7 @@ HEADERS = \
 	gui/filter/combobox.h \
 	gui/filter/filechoice.h \
 	gui/filter/curveeditor.h \
+	gui/filter/pickcolor.h \
 	gui/filter/analysisstatus.h \
 	\
 	timeline/timelinegraphicsview.h \

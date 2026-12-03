@@ -50,7 +50,7 @@ bool GLLiftGammaGain::process( const QList<Effect*> &el, double pts, Frame *src,
 	bool ok = e->set_vec3( "lift", (float*)&liftRgb )
  		&& e->set_vec3( "gamma", (float*)&gammaRgb )
  		&& e->set_vec3( "gain", (float*)&gainRgb );
-	ok |= GLMask::processMask(pts, src, p);
+	ok |= GLMask::processMask(el, pts, src, p);
 
 	return ok;
 }

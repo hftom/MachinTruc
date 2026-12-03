@@ -738,49 +738,6 @@
     </message>
 </context>
 <context>
-    <name>GLMask</name>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="20"/>
-        <source>Color:</source>
-        <translation>Couleur :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="22"/>
-        <source>H variance:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="24"/>
-        <source>S variance:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="26"/>
-        <source>V variance:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="28"/>
-        <source>Gain:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="30"/>
-        <source>Smooth selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="32"/>
-        <source>Invert selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="34"/>
-        <source>Show selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>GLMirror</name>
     <message>
         <location filename="core/vfx/glmirror.cpp" line="7"/>
@@ -2638,6 +2595,96 @@ LIM : le limiteur réduit le niveau</translation>
     <message>
         <source>Click to add a point, drag to move it, right click to remove it</source>
         <translation>Clic pour ajouter un point, glisser pour le déplacer, clic droit pour le supprimer</translation>
+    </message>
+</context>
+<context>
+    <name>GLMask</name>
+    <message>
+        <source>Selection:</source>
+        <translation>Sélection :</translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation>Inverser la sélection</translation>
+    </message>
+    <message>
+        <source>Show selection</source>
+        <translation>Montrer la sélection</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Couleur</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Couleur :</translation>
+    </message>
+    <message>
+        <source>Tolerance:</source>
+        <translation>Tolérance :</translation>
+    </message>
+    <message>
+        <source>Softness:</source>
+        <translation>Douceur :</translation>
+    </message>
+    <message>
+        <source>Brightness matters:</source>
+        <translation>Poids de la luminosité :</translation>
+    </message>
+    <message>
+        <source>Smooth selection</source>
+        <translation>Lisser la sélection</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Forme</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Rectangle</translation>
+    </message>
+    <message>
+        <source>X offset:</source>
+        <translation>Décalage X :</translation>
+    </message>
+    <message>
+        <source>Y offset:</source>
+        <translation>Décalage Y :</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Taille :</translation>
+    </message>
+    <message>
+        <source>Width:</source>
+        <translation>Largeur :</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Hauteur :</translation>
+    </message>
+    <message>
+        <source>Rotation angle:</source>
+        <translation>Angle de rotation :</translation>
+    </message>
+    <message>
+        <source>Round corners:</source>
+        <translation>Coins arrondis :</translation>
+    </message>
+    <message>
+        <source>Soft edge:</source>
+        <translation>Bord adouci :</translation>
+    </message>
+</context>
+<context>
+    <name>PickColor</name>
+    <message>
+        <source>Pick</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <source>Click on the video to take its color, right click to cancel</source>
+        <translation>Cliquez sur la vidéo pour prendre sa couleur, clic droit pour annuler</translation>
     </message>
 </context>
 </TS>

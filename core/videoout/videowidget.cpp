@@ -37,6 +37,15 @@ void configureFileDialog( QFileDialog &dialog ) {
 #define OVDZOOMCENTER 5
 #define OVDINSIDE 6
 #define OVDOUTSIDE 7
+// middles of the sides, in the order of the polygon
+#define OVDTOP 8
+#define OVDRIGHT 9
+#define OVDBOTTOM 10
+#define OVDLEFT 11
+
+
+
+VideoWidget *VideoWidget::mainInstance = NULL;
 
 
 
@@ -47,11 +56,14 @@ VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBu
 	ovdTarget( 0 ),
 	playing( false ),
 	glInitialized(false),
+	picking( false ),
+	keepRatio( false ),
 	scopeReadFbo( 0 ),
 	scopeDrawFbo( 0 ),
 	scopeRenderBuffer( 0 ),
 	scopePbo( 0 )
 {
+	mainInstance = this;
 	setAttribute( Qt::WA_OpaquePaintEvent );
 	setAutoFillBackground( false );
 	
@@ -71,6 +83,65 @@ VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBu
 
 VideoWidget::~VideoWidget()
 {
+	if ( mainInstance == this )
+		mainInstance = NULL;
+}
+
+
+
+void VideoWidget::startPick()
+{
+	picking = true;
+	setCursor( QCursor( Qt::CrossCursor ) );
+}
+
+
+
+void VideoWidget::cancelPick()
+{
+	picking = false;
+	setCursor( QCursor( Qt::ArrowCursor ) );
+}
+
+
+
+// average color of a few pixels of the displayed frame, invalid outside of it
+QColor VideoWidget::colorAt( const QPointF &pos )
+{
+	if ( !lastFrame || !lastFrame->fbo() )
+		return QColor();
+
+	// where the frame is drawn, see openglDraw
+	double w = width(), h = height();
+	double fw = w * fabs( right - left ) / 2.0, fh = h * fabs( bottom - top ) / 2.0;
+	double u = (pos.x() - (w - fw) / 2.0) / fw;
+	double v = (pos.y() - (h - fh) / 2.0) / fh;
+	if ( u < 0 || u >= 1 || v < 0 || v >= 1 )
+		return QColor();
+
+	makeCurrent();
+	int tw = lastFrame->fbo()->width(), th = lastFrame->fbo()->height();
+	int size = 5;
+	int x = qBound( 0, (int)(u * tw) - size / 2, qMax( 0, tw - size ) );
+	// rows are bottom up
+	int y = qBound( 0, (int)((1.0 - v) * th) - size / 2, qMax( 0, th - size ) );
+	unsigned char data[5 * 5 * 4];
+	GLuint fb;
+	glGenFramebuffers( 1, &fb );
+	glBindFramebuffer( GL_FRAMEBUFFER, fb );
+	glFramebufferTexture2D( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, lastFrame->fbo()->texture(), 0 );
+	glReadPixels( x, y, size, size, GL_RGBA, GL_UNSIGNED_BYTE, data );
+	glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+	glDeleteFramebuffers( 1, &fb );
+
+	int r = 0, g = 0, b = 0;
+	for ( int i = 0; i < size * size; ++i ) {
+		r += data[i * 4];
+		g += data[i * 4 + 1];
+		b += data[i * 4 + 2];
+	}
+	int n = size * size;
+	return QColor( (r + n / 2) / n, (g + n / 2) / n, (b + n / 2) / n );
 }
 
 
@@ -392,12 +463,15 @@ void VideoWidget::wheelEvent( QWheelEvent * event )
 #define CURSORDISTANCE 12
 void VideoWidget::mouseMoveEvent( QMouseEvent * event )
 {
+	if ( picking )
+		return;
 	int target = 0;
 	if ( !playing && lastFrame && lastFrame->sample ) {
 		for ( int i = 0; i < lastFrame->sample->frames.count(); ++i ) {
 			Frame *f = lastFrame->sample->frames[i]->frame ;
 			if ( f && f->glOVD ) {
 				if ( leftButtonPressed ) {
+					keepRatio = event->modifiers() & Qt::ShiftModifier;
 					if ( ovdTarget > 0 )
 						ovdUpdate( lastFrame->sample->frames[i], QPointF( event->pos() ) );
 					return;
@@ -434,6 +508,17 @@ void VideoWidget::mouseMoveEvent( QMouseEvent * event )
 							target = OVDBOTTOMLEFT;
 						}
 					}
+					if ( !target && (f->glOVD & FilterTransform::STRETCH) && ovdPoints.count() >= 4 ) {
+						for ( int k = 0; k < 4; ++k ) {
+							QPointF middle = (ovdPoints[k] + ovdPoints[(k + 1) % 4]) / 2.0;
+							if ( qAbs((middle - event->pos()).manhattanLength()) < CURSORDISTANCE ) {
+								QPointF side = ovdPoints[(k + 1) % 4] - ovdPoints[k];
+								setCursor( QCursor( qAbs( side.x() ) > qAbs( side.y() ) ? Qt::SizeVerCursor : Qt::SizeHorCursor ) );
+								target = OVDTOP + k;
+								break;
+							}
+						}
+					}
 					if ( !target && cursorInside( event->pos() ) ) {
 						setCursor( QCursor(Qt::PointingHandCursor) );
 						target = OVDINSIDE;
@@ -462,6 +547,21 @@ void VideoWidget::controlKeyPressed( bool down )
 
 void VideoWidget::mousePressEvent( QMouseEvent * event )
 {
+	if ( picking ) {
+		if ( event->button() == Qt::LeftButton ) {
+			QColor color = colorAt( event->pos() );
+			// clicks beside the image are ignored
+			if ( color.isValid() ) {
+				cancelPick();
+				emit colorPicked( color );
+			}
+		}
+		else {
+			cancelPick();
+			emit pickCancelled();
+		}
+		return;
+	}
 	if ( event->button() & Qt::LeftButton ) {
 		leftButtonPressed = true;
 		mousePressedPoint = QPointF( event->pos() );
@@ -521,6 +621,20 @@ void VideoWidget::drawOVD( QPainter *painter, bool nonSquare )
 			painter->drawPolygon( ovdPoints );
 			painter->setPen( whiteDash );
 			painter->drawPolygon( ovdPoints );
+			// handles on the corners of what can be resized, and on the sides
+			// when width and height can be changed apart
+			if ( f->glOVD & FilterTransform::SCALE ) {
+				painter->setPen( Qt::black );
+				painter->setBrush( Qt::white );
+				for ( int k = 0; k < 4; ++k ) {
+					painter->drawRect( QRectF( ovdPoints[k] - QPointF( 3, 3 ), QSizeF( 6, 6 ) ) );
+					if ( f->glOVD & FilterTransform::STRETCH ) {
+						QPointF middle = (ovdPoints[k] + ovdPoints[(k + 1) % 4]) / 2.0;
+						painter->drawRect( QRectF( middle - QPointF( 3, 3 ), QSizeF( 6, 6 ) ) );
+					}
+				}
+				painter->setBrush( Qt::NoBrush );
+			}
 			break;
 		}
 	}
@@ -543,6 +657,9 @@ void VideoWidget::ovdUpdate( FrameSample *frameSample, QPointF cursorPos )
 	
 	double t1 = 0.0, t2 = 0.0;
 	double s1 = 1.0, s2 = 1.0;
+	double angle = 0.0;
+	bool stretchable = frameSample->frame && (frameSample->frame->glOVD & FilterTransform::STRETCH);
+	bool onSide = ovdTarget >= OVDTOP && ovdTarget <= OVDLEFT;
 	QPolygonF current = polygon;
 	
 	for ( int j = ovdTransformListMousePressed.count() - 1; j >= 0; --j ) {
@@ -554,7 +671,7 @@ void VideoWidget::ovdUpdate( FrameSample *frameSample, QPointF cursorPos )
 			}
 			case FilterTransform::SCALE: {
 				polygon = QTransform::fromScale( 1.0 / ft.v1, 1.0 / ft.v2 ).map( polygon );
-				if ( ovdTarget >= OVDTOPLEFT && ovdTarget <= OVDZOOMCENTER ) {
+				if ( (ovdTarget >= OVDTOPLEFT && ovdTarget <= OVDZOOMCENTER) || onSide ) {
 					current = polygon;
 				}
 				s1 = ft.v1;
@@ -574,6 +691,7 @@ void VideoWidget::ovdUpdate( FrameSample *frameSample, QPointF cursorPos )
 				if ( nonSquare )
 					polygon = QTransform::fromScale( 1.0 / lastFrame->glSAR, 1.0 ).map( polygon );
 				polygon = QTransform().rotateRadians( ft.v1 ).map( polygon );
+				angle = ft.v1;
 				if ( nonSquare )
 					polygon = QTransform::fromScale( lastFrame->glSAR, 1.0 ).map( polygon );
 				break;
@@ -594,6 +712,44 @@ void VideoWidget::ovdUpdate( FrameSample *frameSample, QPointF cursorPos )
 			current[6] -= current[5];
 			QList<OVDUpdateMessage> msg;
 			msg.append( OVDUpdateMessage( filter, "translate", QPointF( t1, t2 ) + current[6] ) );
+			emit ovdUpdateSignal( msg );
+		}
+		else if ( stretchable && ((ovdTarget >= OVDTOPLEFT && ovdTarget <= OVDBOTTOMLEFT) || onSide) ) {
+			// the opposite side or corner stays where it is, even when rotated
+			double ow = current[1].x() - current[0].x();
+			double oh = current[2].y() - current[1].y();
+			QPointF delta = current[6] - current[5];
+			double w = ow, h = oh;
+			// which sides move: -1 left or top, 1 right or bottom
+			int mx = 0, my = 0;
+			switch ( ovdTarget ) {
+				case OVDLEFT: mx = -1; break;
+				case OVDRIGHT: mx = 1; break;
+				case OVDTOP: my = -1; break;
+				case OVDBOTTOM: my = 1; break;
+				case OVDTOPLEFT: mx = -1; my = -1; break;
+				case OVDTOPRIGHT: mx = 1; my = -1; break;
+				case OVDBOTTOMRIGHT: mx = 1; my = 1; break;
+				case OVDBOTTOMLEFT: mx = -1; my = 1; break;
+			}
+			if ( mx )
+				w = qMax( 1.0, ow + mx * delta.x() );
+			if ( my )
+				h = qMax( 1.0, oh + my * delta.y() );
+			// corners are free, with shift they keep the proportions
+			if ( mx && my && keepRatio )
+				h = qMax( 1.0, w * oh / ow );
+
+			QPointF shift( s1 * mx * (w - ow) / 2.0, s2 * my * (h - oh) / 2.0 );
+			if ( nonSquare )
+				shift.rx() *= lastFrame->glSAR;
+			shift = QTransform().rotateRadians( -angle ).map( shift );
+			if ( nonSquare )
+				shift.rx() /= lastFrame->glSAR;
+
+			QList<OVDUpdateMessage> msg;
+			msg.append( OVDUpdateMessage( filter, "stretch", QPointF( w, h ) ) );
+			msg.append( OVDUpdateMessage( filter, "translate", QPointF( t1, t2 ) + shift ) );
 			emit ovdUpdateSignal( msg );
 		}
 		else if ( ovdTarget >= OVDTOPLEFT && ovdTarget <= OVDZOOMCENTER ) {

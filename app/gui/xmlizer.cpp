@@ -362,6 +362,17 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 		col.setAlpha( sl[ 1 ].toInt() );
 		p->value = col;
 	}
+	else if ( type == "pickcolor" ) {
+		if ( p->type != Parameter::PPICKCOLOR )
+			return;
+		QColor col;
+		col.setNamedColor( value );
+		p->value = col;
+	}
+	// the color of a selection used to be chosen on a color wheel
+	else if ( type == "colorwheel" && p->type == Parameter::PPICKCOLOR ) {
+		p->value = QColor::fromHsvF( qBound( 0.0, hue.toDouble(), 1.0 ), qBound( 0.0, saturation.toDouble(), 1.0 ), qBound( 0.0, value.toDouble(), 1.0 ) );
+	}
 	else if ( type == "colorwheel" ) {
 		if ( p->type != Parameter::PCOLORWHEEL )
 			return;
@@ -542,6 +553,11 @@ void XMLizer::writeFilter( QDomDocument &document, QDomNode &parent, bool audio,
 			case Parameter::PSTATUS: {
 				pel.setAttribute( "type", "status" );
 				pel.setAttribute( "value", "" );
+				break;
+			}
+			case Parameter::PPICKCOLOR: {
+				pel.setAttribute( "type", "pickcolor" );
+				pel.setAttribute( "value", p->value.value<QColor>().name() );
 				break;
 			}
 			case Parameter::PCURVES: {

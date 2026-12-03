@@ -33,7 +33,7 @@ bool GLGlow::process( const QList<Effect*> &el, double pts, Frame *src, Profile 
 	bool ok = e->set_float( "radius", src->glWidth * getParamValue( blur, pts ).toFloat() / 100.0 )
  		&& e->set_float( "blurred_mix_amount", getParamValue( glow, pts ).toFloat() )
  		&& e->set_float( "highlight_cutoff", getParamValue( highlight, pts ).toFloat() );
-	ok |= GLMask::processMask(pts, src, p);
+	ok |= GLMask::processMask(el, pts, src, p);
 
 	return ok;
 }

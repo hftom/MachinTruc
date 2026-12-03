@@ -27,7 +27,7 @@ QString GLPixelize::getDescriptor( double pts, Frame *src, Profile *p  )
 bool GLPixelize::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
 {
 	bool ok = el.at(0)->set_float( "pixelSize", src->glWidth * getParamValue( pixelSize, pts ).toDouble() / 100.0 );
-	ok |= GLMask::processMask(pts, src, p);
+	ok |= GLMask::processMask(el, pts, src, p);
 
 	return ok;
 }

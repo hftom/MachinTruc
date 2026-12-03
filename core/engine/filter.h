@@ -15,6 +15,8 @@ class FilterTransform
 {
 public:
 	enum TransformType{ NERATIO = 1, SCALE = 2, TRANSLATE = 4, ROTATE = 8 };
+	// not a transform: flag of Frame::glOVD telling that width and height can be changed apart
+	enum { STRETCH = 16 };
 	FilterTransform( int type, double val1, double val2 = 0 )
 		: transformType( type ),
 		v1( val1 ),

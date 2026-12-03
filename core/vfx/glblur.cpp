@@ -28,7 +28,7 @@ QString GLBlur::getDescriptor( double pts, Frame *src, Profile *p  )
 bool GLBlur::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
 {
 	bool ok = el.at(0)->set_float( "radius", src->glWidth * getParamValue( amount, pts ).toDouble() / 100.0 );
-	ok |= GLMask::processMask(pts, src, p);
+	ok |= GLMask::processMask(el, pts, src, p);
 
 	return ok;
 }

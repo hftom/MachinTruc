@@ -734,49 +734,6 @@
     </message>
 </context>
 <context>
-    <name>GLMask</name>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="20"/>
-        <source>Color:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="22"/>
-        <source>H variance:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="24"/>
-        <source>S variance:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="26"/>
-        <source>V variance:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="28"/>
-        <source>Gain:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="30"/>
-        <source>Smooth selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="32"/>
-        <source>Invert selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="core/vfx/glmask.cpp" line="34"/>
-        <source>Show selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>GLMirror</name>
     <message>
         <location filename="core/vfx/glmirror.cpp" line="7"/>
@@ -2473,6 +2430,96 @@ LIM: el limitador está reduciendo el nivel</translation>
     <message>
         <source>Click to add a point, drag to move it, right click to remove it</source>
         <translation>Clic para añadir un punto, arrastrar para moverlo, clic derecho para quitarlo</translation>
+    </message>
+</context>
+<context>
+    <name>GLMask</name>
+    <message>
+        <source>Selection:</source>
+        <translation>Selección:</translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation>Invertir la selección</translation>
+    </message>
+    <message>
+        <source>Show selection</source>
+        <translation>Mostrar la selección</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Color</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Color:</translation>
+    </message>
+    <message>
+        <source>Tolerance:</source>
+        <translation>Tolerancia:</translation>
+    </message>
+    <message>
+        <source>Softness:</source>
+        <translation>Suavidad:</translation>
+    </message>
+    <message>
+        <source>Brightness matters:</source>
+        <translation>Peso del brillo:</translation>
+    </message>
+    <message>
+        <source>Smooth selection</source>
+        <translation>Suavizar la selección</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Forma</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Rectángulo</translation>
+    </message>
+    <message>
+        <source>X offset:</source>
+        <translation>Desplazamiento X:</translation>
+    </message>
+    <message>
+        <source>Y offset:</source>
+        <translation>Desplazamiento Y:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Tamaño:</translation>
+    </message>
+    <message>
+        <source>Width:</source>
+        <translation>Anchura:</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Altura:</translation>
+    </message>
+    <message>
+        <source>Rotation angle:</source>
+        <translation>Ángulo de rotación:</translation>
+    </message>
+    <message>
+        <source>Round corners:</source>
+        <translation>Esquinas redondeadas:</translation>
+    </message>
+    <message>
+        <source>Soft edge:</source>
+        <translation>Borde suave:</translation>
+    </message>
+</context>
+<context>
+    <name>PickColor</name>
+    <message>
+        <source>Pick</source>
+        <translation>Cuentagotas</translation>
+    </message>
+    <message>
+        <source>Click on the video to take its color, right click to cancel</source>
+        <translation>Haga clic en el vídeo para tomar su color, clic derecho para cancelar</translation>
     </message>
 </context>
 </TS>

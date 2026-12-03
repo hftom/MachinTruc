@@ -1,5 +1,8 @@
 vec4 FUNCNAME(vec2 tc) {
 	vec4 org = INPUT1(tc);
+	// show the untouched image while a color is being picked
+	if ( PREFIX(bypass) > 0.5 )
+		return org;
 	vec4 effect = INPUT2(tc);
 #if INVERT
 	float mask = 1.0 - INPUT3(tc).a;

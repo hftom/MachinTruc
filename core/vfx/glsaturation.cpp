@@ -32,7 +32,7 @@ QString GLSaturation::getDescriptor( double pts, Frame *src, Profile *p  )
 bool GLSaturation::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
 {
 	bool ok = el.at(0)->set_float( "saturation", getParamValue( saturation, pts ).toFloat() );
-	ok |= GLMask::processMask(pts, src, p);
+	ok |= GLMask::processMask(el, pts, src, p);
 	return ok;
 }
 

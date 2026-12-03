@@ -75,3 +75,11 @@ void SliderDouble::animValueChanged( double val )
 	fs->blockSignals( false );
 	spin->blockSignals( false );
 }
+
+
+
+void SliderDouble::ovdValueChanged()
+{
+	if ( !param->graph.keys.count() )
+		animValueChanged( param->value.toDouble() );
+}
