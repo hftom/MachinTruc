@@ -46,15 +46,26 @@ public:
 		if (!mergeable || other->id() != id())
 			return false;
 		const UndoEffectAnim *o = static_cast<const UndoEffectAnim*>(other);
-		if (o->filter != filter || o->changes.count() != changes.count())
+		if (o->filter != filter)
 			return false;
-		for (int i = 0; i < changes.count(); ++i) {
-			if (o->changes[i].param != changes[i].param)
-				return false;
-		}
 
-		for (int i = 0; i < changes.count(); ++i)
-			changes[i].newKeys = o->changes[i].newKeys;
+		// only the parameters which changed are in a command: a step can change X only, the next one X and Y.
+		// A parameter which wasn't in this command is still as it was before it: its old keys are those of the other one.
+		for (int i = 0; i < o->changes.count(); ++i) {
+			int j;
+			for (j = 0; j < changes.count(); ++j) {
+				if (changes[j].param == o->changes[i].param) {
+					changes[j].newKeys = o->changes[i].newKeys;
+					break;
+				}
+			}
+			if (j == changes.count())
+				changes.append(o->changes[i]);
+		}
+		if (changes.count() == 1)
+			setText(QObject::tr("%1 animation").arg(changes[0].param->name));
+		else
+			setText(QObject::tr("Animation"));
 		return true;
 	}
 
