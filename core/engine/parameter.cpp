@@ -20,6 +20,14 @@ double Parameter::getNormalizedKeyValue( double val )
 
 
 
+double Parameter::getUnnormalizedValue( double normalized )
+{
+	double range = qAbs( -min.toDouble() + max.toDouble() );
+	return (range * normalized) + min.toDouble();
+}
+
+
+
 QList<Parameter> Parameter::parseShaderParams( QString shader, int &faultyLine ) // static
 {
 	QList<Parameter> list;

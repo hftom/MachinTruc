@@ -5,6 +5,8 @@
 #include <QGraphicsSceneMouseEvent>
 #include <QPainter>
 
+#include "engine/parameter.h"
+
 #define SNAPWIDTH 12
 #define HALFKEYSIZE 5
 
@@ -19,6 +21,7 @@ class KeyItem : public QGraphicsRectItem
 public:
 	KeyItem( AnimItem *parent );
 	void setSelected( bool b );
+	void setKeyType( int type ); // AnimationKey::type: square = constant, diamond = linear, circle = curve
 	
 	void paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget );
 	
@@ -32,6 +35,7 @@ private:
 	QPen normalPen, selectionPen;
 	QBrush normalBrush, selectionBrush;
 	bool selected;
+	int keyType;
 	AnimItem *anim;
 	
 	QPointF moveStartPosition;

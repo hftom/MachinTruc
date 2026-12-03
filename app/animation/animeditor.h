@@ -33,6 +33,7 @@ signals:
 	void ovdValueChanged(ParameterWidget*);
 	void quitEditor();
 	void updateFrame();
+	void seekTo( double pts );
 };
 
 #endif // ANIMEDITOR_H

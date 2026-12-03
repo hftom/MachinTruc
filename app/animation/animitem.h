@@ -19,6 +19,7 @@ public:
 	void itemSelected( KeyItem *it );
 	void itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF startMouse );
 	void keyDoubleClicked( KeyItem *it );
+	void keyDeleteRequested( KeyItem *it );
 
 	void paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget );
 	void setSize( const QSize &size );
@@ -31,24 +32,35 @@ public:
 
 protected:
 	void mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event );
+	void mousePressEvent( QGraphicsSceneMouseEvent *event );
+	void mouseMoveEvent( QGraphicsSceneMouseEvent *event );
+	void mouseReleaseEvent( QGraphicsSceneMouseEvent *event );
 
 private:
 	void reset();
-	void sendValue( double val );
+	void updateCursor();
+	void buildKeys();
 	void propagateConstant( int index );
+	void seekFromX( double x );
+	void sendValue( double val );
 
 	Parameter *currentParam;
 	ParameterWidget *currentParamWidget;
 	FilterWidget *currentFilterWidget;
 	QList<KeyItem*> keys;
 	int currentKeyIndex;
+	double lastPts;
+	bool draggingCursor;
+	double cursorPos; // normalized position of the playback cursor in the clip, <0 or >1 when outside
 
 private slots:
+	void deleteKey( int index );
 	void keyValueChanged( Parameter *p, QVariant val );
 
 signals:
 	void ovdValueChanged(ParameterWidget *exclude);
 	void updateFrame();
+	void seekTo( double pts );
 };
 
 #endif // ANIMITEM_H

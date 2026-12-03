@@ -56,6 +56,7 @@ public:
 	
 	double getUnnormalizedKeyValue( int keyIndex );	
 	double getNormalizedKeyValue( double val );
+	double getUnnormalizedValue( double normalized );
 	
 	static QList<Parameter> parseShaderParams( QString shader, int &faultyLine );
 	static QString getShaderName( QString shader );

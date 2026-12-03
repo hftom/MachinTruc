@@ -12,8 +12,12 @@
 
 AnimItem::AnimItem() : QGraphicsRectItem(),
 	currentParamWidget( NULL ),
-	currentFilterWidget( NULL )
+	currentFilterWidget( NULL ),
+	lastPts( 0 ),
+	draggingCursor( false ),
+	cursorPos( -1 )
 {
+	setToolTip( tr( "Click or drag to move the cursor, double-click to add a key,\nright-click a key to delete it, double-click a key to change its interpolation\n(square: constant, diamond: linear, circle: curve)" ) );
 	setRect( 0, 0, 10, 10 );
 	setPen( QPen( QColor("silver") ) );
 	setBrush( QBrush( QColor(255,255,200) ) );
@@ -35,15 +39,79 @@ void AnimItem::reset()
 	currentParamWidget = NULL;
 	currentFilterWidget = NULL;
 	currentKeyIndex = 0;
+	draggingCursor = false;
+	cursorPos = -1;
 }
 
 
 
 void AnimItem::setCursorPos( double pts, bool isPlaying )
 {
-	// TODO
-	Q_UNUSED(pts);
-	Q_UNUSED(isPlaying);
+	Q_UNUSED( isPlaying );
+
+	lastPts = pts;
+	updateCursor();
+}
+
+
+
+void AnimItem::updateCursor()
+{
+	double pos = -1;
+	if ( currentParam && currentFilterWidget ) {
+		QSharedPointer<Filter> f = currentFilterWidget->getFilter();
+		if ( f && f->getLength() > 0 )
+			pos = ( lastPts - ( f->getPosition() + f->getPositionOffset() ) ) / f->getLength();
+	}
+
+	if ( qAbs( pos - cursorPos ) > 0.00001 ) {
+		cursorPos = pos;
+		update();
+	}
+}
+
+
+
+void AnimItem::seekFromX( double x )
+{
+	if ( !currentFilterWidget || rect().width() <= 0 )
+		return;
+	QSharedPointer<Filter> f = currentFilterWidget->getFilter();
+	if ( !f || f->getLength() <= 0 )
+		return;
+
+	double pts = f->getPosition() + f->getPositionOffset() + qBound( 0.0, x / rect().width(), 1.0 ) * f->getLength();
+	lastPts = pts;
+	updateCursor();
+	emit seekTo( pts );
+}
+
+
+
+void AnimItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
+{
+	if ( event->button() == Qt::LeftButton && currentParam ) {
+		draggingCursor = true;
+		seekFromX( event->scenePos().x() );
+	}
+	else
+		event->ignore();
+}
+
+
+
+void AnimItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
+{
+	if ( draggingCursor )
+		seekFromX( event->scenePos().x() );
+}
+
+
+
+void AnimItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
+{
+	Q_UNUSED( event );
+	draggingCursor = false;
 }
 
 
@@ -55,9 +123,8 @@ void AnimItem::removeGraph()
 			currentParam->graph.keys.takeFirst();
 		while ( !keys.isEmpty() )
 			delete keys.takeFirst();
-
-		sendValue( (currentParam->value.toDouble() - currentParam->min.toDouble())
-				   / (currentParam->max.toDouble() - currentParam->min.toDouble()) );
+	
+		sendValue( currentParam->getNormalizedKeyValue( currentParam->value.toDouble() ) );
 		reset();
 	}
 }
@@ -67,8 +134,7 @@ void AnimItem::removeGraph()
 void AnimItem::sendValue( double val )
 {
 	if ( currentParamWidget ) {
-		double range = qAbs( -currentParam->min.toDouble() + currentParam->max.toDouble() );
-		currentParamWidget->animValueChanged( range * val + currentParam->min.toDouble() );
+		currentParamWidget->animValueChanged( currentParam->getUnnormalizedValue( val ) );
 		emit updateFrame();
 	}
 }
@@ -128,10 +194,10 @@ void AnimItem::keyValueChanged( Parameter *p, QVariant val )
 	switch ( p->type ) {
 		case Parameter::PDOUBLE:
 		case Parameter::PINPUTDOUBLE:
-			value = val.toInt() / 100.0;
+			value = val.toDouble() / 100.0;
 			break;
 		case Parameter::PINT:
-			value = val.toInt();
+			value = val.toDouble();
 			break;
 		default:
 			return;
@@ -140,14 +206,42 @@ void AnimItem::keyValueChanged( Parameter *p, QVariant val )
 	QRectF r = rect();
 	double w = r.width();
 	double h = r.height();
-	currentParam->graph.keys[currentKeyIndex].y = (value - currentParam->min.toDouble())
-			/ (currentParam->max.toDouble() - currentParam->min.toDouble());
+	currentParam->graph.keys[currentKeyIndex].y = currentParam->getNormalizedKeyValue( value );
 	double x = currentParam->graph.keys[currentKeyIndex].x * w - HALFKEYSIZE;
 	double y = h - currentParam->graph.keys[currentKeyIndex].y * h - HALFKEYSIZE + BORDER;
 	keys[currentKeyIndex]->setPos( x, y );
 	propagateConstant( currentKeyIndex );
 	update();
 	emit updateFrame();
+}
+
+
+
+// Creates the key items from the graph of the current parameter (a flat one if it has none yet).
+void AnimItem::buildKeys()
+{
+	while ( !keys.isEmpty() )
+		delete keys.takeFirst();
+
+	QRectF r = rect();
+	double w = r.width();
+	double h = r.height();
+
+	if ( !currentParam->graph.keys.count() ) {
+		double val = currentParam->getNormalizedKeyValue( currentParam->value.toDouble() );
+		currentParam->graph.keys.append( AnimationKey( AnimationKey::LINEAR, 0, val ) );
+		currentParam->graph.keys.append( AnimationKey( AnimationKey::LINEAR, 1, val ) );
+	}
+
+	for ( int i = 0; i < currentParam->graph.keys.count(); ++i ) {
+		KeyItem *k = new KeyItem( this );
+		k->setKeyType( currentParam->graph.keys[i].keyType );
+		double x = currentParam->graph.keys[i].x * w - HALFKEYSIZE;
+		double y = h - currentParam->graph.keys[i].y * h - HALFKEYSIZE + BORDER;
+		k->setPos( x, y );
+		keys.append( k );
+	}
+
 }
 
 
@@ -168,26 +262,9 @@ void AnimItem::setCurrentParam( FilterWidget *f, ParameterWidget *pw, Parameter 
 	currentParamWidget = pw;
 	currentFilterWidget = f;
 
-	QRectF r = rect();
-	double w = r.width();
-	double h = r.height();
-
-	if ( !currentParam->graph.keys.count() ) {
-		double val = (currentParam->value.toDouble() - currentParam->min.toDouble())
-				/ (currentParam->max.toDouble() - currentParam->min.toDouble());
-		currentParam->graph.keys.append( AnimationKey( AnimationKey::LINEAR, 0, val ) );
-		currentParam->graph.keys.append( AnimationKey( AnimationKey::LINEAR, 1, val ) );
-	}
-
-	for ( int i = 0; i < currentParam->graph.keys.count(); ++i ) {
-		KeyItem *k = new KeyItem( this );
-		double x = currentParam->graph.keys[i].x * w - HALFKEYSIZE;
-		double y = h - currentParam->graph.keys[i].y * h - HALFKEYSIZE + BORDER;
-		k->setPos( x, y );
-		keys.append( k );
-	}
-
+	buildKeys();
 	currentFilterWidget->setAnimActive( currentParam );
+	updateCursor();
 	itemSelected( keys.first() );
 	connect( currentParamWidget, SIGNAL(keyValueChanged(Parameter*,QVariant)), this, SLOT(keyValueChanged(Parameter*,QVariant)) );
 
@@ -300,7 +377,7 @@ void AnimItem::mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event )
 			keys[i]->setPos( event->scenePos() - QPointF( HALFKEYSIZE, HALFKEYSIZE ) );
 			itemMove( keys[i], QPointF( 0, 0 ), keys[i]->pos(), QPointF( 0, 0 ) );
 			itemSelected( keys[i] );
-			break;
+					break;
 		}
 	}
 
@@ -321,7 +398,39 @@ void AnimItem::keyDoubleClicked( KeyItem *it )
 		currentParam->graph.keys[index].keyType = AnimationKey::CONSTANT;
 		propagateConstant( index );
 	}
+	it->setKeyType( currentParam->graph.keys[index].keyType );
 
+	update();
+	emit updateFrame();
+}
+
+
+
+void AnimItem::keyDeleteRequested( KeyItem *it )
+{
+	int index = keys.indexOf( it );
+
+	// the first and last keys are the bounds of the animation
+	if ( !currentParam || index < 1 || index > keys.count() - 2 )
+		return;
+
+	// the request comes from the key's own mouse event: delete it afterwards
+	QMetaObject::invokeMethod( this, "deleteKey", Qt::QueuedConnection, Q_ARG( int, index ) );
+}
+
+
+
+void AnimItem::deleteKey( int index )
+{
+	if ( !currentParam || index < 1 || index > keys.count() - 2 )
+		return;
+
+	delete keys.takeAt( index );
+	currentParam->graph.keys.removeAt( index );
+
+	// a constant key before the deleted one now holds up to the new next key
+	propagateConstant( index - 1 );
+	itemSelected( keys[index - 1] );
 	update();
 	emit updateFrame();
 }
@@ -394,5 +503,25 @@ void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option,
 			lastX = j;
 			lastY = y;
 		}
+	}
+
+	if ( cursorPos >= 0 && cursorPos <= 1 ) {
+		pen.setColor( QColor(128, 128, 128) );
+		painter->setPen( pen );
+		int x = qMin( (int)( cursorPos * w ), w - 1 );
+		painter->drawLine( x, BORDER, x, BORDER + h );
+
+		// value of the parameter under the cursor
+		double v = currentParam->getUnnormalizedValue( currentParam->graph.valueAt( cursorPos ) );
+		QString text = QString::number( v, 'f', currentParam->type == Parameter::PINT ? 0 : 2 ) + currentParam->suffix;
+
+		// time from the start of the effect (pts are in microseconds)
+		QSharedPointer<Filter> f = currentFilterWidget->getFilter();
+		if ( f )
+			text += QString( "  (%1 s)" ).arg( cursorPos * f->getLength() / 1000000.0, 0, 'f', 2 );
+		int tw = painter->fontMetrics().horizontalAdvance( text );
+		int tx = ( x + 4 + tw < w ) ? x + 4 : x - 4 - tw;
+		painter->setPen( QColor(80, 80, 80) );
+		painter->drawText( tx, BORDER + painter->fontMetrics().ascent() + 2, text );
 	}
 }
