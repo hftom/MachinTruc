@@ -9,9 +9,12 @@
 class AnimationKey
 {
 public:
-	enum type{ CONSTANT, LINEAR, CURVE };
+	// CURVE is the ease in/out (cosine)
+	enum type{ CONSTANT, LINEAR, CURVE, EASEIN, EASEOUT };
 	
 	AnimationKey( int typeKey, double position, double value );
+	// value between two keys of this type, x in 0..1 from the first key to the second one
+	static double interpolate( int keyType, double y1, double y2, double x );
 	
 	double x, y;
 	int keyType;

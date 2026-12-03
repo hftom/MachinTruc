@@ -438,6 +438,10 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 				animType = AnimationKey::CONSTANT;
 			if ( ktype == "curve" )
 				animType = AnimationKey::CURVE;
+			if ( ktype == "easein" )
+				animType = AnimationKey::EASEIN;
+			if ( ktype == "easeout" )
+				animType = AnimationKey::EASEOUT;
 			
 			double x = kposition.toDouble();
 			if ( x > 1 || x < 0 )
@@ -600,6 +604,8 @@ void XMLizer::writeFilter( QDomDocument &document, QDomNode &parent, bool audio,
 			switch ( p->graph.keys[i].keyType ) {
 				case AnimationKey::CONSTANT: type = "constant"; break;
 				case AnimationKey::CURVE: type = "curve"; break;
+				case AnimationKey::EASEIN: type = "easein"; break;
+				case AnimationKey::EASEOUT: type = "easeout"; break;
 				default: type = "linear";
 			}
 			ke.setAttribute( "type", type );

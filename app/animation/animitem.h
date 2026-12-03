@@ -24,6 +24,7 @@ public:
 	void itemSelected( KeyItem *it );
 	void itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF startMouse );
 	void keyDoubleClicked( KeyItem *it );
+	void setKeyTypeAtCursor( int type );
 	void keyDeleteRequested( KeyItem *it );
 	void keyDragStarted( KeyItem *it );
 	void keyReleased();
@@ -62,6 +63,8 @@ private:
 	void paintGraph( QPainter *painter, Parameter *p, int w, int h, const QColor *color );
 	void buildKeys();
 	void commitEdit( bool mergeable );
+	void applyKeyType( int index, int type );
+	void notifyKeyType( int index );
 	QList< QPair<Parameter*, int> > syncedKeysAt( double x, bool interiorOnly );
 	void insertSyncedKeys( double x );
 	static void propagateConstantData( Parameter *p, int index );
@@ -95,6 +98,7 @@ signals:
 	void ovdValueChanged(ParameterWidget *exclude);
 	void updateFrame();
 	void seekTo( double pts );
+	void keyTypeChanged( int type ); // interpolation of the selected key (AnimationKey::type), -1 if none
 	void animUndoCommand( QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable );
 };
 

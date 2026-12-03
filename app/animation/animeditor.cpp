@@ -1,5 +1,8 @@
 #include <QMessageBox>
 #include <QPixmap>
+#include <QPainter>
+#include <QIcon>
+#include <QSignalMapper>
 
 #include "animeditor.h"
 
@@ -11,7 +14,13 @@ static const QColor curveColors[] = { QColor(128, 0, 160), QColor(230, 120, 0), 
 
 
 
+// the buttons of the interpolations, in the order of the control grid
+static const int typeButtonTypes[] = { AnimationKey::CONSTANT, AnimationKey::LINEAR, AnimationKey::EASEIN, AnimationKey::EASEOUT, AnimationKey::CURVE };
+
+
+
 AnimEditor::AnimEditor( QWidget *parent ) : QWidget( parent ),
+	shownType( -1 ),
 	currentFilterWidget( NULL )
 {
 	setupUi( this );
@@ -30,6 +39,7 @@ AnimEditor::AnimEditor( QWidget *parent ) : QWidget( parent ),
 	connect( animItem, SIGNAL(updateFrame()), this, SIGNAL(updateFrame()) );
 	connect( animItem, SIGNAL(ovdValueChanged(ParameterWidget*)), this, SIGNAL(ovdValueChanged(ParameterWidget*)) );
 	connect( animItem, SIGNAL(seekTo(double)), this, SIGNAL(seekTo(double)) );
+	connect( animItem, SIGNAL(keyTypeChanged(int)), this, SLOT(keyTypeChanged(int)) );
 	connect( animItem, SIGNAL(animUndoCommand(QSharedPointer<Filter>,QList<AnimationChange>,bool)),
 			 this, SIGNAL(animUndoCommand(QSharedPointer<Filter>,QList<AnimationChange>,bool)) );
 	animScene = new AnimScene( animItem );
@@ -42,6 +52,90 @@ AnimEditor::AnimEditor( QWidget *parent ) : QWidget( parent ),
 	connect( graphicsView, SIGNAL(sizeChanged(const QSize&)), animScene, SLOT(viewSizeChanged(const QSize&)) );
 	connect( quitBtn, SIGNAL(clicked()), this, SLOT(editorQuit()) );
 	connect( removeGraphBtn, SIGNAL(clicked()), this, SLOT(removeGraph()) );
+	setupTypeButtons();
+}
+
+
+
+// Icon of an interpolation: the curve from one key to the next, in the color of the type, and the shape of the key.
+// Transparent background: it's drawn on the buttons of the dark panel, hence the lightened colors.
+static QIcon typeIcon( int type, int S )
+{
+	QPixmap pm( S, S );
+	pm.fill( Qt::transparent );
+	QPainter p( &pm );
+	p.setRenderHint( QPainter::Antialiasing );
+
+	QColor color = KeyItem::typeColor( type ).lighter( 170 );
+	QPen pen( color );
+	pen.setWidthF( 1.6 );
+	p.setPen( pen );
+	QPointF last;
+	const double m = S * 0.22;
+	const double x0 = m, x1 = S - m, y0 = S - m, y1 = m;
+	for ( int i = 0; i <= 24; ++i ) {
+		double x = i / 24.0;
+		QPointF pt( x0 + ( x1 - x0 ) * x, y0 + ( y1 - y0 ) * AnimationKey::interpolate( type, 0, 1, x ) );
+		if ( i > 0 )
+			p.drawLine( last, pt );
+		last = pt;
+	}
+
+	// the shape of the key at the start of the curve
+	p.setPen( QPen( QColor(230, 230, 230), 1 ) );
+	p.setBrush( color );
+	double r = S * 0.2;
+	KeyItem::drawShape( &p, type, QRectF( x0 - r, y0 - r, 2 * r, 2 * r ) );
+	return QIcon( pm );
+}
+
+
+
+void AnimEditor::setupTypeButtons()
+{
+	QToolButton *btns[] = { constantBtn, linearBtn, easeInBtn, easeOutBtn, easeInOutBtn };
+	QString tips[] = { tr( "Constant" ), tr( "Linear" ), tr( "Ease in" ), tr( "Ease out" ), tr( "Ease in/out" ) };
+
+	QSignalMapper *mapper = new QSignalMapper( this );
+	for ( int i = 0; i < 5; ++i ) {
+		typeButtons[i] = btns[i];
+		// same size as the other buttons of the grid
+		QSize size = btns[i]->sizeHint();
+		btns[i]->setText( "" );
+		btns[i]->setIcon( typeIcon( typeButtonTypes[i], 16 ) );
+		btns[i]->setIconSize( QSize( 16, 16 ) );
+		btns[i]->setFixedSize( size );
+		btns[i]->setCheckable( true );
+		btns[i]->setFocusPolicy( Qt::NoFocus );
+		btns[i]->setToolTip( tr( "Interpolation of the key at the cursor: %1" ).arg( tips[i] ) );
+		mapper->setMapping( btns[i], typeButtonTypes[i] );
+		connect( btns[i], SIGNAL(clicked()), mapper, SLOT(map()) );
+	}
+	connect( mapper, SIGNAL(mapped(int)), this, SLOT(typeButtonClicked(int)) );
+}
+
+
+
+void AnimEditor::showKeyType( int type )
+{
+	shownType = type;
+	for ( int i = 0; i < 5; ++i )
+		typeButtons[i]->setChecked( typeButtonTypes[i] == type );
+}
+
+
+
+void AnimEditor::keyTypeChanged( int type )
+{
+	showKeyType( type );
+}
+
+
+
+void AnimEditor::typeButtonClicked( int type )
+{
+	animItem->setKeyTypeAtCursor( type );
+	showKeyType( shownType ); // the button only shows the state of the key
 }
 
 

@@ -29,15 +29,21 @@ private slots:
 	void editorQuit();
 	void paramRowChanged( int row );
 	void paramItemChanged( QListWidgetItem *item );
+	void typeButtonClicked( int type );
+	void keyTypeChanged( int type );
 
 private:
 	void fillParamList( FilterWidget *f, Parameter *active );
 	void clearParamList();
 	void updateGhosts();
+	void setupTypeButtons();
+	void showKeyType( int type );
 
 	AnimScene *animScene;
 	AnimItem *animItem;
 	QListWidget *paramList;
+	QToolButton *typeButtons[5]; // same order as typeButtonTypes
+	int shownType; // interpolation of the selected key, -1 if none
 	FilterWidget *currentFilterWidget;
 	QList<Parameter*> listParams; // the parameters of paramList, same order
 

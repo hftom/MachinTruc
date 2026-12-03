@@ -68,14 +68,14 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QToolButton" name="toolButton_5">
+         <widget class="QToolButton" name="linearBtn">
           <property name="text">
            <string>...</string>
           </property>
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QToolButton" name="toolButton_6">
+         <widget class="QToolButton" name="easeInBtn">
           <property name="text">
            <string>...</string>
           </property>
@@ -96,7 +96,7 @@
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QToolButton" name="toolButton_4">
+         <widget class="QToolButton" name="constantBtn">
           <property name="text">
            <string>...</string>
           </property>
@@ -120,7 +120,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QToolButton" name="toolButton_8">
+         <widget class="QToolButton" name="easeInOutBtn">
           <property name="text">
            <string>...</string>
           </property>
@@ -148,7 +148,7 @@
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="QToolButton" name="toolButton_7">
+         <widget class="QToolButton" name="easeOutBtn">
           <property name="text">
            <string>...</string>
           </property>

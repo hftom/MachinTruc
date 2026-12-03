@@ -60,6 +60,7 @@ void AnimItem::reset()
 	ghostParams.clear();
 	ghostColors.clear();
 	committed.clear();
+	notifyKeyType( -1 );
 }
 
 
@@ -151,6 +152,7 @@ void AnimItem::selectIndex( int index )
 	for ( int i = 0; i < keys.count(); ++i )
 		keys[i]->setSelected( i == index );
 	currentKeyIndex = index;
+	notifyKeyType( index );
 	update();
 }
 
@@ -167,6 +169,7 @@ void AnimItem::syncSelection()
 		keys[i]->setSelected( i == index );
 	if ( index >= 0 )
 		currentKeyIndex = index;
+	notifyKeyType( index );
 
 	if ( currentParamWidget && cursorPos >= 0 && cursorPos <= 1 && !currentParam->graph.keys.isEmpty() )
 		currentParamWidget->animValueChanged( currentParam->getUnnormalizedValue( currentParam->graph.valueAt( cursorPos ) ) );
@@ -627,6 +630,7 @@ void AnimItem::itemSelected( KeyItem *it )
 		if ( keys[i] == it ) {
 			sendValue( currentParam->graph.keys[i].y );
 			currentKeyIndex = i;
+			notifyKeyType( i );
 		}
 		keys[i]->setSelected( false );
 	}
@@ -750,31 +754,66 @@ void AnimItem::mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event )
 
 
 
-void AnimItem::keyDoubleClicked( KeyItem *it )
+void AnimItem::notifyKeyType( int index )
 {
-	int index = keys.indexOf( it );
+	int type = -1;
+	if ( currentParam && index >= 0 && index < currentParam->graph.keys.count() )
+		type = currentParam->graph.keys[index].keyType;
+	emit keyTypeChanged( type );
+}
+
+
+
+// Sets the interpolation of a key, and of the synchronized ones.
+void AnimItem::applyKeyType( int index, int type )
+{
 	QList< QPair<Parameter*, int> > others = syncedKeysAt( currentParam->graph.keys[index].x, false );
 
-	if ( currentParam->graph.keys[index].keyType == AnimationKey::CONSTANT )
-		currentParam->graph.keys[index].keyType = AnimationKey::LINEAR;
-	else if ( currentParam->graph.keys[index].keyType == AnimationKey::LINEAR )
-		currentParam->graph.keys[index].keyType = AnimationKey::CURVE;
-	else {
-		currentParam->graph.keys[index].keyType = AnimationKey::CONSTANT;
+	currentParam->graph.keys[index].keyType = type;
+	if ( type == AnimationKey::CONSTANT )
 		propagateConstant( index );
-	}
-	it->setKeyType( currentParam->graph.keys[index].keyType );
+	keys[index]->setKeyType( type );
 
-	// same interpolation for the synchronized keys
 	for ( int i = 0; i < others.count(); ++i ) {
-		others[i].first->graph.keys[others[i].second].keyType = currentParam->graph.keys[index].keyType;
-		if ( currentParam->graph.keys[index].keyType == AnimationKey::CONSTANT )
+		others[i].first->graph.keys[others[i].second].keyType = type;
+		if ( type == AnimationKey::CONSTANT )
 			propagateConstantData( others[i].first, others[i].second );
 	}
 	commitEdit( false );
 
+	notifyKeyType( index );
 	update();
 	emit updateFrame();
+}
+
+
+
+void AnimItem::keyDoubleClicked( KeyItem *it )
+{
+	int index = keys.indexOf( it );
+
+	// linear, ease in, ease out, ease in/out, and again: constant is not in the cycle, it changes the value of the next key
+	// (it's set with its button)
+	int type;
+	switch ( currentParam->graph.keys[index].keyType ) {
+		case AnimationKey::LINEAR: type = AnimationKey::EASEIN; break;
+		case AnimationKey::EASEIN: type = AnimationKey::EASEOUT; break;
+		case AnimationKey::EASEOUT: type = AnimationKey::CURVE; break;
+		default: type = AnimationKey::LINEAR; // also from constant
+	}
+	applyKeyType( index, type );
+}
+
+
+
+// Interpolation buttons of the editor: the key at the cursor, created if there is none.
+// The last key has no interpolation (nothing follows it).
+void AnimItem::setKeyTypeAtCursor( int type )
+{
+	int index = keyAtCursor( true );
+	if ( index < 0 )
+		return;
+	applyKeyType( index, type );
 }
 
 
@@ -943,31 +982,16 @@ void AnimItem::paintGraph( QPainter *painter, Parameter *p, int w, int h, const 
 
 		if ( color )
 			pen.setColor( *color );
-		else if ( type == AnimationKey::LINEAR )
-			pen.setColor( QColor("green") );
-		else if ( type == AnimationKey::CURVE )
-			pen.setColor( QColor("red") );
 		else
-			pen.setColor( QColor("blue") );
+			pen.setColor( KeyItem::typeColor( type ) );
 		painter->setPen( pen );
 
-		double ipol;
-		if ( type == AnimationKey::LINEAR )
-			ipol = linearInterpolate( y1, y2, 0 );
-		else if ( type == AnimationKey::CURVE )
-			ipol = cosineInterpolate( y1, y2, 0 );
-		else
-			ipol = y1;
+		double ipol = AnimationKey::interpolate( type, y1, y2, 0 );
 		int lastX = x1;
 		int lastY = h - (ipol * h);
 		painter->drawPoint( lastX, lastY );
 		for ( j = x1 + 1; j < x2 + 1; ++j ) {
-			if ( type == AnimationKey::LINEAR )
-				ipol = linearInterpolate( y1, y2, (double)(j - x1) / (double)( x2 - x1 ) );
-			else if ( type == AnimationKey::CURVE )
-				ipol = cosineInterpolate( y1, y2, (double)(j - x1) / (double)( x2 - x1 ) );
-			else
-				ipol = y1;
+			ipol = AnimationKey::interpolate( type, y1, y2, (double)(j - x1) / (double)( x2 - x1 ) );
 			int y = h - (ipol * h);
 			painter->drawLine( lastX, lastY + BORDER, j, y + BORDER );
 			lastX = j;

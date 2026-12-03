@@ -72,8 +72,14 @@ void KeyItem::updateCursor( Qt::KeyboardModifiers modifiers, bool dragging )
 
 QString KeyItem::toolTipText()
 {
-	QString type = keyType == AnimationKey::CONSTANT ? tr( "Constant" )
-			: keyType == AnimationKey::LINEAR ? tr( "Linear" ) : tr( "Curve" );
+	QString type;
+	switch ( keyType ) {
+		case AnimationKey::CONSTANT: type = tr( "Constant" ); break;
+		case AnimationKey::LINEAR: type = tr( "Linear" ); break;
+		case AnimationKey::EASEIN: type = tr( "Ease in" ); break;
+		case AnimationKey::EASEOUT: type = tr( "Ease out" ); break;
+		default: type = tr( "Ease in/out" );
+	}
 	if ( anim->keyIsEnd( this ) )
 		return type + "\n" + tr( "Drag: value. Double-click: interpolation." );
 	return type + "\n" + tr( "Drag: value. Ctrl: time. Shift: both." ) + "\n" + tr( "Right-click: delete. Double-click: interpolation." );
@@ -96,25 +102,54 @@ void KeyItem::hoverMoveEvent( QGraphicsSceneHoverEvent *event )
 
 
 
-void KeyItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget )
+QColor KeyItem::typeColor( int type ) // static
 {
-	if ( keyType == AnimationKey::CONSTANT ) {
-		QGraphicsRectItem::paint( painter, option, widget );
-		return;
+	switch ( type ) {
+		case AnimationKey::LINEAR: return QColor("green");
+		case AnimationKey::CURVE: return QColor("red");
+		case AnimationKey::EASEIN: return QColor(200, 140, 0);
+		case AnimationKey::EASEOUT: return QColor(140, 0, 200);
+		default: return QColor("blue");
 	}
+}
 
-	painter->setPen( pen() );
-	painter->setBrush( brush() );
-	QRectF r = rect();
-	if ( keyType == AnimationKey::LINEAR ) {
+
+
+void KeyItem::drawShape( QPainter *painter, int type, const QRectF &r ) // static
+{
+	if ( type == AnimationKey::CONSTANT )
+		painter->drawRect( r );
+	else if ( type == AnimationKey::LINEAR ) {
 		QPointF c = r.center();
 		QPolygonF diamond;
 		diamond << QPointF( c.x(), r.top() ) << QPointF( r.right(), c.y() )
 				<< QPointF( c.x(), r.bottom() ) << QPointF( r.left(), c.y() );
 		painter->drawPolygon( diamond );
 	}
+	else if ( type == AnimationKey::EASEIN ) {
+		// the flat side is on the slow side: left for a slow start
+		QPolygonF triangle;
+		triangle << r.topLeft() << QPointF( r.right(), r.center().y() ) << r.bottomLeft();
+		painter->drawPolygon( triangle );
+	}
+	else if ( type == AnimationKey::EASEOUT ) {
+		QPolygonF triangle;
+		triangle << r.topRight() << QPointF( r.left(), r.center().y() ) << r.bottomRight();
+		painter->drawPolygon( triangle );
+	}
 	else
 		painter->drawEllipse( r );
+}
+
+
+
+void KeyItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget )
+{
+	Q_UNUSED( option );
+	Q_UNUSED( widget );
+	painter->setPen( pen() );
+	painter->setBrush( brush() );
+	drawShape( painter, keyType, rect() );
 }
 
 

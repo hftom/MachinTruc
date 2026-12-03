@@ -29,6 +29,24 @@ double cosineInterpolate( double y1, double y2, double x )
 
 
 
+// slow start, same family as the cosine
+double easeInInterpolate( double y1, double y2, double x )
+{
+	double x2 = 1.0 - cos(x * M_PI / 2.0);
+	return (y1 * (1.0 - x2)) + (y2 * x2);
+}
+
+
+
+// slow end
+double easeOutInterpolate( double y1, double y2, double x )
+{
+	double x2 = sin(x * M_PI / 2.0);
+	return (y1 * (1.0 - x2)) + (y2 * x2);
+}
+
+
+
 double sRgbToLinear( double colorComponent )
 {
 	if ( colorComponent < 0.04045 )

@@ -149,6 +149,24 @@ AnimationKey::AnimationKey( int typeKey, double position, double value )
 
 
 
+double AnimationKey::interpolate( int keyType, double y1, double y2, double x ) // static
+{
+	switch ( keyType ) {
+		case LINEAR:
+			return linearInterpolate( y1, y2, x );
+		case CURVE:
+			return cosineInterpolate( y1, y2, x );
+		case EASEIN:
+			return easeInInterpolate( y1, y2, x );
+		case EASEOUT:
+			return easeOutInterpolate( y1, y2, x );
+		default:
+			return y1;
+	}
+}
+
+
+
 double AnimationGraph::valueAt( double time )
 {
 	if ( keys.isEmpty() )
@@ -162,14 +180,7 @@ double AnimationGraph::valueAt( double time )
 				return k1.y;
 				
 			AnimationKey k2 = keys[i+1];
-			switch ( k1.keyType ) {
-				case AnimationKey::LINEAR:
-					return linearInterpolate( k1.y, k2.y, ( time - k1.x ) / ( k2.x - k1.x ) );
-				case AnimationKey::CURVE:
-					return cosineInterpolate( k1.y, k2.y, ( time - k1.x ) / ( k2.x - k1.x ) );
-				default:
-					return k1.y;
-			}
+			return AnimationKey::interpolate( k1.keyType, k1.y, k2.y, ( time - k1.x ) / ( k2.x - k1.x ) );
 		}
 	}
 	return keys[0].y;
