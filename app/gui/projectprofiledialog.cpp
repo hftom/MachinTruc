@@ -86,7 +86,7 @@ ProjectProfileDialog::ProjectProfileDialog( QWidget *parent, Profile &p, int war
 	audioPresetLab->setEnabled( false );
 	audioPresetCombo->setEnabled( false );
 	layoutLab->setEnabled( false );
-	layoutCombo->addItem( "Stereo" );
+	layoutCombo->addItem( tr("Stereo") );
 	layoutCombo->setEnabled( false );
 	samplerateLab->setEnabled( false );
 	samplerateSpinBox->setRange( 1000, 192000 );
@@ -110,14 +110,14 @@ ProjectProfileDialog::ProjectProfileDialog( QWidget *parent, Profile &p, int war
 	
 	ratioCombo->addItem( "16:9" );
 	ratioCombo->addItem( "4:3" );
-	ratioCombo->addItem( "Size" );
+	ratioCombo->addItem( tr("Size") );
 	
 	for ( int i = 0; i < nfpspresets; ++i )
 		framerateCombo->addItem( QString::number( fpsPresets[i], 'f', 2 ) );
 	
-	scanningCombo->addItem( "Progressive" );
-	scanningCombo->addItem( "Top Field First" );
-	scanningCombo->addItem( "Bottom Field First" );
+	scanningCombo->addItem( tr("Progressive") );
+	scanningCombo->addItem( tr("Top Field First") );
+	scanningCombo->addItem( tr("Bottom Field First") );
 	
 	widthSpinBox->setValue( p.getVideoWidth() );
 	heightSpinBox->setValue( p.getVideoHeight() );

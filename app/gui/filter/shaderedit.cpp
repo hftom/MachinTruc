@@ -349,7 +349,7 @@ void ShaderEdit::setCompileResult( QString result )
 	else {
 		if ( result.startsWith( "nok" ) )
 			result.remove( 0, 3 );
-		QMessageBox::warning( this, "Compiler error", result );
+		QMessageBox::warning( this, tr("Compiler error"), result );
 	}
 }
 

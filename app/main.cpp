@@ -3,6 +3,9 @@
 #endif
 
 #include <QApplication>
+#include <QLibraryInfo>
+#include <QLocale>
+#include <QTranslator>
 #include <QStyleFactory>
 
 #include "DarkStyle.h"
@@ -31,9 +34,13 @@ int SDL_main(int argc, char **argv)
 	//qDebug() << QStyleFactory::keys();
 	app.setStyle(new DarkStyle);
 
-	/*QTranslator translator;
-	translator.load(QString("/home/cris/Devel/MachinTruc/machintruc_fr.qm"));
-	app.installTranslator(&translator);*/
+	// Follows the language of the system, LANGUAGE=en gets the original texts.
+	// Translators must be installed before anything calls tr().
+	QTranslator qtTranslator, translator;
+	if ( qtTranslator.load( QLocale(), "qtbase", "_", QLibraryInfo::location( QLibraryInfo::TranslationsPath ) ) )
+		app.installTranslator( &qtTranslator );
+	if ( translator.load( QLocale(), "machintruc", "_", ":/translations" ) )
+		app.installTranslator( &translator );
 	
 	srand((unsigned)time(0));
 

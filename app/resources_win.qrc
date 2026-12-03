@@ -178,4 +178,8 @@
     <file>icons/point.png</file>
     <file>icons/stabilize.png</file>
   </qresource>
+  <qresource prefix="translations">
+    <file alias="machintruc_es.qm">../machintruc_es.qm</file>
+    <file alias="machintruc_fr.qm">../machintruc_fr.qm</file>
+  </qresource>
 </RCC>

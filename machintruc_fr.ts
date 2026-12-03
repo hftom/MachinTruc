@@ -28,7 +28,7 @@
         <location filename="app/ui/addclips.ui" line="65"/>
         <location filename="app/ui/addclips.ui" line="91"/>
         <source>ms</source>
-        <translation type="unfinished"></translation>
+        <translation>ms</translation>
     </message>
     <message>
         <location filename="app/ui/addclips.ui" line="58"/>
@@ -67,17 +67,47 @@
 <context>
     <name>AnimEditor</name>
     <message>
-        <location filename="app/animation/animeditor.cpp" line="23"/>
+        <location filename="app/animation/animeditor.cpp" line="33"/>
         <source>Parameter to edit. The checked parameters are shown and edited together.</source>
-        <translation type="unfinished"></translation>
+        <translation>Paramètre à modifier. Les paramètres cochés sont affichés et modifiés ensemble.</translation>
     </message>
     <message>
-        <location filename="app/animation/animeditor.cpp" line="162"/>
+        <location filename="app/animation/animeditor.cpp" line="104"/>
+        <source>Constant</source>
+        <translation>Constant</translation>
+    </message>
+    <message>
+        <location filename="app/animation/animeditor.cpp" line="104"/>
+        <source>Linear</source>
+        <translation>Linéaire</translation>
+    </message>
+    <message>
+        <location filename="app/animation/animeditor.cpp" line="104"/>
+        <source>Ease in</source>
+        <translation>Accélération</translation>
+    </message>
+    <message>
+        <location filename="app/animation/animeditor.cpp" line="104"/>
+        <source>Ease out</source>
+        <translation>Décélération</translation>
+    </message>
+    <message>
+        <location filename="app/animation/animeditor.cpp" line="104"/>
+        <source>Ease in/out</source>
+        <translation>Accélération et décélération</translation>
+    </message>
+    <message>
+        <location filename="app/animation/animeditor.cpp" line="117"/>
+        <source>Interpolation of the key at the cursor: %1</source>
+        <translation>Interpolation de la clé au curseur : %1</translation>
+    </message>
+    <message>
+        <location filename="app/animation/animeditor.cpp" line="270"/>
         <source>Remove animation</source>
         <translation>Retirer l&apos;animation</translation>
     </message>
     <message>
-        <location filename="app/animation/animeditor.cpp" line="162"/>
+        <location filename="app/animation/animeditor.cpp" line="270"/>
         <source>Do you want to remove this animation?</source>
         <translation>Voulez-vous retirer cette animation ?</translation>
     </message>
@@ -85,9 +115,9 @@
 <context>
     <name>AnimItem</name>
     <message>
-        <location filename="app/animation/animitem.cpp" line="32"/>
-        <source>Click: move the cursor. Double-click: add a key.</source>
-        <translation type="unfinished"></translation>
+        <location filename="app/animation/animitem.cpp" line="46"/>
+        <source>Click: move the cursor. Double-click: add a key. Ctrl+wheel: zoom, wheel: scroll.</source>
+        <translation>Clic : déplacer le curseur. Double-clic : ajouter une clé. Ctrl+molette : zoom, molette : défilement.</translation>
     </message>
 </context>
 <context>
@@ -399,7 +429,7 @@
     <message>
         <location filename="core/engine/filtercollection.cpp" line="30"/>
         <source>Distort</source>
-        <translation>Distortion</translation>
+        <translation>Distorsion</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="31"/>
@@ -416,7 +446,7 @@
     <message>
         <location filename="core/engine/filtercollection.cpp" line="33"/>
         <source>Vignette</source>
-        <translation type="unfinished"></translation>
+        <translation>Vignettage</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="34"/>
@@ -527,7 +557,7 @@
         <location filename="core/engine/filtercollection.cpp" line="48"/>
         <location filename="core/engine/filtercollection.cpp" line="63"/>
         <source>Defish</source>
-        <translation>Oeil de poisson</translation>
+        <translation>Œil de poisson</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="49"/>
@@ -542,17 +572,17 @@
     <message>
         <location filename="core/engine/filtercollection.cpp" line="51"/>
         <source>Kaleidoscope</source>
-        <translation>Kaleidoscope</translation>
+        <translation>Kaléidoscope</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="52"/>
         <source>Custom</source>
-        <translation type="unfinished"></translation>
+        <translation>Personnalisé</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="57"/>
         <source>Lift Gamma Gain</source>
-        <translation>Ajustement des couleur</translation>
+        <translation>Ajustement des couleurs</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="60"/>
@@ -663,7 +693,7 @@
     <message>
         <location filename="core/vfx/glborder.cpp" line="9"/>
         <source>Border size:</source>
-        <translation>Taiile de bordure :</translation>
+        <translation>Taille de bordure :</translation>
     </message>
     <message>
         <location filename="core/vfx/glborder.cpp" line="10"/>
@@ -785,7 +815,7 @@
     <message>
         <location filename="core/vfx/glcrop.cpp" line="11"/>
         <source>Right:</source>
-        <translation>Droit :</translation>
+        <translation>Droite :</translation>
     </message>
     <message>
         <location filename="core/vfx/glcrop.cpp" line="12"/>
@@ -816,7 +846,7 @@
     <message>
         <location filename="core/vfx/glcustom.cpp" line="9"/>
         <source>Editor:</source>
-        <translation>Editeur :</translation>
+        <translation>Éditeur :</translation>
     </message>
 </context>
 <context>
@@ -857,7 +887,7 @@
     <message>
         <location filename="core/vfx/gldefish.cpp" line="9"/>
         <source>Scale:</source>
-        <translation>Echelle :</translation>
+        <translation>Échelle :</translation>
     </message>
 </context>
 <context>
@@ -1014,7 +1044,7 @@
     <message>
         <location filename="core/vfx/glglow.cpp" line="10"/>
         <source>Highlight:</source>
-        <translation type="unfinished"></translation>
+        <translation>Hautes lumières :</translation>
     </message>
 </context>
 <context>
@@ -1022,7 +1052,7 @@
     <message>
         <location filename="core/vfx/glhanddrawing.cpp" line="7"/>
         <source>Size:</source>
-        <translation>Taiile :</translation>
+        <translation>Taille :</translation>
     </message>
 </context>
 <context>
@@ -1038,7 +1068,7 @@
     <message>
         <location filename="core/vfx/glkaleidoscope.cpp" line="7"/>
         <source>Size:</source>
-        <translation>Taiile :</translation>
+        <translation>Taille :</translation>
     </message>
 </context>
 <context>
@@ -1304,6 +1334,29 @@
     </message>
 </context>
 <context>
+    <name>GLScrolling</name>
+    <message>
+        <location filename="core/vfx/glscrolling.cpp" line="11"/>
+        <source>Editor:</source>
+        <translation>Éditeur :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glscrolling.cpp" line="12"/>
+        <source>Opacity:</source>
+        <translation>Opacité :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glscrolling.cpp" line="13"/>
+        <source>X offset:</source>
+        <translation>Décalage X :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glscrolling.cpp" line="14"/>
+        <source>Y offset:</source>
+        <translation>Décalage Y :</translation>
+    </message>
+</context>
+<context>
     <name>GLSharpen</name>
     <message>
         <location filename="core/vfx/glsharpen.cpp" line="8"/>
@@ -1321,7 +1374,7 @@
     <message>
         <location filename="core/vfx/glsize.cpp" line="23"/>
         <source>Size:</source>
-        <translation>Taiile :</translation>
+        <translation>Taille :</translation>
     </message>
     <message>
         <location filename="core/vfx/glsize.cpp" line="24"/>
@@ -1341,7 +1394,7 @@
     <message>
         <location filename="core/vfx/glsize.cpp" line="27"/>
         <source>Fill background with blur (no effect if rotation):</source>
-        <translation type="unfinished"></translation>
+        <translation>Remplir le fond avec un flou (sans effet si rotation) :</translation>
     </message>
 </context>
 <context>
@@ -1349,7 +1402,7 @@
     <message>
         <location filename="core/vfx/glsoftborder.cpp" line="7"/>
         <source>Border size:</source>
-        <translation>Taiile de bordure :</translation>
+        <translation>Taille de bordure :</translation>
     </message>
 </context>
 <context>
@@ -1399,7 +1452,7 @@
     <message>
         <location filename="core/vfx/gltest.cpp" line="7"/>
         <source>Loop:</source>
-        <translation></translation>
+        <translation>Boucle :</translation>
     </message>
 </context>
 <context>
@@ -1407,7 +1460,7 @@
     <message>
         <location filename="core/vfx/gltext.cpp" line="26"/>
         <source>Editor:</source>
-        <translation>Editeur :</translation>
+        <translation>Éditeur :</translation>
     </message>
     <message>
         <location filename="core/vfx/gltext.cpp" line="27"/>
@@ -1478,7 +1531,7 @@
     <message>
         <location filename="core/vfx/glwater.cpp" line="12"/>
         <source>Intence:</source>
-        <translation>Intense:</translation>
+        <translation>Intensité :</translation>
     </message>
 </context>
 <context>
@@ -1528,34 +1581,44 @@
 <context>
     <name>KeyItem</name>
     <message>
-        <location filename="app/animation/keyitem.cpp" line="75"/>
+        <location filename="app/animation/keyitem.cpp" line="77"/>
         <source>Constant</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="app/animation/keyitem.cpp" line="76"/>
-        <source>Linear</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="app/animation/keyitem.cpp" line="76"/>
-        <source>Curve</source>
-        <translation type="unfinished"></translation>
+        <translation>Constant</translation>
     </message>
     <message>
         <location filename="app/animation/keyitem.cpp" line="78"/>
+        <source>Linear</source>
+        <translation>Linéaire</translation>
+    </message>
+    <message>
+        <location filename="app/animation/keyitem.cpp" line="79"/>
+        <source>Ease in</source>
+        <translation>Accélération</translation>
+    </message>
+    <message>
+        <location filename="app/animation/keyitem.cpp" line="80"/>
+        <source>Ease out</source>
+        <translation>Décélération</translation>
+    </message>
+    <message>
+        <location filename="app/animation/keyitem.cpp" line="81"/>
+        <source>Ease in/out</source>
+        <translation>Accélération et décélération</translation>
+    </message>
+    <message>
+        <location filename="app/animation/keyitem.cpp" line="84"/>
         <source>Drag: value. Double-click: interpolation.</source>
-        <translation type="unfinished"></translation>
+        <translation>Glisser : valeur. Double-clic : interpolation.</translation>
     </message>
     <message>
-        <location filename="app/animation/keyitem.cpp" line="79"/>
+        <location filename="app/animation/keyitem.cpp" line="85"/>
         <source>Drag: value. Ctrl: time. Shift: both.</source>
-        <translation type="unfinished"></translation>
+        <translation>Glisser : valeur. Ctrl : temps. Maj : les deux.</translation>
     </message>
     <message>
-        <location filename="app/animation/keyitem.cpp" line="79"/>
+        <location filename="app/animation/keyitem.cpp" line="85"/>
         <source>Right-click: delete. Double-click: interpolation.</source>
-        <translation type="unfinished"></translation>
+        <translation>Clic droit : supprimer. Double-clic : interpolation.</translation>
     </message>
 </context>
 <context>
@@ -1563,7 +1626,7 @@
     <message>
         <location filename="app/ui/mainwindow.ui" line="14"/>
         <source>uMovit</source>
-        <translation type="unfinished"></translation>
+        <translation>uMovit</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="103"/>
@@ -1595,274 +1658,274 @@
     <message>
         <location filename="app/ui/mainwindow.ui" line="178"/>
         <source>Project sources</source>
-        <translation type="unfinished"></translation>
+        <translation>Médias du projet</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="213"/>
         <source>Effects settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Réglages des effets</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="245"/>
         <source>Transition settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Réglages des transitions</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="560"/>
         <source>Monitor switch</source>
-        <translation type="unfinished"></translation>
+        <translation>Changer de moniteur</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="610"/>
         <source>Fi&amp;le</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Fichier</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="618"/>
         <source>&amp;Timeline</source>
-        <translation type="unfinished"></translation>
+        <translation>Mon&amp;tage</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="635"/>
         <source>&amp;Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Ré&amp;glages</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="641"/>
         <source>&amp;Render</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Exportation</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="648"/>
         <source>P&amp;layer</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Lecteur</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="667"/>
         <source>&amp;New</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Nouveau</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="672"/>
         <location filename="app/ui/mainwindow.ui" line="718"/>
         <source>&amp;Open</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Ouvrir</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="680"/>
         <source>Transparent background</source>
-        <translation type="unfinished"></translation>
+        <translation>Fond transparent</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="685"/>
         <source>C&amp;ut</source>
-        <translation type="unfinished"></translation>
+        <translation>Co&amp;uper</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="688"/>
         <source>Ctrl+X</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+X</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="696"/>
         <source>&amp;Split current clip</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Scinder le clip courant</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="699"/>
         <source>Shift+R</source>
-        <translation type="unfinished"></translation>
+        <translation>Shift+R</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="707"/>
         <source>&amp;Save</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Enregistrer</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="710"/>
         <source>Ctrl+S</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+S</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="721"/>
         <source>Ctrl+O</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+O</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="729"/>
         <source>&amp;Project settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Réglages du &amp;projet</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="734"/>
         <source>Not yet ...</source>
-        <translation type="unfinished"></translation>
+        <translation>Pas encore disponible...</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="739"/>
         <source>&amp;Save current image</source>
         <oldsource>&amp;Save image</oldsource>
-        <translation type="unfinished"></translation>
+        <translation>Enregi&amp;strer l&apos;image courante</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="744"/>
         <source>&amp;New project</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Nouveau projet</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="747"/>
         <source>Ctrl+N</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+N</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="755"/>
         <source>&amp;Render to file</source>
-        <translation type="unfinished"></translation>
+        <translation>E&amp;xporter vers un fichier</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="760"/>
         <source>&amp;Play / Pause</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Lecture / Pause</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="763"/>
         <source>K</source>
-        <translation type="unfinished"></translation>
+        <translation>K</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="771"/>
         <source>&amp;Forward</source>
-        <translation type="unfinished"></translation>
+        <translation>A&amp;vant</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="774"/>
         <source>L</source>
-        <translation type="unfinished"></translation>
+        <translation>L</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="782"/>
         <source>&amp;Backward</source>
-        <translation type="unfinished"></translation>
+        <translation>A&amp;rrière</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="785"/>
         <source>J</source>
-        <translation type="unfinished"></translation>
+        <translation>J</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="793"/>
         <source>Faster</source>
-        <translation type="unfinished"></translation>
+        <translation>Plus vite</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="796"/>
         <source>+</source>
-        <translation type="unfinished"></translation>
+        <translation>+</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="801"/>
         <source>&amp;Slower</source>
-        <translation type="unfinished"></translation>
+        <translation>Plus &amp;lentement</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="804"/>
         <source>M</source>
-        <translation type="unfinished"></translation>
+        <translation>M</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="812"/>
         <source>F&amp;rame by frame</source>
-        <translation type="unfinished"></translation>
+        <translation>I&amp;mage par image</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="815"/>
         <source>Right</source>
-        <translation type="unfinished"></translation>
+        <translation>Right</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="823"/>
         <source>Fra&amp;me by frame backward</source>
-        <translation type="unfinished"></translation>
+        <translation>Image par image en ar&amp;rière</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="826"/>
         <source>Left</source>
-        <translation type="unfinished"></translation>
+        <translation>Left</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="834"/>
         <source>&amp;Zoom in</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Zoom avant</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="837"/>
         <source>Ctrl++</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl++</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="845"/>
         <source>Zoom &amp;out</source>
-        <translation type="unfinished"></translation>
+        <translation>Zoom a&amp;rrière</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="848"/>
         <source>Ctrl+-</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+-</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="856"/>
         <source>&amp;Copy</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Copier</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="859"/>
         <source>Ctrl+C</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+C</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="867"/>
         <source>&amp;Paste</source>
-        <translation type="unfinished"></translation>
+        <translation>C&amp;oller</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="870"/>
         <source>Ctrl+V</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+V</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="878"/>
         <source>S&amp;elect all clips</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Sélectionner tous les clips</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="881"/>
         <source>Ctrl+A</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+A</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="889"/>
         <source>&amp;Move the clip&apos;s tail</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Déplacer aussi les clips suivants</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="897"/>
         <source>&amp;Next edge</source>
-        <translation type="unfinished"></translation>
+        <translation>Bord &amp;suivant</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="900"/>
         <source>Alt+Right</source>
-        <translation type="unfinished"></translation>
+        <translation>Alt+Right</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="908"/>
         <source>Previous &amp;edge</source>
-        <translation type="unfinished"></translation>
+        <translation>Bord &amp;précédent</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="911"/>
         <source>Alt+Left</source>
-        <translation type="unfinished"></translation>
+        <translation>Alt+Left</translation>
     </message>
 </context>
 <context>
@@ -1883,17 +1946,17 @@
     <message>
         <location filename="app/gui/profiledialog.h" line="35"/>
         <source>TFF</source>
-        <translation type="unfinished"></translation>
+        <translation>TFF</translation>
     </message>
     <message>
         <location filename="app/gui/profiledialog.h" line="37"/>
         <source>BFF</source>
-        <translation type="unfinished"></translation>
+        <translation>BFF</translation>
     </message>
     <message>
         <location filename="app/gui/profiledialog.h" line="40"/>
         <source>No</source>
-        <translation type="unfinished"></translation>
+        <translation>Non</translation>
     </message>
 </context>
 <context>
@@ -1901,82 +1964,82 @@
     <message>
         <location filename="app/ui/profile.ui" line="14"/>
         <source>Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Profil</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="44"/>
         <source>FPS</source>
-        <translation type="unfinished"></translation>
+        <translation>Images/s</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="51"/>
         <source>Video codec</source>
-        <translation type="unfinished"></translation>
+        <translation>Codec vidéo</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="58"/>
         <source>Channels</source>
-        <translation type="unfinished"></translation>
+        <translation>Canaux</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="65"/>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Taille</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="111"/>
         <source>Color primaries</source>
-        <translation type="unfinished"></translation>
+        <translation>Primaires</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="118"/>
         <source>Audio codec</source>
-        <translation type="unfinished"></translation>
+        <translation>Codec audio</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="153"/>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nom</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="229"/>
         <source>Gamma</source>
-        <translation type="unfinished"></translation>
+        <translation>Gamma</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="268"/>
         <source>Duration</source>
-        <translation type="unfinished"></translation>
+        <translation>Durée</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="288"/>
         <source>Sample aspect ratio</source>
-        <translation type="unfinished"></translation>
+        <translation>Format des pixels</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="311"/>
         <source>Interlace</source>
-        <translation type="unfinished"></translation>
+        <translation>Entrelacement</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="318"/>
         <source>Color full range</source>
-        <translation type="unfinished"></translation>
+        <translation>Couleurs pleine échelle</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="325"/>
         <source>Layout</source>
-        <translation type="unfinished"></translation>
+        <translation>Disposition</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="332"/>
         <source>Sample rate</source>
-        <translation type="unfinished"></translation>
+        <translation>Fréquence d&apos;échantillonnage</translation>
     </message>
     <message>
         <location filename="app/ui/profile.ui" line="383"/>
         <source>Color space</source>
-        <translation type="unfinished"></translation>
+        <translation>Espace colorimétrique</translation>
     </message>
 </context>
 <context>
@@ -1984,12 +2047,37 @@
     <message>
         <location filename="app/gui/projectprofiledialog.cpp" line="66"/>
         <source>Select a profile for your project.</source>
-        <translation type="unfinished"></translation>
+        <translation>Choisissez un profil pour votre projet.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectprofiledialog.cpp" line="89"/>
+        <source>Stereo</source>
+        <translation>Stéréo</translation>
     </message>
     <message>
         <location filename="app/gui/projectprofiledialog.cpp" line="97"/>
         <source>Custom</source>
-        <translation type="unfinished"></translation>
+        <translation>Personnalisé</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectprofiledialog.cpp" line="113"/>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectprofiledialog.cpp" line="118"/>
+        <source>Progressive</source>
+        <translation>Progressif</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectprofiledialog.cpp" line="119"/>
+        <source>Top Field First</source>
+        <translation>Trame supérieure en premier</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectprofiledialog.cpp" line="120"/>
+        <source>Bottom Field First</source>
+        <translation>Trame inférieure en premier</translation>
     </message>
 </context>
 <context>
@@ -1997,52 +2085,52 @@
     <message>
         <location filename="app/ui/projectprofile.ui" line="14"/>
         <source>Project profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Profil du projet</translation>
     </message>
     <message>
         <location filename="app/ui/projectprofile.ui" line="49"/>
         <source>Video preset:</source>
-        <translation type="unfinished"></translation>
+        <translation>Préréglage vidéo :</translation>
     </message>
     <message>
         <location filename="app/ui/projectprofile.ui" line="59"/>
         <source>Size:</source>
-        <translation type="unfinished">Taiile :</translation>
+        <translation>Taille :</translation>
     </message>
     <message>
         <location filename="app/ui/projectprofile.ui" line="71"/>
         <source>x</source>
-        <translation type="unfinished"></translation>
+        <translation>x</translation>
     </message>
     <message>
         <location filename="app/ui/projectprofile.ui" line="86"/>
         <source>Aspect ratio:</source>
-        <translation type="unfinished"></translation>
+        <translation>Format d&apos;image :</translation>
     </message>
     <message>
         <location filename="app/ui/projectprofile.ui" line="96"/>
         <source>Frame rate:</source>
-        <translation type="unfinished"></translation>
+        <translation>Images par seconde :</translation>
     </message>
     <message>
         <location filename="app/ui/projectprofile.ui" line="106"/>
         <source>Scanning:</source>
-        <translation type="unfinished"></translation>
+        <translation>Balayage :</translation>
     </message>
     <message>
         <location filename="app/ui/projectprofile.ui" line="135"/>
         <source>Audio preset:</source>
-        <translation type="unfinished"></translation>
+        <translation>Préréglage audio :</translation>
     </message>
     <message>
         <location filename="app/ui/projectprofile.ui" line="145"/>
         <source>Sample rate:</source>
-        <translation type="unfinished"></translation>
+        <translation>Échantillonnage :</translation>
     </message>
     <message>
         <location filename="app/ui/projectprofile.ui" line="155"/>
         <source>Channels layout:</source>
-        <translation type="unfinished"></translation>
+        <translation>Disposition des canaux :</translation>
     </message>
 </context>
 <context>
@@ -2050,42 +2138,42 @@
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="42"/>
         <source>Blank</source>
-        <translation type="unfinished"></translation>
+        <translation>Vide</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="43"/>
         <source>OpticalFiber</source>
-        <translation type="unfinished"></translation>
+        <translation>Fibre optique</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="44"/>
         <source>LaserGrid</source>
-        <translation type="unfinished"></translation>
+        <translation>Grille laser</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="45"/>
         <source>Warp</source>
-        <translation type="unfinished"></translation>
+        <translation>Distorsion spatiale</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="46"/>
         <source>Warp2</source>
-        <translation type="unfinished"></translation>
+        <translation>Distorsion spatiale 2</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="47"/>
         <source>Clouds</source>
-        <translation type="unfinished"></translation>
+        <translation>Nuages</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="200"/>
         <source>Add selection to track...</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajouter la sélection à la piste...</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="202"/>
         <source>Source properties</source>
-        <translation type="unfinished"></translation>
+        <translation>Propriétés de la source</translation>
     </message>
 </context>
 <context>
@@ -2181,7 +2269,7 @@
     <message>
         <location filename="app/timeline/undoeffectreorder.h" line="21"/>
         <source>Reorder effect</source>
-        <translation>Réordrer l&apos;effet</translation>
+        <translation>Réordonner les effets</translation>
     </message>
     <message>
         <location filename="app/timeline/undotrackadd.h" line="17"/>
@@ -2196,17 +2284,19 @@
     <message>
         <location filename="app/timeline/undoclipspeed.h" line="25"/>
         <source>Clip speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Vitesse du clip</translation>
     </message>
     <message>
         <location filename="app/timeline/undoeffectanim.h" line="22"/>
+        <location filename="app/timeline/undoeffectanim.h" line="66"/>
         <source>%1 animation</source>
-        <translation type="unfinished"></translation>
+        <translation>Animation de %1</translation>
     </message>
     <message>
         <location filename="app/timeline/undoeffectanim.h" line="24"/>
+        <location filename="app/timeline/undoeffectanim.h" line="68"/>
         <source>Animation</source>
-        <translation type="unfinished"></translation>
+        <translation>Animation</translation>
     </message>
 </context>
 <context>
@@ -2214,87 +2304,87 @@
     <message>
         <location filename="app/ui/render.ui" line="14"/>
         <source>Rendering</source>
-        <translation type="unfinished"></translation>
+        <translation>Exportation</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="30"/>
         <source>&amp;MPG (mpeg2/mp2)</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;MPG (mpeg2/mp2)</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="40"/>
         <source>M&amp;KV (hevc/aac)</source>
-        <translation type="unfinished"></translation>
+        <translation>M&amp;KV (hevc/aac)</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="50"/>
         <source>MP4 (&amp;h264/aac)</source>
-        <translation type="unfinished"></translation>
+        <translation>MP4 (&amp;h264/aac)</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="80"/>
         <source>Resize:</source>
-        <translation type="unfinished"></translation>
+        <translation>Redimensionner :</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="94"/>
         <source>x</source>
-        <translation type="unfinished"></translation>
+        <translation>x</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="121"/>
         <source>Bit rate:</source>
-        <translation type="unfinished"></translation>
+        <translation>Débit :</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="128"/>
         <source>Mb/s</source>
-        <translation type="unfinished"></translation>
+        <translation>Mb/s</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="161"/>
         <source>File name:</source>
-        <translation type="unfinished"></translation>
+        <translation>Nom du fichier :</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="171"/>
         <source>...</source>
-        <translation type="unfinished">...</translation>
+        <translation>...</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="190"/>
         <source>&amp;Whole timeline</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Tout le montage</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="197"/>
         <source>F&amp;rom playhead</source>
-        <translation type="unfinished"></translation>
+        <translation>À pa&amp;rtir de la tête de lecture</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="204"/>
         <source>+</source>
-        <translation type="unfinished"></translation>
+        <translation>+</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="214"/>
         <source>s</source>
-        <translation type="unfinished">s</translation>
+        <translation>s</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="230"/>
         <source>From playhead &amp;to the end</source>
-        <translation type="unfinished"></translation>
+        <translation>De la tête de lecture à la &amp;fin</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="269"/>
         <source>Render</source>
-        <translation type="unfinished"></translation>
+        <translation>Exporter</translation>
     </message>
     <message>
         <location filename="app/ui/render.ui" line="289"/>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Annuler</translation>
     </message>
 </context>
 <context>
@@ -2302,44 +2392,44 @@
     <message>
         <location filename="app/gui/renderingdialog.cpp" line="135"/>
         <source>Render to file</source>
-        <translation type="unfinished"></translation>
+        <translation>Exporter vers un fichier</translation>
     </message>
     <message>
         <location filename="app/gui/renderingdialog.cpp" line="179"/>
         <location filename="app/gui/renderingdialog.cpp" line="212"/>
         <source>Error</source>
-        <translation type="unfinished">Erreur</translation>
+        <translation>Erreur</translation>
     </message>
     <message>
         <location filename="app/gui/renderingdialog.cpp" line="179"/>
         <source>Invalid file name.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nom de fichier invalide.</translation>
     </message>
     <message>
         <location filename="app/gui/renderingdialog.cpp" line="200"/>
         <location filename="app/gui/renderingdialog.cpp" line="261"/>
         <source>Warning</source>
-        <translation type="unfinished"></translation>
+        <translation>Attention</translation>
     </message>
     <message>
         <location filename="app/gui/renderingdialog.cpp" line="201"/>
         <source>The file %1 exists, do you want to overwrite it?</source>
-        <translation type="unfinished"></translation>
+        <translation>Le fichier %1 existe, voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <location filename="app/gui/renderingdialog.cpp" line="262"/>
         <source>Do you really want to cancel?</source>
-        <translation type="unfinished"></translation>
+        <translation>Voulez-vous vraiment annuler ?</translation>
     </message>
     <message>
         <location filename="app/gui/renderingdialog.cpp" line="212"/>
         <source>Could not setup encoder.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossible d&apos;initialiser l&apos;encodeur.</translation>
     </message>
     <message>
         <location filename="app/gui/renderingdialog.cpp" line="233"/>
         <source>Remaining time:</source>
-        <translation type="unfinished"></translation>
+        <translation>Temps restant :</translation>
     </message>
 </context>
 <context>
@@ -2383,69 +2473,75 @@
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="18"/>
         <source>Available effects:</source>
-        <translation type="unfinished"></translation>
+        <translation>Effets disponibles :</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="25"/>
         <source>Edit...</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifier...</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="46"/>
         <source>Apply</source>
-        <translation type="unfinished"></translation>
+        <translation>Appliquer</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="49"/>
         <location filename="app/gui/filter/shaderedit.cpp" line="262"/>
         <source>Help</source>
-        <translation type="unfinished"></translation>
+        <translation>Aide</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="293"/>
         <source>Param syntax error</source>
-        <translation type="unfinished"></translation>
+        <translation>Erreur de syntaxe de paramètre</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="293"/>
         <source>Syntax error in param declaration at line %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Erreur de syntaxe dans la déclaration de paramètre à la ligne %1.</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="300"/>
         <source>Invalid name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nom invalide</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="300"/>
         <source>The effect name length must be at least 3 chars.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le nom de l&apos;effet doit comporter au moins 3 caractères.</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="306"/>
         <source>Shader exists</source>
-        <translation type="unfinished"></translation>
+        <translation>Le shader existe déjà</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="307"/>
         <source>%1 already exists
 Do you want to overwrite?</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 existe déjà.
+Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="322"/>
         <source>Compiling shader ...</source>
-        <translation type="unfinished"></translation>
+        <translation>Compilation du shader...</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="344"/>
         <source>Error</source>
-        <translation type="unfinished">Erreur</translation>
+        <translation>Erreur</translation>
     </message>
     <message>
         <location filename="app/gui/filter/shaderedit.cpp" line="344"/>
         <source>Not able to save the shader.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossible d&apos;enregistrer le shader.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/shaderedit.cpp" line="352"/>
+        <source>Compiler error</source>
+        <translation>Erreur de compilation</translation>
     </message>
 </context>
 <context>
@@ -2453,17 +2549,17 @@ Do you want to overwrite?</source>
     <message>
         <location filename="app/ui/fxpage.ui" line="14"/>
         <source>Form</source>
-        <translation type="unfinished">Form</translation>
+        <translation>Form</translation>
     </message>
     <message>
         <location filename="app/ui/fxpage.ui" line="40"/>
         <source>Video effects</source>
-        <translation type="unfinished"></translation>
+        <translation>Effets vidéo</translation>
     </message>
     <message>
         <location filename="app/ui/fxpage.ui" line="135"/>
         <source>Audio effects</source>
-        <translation type="unfinished"></translation>
+        <translation>Effets audio</translation>
     </message>
 </context>
 <context>
@@ -2471,17 +2567,17 @@ Do you want to overwrite?</source>
     <message>
         <location filename="app/ui/fxsettingspage.ui" line="14"/>
         <source>Form</source>
-        <translation type="unfinished">Form</translation>
+        <translation>Form</translation>
     </message>
     <message>
         <location filename="app/ui/fxsettingspage.ui" line="25"/>
         <source>Video transition:</source>
-        <translation type="unfinished"></translation>
+        <translation>Transition vidéo :</translation>
     </message>
     <message>
         <location filename="app/ui/fxsettingspage.ui" line="49"/>
         <source>Audio transition:</source>
-        <translation type="unfinished"></translation>
+        <translation>Transition audio :</translation>
     </message>
 </context>
 <context>
@@ -2489,32 +2585,32 @@ Do you want to overwrite?</source>
     <message>
         <location filename="app/ui/projectclipspage.ui" line="14"/>
         <source>Form</source>
-        <translation type="unfinished">Form</translation>
+        <translation>Form</translation>
     </message>
     <message>
         <location filename="app/ui/projectclipspage.ui" line="40"/>
         <source>Medias</source>
-        <translation type="unfinished"></translation>
+        <translation>Médias</translation>
     </message>
     <message>
         <location filename="app/ui/projectclipspage.ui" line="64"/>
         <source>Open files</source>
-        <translation type="unfinished">Ouvrir les fichiers</translation>
+        <translation>Ouvrir les fichiers</translation>
     </message>
     <message>
         <location filename="app/ui/projectclipspage.ui" line="67"/>
         <source>Import files...</source>
-        <translation type="unfinished"></translation>
+        <translation>Importer des fichiers...</translation>
     </message>
     <message>
         <location filename="app/ui/projectclipspage.ui" line="103"/>
         <source>Patterns</source>
-        <translation type="unfinished"></translation>
+        <translation>Mires</translation>
     </message>
     <message>
         <location filename="app/ui/projectclipspage.ui" line="136"/>
         <source>Titles</source>
-        <translation type="unfinished"></translation>
+        <translation>Titres</translation>
     </message>
 </context>
 <context>
@@ -2522,37 +2618,37 @@ Do you want to overwrite?</source>
     <message>
         <location filename="app/gui/filter/textedit.cpp" line="76"/>
         <source>Outline</source>
-        <translation type="unfinished"></translation>
+        <translation>Contour</translation>
     </message>
     <message>
         <location filename="app/gui/filter/textedit.cpp" line="120"/>
         <source>Arrow:</source>
-        <translation type="unfinished"></translation>
+        <translation>Flèche :</translation>
     </message>
     <message>
         <location filename="app/gui/filter/textedit.cpp" line="126"/>
         <source>None</source>
-        <translation type="unfinished">Aucune</translation>
+        <translation>Aucune</translation>
     </message>
     <message>
         <location filename="app/gui/filter/textedit.cpp" line="127"/>
         <source>Left</source>
-        <translation type="unfinished"></translation>
+        <translation>Gauche</translation>
     </message>
     <message>
         <location filename="app/gui/filter/textedit.cpp" line="128"/>
         <source>Right</source>
-        <translation type="unfinished"></translation>
+        <translation>Droite</translation>
     </message>
     <message>
         <location filename="app/gui/filter/textedit.cpp" line="129"/>
         <source>Top</source>
-        <translation type="unfinished"></translation>
+        <translation>Haut</translation>
     </message>
     <message>
         <location filename="app/gui/filter/textedit.cpp" line="130"/>
         <source>Bottom</source>
-        <translation type="unfinished"></translation>
+        <translation>Bas</translation>
     </message>
 </context>
 <context>
@@ -2560,38 +2656,38 @@ Do you want to overwrite?</source>
     <message>
         <location filename="app/timeline/timeline.cpp" line="466"/>
         <source>Add track above</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajouter une piste au-dessus</translation>
     </message>
     <message>
         <location filename="app/timeline/timeline.cpp" line="468"/>
         <source>Add track below</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajouter une piste en dessous</translation>
     </message>
     <message>
         <location filename="app/timeline/timeline.cpp" line="470"/>
         <source>Delete track</source>
-        <translation type="unfinished"></translation>
+        <translation>Supprimer la piste</translation>
     </message>
     <message>
         <location filename="app/timeline/timeline.cpp" line="576"/>
         <location filename="app/timeline/timeline.cpp" line="584"/>
         <source>Clip speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Vitesse du clip</translation>
     </message>
     <message>
         <location filename="app/timeline/timeline.cpp" line="584"/>
         <source>Set a negative value to reverse.</source>
-        <translation type="unfinished"></translation>
+        <translation>Une valeur négative inverse la lecture.</translation>
     </message>
     <message>
         <location filename="app/timeline/timeline.cpp" line="614"/>
         <source>Warning</source>
-        <translation type="unfinished"></translation>
+        <translation>Attention</translation>
     </message>
     <message>
         <location filename="app/timeline/timeline.cpp" line="614"/>
         <source>There is not enougth room to resize this clip. Move next clips and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il n&apos;y a pas assez de place pour redimensionner ce clip. Déplacez les clips suivants et réessayez.</translation>
     </message>
 </context>
 <context>
@@ -2604,7 +2700,7 @@ Do you want to overwrite?</source>
     <message>
         <location filename="app/gui/topwindow.cpp" line="351"/>
         <source>Hold down the SHIFT key before dragging a clip to also move all the clips on its right side.</source>
-        <translation>Appuyer sur la touche MAJ avant de déplacer un clip pour déplacer également tous les clips à sa droite.</translation>
+        <translation>Maintenez la touche MAJ avant de déplacer un clip pour déplacer aussi tous les clips à sa droite.</translation>
     </message>
     <message>
         <location filename="app/gui/topwindow.cpp" line="358"/>
@@ -2627,14 +2723,14 @@ Voulez-vous enregistrer les modifications ?</translation>
         <location filename="app/gui/topwindow.cpp" line="393"/>
         <source>Auto Recovery failed.
 The file seems corrupted.</source>
-        <translation>Echec de la récupération.
+        <translation>Échec de la récupération.
 Le fichier semble corrompu.</translation>
     </message>
     <message>
         <location filename="app/gui/topwindow.cpp" line="435"/>
         <location filename="app/gui/topwindow.cpp" line="550"/>
         <source>Running jobs</source>
-        <translation>Taches en cours</translation>
+        <translation>Tâches en cours</translation>
     </message>
     <message>
         <location filename="app/gui/topwindow.cpp" line="436"/>
@@ -2675,7 +2771,7 @@ Continuer malgré tout ?</translation>
         <source>Files are being loaded.
 Wait until the operation has completed.</source>
         <translation>Des fichiers sont en cours de chargement.
-Patientez jusqu&apos;à la fin de l&apos;opération..</translation>
+Patientez jusqu&apos;à la fin de l&apos;opération.</translation>
     </message>
     <message>
         <location filename="app/gui/topwindow.cpp" line="704"/>
@@ -2709,7 +2805,7 @@ Vérifiez l&apos;alignement des clips.</translation>
         <source>Some errors occured while reading the project file.
 Check the timeline.</source>
         <translation>Des erreurs se sont produites lors du chargement du projet.
-Controlez votre  montage.</translation>
+Contrôlez votre montage.</translation>
     </message>
     <message>
         <location filename="app/gui/topwindow.cpp" line="1123"/>
@@ -2744,7 +2840,7 @@ Patientez jusqu&apos;à la fin de l&apos;opération.</translation>
         <location filename="app/gui/topwindow.cpp" line="1212"/>
         <source>Project loading failed.
 The file seems corrupted.</source>
-        <translation>Echec de chargement du projet.
+        <translation>Échec de chargement du projet.
 Le fichier semble corrompu.</translation>
     </message>
     <message>
@@ -2775,7 +2871,7 @@ Continuer quand même ?</translation>
     <message>
         <location filename="core/videoout/videowidget.cpp" line="427"/>
         <source>Save current image</source>
-        <translation type="unfinished"></translation>
+        <translation>Enregistrer l&apos;image courante</translation>
     </message>
 </context>
 <context>
