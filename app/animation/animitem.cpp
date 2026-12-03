@@ -505,6 +505,41 @@ void AnimItem::propagateConstant( int index )
 
 
 
+// Quarters of the value range, and a time scale from the start of the effect.
+void AnimItem::paintGrid( QPainter *painter, int w, int h )
+{
+	QPen pen( QColor(225, 225, 165) );
+	pen.setStyle( Qt::DotLine );
+	painter->setPen( pen );
+	for ( int k = 1; k < 4; ++k )
+		painter->drawLine( 0, BORDER + h * k / 4, w, BORDER + h * k / 4 );
+
+	QSharedPointer<Filter> f = currentFilterWidget ? currentFilterWidget->getFilter() : QSharedPointer<Filter>();
+	if ( !f || f->getLength() <= 0 )
+		return;
+
+	// pts are in microseconds
+	double seconds = f->getLength() / 1000000.0;
+	static const double steps[] = { 0.1, 0.2, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1800, 3600 };
+	double step = steps[sizeof(steps) / sizeof(steps[0]) - 1];
+	for ( unsigned i = 0; i < sizeof(steps) / sizeof(steps[0]); ++i ) {
+		if ( steps[i] / seconds * w >= 50 ) {
+			step = steps[i];
+			break;
+		}
+	}
+
+	for ( double t = step; t < seconds; t += step ) {
+		int x = (int)( t / seconds * w );
+		painter->setPen( pen );
+		painter->drawLine( x, BORDER, x, BORDER + h );
+		painter->setPen( QColor(170, 170, 120) );
+		painter->drawText( x + 2, BORDER + h - 2, QString( "%1 s" ).arg( t ) );
+	}
+}
+
+
+
 void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget )
 {
 	QGraphicsRectItem::paint( painter, option, widget );
@@ -515,6 +550,8 @@ void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option,
 	int i, j, w = rect().width(), h = rect().height();
 	QPen pen;
 	pen.setWidth( 1 );
+
+	paintGrid( painter, w, h );
 
 	for ( i = 0; i < currentParam->graph.keys.count() - 1; ++i ) {
 		int x1 = currentParam->graph.keys[i].x * w;

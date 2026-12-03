@@ -41,6 +41,7 @@ protected:
 private:
 	void reset();
 	void updateCursor();
+	void paintGrid( QPainter *painter, int w, int h );
 	void buildKeys();
 	void commitEdit( bool mergeable );
 	void propagateConstant( int index );
