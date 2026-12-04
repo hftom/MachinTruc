@@ -1,6 +1,8 @@
 #ifndef SOURCELISTWIDGET_H
 #define SOURCELISTWIDGET_H
 
+#include <algorithm>
+
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QDrag>
@@ -40,7 +42,19 @@ protected:
 		QDrag *drag = new QDrag( this );
 		QMimeData *mimeData = new QMimeData();
 		QByteArray encodedData;
-				encodedData.append( (QString::number( row( it ) ) + " ").toLatin1() );
+		// the whole selection when one of its sources is dragged, in the order of the list
+		QList<int> rows;
+		if ( it->isSelected() ) {
+			foreach ( QListWidgetItem *selected, selectedItems() )
+				rows.append( row( selected ) );
+			std::sort( rows.begin(), rows.end() );
+		}
+		else
+			rows.append( row( it ) );
+		QStringList numbers;
+		foreach ( int r, rows )
+			numbers.append( QString::number( r ) );
+				encodedData.append( (numbers.join( "," ) + " ").toLatin1() );
 				encodedData.append( type.toLatin1() );
 		mimeData->setData( MIMETYPESOURCE, encodedData );
 		drag->setMimeData(mimeData);

@@ -217,6 +217,9 @@ TopWindow::TopWindow()
 
 	connect( switchButton, SIGNAL(toggled(bool)), sampler, SLOT(switchMode(bool)) );
 	hintBar->watch( vw );
+	QWidget *sources = sourcePage->findChild<QWidget*>( "sourceListWidget" );
+	sources->setProperty( "hintContext", HintBar::SOURCES );
+	hintBar->watch( sources );
 	foreach ( QString name, QStringList() << "videoGraphView" << "audioGraphView" ) {
 		QWidget *view = fxPage->findChild<QWidget*>( name );
 		view->setProperty( "hintContext", HintBar::GRAPH );

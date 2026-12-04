@@ -1688,6 +1688,13 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 	if ( mimeData->formats().contains( MIMETYPESOURCE ) )
 		t = mimeData->data( MIMETYPESOURCE ).data();
 	int i = t.indexOf( " " );
+	if ( i != -1 && t.left( i ).contains( ',' ) ) {
+		if ( droppedGroup.isEmpty() && !startGroupDrag( t.left( i ), mimeData->formats().at( 0 ), t.mid( i + 1 ).trimmed() ) )
+			return;
+		moveGroupDrag( event->scenePos() );
+		event->accept();
+		return;
+	}
 	if ( i != -1 ) {
 		bool ok = false;
 		int index = t.left( i ).toInt( &ok );
@@ -1735,6 +1742,10 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 
 void Timeline::dragMoveEvent( QGraphicsSceneDragDropEvent *event )
 {
+	if ( !droppedGroup.isEmpty() ) {
+		moveGroupDrag( event->scenePos() );
+		return;
+	}
 	if ( droppedCut.clip ) {
 		double newPos = event->scenePos().x() * zoom;
 		
@@ -1771,6 +1782,10 @@ void Timeline::dragMoveEvent( QGraphicsSceneDragDropEvent *event )
 
 void Timeline::dragLeaveEvent( QGraphicsSceneDragDropEvent *event )
 {
+	if ( !droppedGroup.isEmpty() ) {
+		destroyGroupDrag();
+		return;
+	}
 	if ( droppedCut.clip ) {
 		if ( droppedCut.shown ) {
 			itemSelected( NULL );
@@ -1787,6 +1802,10 @@ void Timeline::dragLeaveEvent( QGraphicsSceneDragDropEvent *event )
 
 void Timeline::dropEvent( QGraphicsSceneDragDropEvent *event )
 {
+	if ( !droppedGroup.isEmpty() ) {
+		dropGroupDrag();
+		return;
+	}
 	if ( droppedCut.clip ) {
 		if ( droppedCut.shown ) {
 			bool empty = topParent->getSampler()->isProjectEmpty();
@@ -1810,6 +1829,120 @@ void Timeline::dropEvent( QGraphicsSceneDragDropEvent *event )
 	}
 	else
 		QGraphicsScene::dropEvent( event );
+}
+
+
+
+bool Timeline::startGroupDrag( const QString &rows, const QString &mime, const QString &filename )
+{
+	foreach ( const QString &row, rows.split( ',' ) ) {
+		double start, len;
+		int title;
+		Source *source = topParent->getDroppedCut( row.toInt(), mime, filename, start, len, title );
+		if ( !source )
+			continue;
+		DroppedCut cut;
+		cut.clip = scene->createClip( source, 0, start, len );
+		cut.clipItem = new ClipViewItem( cut.clip, zoom );
+		droppedGroup.append( cut );
+	}
+	if ( droppedGroup.isEmpty() )
+		return false;
+	droppedGroup[0].enterPos = 0;
+	return true;
+}
+
+
+
+void Timeline::moveGroupDrag( const QPointF &scenePos )
+{
+	DroppedCut &first = droppedGroup[0];
+	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
+	double newPos = qMax( scenePos.x() * zoom, 0.0 );
+
+	// no snapping on the other clips of the group
+	for ( int i = 1; i < droppedGroup.count(); ++i )
+		movingItems.append( droppedGroup[i].clipItem );
+	snapMove( first.clipItem, newPos, scenePos.x(), first.enterPos );
+	movingItems.clear();
+	newPos = nearestPTS( qMax( newPos, 0.0 ), scene->getProfile().getVideoFrameDuration() );
+
+	int track = getTrack( scenePos );
+	if ( track < 0 )
+		return;
+	// the group needs a free place: no transition is made without asking
+	double end = newPos;
+	foreach ( const DroppedCut &cut, droppedGroup )
+		end += cut.clip->length();
+	Track *t = scene->tracks.at( track );
+	for ( int i = 0; i < t->clipCount(); ++i ) {
+		Clip *c = t->clipAt( i );
+		if ( c->position() < end - margin && c->position() + c->length() > newPos + margin )
+			return;
+	}
+
+	bool wasShown = first.shown;
+	double position = newPos;
+	for ( int i = 0; i < droppedGroup.count(); ++i ) {
+		DroppedCut &cut = droppedGroup[i];
+		cut.shown = true;
+		cut.clip->setPosition( position );
+		cut.clipItem->setParentItem( tracks.at( track ) );
+		cut.clipItem->setPosition( position );
+		position += cut.clip->length();
+	}
+	if ( !wasShown ) {
+		for ( int i = 0; i < droppedGroup.count(); ++i )
+			itemSelected( droppedGroup[i].clipItem, i > 0, i < droppedGroup.count() - 1 );
+	}
+}
+
+
+
+void Timeline::hideGroupDrag()
+{
+	if ( !droppedGroup.isEmpty() && droppedGroup[0].shown ) {
+		itemSelected( NULL );
+		foreach ( const DroppedCut &cut, droppedGroup )
+			removeItem( cut.clipItem );
+	}
+}
+
+
+
+void Timeline::destroyGroupDrag()
+{
+	hideGroupDrag();
+	while ( !droppedGroup.isEmpty() )
+		droppedGroup.takeFirst().destroy();
+}
+
+
+
+void Timeline::dropGroupDrag()
+{
+	if ( !droppedGroup[0].shown ) {
+		destroyGroupDrag();
+		return;
+	}
+	bool empty = topParent->getSampler()->isProjectEmpty();
+	int t = getTrack( droppedGroup[0].clipItem->sceneBoundingRect().topLeft() );
+	UndoClipAdd *u = new UndoClipAdd(this, true);
+	foreach ( const DroppedCut &cut, droppedGroup ) {
+		scene->addClip( cut.clip, t );
+		u->append( cut.clip, t, scene->getTailTransition( cut.clip, t ) );
+		clipThumbRequest( cut.clipItem, true );
+		clipThumbRequest( cut.clipItem, false );
+	}
+	undoStack->push(u);
+	Profile profile = droppedGroup[0].clip->getProfile();
+	// they belong to the timeline now
+	droppedGroup.clear();
+	emit updateFrame();
+	updateAfterEdit(false, true);
+	if ( empty ) {
+		emit clipAddedToTimeline(profile);
+	}
 }
 
 

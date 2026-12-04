@@ -173,6 +173,12 @@ private:
 	void updateStabilize(Clip *clip, Filter *f, bool stop);
 	int getTrack( const QPointF &p );
 	ClipViewItem* getClipViewItem(Clip *clip, int track);
+	// several sources dragged together, placed one after the other
+	bool startGroupDrag( const QString &rows, const QString &mime, const QString &filename );
+	void moveGroupDrag( const QPointF &scenePos );
+	void hideGroupDrag();
+	void destroyGroupDrag();
+	void dropGroupDrag();
 	// the items moving together when all tracks are moved
 	void collectMovingItems( double from );
 	// the transitions of the first moving clip of each track
@@ -204,6 +210,7 @@ private:
 	TopWindow *topParent;
 	
 	DroppedCut droppedCut;
+	QList<DroppedCut> droppedGroup;
 	SelectWindowItem *selectWindowItem;
 	
 	QPropertyAnimation *zoomAnim;
