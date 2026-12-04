@@ -1728,7 +1728,7 @@
     <message>
         <location filename="app/gui/hintbar.cpp" line="93"/>
         <location filename="app/gui/hintbar.cpp" line="100"/>
-        <location filename="app/gui/hintbar.cpp" line="104"/>
+        <location filename="app/gui/hintbar.cpp" line="112"/>
         <source>Drag</source>
         <translation>Glisser</translation>
     </message>
@@ -1771,7 +1771,7 @@
     </message>
     <message>
         <location filename="app/gui/hintbar.cpp" line="97"/>
-        <location filename="app/gui/hintbar.cpp" line="105"/>
+        <location filename="app/gui/hintbar.cpp" line="113"/>
         <source>Ctrl+click</source>
         <translation>Ctrl+clic</translation>
     </message>
@@ -1787,38 +1787,94 @@
     </message>
     <message>
         <location filename="app/gui/hintbar.cpp" line="104"/>
+        <source>Click</source>
+        <translation>Clic</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="104"/>
+        <source>move the playhead</source>
+        <translation>placer la tête de lecture</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="105"/>
+        <source>Shift+drag</source>
+        <translation>Maj+glisser</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="105"/>
+        <source>select with a rectangle</source>
+        <translation>sélectionner au rectangle</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="106"/>
+        <source>Ctrl+Shift+drag</source>
+        <translation>Ctrl+Maj+glisser</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="106"/>
+        <source>add to the selection</source>
+        <translation>ajouter à la sélection</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="107"/>
+        <source>Ctrl+drag</source>
+        <translation>Ctrl+glisser</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="107"/>
+        <source>scroll</source>
+        <translation>faire défiler</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="108"/>
+        <source>Ctrl+wheel</source>
+        <translation>Ctrl+molette</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="108"/>
+        <source>zoom</source>
+        <translation>zoom</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="109"/>
+        <source>add or delete tracks</source>
+        <translation>ajouter ou supprimer des pistes</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="112"/>
         <source>reorder</source>
         <translation>réordonner</translation>
     </message>
     <message>
-        <location filename="app/gui/hintbar.cpp" line="105"/>
+        <location filename="app/gui/hintbar.cpp" line="113"/>
         <source>select several effects</source>
         <translation>sélectionner plusieurs effets</translation>
     </message>
     <message>
-        <location filename="app/gui/hintbar.cpp" line="106"/>
+        <location filename="app/gui/hintbar.cpp" line="109"/>
+        <location filename="app/gui/hintbar.cpp" line="114"/>
         <source>Right click</source>
         <translation>Clic droit</translation>
     </message>
     <message>
-        <location filename="app/gui/hintbar.cpp" line="106"/>
+        <location filename="app/gui/hintbar.cpp" line="114"/>
         <source>copy, delete</source>
         <translation>copier, supprimer</translation>
     </message>
     <message>
-        <location filename="app/gui/hintbar.cpp" line="109"/>
+        <location filename="app/gui/hintbar.cpp" line="117"/>
         <source>in and out points</source>
         <translation>points d&apos;entrée et de sortie</translation>
     </message>
     <message>
-        <location filename="app/gui/hintbar.cpp" line="110"/>
-        <location filename="app/gui/hintbar.cpp" line="113"/>
+        <location filename="app/gui/hintbar.cpp" line="118"/>
+        <location filename="app/gui/hintbar.cpp" line="121"/>
         <source>Drag the picture</source>
         <translation>Glisser l&apos;image</translation>
     </message>
     <message>
-        <location filename="app/gui/hintbar.cpp" line="110"/>
-        <location filename="app/gui/hintbar.cpp" line="113"/>
+        <location filename="app/gui/hintbar.cpp" line="118"/>
+        <location filename="app/gui/hintbar.cpp" line="121"/>
         <source>put the source on the timeline</source>
         <translation>poser la source sur la timeline</translation>
     </message>

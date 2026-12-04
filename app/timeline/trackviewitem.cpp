@@ -3,12 +3,14 @@
 #include "timeline.h"
 #include "typeitem.h"
 #include "trackviewitem.h"
+#include "gui/hintbar.h"
 
 
 
 TrackViewItem::TrackViewItem()
 {
 	setData( DATAITEMTYPE, TYPETRACK );
+	setAcceptHoverEvents( true );
 	setRect( 0, 0, 1, TRACKVIEWITEMHEIGHT );
 	
 	QLinearGradient grad( QPointF(0, 0), QPointF(0, 1) );
@@ -68,4 +70,21 @@ void TrackViewItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 {
 	Timeline *t = (Timeline*)scene();
 	t->trackSelectWindowRelease(event->modifiers() & Qt::ControlModifier);
+}
+
+
+
+// on the empty part of the track: over a clip, the clip gets the moves
+void TrackViewItem::hoverMoveEvent( QGraphicsSceneHoverEvent *event )
+{
+	Q_UNUSED( event );
+	((Timeline*)scene())->hover( HintBar::TRACK );
+}
+
+
+
+void TrackViewItem::hoverLeaveEvent( QGraphicsSceneHoverEvent *event )
+{
+	Q_UNUSED( event );
+	((Timeline*)scene())->hover( HintBar::NONE );
 }

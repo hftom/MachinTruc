@@ -100,6 +100,14 @@ QList<HintBar::Hint> HintBar::hints() const
 			list << Hint( none, tr("Drag"), tr("shorten or lengthen") )
 				<< Hint( ctrl, tr("Ctrl"), tr("without snapping") );
 			break;
+		case TRACK:
+			list << Hint( none, tr("Click"), tr("move the playhead") )
+				<< Hint( shift, tr("Shift+drag"), tr("select with a rectangle") )
+				<< Hint( ctrl | shift, tr("Ctrl+Shift+drag"), tr("add to the selection") )
+				<< Hint( ctrl, tr("Ctrl+drag"), tr("scroll") )
+				<< Hint( ctrl, tr("Ctrl+wheel"), tr("zoom") )
+				<< Hint( none, tr("Right click"), tr("add or delete tracks") );
+			break;
 		case GRAPH:
 			list << Hint( none, tr("Drag"), tr("reorder") )
 				<< Hint( ctrl, tr("Ctrl+click"), tr("select several effects") )
