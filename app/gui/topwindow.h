@@ -255,7 +255,7 @@ private slots:
 	void zoomIn();
 	void zoomOut();
 	
-	void filterCopy(QSharedPointer<Filter>, bool audio);
+	void filterCopy(QList< QSharedPointer<Filter> >, bool audio);
 	
 private:
 	bool ignoreBackgroundJobsRunning();

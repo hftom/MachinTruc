@@ -12,7 +12,9 @@
 GraphEffectItem::GraphEffectItem( QString name, QString icon, int id, bool isSource )
 	: GraphItem( true ),
 	mouseOffset( 0 ),
-	moveStart( 0 )
+	moveStart( 0 ),
+	marked( false ),
+	marking( false )
 {
 	isSourceEffect = isSource;
 	image = QImage( QString(":/images/icons/%1.png").arg( icon ) );
@@ -44,6 +46,11 @@ void GraphEffectItem::paint( QPainter *painter, const QStyleOptionGraphicsItem*,
 	painter->drawRect( inside );
 	painter->setPen( textPen );
 	painter->drawText( inside, Qt::AlignCenter | Qt::TextWordWrap, text );
+	if ( marked ) {
+		painter->setPen( QPen( QColor( 255, 170, 0 ), 3 ) );
+		painter->setBrush( Qt::NoBrush );
+		painter->drawRect( inside.adjusted( 1.5, 1.5, -1.5, -1.5 ) );
+	}
 }
 
 
@@ -65,6 +72,12 @@ void GraphEffectItem::setSelected( bool b )
 void GraphEffectItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 {
 	Graph *g = (Graph*)scene();
+
+	marking = (event->buttons() & Qt::LeftButton) && (event->modifiers() & Qt::ControlModifier);
+	if ( marking ) {
+		g->toggleMark( this );
+		return;
+	}
 	
 	if ( event->buttons() & Qt::LeftButton ) {
 		if ( event->buttons() & Qt::LeftButton ) {
@@ -81,6 +94,7 @@ void GraphEffectItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 		return;
 	}
 
+	g->clearMarks();
 	g->itemSelected( this );
 	
 	mouseFirstMove = true;
@@ -93,6 +107,8 @@ void GraphEffectItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 void GraphEffectItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 {
 
+	if ( marking )
+		return;
 	if ( mouseFirstMove && qAbs(event->scenePos().y() - moveStart) < MINMOVE )
 		return;
 	
@@ -105,7 +121,7 @@ void GraphEffectItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 
 void GraphEffectItem::mouseReleaseEvent( QGraphicsSceneMouseEvent * )
 {
-	if ( mouseFirstMove )
+	if ( marking || mouseFirstMove )
 		return;
 
 	Graph* g = (Graph*)scene();

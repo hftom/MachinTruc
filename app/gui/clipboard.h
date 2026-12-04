@@ -21,8 +21,9 @@ public:
 	void deleteClips(QList< QList<Clip*>* > *list);
 	
 	
-	void copyFilter(QSharedPointer<Filter> f, bool audio);
-	QSharedPointer<Filter> getFilter();
+	void copyFilters(QList< QSharedPointer<Filter> > filters, bool audio);
+	// new instances of the copied effects, in the same order
+	QList< QSharedPointer<Filter> > getFilters();
 	
 public slots:
 	void clipSelected(ClipViewItem*);

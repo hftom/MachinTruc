@@ -24,6 +24,9 @@ public:
 	void effectMoved( GraphEffectItem *it, qreal y );
 	void effectReleased( GraphEffectItem *it );
 	void itemDoubleClicked();
+	// effects marked to be copied together
+	void toggleMark( GraphEffectItem *it );
+	void clearMarks();
 	
 	void hiddenEffect();
 	
@@ -45,6 +48,10 @@ private slots:
 	void rebuildGraph();
 	
 private:
+	// in the order of the effects
+	QList<GraphEffectItem*> effectItems();
+	QList< QSharedPointer<Filter> > filtersAt( const QList<int> &indexes );
+
 	bool isAudio;
 	int viewHeight;
 	ClipViewItem *currentClip;
@@ -55,12 +62,12 @@ private:
 	
 signals:
 	void filterSelected( Clip*, int index );
-	void filterDeleted( Clip*, QSharedPointer<Filter> );
+	void filtersDeleted( Clip*, QList< QSharedPointer<Filter> > );
 	void filterAdded( ClipViewItem*, QString, int );
 	void filterReordered( Clip *c, bool video, int index, int newIndex );
 	void showVerticalScrollBar( bool );
 	void showEffect( int index );
-	void filterCopy(QSharedPointer<Filter>, bool isAudio);
+	void filterCopy(QList< QSharedPointer<Filter> >, bool isAudio);
 };
 
 #endif // GRAPH_H

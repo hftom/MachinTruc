@@ -73,6 +73,9 @@ public:
 	void paint( QPainter *painter, const QStyleOptionGraphicsItem*, QWidget* );
 	void setSelected( bool b );
 	int index() { return filterIndex; }
+	// marked with Ctrl+click, to be copied together
+	void setMarked( bool b ) { marked = b; update(); }
+	bool isMarked() { return marked; }
 	
 protected:
 	void mousePressEvent( QGraphicsSceneMouseEvent *event );
@@ -90,6 +93,9 @@ private:
 	bool mouseFirstMove;
 	
 	bool isSourceEffect;
+	bool marked;
+	// the press has marked the item: no drag
+	bool marking;
 };
 
 #endif // GRAPHEFFECTITEM_H

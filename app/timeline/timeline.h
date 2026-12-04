@@ -139,7 +139,7 @@ public slots:
 	void addFilter( ClipViewItem *clip, QString fx, int index = -1 );
 	void splitCurrentClip();
 	
-	void filterDeleted( Clip *c, QSharedPointer<Filter> f );
+	void filtersDeleted( Clip *c, QList< QSharedPointer<Filter> > filters );
 	void filterReordered( Clip *c, bool video, int index, int newIndex );
 	void paramUndoCommand(QSharedPointer<Filter> f, Parameter *p, QVariant oldValue, QVariant newValue);
 	void animUndoCommand(QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable);

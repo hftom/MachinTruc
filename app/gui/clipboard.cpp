@@ -42,12 +42,13 @@ void ClipBoard::clipSelected(ClipViewItem *cv)
 
 
 
-void ClipBoard::copyFilter(QSharedPointer<Filter> f, bool audio)
+void ClipBoard::copyFilters(QList< QSharedPointer<Filter> > filters, bool audio)
 {
 	document = QDomDocument( "MachinTrucVideoEdit" );
 	QDomElement root = document.createElement( "MachinTrucClipboard" );
 	document.appendChild( root );
-	XMLizer::writeFilter( document, root, audio, f ); 
+	foreach ( QSharedPointer<Filter> f, filters )
+		XMLizer::writeFilter( document, root, audio, f );
 
 	QDomNode proc = document.createProcessingInstruction( "xml","version=\"1.0\" encoding=\"UTF-8\"" );
 	document.insertBefore( proc, document.firstChild() );
@@ -104,9 +105,10 @@ QString ClipBoard::getCopyType()
 
 
 
-QSharedPointer<Filter> ClipBoard::getFilter()
+QList< QSharedPointer<Filter> > ClipBoard::getFilters()
 {
 	bool readError = false;
+	QList< QSharedPointer<Filter> > list;
 	QDomElement rootElement = document.documentElement();	
 	QDomNodeList nodes = rootElement.childNodes();
 	
@@ -116,12 +118,11 @@ QSharedPointer<Filter> ClipBoard::getFilter()
 			continue;
 		
 		QSharedPointer<Filter> f = XMLizer::readFilter( e, e.tagName() == "AudioFilter", readError );
-		if ( !f.isNull() ) {
-			return f;
-		}
+		if ( !f.isNull() )
+			list.append( f );
 	}
 	
-	return QSharedPointer<Filter>();
+	return list;
 }
 
 

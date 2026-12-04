@@ -75,6 +75,7 @@ void Graph::setCurrentClip( ClipViewItem *c )
 				}
 			}
 			GraphEffectItem *g = new GraphEffectItem( name, icon, i );
+			g->setToolTip( tr("Ctrl+click: select several effects to copy or delete them together.") );
 			if ( i == index )
 				it = g;
 			addItem( g );
@@ -95,6 +96,7 @@ void Graph::setCurrentClip( ClipViewItem *c )
 				}
 			}
 			GraphEffectItem *g = new GraphEffectItem( name, icon, i );
+			g->setToolTip( tr("Ctrl+click: select several effects to copy or delete them together.") );
 			if ( i == index )
 				it = g;
 			addItem( g );
@@ -176,37 +178,91 @@ void Graph::hiddenEffect()
 
 
 
+QList<GraphEffectItem*> Graph::effectItems()
+{
+	QMap<int, GraphEffectItem*> map;
+	foreach ( QGraphicsItem *item, items() ) {
+		GraphItem *g = (GraphItem*)item;
+		if ( g->isEffect )
+			map.insert( ((GraphEffectItem*)g)->index(), (GraphEffectItem*)g );
+	}
+	return map.values();
+}
+
+
+
+void Graph::toggleMark( GraphEffectItem *it )
+{
+	QList<GraphEffectItem*> list = effectItems();
+	bool any = false;
+	foreach ( GraphEffectItem *g, list )
+		any |= g->isMarked();
+	// the effect already selected is part of the new selection
+	if ( !any && selectedItem && selectedItem != it )
+		selectedItem->setMarked( true );
+	it->setMarked( !it->isMarked() );
+}
+
+
+
+void Graph::clearMarks()
+{
+	foreach ( GraphEffectItem *g, effectItems() )
+		g->setMarked( false );
+}
+
+
+
+QList< QSharedPointer<Filter> > Graph::filtersAt( const QList<int> &indexes )
+{
+	QList< QSharedPointer<Filter> > list;
+	foreach ( int i, indexes ) {
+		if ( isAudio )
+			list.append( currentClip->getClip()->audioFilters.at( i ) );
+		else
+			list.append( currentClip->getClip()->videoFilters.at( i ) );
+	}
+	return list;
+}
+
+
+
 void Graph::effectRightClick( GraphEffectItem *it )
 {
+	QList<int> marked, all;
+	foreach ( GraphEffectItem *g, effectItems() ) {
+		all.append( g->index() );
+		if ( g->isMarked() )
+			marked.append( g->index() );
+	}
+	// a click out of the marked effects is about this one only
+	if ( !it->isMarked() || marked.isEmpty() )
+		marked = QList<int>() << it->index();
+
 	QMenu menu;
 	QAction *show = menu.addAction( tr("Show in timeline") );
-	QAction *copy = menu.addAction( tr("Copy") );
-	QAction *del = menu.addAction( tr("Delete") );
+	QAction *copy = menu.addAction( marked.count() > 1 ? tr("Copy %1 effects").arg( marked.count() ) : tr("Copy") );
+	QAction *copyAll = all.count() > 1 ? menu.addAction( tr("Copy all effects") ) : NULL;
+	QAction *del = menu.addAction( marked.count() > 1 ? tr("Delete %1 effects").arg( marked.count() ) : tr("Delete") );
 	QAction *action = menu.exec( QCursor::pos() );
+	if ( !action )
+		return;
 	if ( action == show ) {
 		itemSelected( it );
 		itemDoubleClicked();
 	}
 	else if ( action == del ) {
-		if ( isAudio )
-			emit filterDeleted( currentClip->getClip(), currentClip->getClip()->audioFilters.at( it->index() ) );
-		else
-			emit filterDeleted( currentClip->getClip(), currentClip->getClip()->videoFilters.at( it->index() ) );
+		// the graph is rebuilt, the items are gone after this
+		emit filtersDeleted( currentClip->getClip(), filtersAt( marked ) );
 		emit showEffect( -1 );
 		QTimer::singleShot ( 1, this, SLOT(rebuildGraph()) );
 	}
 	else if ( action == copy ) {
-		if ( isAudio ) {
-			emit filterCopy(currentClip->getClip()->audioFilters.at( it->index() ), isAudio);
-		}
-		else {
-			emit filterCopy(currentClip->getClip()->videoFilters.at( it->index() ), isAudio);
-		}
+		emit filterCopy( filtersAt( marked ), isAudio );
 	}
-	
-	delete show;
-	delete copy;
-	delete del;
+	else if ( action == copyAll ) {
+		emit filterCopy( filtersAt( all ), isAudio );
+	}
 }
 
 

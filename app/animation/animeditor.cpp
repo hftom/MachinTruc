@@ -328,9 +328,11 @@ void AnimEditor::ovdUpdate( QList<OVDUpdateMessage> msg )
 }
 
 
-void AnimEditor::filterDeleted( Clip *c, QSharedPointer<Filter> f )
+void AnimEditor::filtersDeleted( Clip *c, QList< QSharedPointer<Filter> > filters )
 {
-	if ( animItem->filterDeleted( c, f ) ) {
+	foreach ( QSharedPointer<Filter> f, filters ) {
+		if ( !animItem->filterDeleted( c, f ) )
+			continue;
 		clearParamList();
 		emit quitEditor();
 	}

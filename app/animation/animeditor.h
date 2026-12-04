@@ -21,7 +21,7 @@ public:
 	void closeEditor() { editorQuit(); }
 
 public slots:
-	void filterDeleted( Clip *c, QSharedPointer<Filter> f );
+	void filtersDeleted( Clip *c, QList< QSharedPointer<Filter> > filters );
 	void ovdUpdate( QList<OVDUpdateMessage> msg );
 	void setCursorPos( double pts, bool isPlaying );
 

@@ -41,10 +41,10 @@ private:
 	Graph *audioGraph;
 	
 signals:
-	void filterDeleted( Clip*, QSharedPointer<Filter> );
+	void filtersDeleted( Clip*, QList< QSharedPointer<Filter> > );
 	void filterAdded( ClipViewItem*, QString, int );
 	void filterReordered( Clip *c, bool video, int index, int newIndex );
-	void filterCopy(QSharedPointer<Filter>, bool isAudio);
+	void filterCopy(QList< QSharedPointer<Filter> >, bool isAudio);
 	void editAnimation( FilterWidget*, ParameterWidget*, Parameter* );
 	void updateFrame();
 	void showEffect( bool isVideo, int index );

@@ -134,10 +134,10 @@ TopWindow::TopWindow()
 	connect( animEditor, SIGNAL(ovdValueChanged(ParameterWidget*)), fxPage, SIGNAL(ovdValueChanged(ParameterWidget*)) );
 	connect( timeline, SIGNAL(clipSelected(ClipViewItem*)), fxPage, SLOT(clipSelected(ClipViewItem*)) );
 	connect( timeline, SIGNAL(showEffects()), fxToolButton, SLOT(click()) );
-	connect( fxPage, SIGNAL(filterDeleted(Clip*,QSharedPointer<Filter>)),
-			 timeline, SLOT(filterDeleted(Clip*,QSharedPointer<Filter>)) );
-	connect( fxPage, SIGNAL(filterDeleted(Clip*,QSharedPointer<Filter>)),
-			 animEditor, SLOT(filterDeleted(Clip*,QSharedPointer<Filter>)) );
+	connect( fxPage, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)),
+			 timeline, SLOT(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
+	connect( fxPage, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)),
+			 animEditor, SLOT(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
 	connect( fxPage, SIGNAL(filterAdded(ClipViewItem*,QString,int)), timeline, SLOT(addFilter(ClipViewItem*,QString,int)) );
 	connect( fxPage, SIGNAL(filterReordered(Clip*,bool,int,int)), timeline, SLOT(filterReordered(Clip*,bool,int,int)) );
 	connect( fxPage, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)),
@@ -149,7 +149,7 @@ TopWindow::TopWindow()
 	connect( fxPage, SIGNAL(showEffect(bool,int)), timeline, SLOT(showEffect(bool,int)) );
 	connect( fxPage, SIGNAL(currentFilterChanged(int)), this, SLOT(hideAnimEditor(int)) );
 	connect( fxPage, SIGNAL(compileShaderRequest(ThumbRequest)), this, SLOT(clipThumbRequest(ThumbRequest)) );
-	connect( fxPage, SIGNAL(filterCopy(QSharedPointer<Filter>,bool)), this, SLOT(filterCopy(QSharedPointer<Filter>,bool)) );
+	connect( fxPage, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)), this, SLOT(filterCopy(QList< QSharedPointer<Filter> >,bool)) );
 
 	fxSettingsPage = new FxSettingsPage();
 	connect( timeline, SIGNAL(clipSelected(ClipViewItem*)), fxSettingsPage, SLOT(clipSelected(ClipViewItem*)) );
@@ -327,9 +327,9 @@ void TopWindow::selectAll()
 
 
 
-void TopWindow::filterCopy(QSharedPointer<Filter> f, bool audio)
+void TopWindow::filterCopy(QList< QSharedPointer<Filter> > filters, bool audio)
 {
-	clipboard->copyFilter(f, audio);
+	clipboard->copyFilters(filters, audio);
 }
 
 

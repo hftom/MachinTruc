@@ -24,11 +24,11 @@ FxPage::FxPage()
 	connect( videoGraph, SIGNAL(showVerticalScrollBar(bool)), videoGraphView, SLOT(showVerticalScrollBar(bool)) );
 	connect( videoGraphView, SIGNAL(sizeChanged(const QSize&)), videoGraph, SLOT(viewSizeChanged(const QSize&)) );
 	connect( videoGraph, SIGNAL(filterSelected(Clip*,int)), this, SLOT(videoFilterSelected(Clip*,int)) );
-	connect( videoGraph, SIGNAL(filterDeleted(Clip*,QSharedPointer<Filter>)), this, SIGNAL(filterDeleted(Clip*,QSharedPointer<Filter>)) );
+	connect( videoGraph, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)), this, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
 	connect( videoGraph, SIGNAL(filterAdded(ClipViewItem*,QString,int)), this, SIGNAL(filterAdded(ClipViewItem*,QString,int)) );
 	connect( videoGraph, SIGNAL(filterReordered(Clip*,bool,int,int)), this, SIGNAL(filterReordered(Clip*,bool,int,int)) );
 	connect( videoGraph, SIGNAL(showEffect(int)), this, SLOT(showVideoEffect(int)) );
-	connect( videoGraph, SIGNAL(filterCopy(QSharedPointer<Filter>,bool)), this, SIGNAL(filterCopy(QSharedPointer<Filter>,bool)) );
+	connect( videoGraph, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)), this, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)) );
 	
 	audioEffectsListView->setModel( new EffectListModel( &fc->audioFilters ) );
 	audioGraph = new Graph( true );
@@ -36,11 +36,11 @@ FxPage::FxPage()
 	connect( audioGraph, SIGNAL(showVerticalScrollBar(bool)), audioGraphView, SLOT(showVerticalScrollBar(bool)) );
 	connect( audioGraphView, SIGNAL(sizeChanged(const QSize&)), audioGraph, SLOT(viewSizeChanged(const QSize&)) );
 	connect( audioGraph, SIGNAL(filterSelected(Clip*,int)), this, SLOT(audioFilterSelected(Clip*,int)) );
-	connect( audioGraph, SIGNAL(filterDeleted(Clip*,QSharedPointer<Filter>)), this, SIGNAL(filterDeleted(Clip*,QSharedPointer<Filter>)) );
+	connect( audioGraph, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)), this, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
 	connect( audioGraph, SIGNAL(filterAdded(ClipViewItem*,QString,int)), this, SIGNAL(filterAdded(ClipViewItem*,QString,int)) );
 	connect( audioGraph, SIGNAL(filterReordered(Clip*,bool,int,int)), this, SIGNAL(filterReordered(Clip*,bool,int,int)) );
 	connect( audioGraph, SIGNAL(showEffect(int)), this, SLOT(showAudioEffect(int)) );
-	connect( audioGraph, SIGNAL(filterCopy(QSharedPointer<Filter>,bool)), this, SIGNAL(filterCopy(QSharedPointer<Filter>,bool)) );
+	connect( audioGraph, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)), this, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)) );
 }
 
 

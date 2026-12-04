@@ -1215,13 +1215,15 @@ void Timeline::editPaste(ClipBoard *clipboard)
 
 	if (type == "AudioFilter" || type == "VideoFilter") {
 		int n = 0;
-		if ( selectedItems.count() && !clipboard->getFilter().isNull() ) {
+		if ( selectedItems.count() && !clipboard->getFilters().isEmpty() ) {
 			UndoEffectAdd *u = new UndoEffectAdd(this);
 			for (int i = 0; i < selectedItems.count(); ++i) {
-				if (selectedItems.at(i)->data( DATAITEMTYPE ).toInt() == TYPECLIP) {
-					ClipViewItem *cv = (ClipViewItem*)selectedItems.at(i);
-					Clip *c = cv->getClip();
-					QSharedPointer<Filter> f = clipboard->getFilter();
+				if (selectedItems.at(i)->data( DATAITEMTYPE ).toInt() != TYPECLIP)
+					continue;
+				ClipViewItem *cv = (ClipViewItem*)selectedItems.at(i);
+				Clip *c = cv->getClip();
+				// each clip gets its own instances
+				foreach ( QSharedPointer<Filter> f, clipboard->getFilters() ) {
 					int index = -1;
 					if ( (f->getIdentifier().startsWith("GL") && !c->getSource()->getProfile().hasVideo())
 						|| (!f->getIdentifier().startsWith("GL") && !c->getSource()->getProfile().hasAudio())
@@ -1249,6 +1251,8 @@ void Timeline::editPaste(ClipBoard *clipboard)
 				}
 			}
 			if (n) {
+				if ( clipboard->getFilters().count() > 1 )
+					u->setText( tr("Paste effects") );
 				undoStack->push(u);
 			}
 			else {
@@ -1538,33 +1542,35 @@ void Timeline::addFilter( ClipViewItem *clip, QString fx, int index )
 
 
 
-void Timeline::filterDeleted( Clip *c, QSharedPointer<Filter> f )
+// effects of one clip, all video or all audio
+void Timeline::filtersDeleted( Clip *c, QList< QSharedPointer<Filter> > filters )
 {
-	bool isVideo = true;
 	ClipViewItem *cv = getClipViewItem(c, -1);
-	int index = -1;
-	
-	for ( int i = 0; i < c->videoFilters.count(); ++i ) {
-		if ( c->videoFilters.at( i ).data() == f.data() ) {
-			index = i;
-			break;
-		}
-	}
-	if (index == -1) {
-		for ( int i = 0; i < c->audioFilters.count(); ++i ) {
-			if ( c->audioFilters.at(i).data() == f.data() ) {
-				index = i;
-				isVideo = false;
-				break;
+	UndoEffectRemove *u = new UndoEffectRemove(this);
+	int n = 0;
+
+	// in the order of the list, so that undoing puts each one back at its place
+	for ( int video = 1; video >= 0; --video ) {
+		int count = video ? c->videoFilters.count() : c->audioFilters.count();
+		for ( int i = 0; i < count; ++i ) {
+			QSharedPointer<Filter> f;
+			if ( video )
+				f = c->videoFilters.at( i );
+			else
+				f = c->audioFilters.at( i );
+			if ( filters.contains( f ) ) {
+				u->append(c, getTrack(cv->sceneBoundingRect().topLeft()), f, i, video);
+				++n;
 			}
 		}
 	}
-	
-	if (index == -1)
-		return;
 
-	UndoEffectRemove *u = new UndoEffectRemove(this);
-	u->append(c, getTrack(cv->sceneBoundingRect().topLeft()), f, index, isVideo);
+	if ( !n ) {
+		delete u;
+		return;
+	}
+	if ( n > 1 )
+		u->setText( tr("Remove effects") );
 	undoStack->push(u);
 }
 
@@ -2042,8 +2048,15 @@ void Timeline::commandEffectAddRemove(QList<Clip*> clips, QList<int> ltracks, QL
 		}
 	}
 
+	// each clip once: selecting it again would unselect it
+	QList<AbstractViewItem*> views;
 	for (int i = 0; i < clips.count(); ++i) {
-		itemSelected(getClipViewItem(clips.at(i), ltracks.at(i)), i > 0, i < clips.count() - 1);
+		AbstractViewItem *view = getClipViewItem(clips.at(i), ltracks.at(i));
+		if ( !views.contains( view ) )
+			views.append( view );
+	}
+	for (int i = 0; i < views.count(); ++i) {
+		itemSelected(views.at(i), i > 0, i < views.count() - 1);
 	}
 	updateAfterEdit(true, false);
 }
