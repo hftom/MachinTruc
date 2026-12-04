@@ -16,6 +16,7 @@ private slots:
 	void properties();
 	void unsavedChanges();
 	void titleOnlyProject();
+	void recentProjects();
 };
 
 DECLARE_TEST(TestSources)

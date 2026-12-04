@@ -290,3 +290,66 @@ void TestSources::titleOnlyProject()
 	w->doBackup();
 	QVERIFY( QFile::exists( QDir::homePath() + "/MachinTruc/autorecovery.mct" ) );
 }
+
+
+
+void TestSources::recentProjects()
+{
+	TopWindow *w = get();
+	w->appConfig.remove( "recentProjects" );
+	// the menu is filled and its actions triggered, without opening it
+	auto entries = [&]() {
+		w->fillRecentMenu();
+		QStringList list;
+		foreach ( QAction *action, w->recentMenu->actions() ) {
+			// "&1  name  (folder)", but for the last one
+			QString name = action->text().section( "  ", 1, 1 );
+			if ( !action->isSeparator() )
+				list << (name.isEmpty() ? action->text() : name);
+		}
+		return list.join( "," );
+	};
+	QCOMPARE( entries(), QString() );
+	QVERIFY( !w->recentMenu->isEnabled() );
+
+	Source *source = addSource( "recent", 12 );
+	addClip( source, 0, 0, 5 );
+	for ( const char *name : { "first", "second & co", "third" } )
+		QVERIFY( w->writeProject( QDir::currentPath() + "/" + name + ".mct" ) );
+	QCOMPARE( entries(), QString( "third,second && co,first,Clear the list" ) );
+	// saved again, it goes first
+	QVERIFY( w->writeProject( QDir::currentPath() + "/first.mct" ) );
+	QCOMPARE( entries(), QString( "first,third,second && co,Clear the list" ) );
+
+	// a missing one is not shown, and comes back with its file
+	QVERIFY( QFile::rename( "third.mct", "away.mct" ) );
+	QCOMPARE( entries(), QString( "first,second && co,Clear the list" ) );
+	QVERIFY( QFile::rename( "away.mct", "third.mct" ) );
+
+	// opening one
+	reset();
+	entries();
+	w->recentMenu->actions()[1]->trigger();
+	QApplication::sendPostedEvents();
+	QVERIFY( w->projectLoader );
+	QStringList files;
+	foreach ( Source *s, w->projectLoader->sourcesList )
+		files << s->getFileName();
+	foreach ( const QString &file, files ) {
+		ThumbRequest request( file, 0 );
+		request.thumb = QImage( 40, 30, QImage::Format_RGB32 );
+		w->thumbResultReady( request );
+	}
+	QCOMPARE( w->currentProjectFile, QDir::currentPath() + "/third.mct" );
+	QCOMPARE( layout( 0 ), QString( "0+5(0)" ) );
+	QCOMPARE( entries(), QString( "third,first,second && co,Clear the list" ) );
+
+	// ten at most
+	for ( int i = 0; i < 12; ++i )
+		QVERIFY( w->writeProject( QString( "%1/n%2.mct" ).arg( QDir::currentPath() ).arg( i ) ) );
+	QCOMPARE( entries().split( "," ).count(), 11 );
+
+	w->recentMenu->actions().last()->trigger();
+	QCOMPARE( entries(), QString() );
+}
+

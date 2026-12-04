@@ -236,6 +236,9 @@ TopWindow::TopWindow()
 	addAction( actionSave );					connect( actionSave, SIGNAL(triggered()), this, SLOT(saveProject()) );
 	addAction( actionSaveAs );					connect( actionSaveAs, SIGNAL(triggered()), this, SLOT(saveProjectAs()) );
 	addAction( actionOpen );					connect( actionOpen, SIGNAL(triggered()), this, SLOT(openProject()) );
+	recentMenu = new QMenu( tr("Recent projects"), this );
+	menuFile->insertMenu( actionSave, recentMenu );
+	connect( menuFile, SIGNAL(aboutToShow()), this, SLOT(fillRecentMenu()) );
 	addAction( actionPlayPause );				connect( actionPlayPause, SIGNAL(triggered()), this, SLOT(videoPlayPause()) );
 	addAction( actionForward );					connect( actionForward, SIGNAL(triggered()), this, SLOT(playForward()) );
 	addAction( actionBackward );				connect( actionBackward, SIGNAL(triggered()), this, SLOT(playBackward()) );
@@ -1461,24 +1464,36 @@ bool TopWindow::writeProject( const QString &filename )
 
 	vw->showOSDMessage( QString( tr("Saved: %1") ).arg(filename), 3 );
 	savedState = projectState();
+	addRecentProject( filename );
 	removeBackup();
 	return true;
 }
 
 
 
-void TopWindow::openProject()
+#define RECENTPROJECTS "recentProjects"
+#define MAXRECENTPROJECTS 10
+
+
+
+bool TopWindow::canReplaceProject()
 {
 	if ( openSourcesCounter != 0 ) {
 		QMessageBox msgBox;
 		msgBox.setText( tr("You can't load a project while files are being loaded.\nWait until the operation has completed.") );
 		msgBox.exec();
-		return;
+		return false;
 	}
 
-	if (!saveAndContinue()) {
+	return saveAndContinue();
+}
+
+
+
+void TopWindow::openProject()
+{
+	if ( !canReplaceProject() )
 		return;
-	}
 
 	QFileDialog dialog( this, tr("Open project"), openProjectCurrentDir, "MachinTruc(*.mct)" );
 	dialog.setFileMode( QFileDialog::ExistingFile );
@@ -1490,6 +1505,13 @@ void TopWindow::openProject()
 	if ( file.isEmpty() )
 		return;
 
+	openProjectFile( file );
+}
+
+
+
+void TopWindow::openProjectFile( const QString &file )
+{
 	showProjectClipsPage();
 	sampler->clearAll();
 	timeline->setScene( sampler->getCurrentScene() );
@@ -1505,12 +1527,59 @@ void TopWindow::openProject()
 		QFileInfo fi( file );
 		openProjectCurrentDir = fi.absolutePath();
 		currentProjectFile = fi.absoluteFilePath();
+		addRecentProject( currentProjectFile );
 	}
 	else {
 		QMessageBox msgBox;
 		msgBox.setText( tr("Project loading failed.\nThe file seems corrupted.") );
 		msgBox.exec();
 	}
+}
+
+
+
+void TopWindow::addRecentProject( const QString &file )
+{
+	QString path = QFileInfo( file ).absoluteFilePath();
+	QStringList list = appConfig.value( RECENTPROJECTS ).toStringList();
+	list.removeAll( path );
+	list.prepend( path );
+	while ( list.count() > MAXRECENTPROJECTS )
+		list.removeLast();
+	appConfig.setValue( RECENTPROJECTS, list );
+}
+
+
+
+void TopWindow::fillRecentMenu()
+{
+	recentMenu->clear();
+	int n = 0;
+	foreach ( const QString &path, appConfig.value( RECENTPROJECTS ).toStringList() ) {
+		QFileInfo info( path );
+		// not shown while it is not there, a removable disk may come back
+		if ( !info.exists() )
+			continue;
+		++n;
+		QString folder = info.absolutePath();
+		if ( folder.startsWith( QDir::homePath() + "/" ) )
+			folder.replace( 0, QDir::homePath().length(), "~" );
+		QString text = QString( "%1  (%2)" ).arg( info.completeBaseName() ).arg( folder ).replace( "&", "&&" );
+		// 1 to 9 then 0 as keys
+		QString number = n < 10 ? QString( "&%1" ).arg( n ) : QString( "1&0" );
+		QAction *action = recentMenu->addAction( number + "  " + text );
+		connect( action, &QAction::triggered, [this, path](){
+			if ( canReplaceProject() )
+				openProjectFile( path );
+		} );
+	}
+	if ( n ) {
+		recentMenu->addSeparator();
+		connect( recentMenu->addAction( tr("Clear the list") ), &QAction::triggered, [this](){
+			appConfig.remove( RECENTPROJECTS );
+		} );
+	}
+	recentMenu->setEnabled( n > 0 );
 }
 
 

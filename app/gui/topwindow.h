@@ -211,6 +211,7 @@ private slots:
 	bool saveProject();
 	bool saveProjectAs();
 	void openProject();
+	void fillRecentMenu();
 	
 	void ensureVisible( const QGraphicsItem *it );
 	void centerOn( const QGraphicsItem *it );
@@ -270,6 +271,12 @@ private:
 	bool ignoreBackgroundJobsRunning();
 	bool loadProject(QString filename, QString &backupFilename);
 	bool writeProject( const QString &filename );
+	// what must be done before another project replaces this one, false to keep it
+	bool canReplaceProject();
+	void openProjectFile( const QString &file );
+	// the project goes first in the list of the recent ones
+	void addRecentProject( const QString &file );
+	QMenu *recentMenu;
 	void finishProjectLoading();
 	// the project as it would be saved now
 	QByteArray projectState();
