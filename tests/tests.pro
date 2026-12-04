@@ -15,6 +15,7 @@ SOURCES = main.cpp \
 	testformats.cpp \
 	testtitles.cpp \
 	testproject.cpp \
+	testtimeline.cpp \
 	testeffects.cpp \
 	\
 	../app/gui/xmlizer.cpp \
@@ -28,6 +29,7 @@ HEADERS = AutoTest.h \
 	testformats.h \
 	testtitles.h \
 	testproject.h \
+	testtimeline.h \
 	testeffects.h
 
 # the shaders

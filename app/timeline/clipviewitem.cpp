@@ -1,3 +1,4 @@
+#include "gui/hintbar.h"
 #include <math.h>
 
 #include <QApplication>
@@ -40,6 +41,7 @@ ClipViewItem::ClipViewItem( Clip *c, double scale ) : AbstractViewItem(),
 	moveResize( 0 ),
 	firstMove( true ),
 	multiMove( false ),
+	allTracks( false ),
 	transition( NULL )
 {
 	setData( DATAITEMTYPE, TYPECLIP );
@@ -452,6 +454,8 @@ void ClipViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 	
 	firstMove = true;
 	multiMove = event->modifiers() & Qt::ShiftModifier;
+	// Ctrl+Shift: all tracks
+	allTracks = multiMove && (event->modifiers() & Qt::ControlModifier);
 	if ( event->pos().x() < SNAPWIDTH ) {
 		moveResize = 1;
 		moveStartLength = length;
@@ -468,14 +472,15 @@ void ClipViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 	}		
 	moveStartMouse = event->scenePos();
 	Timeline* t = (Timeline*)scene();
-	t->itemSelected( this, event->modifiers() & Qt::ControlModifier );
+	t->itemSelected( this, (event->modifiers() & Qt::ControlModifier) && !allTracks );
 }
 
 
 
 void ClipViewItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 {
-	bool unsnap = event->modifiers() & Qt::ControlModifier;
+	// Ctrl is part of the move of all tracks
+	bool unsnap = (event->modifiers() & Qt::ControlModifier) && !allTracks;
 	if ( firstMove && !unsnap && fabs( event->scenePos().x() - moveStartMouse.x() ) < SNAPWIDTH )
 		return;
 	
@@ -486,7 +491,7 @@ void ClipViewItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 	if ( moveResize )
 		t->clipItemCanResize( this, moveResize, event->scenePos(), moveStartPosition, moveStartLength, moveStartMouse, unsnap );
 	else
-		t->clipItemCanMove( this, event->scenePos(), moveStartPosition, moveStartMouse, unsnap, multiMove );
+		t->clipItemCanMove( this, event->scenePos(), moveStartPosition, moveStartMouse, unsnap, multiMove, allTracks && !moveResize );
 }
 
 
@@ -501,7 +506,7 @@ void ClipViewItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 	if ( moveResize )
 		t->clipItemResized( this, moveResize );
 	else
-		t->clipItemMoved( this, moveStartMouse, multiMove );
+		t->clipItemMoved( this, moveStartMouse, multiMove, allTracks );
 	
 	t->dockRuler();
 }
@@ -510,12 +515,22 @@ void ClipViewItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 
 void ClipViewItem::hoverMoveEvent( QGraphicsSceneHoverEvent *event )
 {
-	if ( event->pos().x() < SNAPWIDTH || event->pos().x() > rect().width() - SNAPWIDTH ) {
+	bool edge = event->pos().x() < SNAPWIDTH || event->pos().x() > rect().width() - SNAPWIDTH;
+	if ( edge ) {
 		setCursor( QCursor(Qt::SplitHCursor) );
 	}
 	else {
 		setCursor( QCursor(Qt::PointingHandCursor) );
 	}
+	((Timeline*)scene())->hover( edge ? HintBar::CLIPEDGE : HintBar::CLIP );
+}
+
+
+
+void ClipViewItem::hoverLeaveEvent( QGraphicsSceneHoverEvent *event )
+{
+	Q_UNUSED( event );
+	((Timeline*)scene())->hover( HintBar::NONE );
 }
 
 

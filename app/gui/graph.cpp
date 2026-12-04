@@ -75,7 +75,6 @@ void Graph::setCurrentClip( ClipViewItem *c )
 				}
 			}
 			GraphEffectItem *g = new GraphEffectItem( name, icon, i );
-			g->setToolTip( tr("Ctrl+click: select several effects to copy or delete them together.") );
 			if ( i == index )
 				it = g;
 			addItem( g );
@@ -96,7 +95,6 @@ void Graph::setCurrentClip( ClipViewItem *c )
 				}
 			}
 			GraphEffectItem *g = new GraphEffectItem( name, icon, i );
-			g->setToolTip( tr("Ctrl+click: select several effects to copy or delete them together.") );
 			if ( i == index )
 				it = g;
 			addItem( g );

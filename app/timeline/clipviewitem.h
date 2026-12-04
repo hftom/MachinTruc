@@ -39,6 +39,7 @@ protected:
 	void mouseMoveEvent( QGraphicsSceneMouseEvent *event );
 	void mouseReleaseEvent( QGraphicsSceneMouseEvent *event );
 	void hoverMoveEvent( QGraphicsSceneHoverEvent *event );
+	void hoverLeaveEvent( QGraphicsSceneHoverEvent *event );
 	
 	void dragEnterEvent( QGraphicsSceneDragDropEvent *event );
 	void dropEvent( QGraphicsSceneDragDropEvent *event );
@@ -61,6 +62,7 @@ private:
 	int moveResize;
 	bool firstMove;
 	bool multiMove;
+	bool allTracks;
 	
 	QImage startThumb, endThumb;
 	

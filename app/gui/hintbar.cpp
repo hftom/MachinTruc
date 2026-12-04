@@ -1,0 +1,134 @@
+#include <QApplication>
+#include <QKeyEvent>
+
+#include "hintbar.h"
+
+
+
+HintBar::HintBar( QWidget *parent ) : QLabel( parent ),
+	context( NONE ),
+	modifiers( Qt::NoModifier )
+{
+	setTextFormat( Qt::RichText );
+	// a long text must not widen the window
+	setSizePolicy( QSizePolicy::Ignored, QSizePolicy::Preferred );
+	// to follow the keys wherever the focus is
+	qApp->installEventFilter( this );
+	update();
+}
+
+
+
+void HintBar::watch( QWidget *widget )
+{
+	watched.append( widget );
+}
+
+
+
+void HintBar::setContext( int c )
+{
+	if ( c == context )
+		return;
+	context = c;
+	// the keys may have changed while another application had them
+	modifiers = QApplication::queryKeyboardModifiers() & (Qt::ShiftModifier | Qt::ControlModifier);
+	update();
+}
+
+
+
+void HintBar::setModifiers( Qt::KeyboardModifiers m )
+{
+	m &= Qt::ShiftModifier | Qt::ControlModifier;
+	if ( m == modifiers )
+		return;
+	modifiers = m;
+	update();
+}
+
+
+
+bool HintBar::eventFilter( QObject *object, QEvent *event )
+{
+	switch ( event->type() ) {
+		case QEvent::KeyPress:
+		case QEvent::KeyRelease: {
+			QKeyEvent *e = (QKeyEvent*)event;
+			Qt::KeyboardModifiers key = Qt::NoModifier;
+			if ( e->key() == Qt::Key_Shift )
+				key = Qt::ShiftModifier;
+			else if ( e->key() == Qt::Key_Control )
+				key = Qt::ControlModifier;
+			// the event of a modifier key does not include itself
+			if ( key )
+				setModifiers( event->type() == QEvent::KeyPress ? e->modifiers() | key : e->modifiers() & ~key );
+			break;
+		}
+		case QEvent::ApplicationDeactivate:
+			setModifiers( Qt::NoModifier );
+			break;
+		case QEvent::Enter:
+			if ( watched.contains( object ) )
+				setContext( object->property( "hintContext" ).toInt() );
+			break;
+		case QEvent::Leave:
+			if ( watched.contains( object ) )
+				setContext( NONE );
+			break;
+		default:
+			break;
+	}
+	return false;
+}
+
+
+
+QList<HintBar::Hint> HintBar::hints() const
+{
+	const Qt::KeyboardModifiers none = Qt::NoModifier, shift = Qt::ShiftModifier, ctrl = Qt::ControlModifier;
+	QList<Hint> list;
+	switch ( context ) {
+		case CLIP:
+			list << Hint( none, tr("Drag"), tr("move") )
+				<< Hint( shift, tr("Shift"), tr("with the following clips") )
+				<< Hint( ctrl | shift, tr("Ctrl+Shift"), tr("on all tracks") )
+				<< Hint( ctrl, tr("Ctrl"), tr("without snapping") )
+				<< Hint( ctrl, tr("Ctrl+click"), tr("select several clips") );
+			break;
+		case CLIPEDGE:
+			list << Hint( none, tr("Drag"), tr("shorten or lengthen") )
+				<< Hint( ctrl, tr("Ctrl"), tr("without snapping") );
+			break;
+		case GRAPH:
+			list << Hint( none, tr("Drag"), tr("reorder") )
+				<< Hint( ctrl, tr("Ctrl+click"), tr("select several effects") )
+				<< Hint( none, tr("Right click"), tr("copy, delete") );
+			break;
+		case PREVIEW:
+			list << Hint( none, "I / O", tr("in and out points") )
+				<< Hint( none, tr("Drag the picture"), tr("put the source on the timeline") );
+			break;
+		case PICTURE:
+			list << Hint( none, tr("Drag the picture"), tr("put the source on the timeline") );
+			break;
+		default:
+			break;
+	}
+	return list;
+}
+
+
+
+void HintBar::update()
+{
+	QStringList parts;
+	foreach ( const Hint &h, hints() ) {
+		QString part = QString( "<b>%1</b> : %2" ).arg( h.gesture.toHtmlEscaped() ).arg( h.action.toHtmlEscaped() );
+		if ( h.modifiers != Qt::NoModifier && h.modifiers == modifiers )
+			part = "<span style=\"background-color:#ffaa00; color:#000000;\">&nbsp;" + part + "&nbsp;</span>";
+		parts << part;
+	}
+	// never empty, so that the bar keeps its height
+	setText( parts.isEmpty() ? "&nbsp;" : parts.join( "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;" ) );
+}

@@ -44,6 +44,11 @@ public:
 	void move( Clip *clip, int clipTrack, double newPos, int newTrack );
 	bool canMoveMulti( Clip *clip, double clipLength, double &newPos, int track );
 	void moveMulti( Clip *clip, int clipTrack, double newPos );
+	// the first clip of each track starting at pts or after, NULL if none
+	QList<Clip*> firstClipsFrom( double pts );
+	// Whether everything starting where this clip starts, or after, on all tracks, can move with it. newPos is limited
+	// so that no clip of another track is moved over the one before it. The move is done with moveMulti on each track.
+	bool canMoveAllTracks( Clip *clip, int track, double &newPos );
 	void addClip( Clip *clip, int track );
 	bool removeClip( Clip *clip );
 	Transition* getTailTransition(Clip *clip, int track);

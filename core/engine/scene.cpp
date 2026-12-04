@@ -621,6 +621,51 @@ bool Scene::canMoveMulti( Clip *clip, double clipLength, double &newPos, int tra
 
 
 
+QList<Clip*> Scene::firstClipsFrom( double pts )
+{
+	double margin = profile.getVideoFrameDuration() / 4.0;
+	QList<Clip*> list;
+	for ( int i = 0; i < tracks.count(); ++i ) {
+		Clip *first = NULL;
+		for ( int j = 0; j < tracks[i]->clipCount(); ++j ) {
+			Clip *c = tracks[i]->clipAt( j );
+			if ( c->position() > pts - margin ) {
+				first = c;
+				break;
+			}
+		}
+		list.append( first );
+	}
+	return list;
+}
+
+
+
+bool Scene::canMoveAllTracks( Clip *clip, int track, double &newPos )
+{
+	newPos = qMax( nearestPTS( newPos, profile.getVideoFrameDuration() ), 0.0 );
+	double delta = newPos - clip->position();
+	QList<Clip*> firsts = firstClipsFrom( clip->position() );
+
+	for ( int i = 0; i < tracks.count(); ++i ) {
+		if ( i == track || !firsts[i] )
+			continue;
+		int index = tracks[i]->indexOf( firsts[i] );
+		if ( index > 0 ) {
+			Clip *previous = tracks[i]->clipAt( index - 1 );
+			// 0 if they already overlap
+			double limit = qMin( previous->position() + previous->length() - firsts[i]->position(), 0.0 );
+			delta = qMax( delta, limit );
+		}
+	}
+
+	newPos = clip->position() + delta;
+	// the track of the clip, as when it moves alone
+	return canMoveMulti( clip, clip->length(), newPos, track );
+}
+
+
+
 void Scene::moveMulti( Clip *clip, int clipTrack, double newPos )
 {
 	QMutexLocker ml( &mutex );

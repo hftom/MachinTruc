@@ -758,8 +758,46 @@ void Timeline::updateTransitions( ClipViewItem *clip, bool remove )
 
 
 
-void Timeline::clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipStartPos, QPointF clipStartMouse, bool unsnap, bool multiMove )
+void Timeline::collectMovingItems( double from )
 {
+	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
+	movingItems.clear();
+	for ( int t = 0; t < tracks.count(); ++t ) {
+		QList<QGraphicsItem*> list = tracks.at( t )->childItems();
+		for ( int i = 0; i < list.count(); ++i ) {
+			if ( list.at( i )->data( DATAITEMTYPE ).toInt() < TYPECLIP )
+				continue;
+			AbstractViewItem *av = (AbstractViewItem*)list.at( i );
+			if ( av->getPosition() > from - margin )
+				movingItems.append( av );
+		}
+	}
+}
+
+
+
+void Timeline::updateMovingTransitions( bool remove )
+{
+	for ( int t = 0; t < tracks.count(); ++t ) {
+		ClipViewItem *first = NULL;
+		foreach ( AbstractViewItem *av, movingItems ) {
+			if ( av->parentItem() == tracks.at( t ) && av->data( DATAITEMTYPE ).toInt() == TYPECLIP
+				&& (!first || av->getPosition() < first->getPosition()) )
+				first = (ClipViewItem*)av;
+		}
+		if ( first )
+			updateTransitions( first, remove );
+	}
+}
+
+
+
+void Timeline::clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipStartPos, QPointF clipStartMouse, bool unsnap, bool multiMove, bool allTracks )
+{
+	// chosen once, as the items already moved may pass others which stay
+	if ( allTracks && movingItems.isEmpty() )
+		collectMovingItems( clip->getPosition() );
+
 	double newPos = ( mouse.x() * zoom ) - ( (clipStartMouse.x() * zoom) - clipStartPos );
 		
 	if ( !unsnap )
@@ -771,7 +809,16 @@ void Timeline::clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipSt
 	int newTrack = getTrack( mouse );
 	if ( newTrack < 0 )
 		newTrack = itemTrack;
-	if ( multiMove ) {
+	if ( allTracks ) {
+		if ( scene->canMoveAllTracks( clip->getClip(), itemTrack, newPos ) ) {
+			double delta = newPos - clip->getPosition();
+			updateMovingTransitions( true );
+			foreach ( AbstractViewItem *av, movingItems )
+				av->moveDelta( delta );
+			updateMovingTransitions( false );
+		}
+	}
+	else if ( multiMove ) {
 		if ( scene->canMoveMulti( clip->getClip(), clip->getClip()->length(), newPos, itemTrack ) ) {
 			double start = clip->getPosition();
 			double delta = newPos - start;
@@ -801,8 +848,32 @@ void Timeline::clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipSt
 
 
 
-void Timeline::clipItemMoved( ClipViewItem *clip, QPointF clipStartMouse, bool multiMove )
+void Timeline::clipItemMoved( ClipViewItem *clip, QPointF clipStartMouse, bool multiMove, bool allTracks )
 {
+	if ( allTracks ) {
+		movingItems.clear();
+		Clip *dragged = clip->getClip();
+		double delta = clip->getPosition() - dragged->position();
+		if ( qAbs( delta ) < scene->getProfile().getVideoFrameDuration() / 4.0 )
+			return;
+		// the same move as the one of a track, on each of them, undone at once
+		QList<Clip*> firsts = scene->firstClipsFrom( dragged->position() );
+		undoStack->beginMacro( tr("Move all tracks") );
+		for ( int t = 0; t < firsts.count(); ++t ) {
+			Clip *c = firsts.at( t );
+			if ( !c )
+				continue;
+			double oldPos = c->position();
+			Transition *oldTrans = c->getTransition() ? new Transition(c->getTransition()) : NULL;
+			scene->moveMulti( c, t, oldPos + delta );
+			undoStack->push( new UndoClipMove(this, c, true, t, t, oldPos, c->position(), oldTrans, c->getTransition(), NULL, NULL, true) );
+			delete oldTrans;
+		}
+		undoStack->endMacro();
+		updateAfterEdit(true, true);
+		return;
+	}
+
 	int newTrack = getTrack( clip->sceneBoundingRect().topLeft() );
 	int oldTrack = multiMove ? newTrack : getTrack( clipStartMouse );
 	Clip *c = clip->getClip();
@@ -969,6 +1040,9 @@ void Timeline::snapMove( AbstractViewItem *item, double &pos, double mouseX, dou
 		QGraphicsItem *it = snapItems.at( i );
 		if ( it->data( DATAITEMTYPE ).toInt() == TYPECLIP ) {
 			ClipViewItem *cv = (ClipViewItem*)it;
+			// no snapping on what moves with the item
+			if ( movingItems.contains( cv ) )
+				continue;
 			if ( limit && cv->getPosition() >= posLimit )
 				continue;
 			if ( cv != item ) {

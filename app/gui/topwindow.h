@@ -13,6 +13,7 @@
 #include "gui/fxpage.h"
 #include "gui/fxsettingspage.h"
 #include "gui/appconfig.h"
+#include "gui/hintbar.h"
 
 #include "engine/thumbnailer.h"
 #include "engine/composer.h"
@@ -300,6 +301,7 @@ private:
 	Profile tempProfile;
 	AppConfig appConfig;
 	QTimer backupTimer;
+	HintBar *hintBar;
 	
 	ClipBoard *clipboard;
 	

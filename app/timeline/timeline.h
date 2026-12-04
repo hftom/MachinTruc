@@ -68,8 +68,8 @@ public:
 	Timeline( TopWindow *parent, QUndoStack *stack );
 	~Timeline();
 	
-	void clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipStartPos, QPointF clipStartMouse, bool unsnap, bool multiMove );
-	void clipItemMoved( ClipViewItem *clip, QPointF clipMouseStart, bool multiMove );
+	void clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipStartPos, QPointF clipStartMouse, bool unsnap, bool multiMove, bool allTracks );
+	void clipItemMoved( ClipViewItem *clip, QPointF clipMouseStart, bool multiMove, bool allTracks );
 	void clipItemCanResize( ClipViewItem *clip, int way, QPointF mouse, double clipStartPos, double clipStartLen, QPointF clipStartMouse, bool unsnap );
 	void clipItemResized( ClipViewItem *clip, int way );
 	
@@ -82,6 +82,8 @@ public:
 	
 	void transitionSelected( TransitionViewItem *it );
 	void clipDoubleClicked();
+	// what the pointer is over, a HintBar::Context
+	void hover( int context ) { emit hovered( context ); }
 	void clipRightClick( ClipViewItem *cv );
 	
 	void undockRuler();
@@ -171,6 +173,10 @@ private:
 	void updateStabilize(Clip *clip, Filter *f, bool stop);
 	int getTrack( const QPointF &p );
 	ClipViewItem* getClipViewItem(Clip *clip, int track);
+	// the items moving together when all tracks are moved
+	void collectMovingItems( double from );
+	// the transitions of the first moving clip of each track
+	void updateMovingTransitions( bool remove );
 	void snapMove( AbstractViewItem *item, double &pos, double mouseX, double itemScenePos, bool limit = false );
 	void snapResize( AbstractViewItem *item, int way, double &len, double mouseX, double itemScenePos );
 
@@ -190,6 +196,8 @@ private:
 	QList<TrackViewItem*> tracks;
 	
 	QList<AbstractViewItem*> selectedItems;
+	// only during a move of all tracks
+	QList<AbstractViewItem*> movingItems;
 	ClipEffectViewItem *effectItem;
 	
 	Scene *scene;
@@ -217,6 +225,7 @@ signals:
 	void clipSelected( ClipViewItem* );
 	void showTransition();
 	void showEffects();
+	void hovered( int );
 	void clipAddedToTimeline( Profile );
 	void trackRequest( bool, int );
 };

@@ -1,3 +1,4 @@
+#include <QStatusBar>
 #include <QDrag>
 #include <QApplication>
 #include <QFileDialog>
@@ -109,6 +110,10 @@ TopWindow::TopWindow()
 	connect( timelineView, SIGNAL(sizeChanged(const QSize&)), timeline, SLOT(viewSizeChanged(const QSize&)) );
 	connect( timelineView, SIGNAL(viewMouseMove(QPointF)), timeline, SLOT(viewMouseMove(QPointF)) );
 	connect( timelineView, SIGNAL(viewMouseLeave()), timeline, SLOT(viewMouseLeave()) );
+	hintBar = new HintBar();
+	statusBar()->addWidget( hintBar, 1 );
+	statusBar()->setSizeGripEnabled( false );
+	connect( timeline, SIGNAL(hovered(int)), hintBar, SLOT(setContext(int)) );
 
 	animEditor = new AnimEditor( 0 );
 	connect( this, SIGNAL(setCursorPos(double,bool)), animEditor, SLOT(setCursorPos(double,bool)) );
@@ -210,6 +215,12 @@ TopWindow::TopWindow()
 	connect( sourcePage, SIGNAL(inOutPointsCleared()), this, SLOT(updateInOutPoints()) );
 
 	connect( switchButton, SIGNAL(toggled(bool)), sampler, SLOT(switchMode(bool)) );
+	hintBar->watch( vw );
+	foreach ( QString name, QStringList() << "videoGraphView" << "audioGraphView" ) {
+		QWidget *view = fxPage->findChild<QWidget*>( name );
+		view->setProperty( "hintContext", HintBar::GRAPH );
+		hintBar->watch( view );
+	}
 	connect( switchButton, SIGNAL(toggled(bool)), this, SLOT(updateInOutPoints()) );
 	updateInOutPoints();
 
@@ -236,6 +247,15 @@ TopWindow::TopWindow()
 
 	connect( actionProjectSettings, SIGNAL(triggered()), this, SLOT(menuProjectSettings()) );
 	connect( actionMoveMulti, SIGNAL(triggered()), this, SLOT(moveMulti()) );
+	// the mouse gestures of the timeline, written where the shortcuts are
+	actionMoveMulti->setText( actionMoveMulti->text() + "\t" + tr("Shift+drag") );
+	QAction *moveAll = new QAction( tr("Move the tail of all tracks") + "\t" + tr("Ctrl+Shift+drag"), this );
+	QAction *moveFree = new QAction( tr("Move without snapping") + "\t" + tr("Ctrl+drag"), this );
+	connect( moveAll, SIGNAL(triggered()), this, SLOT(moveMulti()) );
+	connect( moveFree, SIGNAL(triggered()), this, SLOT(moveMulti()) );
+	QAction *next = menuTimeline->actions().value( menuTimeline->actions().indexOf( actionMoveMulti ) + 1 );
+	menuTimeline->insertAction( next, moveAll );
+	menuTimeline->insertAction( next, moveFree );
 	connect( actionSaveImage, SIGNAL(triggered()), vw, SLOT(shot()) );
 
 	// video scopes beside the player, hidden until asked for
@@ -361,7 +381,7 @@ void TopWindow::editCut()
 void TopWindow::moveMulti()
 {
 	QMessageBox::information(this, tr("Advice"),
-							 tr("Hold down the SHIFT key before dragging a clip to also move all the clips on its right side."));
+							 tr("Hold down the SHIFT key before dragging a clip to also move all the clips on its right side.\nHold down CTRL and SHIFT to do it on all tracks.\nHold down CTRL alone to move without snapping."));
 }
 
 
@@ -852,6 +872,10 @@ void TopWindow::updateInOutPoints()
 		&& sourcePage->sourceActiveSource()->getType() == InputBase::FFMPEG;
 	inButton->setEnabled( preview );
 	outButton->setEnabled( preview );
+	int context = HintBar::NONE;
+	if ( !switchButton->isChecked() && sourcePage->hasActiveSource() )
+		context = preview ? HintBar::PREVIEW : HintBar::PICTURE;
+	vw->setProperty( "hintContext", context );
 
 	Source *source = preview ? sourcePage->sourceActiveSource() : NULL;
 	if ( source && source->isTrimmed() ) {

@@ -1689,40 +1689,138 @@
 <context>
     <name>Graph</name>
     <message>
-        <location filename="app/gui/graph.cpp" line="78"/>
-        <location filename="app/gui/graph.cpp" line="99"/>
         <source>Ctrl+click: select several effects to copy or delete them together.</source>
-        <translation>Ctrl+clic: seleccionar varios efectos para copiarlos o eliminarlos juntos.</translation>
+        <translation type="vanished">Ctrl+clic: seleccionar varios efectos para copiarlos o eliminarlos juntos.</translation>
     </message>
     <message>
-        <location filename="app/gui/graph.cpp" line="243"/>
+        <location filename="app/gui/graph.cpp" line="241"/>
         <source>Show in timeline</source>
         <translation>Mostrar en la línea de tiempo</translation>
     </message>
     <message>
-        <location filename="app/gui/graph.cpp" line="244"/>
+        <location filename="app/gui/graph.cpp" line="242"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="app/gui/graph.cpp" line="244"/>
+        <location filename="app/gui/graph.cpp" line="242"/>
         <source>Copy %1 effects</source>
         <translation>Copiar %1 efectos</translation>
     </message>
     <message>
-        <location filename="app/gui/graph.cpp" line="245"/>
+        <location filename="app/gui/graph.cpp" line="243"/>
         <source>Copy all effects</source>
         <translation>Copiar todos los efectos</translation>
     </message>
     <message>
-        <location filename="app/gui/graph.cpp" line="246"/>
+        <location filename="app/gui/graph.cpp" line="244"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="app/gui/graph.cpp" line="246"/>
+        <location filename="app/gui/graph.cpp" line="244"/>
         <source>Delete %1 effects</source>
         <translation>Eliminar %1 efectos</translation>
+    </message>
+</context>
+<context>
+    <name>HintBar</name>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="93"/>
+        <location filename="app/gui/hintbar.cpp" line="100"/>
+        <location filename="app/gui/hintbar.cpp" line="104"/>
+        <source>Drag</source>
+        <translation>Arrastrar</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="93"/>
+        <source>move</source>
+        <translation>mover</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="94"/>
+        <source>Shift</source>
+        <translation>Mayús</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="94"/>
+        <source>with the following clips</source>
+        <translation>con los clips siguientes</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="95"/>
+        <source>Ctrl+Shift</source>
+        <translation>Ctrl+Mayús</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="95"/>
+        <source>on all tracks</source>
+        <translation>en todas las pistas</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="96"/>
+        <location filename="app/gui/hintbar.cpp" line="101"/>
+        <source>Ctrl</source>
+        <translation>Ctrl</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="96"/>
+        <location filename="app/gui/hintbar.cpp" line="101"/>
+        <source>without snapping</source>
+        <translation>sin imán</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="97"/>
+        <location filename="app/gui/hintbar.cpp" line="105"/>
+        <source>Ctrl+click</source>
+        <translation>Ctrl+clic</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="97"/>
+        <source>select several clips</source>
+        <translation>seleccionar varios clips</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="100"/>
+        <source>shorten or lengthen</source>
+        <translation>acortar o alargar</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="104"/>
+        <source>reorder</source>
+        <translation>reordenar</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="105"/>
+        <source>select several effects</source>
+        <translation>seleccionar varios efectos</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="106"/>
+        <source>Right click</source>
+        <translation>Clic derecho</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="106"/>
+        <source>copy, delete</source>
+        <translation>copiar, eliminar</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="109"/>
+        <source>in and out points</source>
+        <translation>puntos de entrada y salida</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="110"/>
+        <location filename="app/gui/hintbar.cpp" line="113"/>
+        <source>Drag the picture</source>
+        <translation>Arrastrar la imagen</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="110"/>
+        <location filename="app/gui/hintbar.cpp" line="113"/>
+        <source>put the source on the timeline</source>
+        <translation>poner la fuente en la línea de tiempo</translation>
     </message>
 </context>
 <context>
@@ -2934,12 +3032,17 @@ Do you want to overwrite?</source>
         <translation>No hay espacio suficiente para redimensionar este clip. Mueva los clips siguientes e inténtelo de nuevo.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="1255"/>
+        <location filename="app/timeline/timeline.cpp" line="861"/>
+        <source>Move all tracks</source>
+        <translation>Mover todas las pistas</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1329"/>
         <source>Paste effects</source>
         <translation>Pegar los efectos</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="1573"/>
+        <location filename="app/timeline/timeline.cpp" line="1647"/>
         <source>Remove effects</source>
         <translation>Quitar los efectos</translation>
     </message>
@@ -2993,211 +3096,244 @@ Gracias por vernos</translation>
 <context>
     <name>TopWindow</name>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="363"/>
+        <location filename="app/gui/topwindow.cpp" line="383"/>
         <source>Advice</source>
         <translation>Consejo</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="364"/>
         <source>Hold down the SHIFT key before dragging a clip to also move all the clips on its right side.</source>
-        <translation>Mantenga pulsada MAYÚS antes de arrastrar un clip para mover también todos los clips a su derecha.</translation>
+        <translation type="vanished">Mantenga pulsada MAYÚS antes de arrastrar un clip para mover también todos los clips a su derecha.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="395"/>
+        <location filename="app/gui/topwindow.cpp" line="384"/>
+        <source>Hold down the SHIFT key before dragging a clip to also move all the clips on its right side.
+Hold down CTRL and SHIFT to do it on all tracks.
+Hold down CTRL alone to move without snapping.</source>
+        <translation>Mantenga pulsada la tecla MAYÚS antes de arrastrar un clip para mover también todos los clips a su derecha.
+Mantenga CTRL y MAYÚS para hacerlo en todas las pistas.
+Mantenga solo CTRL para mover sin imán.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="415"/>
         <source>Unsaved changes</source>
         <translation>Cambios sin guardar</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="396"/>
+        <location filename="app/gui/topwindow.cpp" line="416"/>
         <source>This project has been modified.
 Do you want to save your changes?</source>
         <translation>Este proyecto ha sido modificado.
 ¿Quiere guardar los cambios?</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="427"/>
+        <location filename="app/gui/topwindow.cpp" line="447"/>
         <source>Auto Recovery found and loaded.</source>
         <translation>Se ha encontrado y cargado la recuperación automática.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="432"/>
+        <location filename="app/gui/topwindow.cpp" line="452"/>
         <source>Auto Recovery failed.
 The file seems corrupted.</source>
         <translation>Falló la recuperación automática.
 El archivo parece dañado.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="478"/>
-        <location filename="app/gui/topwindow.cpp" line="593"/>
+        <location filename="app/gui/topwindow.cpp" line="498"/>
+        <location filename="app/gui/topwindow.cpp" line="613"/>
         <source>Running jobs</source>
         <translation>Tareas en curso</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="479"/>
+        <location filename="app/gui/topwindow.cpp" line="499"/>
         <source>Some clips may not be stabilized yet.
 Continue anyway?</source>
         <translation>Puede que algunos clips todavía no estén estabilizados.
 ¿Continuar de todos modos?</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="583"/>
+        <location filename="app/gui/topwindow.cpp" line="603"/>
         <source>Sorry</source>
         <translation>Lo sentimos</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="583"/>
+        <location filename="app/gui/topwindow.cpp" line="603"/>
         <source>The timeline is empty.</source>
         <translation>La línea de tiempo está vacía.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="649"/>
-        <location filename="app/gui/topwindow.cpp" line="657"/>
-        <location filename="app/gui/topwindow.cpp" line="766"/>
-        <location filename="app/gui/topwindow.cpp" line="1310"/>
+        <location filename="app/gui/topwindow.cpp" line="669"/>
+        <location filename="app/gui/topwindow.cpp" line="677"/>
+        <location filename="app/gui/topwindow.cpp" line="786"/>
+        <location filename="app/gui/topwindow.cpp" line="1334"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="649"/>
+        <location filename="app/gui/topwindow.cpp" line="669"/>
         <source>Only empty track can be deleted.</source>
         <translation>Solo se puede eliminar una pista vacía.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="657"/>
+        <location filename="app/gui/topwindow.cpp" line="677"/>
         <source>Track could not be added.</source>
         <translation>No se pudo añadir la pista.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="700"/>
+        <location filename="app/gui/topwindow.cpp" line="720"/>
         <source>Files are being loaded.
 Wait until the operation has completed.</source>
         <translation>Se están cargando archivos.
 Espere a que termine la operación.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="746"/>
+        <location filename="app/gui/topwindow.cpp" line="766"/>
         <source>The new frame rate moves %1 animation key(s) to the nearest frame.</source>
         <translation>La nueva frecuencia de imágenes desplaza %1 clave(s) de animación al fotograma más cercano.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="748"/>
+        <location filename="app/gui/topwindow.cpp" line="768"/>
         <source>%1 key(s) fall on the same frame as another one and are merged with it.</source>
         <translation>%1 clave(s) caen en el mismo fotograma que otra y se fusionan con ella.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="749"/>
+        <location filename="app/gui/topwindow.cpp" line="769"/>
         <source>Continue?</source>
         <translation>¿Continuar?</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="750"/>
+        <location filename="app/gui/topwindow.cpp" line="770"/>
         <source>Animations</source>
         <translation>Animaciones</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="766"/>
+        <location filename="app/gui/topwindow.cpp" line="786"/>
         <source>Somme errors occured while changing profile.
 Check clips alignment.</source>
         <translation>Se produjeron errores al cambiar de perfil.
 Compruebe la alineación de los clips.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1102"/>
+        <location filename="app/gui/topwindow.cpp" line="1126"/>
         <source>OpenGL error</source>
         <translation>Error de OpenGL</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1102"/>
+        <location filename="app/gui/topwindow.cpp" line="1126"/>
         <source>Sorry, we require OpenGL 3.0 or higher.</source>
         <translation>Lo sentimos, se necesita OpenGL 3.0 o superior.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1125"/>
+        <location filename="app/gui/topwindow.cpp" line="1149"/>
         <source>Open files</source>
         <translation>Abrir archivos</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1154"/>
+        <location filename="app/gui/topwindow.cpp" line="1178"/>
         <source>Some files are unsupported or already part of the project.</source>
         <translation>Algunos archivos no son compatibles o ya forman parte del proyecto.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1257"/>
+        <location filename="app/gui/topwindow.cpp" line="1281"/>
         <source>Some errors occured while reading the project file.
 Check the timeline.</source>
         <translation>Se produjeron errores al leer el proyecto.
 Compruebe el montaje.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1262"/>
+        <location filename="app/gui/topwindow.cpp" line="1286"/>
         <source>Some sources are unsupported or missing.
 Corresponding clips have been removed.</source>
         <translation>Faltan algunos medios o no son compatibles.
 Se han eliminado los clips correspondientes.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1286"/>
+        <location filename="app/gui/topwindow.cpp" line="1310"/>
         <source>Save project</source>
         <translation>Guardar el proyecto</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1310"/>
+        <location filename="app/gui/topwindow.cpp" line="1334"/>
         <source>The project could not be saved to %1</source>
         <translation>No se ha podido guardar el proyecto en %1</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1314"/>
+        <location filename="app/gui/topwindow.cpp" line="1338"/>
         <source>Saved: %1</source>
         <translation>Guardado: %1</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1326"/>
+        <location filename="app/gui/topwindow.cpp" line="1350"/>
         <source>You can&apos;t load a project while files are being loaded.
 Wait until the operation has completed.</source>
         <translation>No se puede cargar un proyecto mientras se cargan archivos.
 Espere a que termine la operación.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1335"/>
+        <location filename="app/gui/topwindow.cpp" line="1359"/>
         <source>Open project</source>
         <translation>Abrir un proyecto</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1363"/>
+        <location filename="app/gui/topwindow.cpp" line="1387"/>
         <source>Project loading failed.
 The file seems corrupted.</source>
         <translation>No se pudo cargar el proyecto.
 El archivo parece dañado.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="594"/>
+        <location filename="app/gui/topwindow.cpp" line="614"/>
         <source>The sound of some clips is still being analyzed.
 Continue anyway?</source>
         <translation>El sonido de algunos clips todavía se está analizando.
 ¿Continuar de todos modos?</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="207"/>
+        <location filename="app/gui/topwindow.cpp" line="212"/>
         <source>Set in point (I)</source>
         <translation>Punto de entrada (I)</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="209"/>
+        <location filename="app/gui/topwindow.cpp" line="214"/>
         <source>Set out point (O)</source>
         <translation>Punto de salida (O)</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="248"/>
+        <location filename="app/gui/topwindow.cpp" line="251"/>
+        <source>Shift+drag</source>
+        <translation>Mayús+arrastrar</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="252"/>
+        <source>Move the tail of all tracks</source>
+        <translation>Mover también los siguientes en todas las pistas</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="252"/>
+        <source>Ctrl+Shift+drag</source>
+        <translation>Ctrl+Mayús+arrastrar</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="253"/>
+        <source>Move without snapping</source>
+        <translation>Mover sin imán</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="253"/>
+        <source>Ctrl+drag</source>
+        <translation>Ctrl+arrastrar</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="268"/>
         <source>Scopes</source>
         <translation>Osciloscopios</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="275"/>
+        <location filename="app/gui/topwindow.cpp" line="295"/>
         <source>Audio waveforms</source>
         <translation>Formas de onda de audio</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="270"/>
+        <location filename="app/gui/topwindow.cpp" line="290"/>
         <source>Thumbnails along the clips</source>
         <translation>Miniaturas a lo largo de los clips</translation>
     </message>
