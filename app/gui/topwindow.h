@@ -178,7 +178,9 @@ private slots:
 	void menuProjectSettings();
 
 	void newProject();
-	void saveProject();
+	// both return false if the project has not been saved
+	bool saveProject();
+	bool saveProjectAs();
 	void openProject();
 	
 	void ensureVisible( const QGraphicsItem *it );
@@ -231,6 +233,11 @@ private slots:
 private:
 	bool ignoreBackgroundJobsRunning();
 	bool loadProject(QString filename, QString &backupFilename);
+	bool writeProject( const QString &filename );
+	void finishProjectLoading();
+	// the project as it would be saved now
+	QByteArray projectState();
+	bool isProjectModified();
 	void removeBackup();
 	void unsupportedDuplicateMessage();
 	
@@ -257,6 +264,10 @@ private:
 	int openSourcesCounter;
 	
 	ProjectFile *projectLoader;
+	// the project as last saved or opened
+	QByteArray savedState;
+	// the project being loaded is an auto recovery, which is not saved
+	bool loadingBackup;
 	Thumbnailer *thumbnailer;
 	
 	Profile tempProfile;

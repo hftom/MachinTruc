@@ -13,6 +13,7 @@
 
 #include "engine/filtercollection.h"
 #include "engine/util.h"
+#include "gui/xmlizer.h"
 
 #include "testeffects.h"
 #include "testutil.h"
@@ -174,6 +175,16 @@ int maxDifference( const QImage &a, const QImage &b )
 	return m;
 }
 
+// what the project file would hold
+QString saved( const QSharedPointer<Filter> &f )
+{
+	QDomDocument document;
+	QDomElement root = document.createElement( "Test" );
+	document.appendChild( root );
+	XMLizer::writeFilter( document, root, false, f );
+	return document.toString();
+}
+
 }
 
 
@@ -243,6 +254,31 @@ void TestEffects::everyTransitionRenders()
 			chain.render();
 		}
 		QVERIFY2( glGetError() == GL_NO_ERROR, qPrintable( fc->videoTransitions[i].identifier ) );
+	}
+}
+
+
+
+void TestEffects::renderingKeepsTheSettings()
+{
+	// else closing would ask to save a project nobody has touched
+	QImage first = picture(), second = picture().mirrored( true, true );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QList<FilterEntry> entries = fc->videoFilters + fc->videoTransitions;
+	for ( int i = 0; i < entries.count(); ++i ) {
+		bool transition = i >= fc->videoFilters.count();
+		// known exception: it draws a random animation when first displayed
+		if ( entries[i].identifier == "GLPanZoom" )
+			continue;
+		QSharedPointer<Filter> f = entries[i].create();
+		f->setLength( MICROSECOND );
+		QString before = saved( f );
+		Chain chain( gl( f ), first, transition ? &second : NULL );
+		for ( double t : { 0.0, 0.3, 0.9 } ) {
+			chain.process( t * MICROSECOND, transition );
+			chain.render();
+		}
+		QVERIFY2( saved( f ) == before, qPrintable( entries[i].identifier ) );
 	}
 }
 

@@ -13,6 +13,8 @@ public:
 
 	bool loadProject( QString filename, QList<Source*> builtin );
 	bool saveProject( QList<Source*> sources, Sampler *sampler, QString filename, QString backupProjectFilename = "" );
+	// what saveProject writes
+	QByteArray content( QList<Source*> sources, Sampler *sampler, QString backupProjectFilename = "" );
 
 	QList<Source*> sourcesList;
 	QList<Source*> builtinSources;

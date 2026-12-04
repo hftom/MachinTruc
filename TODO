@@ -1,11 +1,8 @@
 TODO
 
 1.0
-- finish Undo (animation change, source filters)
 - source trimming in preview window
 - copy several filters ?
-- finish animation editor
-- save as
 
 1.1
 - Trimming (insert, overwrite, roll, slice, ripple ..)
@@ -22,4 +19,3 @@ TODO
 - multicam
 - reintroduce glcustom
 - project audio params (samplerate, layout)
-- audio waveform (maybe in animation editor?)

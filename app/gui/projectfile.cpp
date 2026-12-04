@@ -1,3 +1,5 @@
+#include <QSaveFile>
+
 #include <QCoreApplication>
 #include <QEventLoop>
 
@@ -341,7 +343,7 @@ void ProjectFile::readTrack( QDomElement &element, Scene *scene, int index )
 
 
 
-bool ProjectFile::saveProject( QList<Source*> sources, Sampler *sampler, QString filename, QString backupProjectFilename )
+QByteArray ProjectFile::content( QList<Source*> sources, Sampler *sampler, QString backupProjectFilename )
 {
 	document =  QDomDocument( "MachinTrucVideoEdit" );
 	QDomElement root = document.createElement( "MachinTruc" );
@@ -365,15 +367,26 @@ bool ProjectFile::saveProject( QList<Source*> sources, Sampler *sampler, QString
 	
 	QDomNode proc = document.createProcessingInstruction( "xml","version=\"1.0\" encoding=\"UTF-8\"" );
 	document.insertBefore( proc, document.firstChild() );
-	
-	QFile data( filename );
-	if ( data.open( QFile::WriteOnly | QFile::Truncate ) ) {
-		QTextStream out( &data );
-		document.save( out, 2 );
-		return true;
-	}
-	
-	return false;
+
+	QByteArray bytes;
+	QTextStream out( &bytes );
+	document.save( out, 2 );
+	out.flush();
+	return bytes;
+}
+
+
+
+bool ProjectFile::saveProject( QList<Source*> sources, Sampler *sampler, QString filename, QString backupProjectFilename )
+{
+	QByteArray bytes = content( sources, sampler, backupProjectFilename );
+
+	// the previous file is only replaced once the new one is completely written
+	QSaveFile data( filename );
+	if ( !data.open( QFile::WriteOnly ) )
+		return false;
+	data.write( bytes );
+	return data.commit();
 }
 
 

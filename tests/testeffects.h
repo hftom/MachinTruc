@@ -14,6 +14,7 @@ private slots:
 	void init();
 	void everyVideoFilterRenders();
 	void everyTransitionRenders();
+	void renderingKeepsTheSettings();
 	void neutralSettingsChangeNothing();
 	void chromaKeyRemovesTheScreen();
 	void shapeMaskMatchesItsFrame();

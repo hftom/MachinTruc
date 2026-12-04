@@ -61,6 +61,7 @@ void configureFileDialog( QFileDialog &dialog )
 TopWindow::TopWindow()
 	: openSourcesCounter( 0 ),
 	projectLoader( NULL ),
+	loadingBackup( false ),
 	thumbnailer( new Thumbnailer() )
 {
 	setupUi( this );
@@ -205,6 +206,7 @@ TopWindow::TopWindow()
 	//HACK: add actions to this widget to get shortcuts working with ubuntu's appmenu-qt5
 	addAction( actionNewProject ); 				connect( actionNewProject, SIGNAL(triggered()), this, SLOT(newProject()) );
 	addAction( actionSave );					connect( actionSave, SIGNAL(triggered()), this, SLOT(saveProject()) );
+	addAction( actionSaveAs );					connect( actionSaveAs, SIGNAL(triggered()), this, SLOT(saveProjectAs()) );
 	addAction( actionOpen );					connect( actionOpen, SIGNAL(triggered()), this, SLOT(openProject()) );
 	addAction( actionPlayPause );				connect( actionPlayPause, SIGNAL(triggered()), this, SLOT(videoPlayPause()) );
 	addAction( actionForward );					connect( actionForward, SIGNAL(triggered()), this, SLOT(playForward()) );
@@ -354,13 +356,38 @@ void TopWindow::moveMulti()
 
 
 
+QByteArray TopWindow::projectState()
+{
+	ProjectFile xml;
+	return xml.content( sourcePage->getAllSources(false), sampler );
+}
+
+
+
+// Compares with what has been saved: the undo stack does not know about every
+// change (sources, their filters, project settings).
+bool TopWindow::isProjectModified()
+{
+	// half loaded: saving it would lose the rest
+	if ( projectLoader )
+		return false;
+	// nothing to lose
+	if ( currentProjectFile.isEmpty() && sampler->isProjectEmpty() && sourcePage->getAllSources(false).isEmpty() )
+		return false;
+
+	return projectState() != savedState;
+}
+
+
+
 bool TopWindow::saveAndContinue() {
-	if (!undoStack.isClean()) {
+	if (isProjectModified()) {
 		int ret = QMessageBox::question(this, tr("Unsaved changes"),
 										tr("This project has been modified.\nDo you want to save your changes?"),
 										QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::Yes);
 		if (ret == QMessageBox::Yes) {
-			saveProject();
+			// nothing must be lost if saving is canceled or fails
+			return saveProject();
 		}
 		else if (ret == QMessageBox::Cancel) {
 			return false;
@@ -378,6 +405,7 @@ void TopWindow::loadBackup()
 	QString backup = dir.filePath(AUTORECOVERY);
 	QString backupFilename = "";
 
+	loadingBackup = true;
 	if (loadProject( backup, backupFilename )) {
 		if (backupFilename != "") {
 			QFileInfo fi( backupFilename );
@@ -400,6 +428,10 @@ void TopWindow::loadBackup()
 
 void TopWindow::doBackup()
 {
+	// do not replace the backup with a half loaded project
+	if ( projectLoader )
+		return;
+
 	QDir dir = QDir::home();
 	if ( !dir.cd( MACHINTRUC_DIR ) ) {
 		if ( !dir.mkdir( MACHINTRUC_DIR ) ) {
@@ -414,7 +446,7 @@ void TopWindow::doBackup()
 
 	ProjectFile xml;
 	QList<Source*> sources = sourcePage->getAllSources(false);
-	if (sources.count()) {
+	if (sources.count() || !sampler->isProjectEmpty()) {
 		xml.saveProject( sources, sampler, dir.filePath(AUTORECOVERY), currentProjectFile );
 	}
 }
@@ -1138,28 +1170,8 @@ void TopWindow::thumbResultReady( ThumbRequest result )
 			delete source;
 		}
 
-		if ( !projectLoader->sourcesList.count() ) {
-			setEnabled( true );
-			sampler->setSceneList( projectLoader->sceneList );
-			sampler->requestAudioAnalyses();
-			timeline->setScene( sampler->getCurrentScene() );
-			timelineSeek( 0 );
-			emit startOSDTimer( false );
-
-			if ( projectLoader->readError ) {
-				QMessageBox msgBox;
-				msgBox.setText( tr("Some errors occured while reading the project file.\nCheck the timeline.") );
-				msgBox.exec();
-			}
-			else if ( unsupportedOpenSources.count() ) {
-				QMessageBox msgBox;
-				msgBox.setText( tr("Some sources are unsupported or missing.\nCorresponding clips have been removed.") );
-				msgBox.setDetailedText( unsupportedOpenSources.join( "\n" ) );
-				msgBox.exec();
-			}
-			delete projectLoader;
-			projectLoader = NULL;
-		}
+		if ( !projectLoader->sourcesList.count() )
+			finishProjectLoading();
 	}
 	else {
 		if ( !result.thumb.isNull() ) {
@@ -1178,27 +1190,79 @@ void TopWindow::thumbResultReady( ThumbRequest result )
 
 
 
-void TopWindow::saveProject()
+// once all the sources of the project have been probed
+void TopWindow::finishProjectLoading()
 {
-	if ( currentProjectFile.isEmpty() ) {
-		QFileDialog dialog( this, tr("Save project"), openProjectCurrentDir, "MachinTruc(*.mct)" );
-		dialog.setAcceptMode( QFileDialog::AcceptSave );
-		configureFileDialog( dialog );
-		if ( dialog.exec() != QDialog::Accepted )
-			return;
-		QString file = dialog.selectedFiles().value( 0 );
-		if ( file.isEmpty() )
-			return;
-		openProjectCurrentDir = QFileInfo( file ).absolutePath();
-		currentProjectFile = file;
+	setEnabled( true );
+	sampler->setSceneList( projectLoader->sceneList );
+	sampler->requestAudioAnalyses();
+	timeline->setScene( sampler->getCurrentScene() );
+	timelineSeek( 0 );
+	emit startOSDTimer( false );
+
+	if ( projectLoader->readError ) {
+		QMessageBox msgBox;
+		msgBox.setText( tr("Some errors occured while reading the project file.\nCheck the timeline.") );
+		msgBox.exec();
+	}
+	else if ( unsupportedOpenSources.count() ) {
+		QMessageBox msgBox;
+		msgBox.setText( tr("Some sources are unsupported or missing.\nCorresponding clips have been removed.") );
+		msgBox.setDetailedText( unsupportedOpenSources.join( "\n" ) );
+		msgBox.exec();
+	}
+	delete projectLoader;
+	projectLoader = NULL;
+	if ( !loadingBackup )
+		savedState = projectState();
+}
+
+
+
+bool TopWindow::saveProject()
+{
+	if ( currentProjectFile.isEmpty() )
+		return saveProjectAs();
+
+	return writeProject( currentProjectFile );
+}
+
+
+
+bool TopWindow::saveProjectAs()
+{
+	QFileDialog dialog( this, tr("Save project"), openProjectCurrentDir, "MachinTruc(*.mct)" );
+	dialog.setAcceptMode( QFileDialog::AcceptSave );
+	dialog.setDefaultSuffix( "mct" );
+	configureFileDialog( dialog );
+	if ( !currentProjectFile.isEmpty() )
+		dialog.selectFile( currentProjectFile );
+	if ( dialog.exec() != QDialog::Accepted )
+		return false;
+	QString file = dialog.selectedFiles().value( 0 );
+	if ( file.isEmpty() || !writeProject( file ) )
+		return false;
+
+	// the project is now this file
+	openProjectCurrentDir = QFileInfo( file ).absolutePath();
+	currentProjectFile = file;
+	return true;
+}
+
+
+
+bool TopWindow::writeProject( const QString &filename )
+{
+	ProjectFile xml;
+	if ( !xml.saveProject( sourcePage->getAllSources(false), sampler, filename ) ) {
+		QMessageBox::warning( this, tr("Error"), tr("The project could not be saved to %1").arg( filename ) );
+		return false;
 	}
 
-	ProjectFile xml;
-	xml.saveProject( sourcePage->getAllSources(false), sampler, currentProjectFile );
-	vw->showOSDMessage( QString( tr("Saved: %1") ).arg(currentProjectFile), 3 );
-	undoStack.setClean();
-
+	vw->showOSDMessage( QString( tr("Saved: %1") ).arg(filename), 3 );
+	savedState = projectState();
 	removeBackup();
+	return true;
 }
 
 
@@ -1235,6 +1299,7 @@ void TopWindow::openProject()
 
 	QString backup; // unused here
 
+	loadingBackup = false;
 	if (loadProject( file, backup )) {
 		QFileInfo fi( file );
 		openProjectCurrentDir = fi.absolutePath();
@@ -1259,10 +1324,13 @@ bool TopWindow::loadProject(QString filename, QString &backupFilename)
 	sourcePage->clearAllSources();
 	undoStack.clear();
 	QTimer::singleShot( VIDEOCLEARDELAY, vw, SLOT(clear()) );
+	// the previous project is gone, whether the new one loads or not
+	currentProjectFile = "";
+	savedState.clear();
 
 	projectLoader = new ProjectFile();
 
-	if ( projectLoader->loadProject( filename, sourcePage->getBuiltinSources() ) && projectLoader->sourcesList.count() ) {
+	if ( projectLoader->loadProject( filename, sourcePage->getBuiltinSources() ) ) {
 		int i;
 		for ( i = 0; i < projectLoader->sourcesList.count(); ++i ) {
 			thumbnailer->pushRequest( ThumbRequest( projectLoader->sourcesList[i]->getFileName(), projectLoader->sourcesList[i]->getType() ) );
@@ -1273,6 +1341,9 @@ bool TopWindow::loadProject(QString filename, QString &backupFilename)
 		}
 		backupFilename = projectLoader->backupFilename;
 		ret = true;
+		// a project of titles only has no file to wait for
+		if ( i == 0 )
+			finishProjectLoading();
 	}
 	else {
 		while ( projectLoader->sourcesList.count() )
