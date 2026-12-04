@@ -24,6 +24,7 @@ class KeyItem : public QGraphicsRectItem
 public:
 	KeyItem( AnimItem *parent );
 	void setSelected( bool b );
+	void setMarked( bool b ); // part of the selection of keys (copy, group move), not the key at the cursor
 	void setKeyType( int type ); // AnimationKey::type: square = constant, diamond = linear, triangle = ease in (pointing right) or out (left), circle = ease in/out
 	void updateCursor( Qt::KeyboardModifiers modifiers, bool dragging );
 
@@ -47,6 +48,7 @@ private:
 	QPen normalPen, selectionPen;
 	QBrush normalBrush, selectionBrush;
 	bool selected;
+	bool marked;
 	int keyType;
 	AnimItem *anim;
 	

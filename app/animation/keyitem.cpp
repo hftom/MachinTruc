@@ -20,6 +20,7 @@ KeyItem::KeyItem( AnimItem *parent ) : QGraphicsRectItem( parent ),
 	selectionBrush.setStyle( Qt::SolidPattern );
 	selectionBrush.setColor( QColor(255, 0, 255, 64 ) );
 	
+	marked = false;
 	setSelected( false );
 }
 
@@ -36,6 +37,16 @@ void KeyItem::setSelected( bool b )
 		setPen( normalPen );
 		setBrush( normalBrush );
 	}
+}
+
+
+
+void KeyItem::setMarked( bool b )
+{
+	if ( marked == b )
+		return;
+	marked = b;
+	update();
 }
 
 
@@ -82,7 +93,7 @@ QString KeyItem::toolTipText()
 	}
 	if ( anim->keyIsEnd( this ) )
 		return type + "\n" + tr( "Drag: value. Double-click: interpolation." );
-	return type + "\n" + tr( "Drag: value. Ctrl: time. Shift: both." ) + "\n" + tr( "Right-click or Delete: delete. Double-click: interpolation. Ctrl+Left/Right: previous/next key." );
+	return type + "\n" + tr( "Drag: value. Ctrl: time. Shift: both." ) + "\n" + tr( "Right-click or Delete: delete. Double-click: interpolation. Ctrl+Left/Right: previous/next key." ) + "\n" + tr( "Ctrl+click or Shift+click: select. A selection moves, is copied and deleted together." );
 }
 
 
@@ -149,6 +160,14 @@ void KeyItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, 
 	Q_UNUSED( widget );
 	painter->setPen( pen() );
 	painter->setBrush( brush() );
+	if ( marked ) {
+		// a halo around the keys of the selection
+		painter->save();
+		painter->setPen( QPen( QColor(255, 140, 0), 2 ) );
+		painter->setBrush( QColor(255, 170, 0, 90) );
+		painter->drawEllipse( rect().adjusted( -3, -3, 3, 3 ) );
+		painter->restore();
+	}
 	drawShape( painter, keyType, rect() );
 }
 
@@ -166,7 +185,7 @@ void KeyItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 		return;
 	}
 
-	anim->keyDragStarted( this );
+	anim->keyDragStarted( this, event->modifiers() );
 	firstMove = true;
 	moveStartPosition = scenePos();
 	moveStartMouse = event->scenePos();
@@ -201,7 +220,9 @@ void KeyItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 
 void KeyItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 {
-	Q_UNUSED( event );
+	// Ctrl or Shift and a click without a drag: the key joins the selection or leaves it
+	if ( firstMove && ( event->modifiers() & ( Qt::ControlModifier | Qt::ShiftModifier ) ) )
+		anim->toggleMark( this );
 	if ( scene() ) {
 		foreach ( QGraphicsView *view, scene()->views() )
 			view->viewport()->unsetCursor();

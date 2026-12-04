@@ -1,7 +1,12 @@
 #include <math.h>
+#include <algorithm>
 
 #include <QApplication>
 #include <QKeyEvent>
+#include <QLineEdit>
+#include <QAbstractSpinBox>
+#include <QTextEdit>
+#include <QPlainTextEdit>
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QGraphicsSceneWheelEvent>
@@ -41,9 +46,12 @@ AnimItem::AnimItem() : QGraphicsRectItem(),
 	draggingBar( false ),
 	barGrab( 0 ),
 	scrollX( 0 ),
+	groupDrag( false ),
+	rubberBanding( false ),
+	rubberAdd( false ),
 	cursorPos( -1 )
 {
-	setToolTip( tr( "Click: move the cursor. Double-click: add a key. Ctrl+wheel: zoom, wheel: scroll." ) );
+	setToolTip( tr( "Click: move the cursor. Double-click: add a key. Ctrl+drag: select keys. Ctrl+wheel: zoom, wheel: scroll." ) );
 	setRect( 0, 0, 10, 10 );
 	setPen( QPen( QColor("silver") ) );
 	setBrush( QBrush( QColor(255,255,200) ) );
@@ -69,6 +77,10 @@ void AnimItem::reset()
 	timeDragged = false;
 	draggingKey = false;
 	draggedKey = NULL;
+	groupDrag = false;
+	rubberBanding = false;
+	marked.clear();
+	dragBase.clear();
 	qApp->removeEventFilter( this );
 	cursorPos = -1;
 	ghostParams.clear();
@@ -293,12 +305,315 @@ void AnimItem::gotoKey( int direction )
 
 
 
-// The key at the cursor is deleted, except the first and the last ones which are the bounds of the animation.
+// The selected keys are deleted, or the key at the cursor: not the first and the last ones, which are the bounds
+// of the animation. One undo step.
 void AnimItem::deleteKeyAtCursor()
 {
-	int index = keyAtCursor( false );
-	if ( index >= 0 )
-		deleteKey( index );
+	QList<int> list = targetKeys();
+	if ( list.count() == 1 ) {
+		deleteKey( list[0] );
+		return;
+	}
+
+	bool any = false;
+	for ( int n = list.count() - 1; n >= 0; --n ) { // from the last one: the indices stay valid
+		int index = list[n];
+		if ( index < 1 || index > keys.count() - 2 )
+			continue;
+		if ( !any )
+			clearMarks();
+		any = true;
+		removeKey( index );
+	}
+	if ( !any )
+		return;
+	syncSelection();
+	commitEdit( false );
+	update();
+	emit updateFrame();
+}
+
+
+
+// ------------------------------------------------------------------ selection of keys
+
+void AnimItem::setMarks( const QSet<int> &m )
+{
+	marked = m;
+	for ( int i = 0; i < keys.count(); ++i )
+		keys[i]->setMarked( marked.contains( i ) );
+	update();
+}
+
+
+
+void AnimItem::toggleMark( KeyItem *it )
+{
+	int index = keys.indexOf( it );
+	if ( index < 0 )
+		return;
+	QSet<int> m = marked;
+	if ( m.contains( index ) )
+		m.remove( index );
+	else
+		m.insert( index );
+	setMarks( m );
+}
+
+
+
+void AnimItem::selectAllKeys()
+{
+	QSet<int> m;
+	for ( int i = 0; i < keys.count(); ++i )
+		m.insert( i );
+	setMarks( m );
+}
+
+
+
+// The selected keys, or the key at the cursor if there is no selection.
+QList<int> AnimItem::targetKeys()
+{
+	QList<int> list = marked.values();
+	std::sort( list.begin(), list.end() );
+	if ( list.isEmpty() ) {
+		int index = keyAtCursor( false );
+		if ( index >= 0 )
+			list.append( index );
+	}
+	return list;
+}
+
+
+
+// A drag of a selected key moves all the selected ones: in time (the first and last keys of the animation excepted),
+// with the keys of the synchronized parameters which are at the same time, and in value.
+// The keys can't go past the ones which don't move, nor out of the range of the parameter.
+void AnimItem::groupMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF startMouse )
+{
+	int index = keys.indexOf( it );
+	if ( index < 0 || !dragBase.contains( currentParam ) )
+		return;
+
+	double w = plotWidth();
+	double h = rect().height();
+	QPointF center = startPos + mouse - startMouse + QPointF( HALFKEYSIZE, HALFKEYSIZE );
+	const QList<AnimationKey> &base = dragBase[currentParam];
+	QList<AnimationKey> &gk = currentParam->graph.keys;
+	int last = base.count() - 1;
+
+	// the times of the keys which move (interior ones of the edited parameter)
+	QSet<double> times;
+	foreach ( int j, marked ) {
+		if ( j > 0 && j < last )
+			times.insert( base[j].x );
+	}
+	QList<Parameter*> all;
+	all.append( currentParam );
+	all += ghostParams;
+	auto moving = [&]( Parameter *p, const QList<AnimationKey> &b, int j ) {
+		return j > 0 && j < b.count() - 1 && ( p == currentParam ? marked.contains( j ) : times.contains( b[j].x ) );
+	};
+
+	// time: the dragged key goes where the pointer is (cursor or frame), the others follow
+	double dx = 0;
+	if ( mouse.x() != startMouse.x() && index > 0 && index < last && !times.isEmpty() ) {
+		dx = snapTime( xToTime( center.x() ), w ) - base[index].x;
+		double eps = 2.0 / w;
+		for ( int n = 0; n < all.count(); ++n ) {
+			const QList<AnimationKey> &b = dragBase.contains( all[n] ) ? dragBase[all[n]] : all[n]->graph.keys;
+			for ( int j = 1; j < b.count() - 1; ++j ) {
+				if ( !moving( all[n], b, j ) )
+					continue;
+				int p = j - 1, q = j + 1;
+				while ( p > 0 && moving( all[n], b, p ) )
+					--p;
+				while ( q < b.count() - 1 && moving( all[n], b, q ) )
+					++q;
+				dx = qMax( dx, b[p].x + eps - b[j].x );
+				dx = qMin( dx, b[q].x - eps - b[j].x );
+			}
+		}
+	}
+
+	// value: the same change for all the selected keys, which keeps them in the range
+	double dy = 0;
+	if ( mouse.y() != startMouse.y() ) {
+		dy = ( 1.0 - ( center.y() - BORDER ) / h ) - base[index].y;
+		foreach ( int j, marked ) {
+			dy = qMax( dy, -base[j].y );
+			dy = qMin( dy, 1.0 - base[j].y );
+		}
+	}
+
+	for ( int n = 0; n < all.count(); ++n ) {
+		const QList<AnimationKey> &b = dragBase.contains( all[n] ) ? dragBase[all[n]] : all[n]->graph.keys;
+		for ( int j = 1; j < b.count() - 1 && n > 0; ++j ) {
+			if ( moving( all[n], b, j ) )
+				all[n]->graph.keys[j].x = b[j].x + dx;
+		}
+	}
+	foreach ( int j, marked ) {
+		if ( j > 0 && j < last )
+			gk[j].x = base[j].x + dx;
+		gk[j].y = base[j].y + dy;
+		keys[j]->setPos( timeToX( gk[j].x ) - HALFKEYSIZE, h - gk[j].y * h - HALFKEYSIZE + BORDER );
+	}
+	foreach ( int j, marked )
+		propagateConstant( j );
+
+	bool timeMoved = dx != 0;
+	if ( timeMoved ) {
+		timeDragged = true;
+		dragIndex = index;
+	}
+	sendValue( gk[index].y, !timeMoved );
+	update();
+}
+
+
+
+// ------------------------------------------------------------------ copy and paste
+
+namespace {
+struct ClipboardKey {
+	double dt; // microseconds from the first copied key
+	double value; // in the units of the parameter
+	int type;
+};
+}
+static QList<ClipboardKey> keyClipboard;
+
+
+
+// The selected keys (or the key at the cursor) are remembered, with their distances in time.
+bool AnimItem::copyKeys()
+{
+	QList<int> list = targetKeys();
+	if ( list.isEmpty() || !currentFilterWidget )
+		return false;
+	QSharedPointer<Filter> f = currentFilterWidget->getFilter();
+	if ( !f )
+		return false;
+
+	keyClipboard.clear();
+	double t0 = timeToPts( f, currentParam->graph.keys[list[0]].x );
+	foreach ( int i, list ) {
+		const AnimationKey &k = currentParam->graph.keys[i];
+		ClipboardKey c;
+		c.dt = timeToPts( f, k.x ) - t0;
+		c.value = currentParam->getUnnormalizedValue( k.y );
+		c.type = k.keyType;
+		keyClipboard.append( c );
+	}
+	return true;
+}
+
+
+
+void AnimItem::cutKeys()
+{
+	if ( copyKeys() )
+		deleteKeyAtCursor();
+}
+
+
+
+// The copied keys are put at the cursor: the first one at the cursor, the others at the same distances in time
+// (the keys at the same frame of existing ones replace their value and interpolation, those after the end of the
+// effect are dropped). The pasted keys are selected.
+void AnimItem::pasteKeys()
+{
+	if ( keyClipboard.isEmpty() || !currentParam || !currentFilterWidget || cursorPos < 0 || cursorPos > 1 )
+		return;
+	QSharedPointer<Filter> f = currentFilterWidget->getFilter();
+	if ( !f || animSpan( f ) <= 0 || frameDuration <= 0 )
+		return;
+
+	double span = animSpan( f );
+	double start = f->getPosition() + f->getPositionOffset();
+	double pts0 = alignPts( lastPts );
+	QList<AnimationKey> &gk = currentParam->graph.keys;
+	QList<double> pasted;
+	double h = rect().height();
+
+	foreach ( const ClipboardKey &c, keyClipboard ) {
+		double pts = pts0 + qRound64( c.dt / frameDuration ) * frameDuration;
+		double x = ( pts - start ) / span;
+		if ( x > 1 + frameDuration * 0.1 / span )
+			continue;
+		x = qBound( 0.0, x, 1.0 );
+		double y = qBound( 0.0, currentParam->getNormalizedKeyValue( c.value ), 1.0 );
+
+		int at = -1, pos = 0;
+		for ( int i = 0; i < gk.count(); ++i ) {
+			if ( qAbs( gk[i].x - x ) * span < frameDuration * 0.5 )
+				at = i;
+			if ( gk[i].x <= x )
+				pos = i + 1;
+		}
+
+		if ( at >= 0 ) {
+			// a key is already there: it takes the value and the interpolation
+			gk[at].y = y;
+			gk[at].keyType = c.type;
+			keys[at]->setKeyType( c.type );
+			keys[at]->setPos( timeToX( gk[at].x ) - HALFKEYSIZE, h - y * h - HALFKEYSIZE + BORDER );
+			propagateConstant( at );
+			pasted.append( gk[at].x );
+		}
+		else {
+			pos = qBound( 1, pos, gk.count() - 1 );
+			gk.insert( pos, AnimationKey( c.type, x, y ) );
+			KeyItem *k = new KeyItem( this );
+			k->setKeyType( c.type );
+			k->setPos( timeToX( x ) - HALFKEYSIZE, h - y * h - HALFKEYSIZE + BORDER );
+			keys.insert( pos, k );
+			insertSyncedKeys( x );
+			propagateConstant( pos );
+			pasted.append( x );
+		}
+	}
+	if ( pasted.isEmpty() )
+		return;
+
+	QSet<int> m;
+	foreach ( double x, pasted ) {
+		for ( int i = 0; i < gk.count(); ++i ) {
+			if ( gk[i].x == x )
+				m.insert( i );
+		}
+	}
+	setMarks( m );
+	syncSelection();
+	commitEdit( false );
+	update();
+	emit updateFrame();
+}
+
+
+
+// The keyboard goes to the keys if the editor is shown, and the pointer is over it or the focus isn't in a text field
+// (Ctrl+C in a field of an effect must copy its text).
+bool AnimItem::editorHasKeyboard()
+{
+	if ( !currentParam || !scene() )
+		return false;
+	bool shown = false, over = false;
+	foreach ( QGraphicsView *view, scene()->views() ) {
+		if ( !view->isVisible() )
+			continue;
+		shown = true;
+		if ( view->viewport()->rect().contains( view->viewport()->mapFromGlobal( QCursor::pos() ) ) )
+			over = true;
+	}
+	if ( !shown )
+		return false;
+	QWidget *fw = qApp->focusWidget();
+	bool text = fw && ( qobject_cast<QLineEdit*>( fw ) || qobject_cast<QAbstractSpinBox*>( fw ) ||
+						qobject_cast<QTextEdit*>( fw ) || qobject_cast<QPlainTextEdit*>( fw ) );
+	return over || !text;
 }
 
 
@@ -354,7 +669,19 @@ void AnimItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 		return;
 	}
 
+	// Ctrl and a drag on the background: a rectangle selects the keys (Shift: added to the selection)
+	if ( event->button() == Qt::LeftButton && currentParam && ( event->modifiers() & Qt::ControlModifier ) ) {
+		rubberBanding = true;
+		rubberAdd = event->modifiers() & Qt::ShiftModifier;
+		rubberBase = rubberAdd ? marked : QSet<int>();
+		rubberStart = event->scenePos();
+		rubberRect = QRectF( rubberStart, rubberStart );
+		setMarks( rubberBase );
+		return;
+	}
+
 	if ( event->button() == Qt::LeftButton && currentParam ) {
+		clearMarks();
 		draggingCursor = true;
 		seekFromX( event->scenePos().x() );
 	}
@@ -378,6 +705,17 @@ void AnimItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 		scrollTo( qBound( 0.0, f, 1.0 ) * ( rect().width() - viewWidth ) );
 		return;
 	}
+	if ( rubberBanding ) {
+		rubberRect = QRectF( rubberStart, event->scenePos() ).normalized();
+		QSet<int> m = rubberBase;
+		for ( int i = 0; i < keys.count(); ++i ) {
+			if ( rubberRect.contains( keys[i]->pos() + QPointF( HALFKEYSIZE, HALFKEYSIZE ) ) )
+				m.insert( i );
+		}
+		setMarks( m );
+		update();
+		return;
+	}
 	if ( draggingCursor )
 		seekFromX( event->scenePos().x() );
 }
@@ -389,6 +727,11 @@ void AnimItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 	Q_UNUSED( event );
 	if ( draggingBar ) {
 		draggingBar = false;
+		return;
+	}
+	if ( rubberBanding ) {
+		rubberBanding = false;
+		update();
 		return;
 	}
 	draggingCursor = false;
@@ -441,10 +784,22 @@ void AnimItem::commitEdit( bool mergeable )
 
 
 
-void AnimItem::keyDragStarted( KeyItem *it )
+void AnimItem::keyDragStarted( KeyItem *it, Qt::KeyboardModifiers modifiers )
 {
 	draggedKey = it;
 	draggingKey = true;
+
+	// a key of the selection drags all the selected keys: remember where they all are
+	int index = keys.indexOf( it );
+	groupDrag = marked.count() > 1 && marked.contains( index );
+	dragBase.clear();
+	if ( groupDrag ) {
+		dragBase[currentParam] = currentParam->graph.keys;
+		for ( int i = 0; i < ghostParams.count(); ++i )
+			dragBase[ghostParams[i]] = ghostParams[i]->graph.keys;
+	}
+	else if ( !( modifiers & ( Qt::ControlModifier | Qt::ShiftModifier ) ) && !marked.contains( index ) )
+		clearMarks(); // a click on another key: the selection is over
 }
 
 
@@ -453,7 +808,30 @@ void AnimItem::keyDragStarted( KeyItem *it )
 // are pressed or released, not only when the mouse moves.
 bool AnimItem::eventFilter( QObject *obj, QEvent *event )
 {
-	Q_UNUSED( obj );
+	// the standard shortcuts act on the keys while the editor is shown: the shortcut of the application (copy
+	// of the clips...) is overridden, the key press which follows is handled here
+	if ( ( event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress ) && obj->isWidgetType() ) {
+		QKeyEvent *ke = static_cast<QKeyEvent*>( event );
+		int k = ke->key();
+		if ( ke->modifiers() == Qt::ControlModifier && ( k == Qt::Key_C || k == Qt::Key_X || k == Qt::Key_V || k == Qt::Key_A )
+				&& editorHasKeyboard() ) {
+			if ( event->type() == QEvent::ShortcutOverride ) {
+				ke->accept();
+				return false;
+			}
+			if ( !ke->isAutoRepeat() ) {
+				if ( k == Qt::Key_C )
+					copyKeys();
+				else if ( k == Qt::Key_X )
+					cutKeys();
+				else if ( k == Qt::Key_V )
+					pasteKeys();
+				else
+					selectAllKeys();
+			}
+			return true;
+		}
+	}
 
 	if ( ( event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease ) && scene() ) {
 		QKeyEvent *ke = static_cast<QKeyEvent*>( event );
@@ -491,6 +869,8 @@ void AnimItem::keyReleased()
 	timeDragged = false;
 	draggingKey = false;
 	draggedKey = NULL;
+	groupDrag = false;
+	dragBase.clear();
 	dragEnd.restart();
 	commitEdit( false );
 }
@@ -643,6 +1023,7 @@ void AnimItem::buildKeys()
 {
 	while ( !keys.isEmpty() )
 		delete keys.takeFirst();
+	marked.clear();
 
 	double h = rect().height();
 
@@ -888,6 +1269,11 @@ double AnimItem::snapTime( double v, double width )
 
 void AnimItem::itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF startMouse )
 {
+	if ( groupDrag ) {
+		groupMove( it, mouse, startPos, startMouse );
+		return;
+	}
+
 	int index = keys.indexOf( it );
 	double w = plotWidth();
 	double h = rect().height();
@@ -965,6 +1351,7 @@ void AnimItem::mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event )
 			if ( lo <= hi )
 				x = qMax( lo, qMin( hi, snapTime( x, w ) ) );
 
+			clearMarks();
 			currentParam->graph.keys.insert( i, AnimationKey( AnimationKey::LINEAR, x, y ) );
 			KeyItem *k = new KeyItem( this );
 			k->setPos( timeToX( x ) - HALFKEYSIZE, h - y * h - HALFKEYSIZE + BORDER );
@@ -991,8 +1378,8 @@ void AnimItem::notifyKeyType( int index )
 
 
 
-// Sets the interpolation of a key, and of the synchronized ones.
-void AnimItem::applyKeyType( int index, int type )
+// Sets the interpolation of a key, and of the synchronized ones (no undo step).
+void AnimItem::setKeyType( int index, int type )
 {
 	QList< QPair<Parameter*, int> > others = syncedKeysAt( currentParam->graph.keys[index].x, false );
 
@@ -1006,9 +1393,20 @@ void AnimItem::applyKeyType( int index, int type )
 		if ( type == AnimationKey::CONSTANT )
 			propagateConstantData( others[i].first, others[i].second );
 	}
+}
+
+
+
+// Sets the interpolation of several keys: one undo step.
+void AnimItem::applyKeyType( const QList<int> &indices, int type )
+{
+	if ( indices.isEmpty() )
+		return;
+	foreach ( int index, indices )
+		setKeyType( index, type );
 	commitEdit( false );
 
-	notifyKeyType( index );
+	notifyKeyType( indices[0] );
 	update();
 	emit updateFrame();
 }
@@ -1028,19 +1426,28 @@ void AnimItem::keyDoubleClicked( KeyItem *it )
 		case AnimationKey::EASEOUT: type = AnimationKey::CURVE; break;
 		default: type = AnimationKey::LINEAR; // also from constant
 	}
-	applyKeyType( index, type );
+	// on a key of the selection the change applies to all the selected keys
+	QList<int> list;
+	list.append( index );
+	if ( marked.contains( index ) )
+		list = targetKeys();
+	applyKeyType( list, type );
 }
 
 
 
-// Interpolation buttons of the editor: the key at the cursor, created if there is none.
+// Interpolation buttons of the editor: the selected keys, or the key at the cursor (created if there is none).
 // The last key has no interpolation (nothing follows it).
 void AnimItem::setKeyTypeAtCursor( int type )
 {
-	int index = keyAtCursor( true );
-	if ( index < 0 )
-		return;
-	applyKeyType( index, type );
+	QList<int> list = marked.isEmpty() ? QList<int>() : targetKeys();
+	if ( list.isEmpty() ) {
+		int index = keyAtCursor( true );
+		if ( index < 0 )
+			return;
+		list.append( index );
+	}
+	applyKeyType( list, type );
 }
 
 
@@ -1059,11 +1466,9 @@ void AnimItem::keyDeleteRequested( KeyItem *it )
 
 
 
-void AnimItem::deleteKey( int index )
+// Removes a key (and the synchronized ones at the same time), without an undo step.
+void AnimItem::removeKey( int index )
 {
-	if ( !currentParam || index < 1 || index > keys.count() - 2 )
-		return;
-
 	QList< QPair<Parameter*, int> > others = syncedKeysAt( currentParam->graph.keys[index].x, true );
 
 	delete keys.takeAt( index );
@@ -1077,6 +1482,17 @@ void AnimItem::deleteKey( int index )
 
 	// a constant key before the deleted one now holds up to the new next key
 	propagateConstant( index - 1 );
+}
+
+
+
+void AnimItem::deleteKey( int index )
+{
+	if ( !currentParam || index < 1 || index > keys.count() - 2 )
+		return;
+
+	clearMarks();
+	removeKey( index );
 	syncSelection();
 	commitEdit( false );
 	update();
@@ -1320,6 +1736,12 @@ void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option,
 		int tx = ( x + 4 + tw < scrollX + viewWidth ) ? x + 4 : x - 4 - tw;
 		painter->setPen( QColor(80, 80, 80) );
 		painter->drawText( tx, BORDER + painter->fontMetrics().ascent() + 2, text );
+	}
+
+	if ( rubberBanding ) {
+		painter->setPen( QPen( QColor(255, 140, 0), 1, Qt::DashLine ) );
+		painter->setBrush( QColor(255, 170, 0, 40) );
+		painter->drawRect( rubberRect );
 	}
 
 	// scroll bar when zoomed

@@ -5,6 +5,7 @@
 #include <QElapsedTimer>
 #include <QTimer>
 #include <QPair>
+#include <QSet>
 
 #include "engine/parameter.h"
 #include "engine/clip.h"
@@ -28,12 +29,13 @@ public:
 	void keyDoubleClicked( KeyItem *it );
 	void setKeyTypeAtCursor( int type );
 	void keyDeleteRequested( KeyItem *it );
-	void keyDragStarted( KeyItem *it );
+	void keyDragStarted( KeyItem *it, Qt::KeyboardModifiers modifiers );
+	void toggleMark( KeyItem *it ); // in or out of the selection
 	void keyReleased();
 	bool keyIsEnd( KeyItem *it ) { int i = keys.indexOf( it ); return i == 0 || i == keys.count() - 1; }
 	void seekToKey( KeyItem *it );
 	void gotoKey( int direction ); // the cursor goes to the previous (<0) or next (>0) key
-	void deleteKeyAtCursor();
+	void deleteKeyAtCursor(); // the selected keys, or the one at the cursor
 	void setFrameDuration( double d ) { frameDuration = d; }
 	void setScrollX( double x ) { scrollX = x; update(); } // the view was scrolled (scene coordinates of its left edge)
 
@@ -85,13 +87,26 @@ private:
 	void paintGraph( QPainter *painter, Parameter *p, int w, int h, const QColor *color );
 	void buildKeys();
 	void commitEdit( bool mergeable );
-	void applyKeyType( int index, int type );
+	void setKeyType( int index, int type );
+	void applyKeyType( const QList<int> &indices, int type );
 	void notifyKeyType( int index );
 	QList< QPair<Parameter*, int> > syncedKeysAt( double x, bool interiorOnly );
 	void insertSyncedKeys( double x );
 	static void propagateConstantData( Parameter *p, int index );
 	void propagateConstant( int index );
 	void seekFromX( double x );
+
+	// selection of keys (marked), copied and pasted at the cursor
+	void setMarks( const QSet<int> &m );
+	void clearMarks() { setMarks( QSet<int>() ); }
+	void selectAllKeys();
+	QList<int> targetKeys(); // the marked keys, or the key at the cursor
+	bool copyKeys();
+	void cutKeys();
+	void pasteKeys();
+	void removeKey( int index ); // without an undo step
+	void groupMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF startMouse );
+	bool editorHasKeyboard();
 	void sendValue( double val, bool refresh = true );
 
 	Parameter *currentParam;
@@ -116,6 +131,14 @@ private:
 	bool draggingBar; // the thumb of the scroll bar is dragged
 	double barGrab; // from the left of the thumb to the mouse
 	double scrollX; // scene coordinates of the left edge of the view
+	QSet<int> marked; // indices of the selected keys of the edited parameter
+	bool groupDrag; // the dragged key belongs to the selection: all the selected keys move
+	QHash<Parameter*, QList<AnimationKey> > dragBase; // the graphs when the group drag started
+	bool rubberBanding; // a rectangle selects keys
+	bool rubberAdd; // Shift: the keys of the rectangle are added to the selection
+	QSet<int> rubberBase; // selection when the rectangle started
+	QPointF rubberStart;
+	QRectF rubberRect;
 	double cursorPos; // normalized position of the playback cursor in the clip, <0 or >1 when outside
 
 private slots:
