@@ -86,6 +86,9 @@ bool GLTitle::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 {
 	Q_UNUSED( p );
 
+	// the animation editor converts the moves on the video (pixels) to percents of this size
+	ovdReference = QSizeF( src->glWidth, src->glHeight );
+
 	if ( !ovdOffset.isNull() ) {
 		QPointF pos = ovdOffset.toPointF();
 		if ( !xOffset->graph.keys.count() )
