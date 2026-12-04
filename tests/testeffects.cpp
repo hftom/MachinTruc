@@ -470,3 +470,98 @@ void TestEffects::cropHandles()
 	QVERIFY( qAbs( param( *f, "right" )->value.toDouble() ) < 0.01 );
 }
 
+
+
+void TestEffects::lensBlur()
+{
+	// a white square on black: spread in a disc around the same place
+	QImage source( W, H, QImage::Format_ARGB32 );
+	source.fill( Qt::black );
+	QPainter painter( &source );
+	painter.fillRect( 196, 116, 9, 9, Qt::white );
+	painter.end();
+
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLLensBlur" );
+	f->setLength( MICROSECOND );
+	set( *f, "amount", 20.0 * 100.0 / W );  // 20 pixels
+	set( *f, "highlights", 0.0 );
+
+	// the middle and the size of what is lit
+	auto spread = []( const QImage &image, double &x, double &y, int &area, int &peak ) {
+		double sum = 0;
+		x = y = 0;
+		area = peak = 0;
+		for ( int j = 0; j < H; ++j ) {
+			for ( int i = 0; i < W; ++i ) {
+				int v = qGreen( image.pixel( i, j ) );
+				if ( v > 8 ) {
+					x += i * v;
+					y += j * v;
+					sum += v;
+					++area;
+					peak = qMax( peak, v );
+				}
+			}
+		}
+		x /= sum;
+		y /= sum;
+	};
+	double x, y;
+	int area, peak;
+	spread( renderOnce( f, source ), x, y, area, peak );
+	QVERIFY2( qAbs( x - 200 ) < 1 && qAbs( y - 120 ) < 1, qPrintable( QString( "%1 %2" ).arg( x ).arg( y ) ) );
+	// a disc of radius 20 to 25 around the square
+	QVERIFY2( area > M_PI * 20 * 20 && area < M_PI * 27 * 27, qPrintable( QString::number( area ) ) );
+
+	// the highlights stand out
+	set( *f, "highlights", 1.0 );
+	double bx, by;
+	int boostedArea, boostedPeak;
+	spread( renderOnce( f, source ), bx, by, boostedArea, boostedPeak );
+	QVERIFY2( boostedPeak > peak * 2, qPrintable( QString( "%1 %2" ).arg( peak ).arg( boostedPeak ) ) );
+
+	// the shapes of the aperture keep the energy where it is
+	for ( int choice = 1; choice <= 3; ++choice ) {
+		set( *f, "blades", choice );
+		spread( renderOnce( f, source ), bx, by, boostedArea, boostedPeak );
+		QVERIFY( qAbs( bx - 200 ) < 1.5 && qAbs( by - 120 ) < 1.5 );
+	}
+
+	// up to the borders, on all sides: nothing comes from the opposite one
+	set( *f, "blades", 0 );
+	QImage sides( W, H, QImage::Format_ARGB32 );
+	sides.fill( Qt::black );
+	QPainter sidesPainter( &sides );
+	sidesPainter.fillRect( 0, 0, W / 2, H / 2, Qt::red );
+	sidesPainter.fillRect( W / 2, 0, W / 2, H / 2, Qt::green );
+	sidesPainter.fillRect( 0, H / 2, W / 2, H / 2, Qt::blue );
+	sidesPainter.fillRect( W / 2, H / 2, W / 2, H / 2, Qt::white );
+	sidesPainter.end();
+	set( *f, "highlights", 0.0 );
+	QImage blurred = renderOnce( f, sides );
+	const QPoint corners[] = { QPoint( 0, 0 ), QPoint( W - 1, 0 ), QPoint( 0, H - 1 ), QPoint( W - 1, H - 1 ),
+		QPoint( W / 4, 0 ), QPoint( 0, H / 4 ), QPoint( W - 1, 3 * H / 4 ), QPoint( 3 * W / 4, H - 1 ) };
+	for ( const QPoint &c : corners ) {
+		QRgb a = blurred.pixel( c ), b = sides.pixel( c );
+		QVERIFY2( qAbs( qRed( a ) - qRed( b ) ) <= 6 && qAbs( qGreen( a ) - qGreen( b ) ) <= 6 && qAbs( qBlue( a ) - qBlue( b ) ) <= 6,
+			qPrintable( QString( "%1 %2: %3 instead of %4" ).arg( c.x() ).arg( c.y() ).arg( a, 8, 16 ).arg( b, 8, 16 ) ) );
+	}
+
+	// without radius, the picture as it is
+	QImage photo = picture();
+	set( *f, "amount", 0.0 );
+	set( *f, "highlights", 0.7 );
+	QVERIFY( maxDifference( renderOnce( f, photo ), photo ) <= 6 );
+
+	// limited to a selection, the rest is untouched
+	set( *f, "amount", 3.0 );
+	set( *f, "selectionMode", 2 );
+	set( *f, "shapeType", 1 );
+	set( *f, "shapeWidth", 20.0 );
+	set( *f, "shapeHeight", 20.0 );
+	set( *f, "shapeSoft", 0.0 );
+	QImage selected = renderOnce( f, photo );
+	QVERIFY( qAbs( qRed( selected.pixel( 20, 20 ) ) - qRed( photo.pixel( 20, 20 ) ) ) <= 2 );
+	QVERIFY( maxDifference( selected, photo ) > 20 );
+}
+

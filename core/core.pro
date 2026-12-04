@@ -56,6 +56,7 @@ SOURCES = \
 	vfx/glsaturation.cpp \
 	vfx/glvignette.cpp \
 	vfx/glblur.cpp \
+	vfx/gllensblur.cpp \
 	vfx/glglow.cpp \
 	vfx/gldeconvolutionsharpen.cpp \
 	vfx/glwater.cpp \
@@ -170,6 +171,7 @@ HEADERS = \
 	vfx/glsaturation.h \
 	vfx/glvignette.h \
 	vfx/glblur.h \
+	vfx/gllensblur.h \
 	vfx/glglow.h \
 	vfx/gldeconvolutionsharpen.h \
 	vfx/glwater.h \

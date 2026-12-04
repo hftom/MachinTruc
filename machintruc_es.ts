@@ -374,7 +374,7 @@
     <name>FilterCollection</name>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="15"/>
-        <location filename="core/engine/filtercollection.cpp" line="56"/>
+        <location filename="core/engine/filtercollection.cpp" line="57"/>
         <source>Saturation</source>
         <translation>Saturación</translation>
     </message>
@@ -385,7 +385,7 @@
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="17"/>
-        <location filename="core/engine/filtercollection.cpp" line="57"/>
+        <location filename="core/engine/filtercollection.cpp" line="58"/>
         <source>White balance</source>
         <translation>Balance de blancos</translation>
     </message>
@@ -400,69 +400,69 @@
         <translation>Desenfoque</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="23"/>
+        <location filename="core/engine/filtercollection.cpp" line="24"/>
         <source>Sharpen</source>
         <translation>Nitidez</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="25"/>
+        <location filename="core/engine/filtercollection.cpp" line="26"/>
         <source>Soften</source>
         <translation>Suavizado</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="26"/>
+        <location filename="core/engine/filtercollection.cpp" line="27"/>
         <source>Glow</source>
         <translation>Resplandor</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="27"/>
+        <location filename="core/engine/filtercollection.cpp" line="28"/>
         <source>Mirror</source>
         <translation>Espejo</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="28"/>
+        <location filename="core/engine/filtercollection.cpp" line="29"/>
         <source>Size and position</source>
         <translation>Tamaño y posición</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="29"/>
+        <location filename="core/engine/filtercollection.cpp" line="30"/>
         <source>Animated image</source>
         <translation>Imagen animada</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="30"/>
+        <location filename="core/engine/filtercollection.cpp" line="31"/>
         <source>Distort</source>
         <translation>Distorsión</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="31"/>
-        <location filename="core/engine/filtercollection.cpp" line="62"/>
+        <location filename="core/engine/filtercollection.cpp" line="32"/>
+        <location filename="core/engine/filtercollection.cpp" line="63"/>
         <source>Crop</source>
         <translation>Recortar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="32"/>
-        <location filename="core/engine/filtercollection.cpp" line="63"/>
+        <location filename="core/engine/filtercollection.cpp" line="33"/>
+        <location filename="core/engine/filtercollection.cpp" line="64"/>
         <source>Stabilize</source>
         <translation>Estabilizar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="33"/>
+        <location filename="core/engine/filtercollection.cpp" line="34"/>
         <source>Vignette</source>
         <translation>Viñeta</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="34"/>
+        <location filename="core/engine/filtercollection.cpp" line="35"/>
         <source>Text</source>
         <translation>Texto</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="36"/>
+        <location filename="core/engine/filtercollection.cpp" line="37"/>
         <source>Video text</source>
         <translation>Texto con vídeo</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="37"/>
+        <location filename="core/engine/filtercollection.cpp" line="38"/>
         <source>Flames</source>
         <translation>Llamas</translation>
     </message>
@@ -473,170 +473,175 @@
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="19"/>
-        <location filename="core/engine/filtercollection.cpp" line="60"/>
+        <location filename="core/engine/filtercollection.cpp" line="61"/>
         <source>Color curves</source>
         <translation>Curvas de color</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="42"/>
+        <location filename="core/engine/filtercollection.cpp" line="43"/>
         <source>Chroma key</source>
         <translation>Incrustación croma</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="79"/>
-        <location filename="core/engine/filtercollection.cpp" line="87"/>
+        <location filename="core/engine/filtercollection.cpp" line="80"/>
+        <location filename="core/engine/filtercollection.cpp" line="88"/>
         <source>Voice compressor</source>
         <translation>Compresor de voz</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="80"/>
-        <location filename="core/engine/filtercollection.cpp" line="88"/>
+        <location filename="core/engine/filtercollection.cpp" line="81"/>
+        <location filename="core/engine/filtercollection.cpp" line="89"/>
         <source>Equalizer</source>
         <translation>Ecualizador</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="81"/>
+        <location filename="core/engine/filtercollection.cpp" line="82"/>
         <source>Normalize loudness</source>
         <translation>Normalizar el volumen</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="82"/>
+        <location filename="core/engine/filtercollection.cpp" line="83"/>
         <source>Noise reduction</source>
         <translation>Reducción de ruido</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="83"/>
+        <location filename="core/engine/filtercollection.cpp" line="84"/>
         <source>Duck under other tracks</source>
         <translation>Atenuar bajo la voz</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="38"/>
+        <location filename="core/engine/filtercollection.cpp" line="39"/>
         <source>Border color</source>
         <translation>Color del borde</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="35"/>
+        <location filename="core/engine/filtercollection.cpp" line="22"/>
+        <source>Lens blur</source>
+        <translation>Desenfoque de lente</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="36"/>
         <source>Animated title</source>
         <translation>Título animado</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="39"/>
+        <location filename="core/engine/filtercollection.cpp" line="40"/>
         <source>Background color</source>
         <translation>Color de fondo</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="41"/>
+        <location filename="core/engine/filtercollection.cpp" line="42"/>
         <source>Hand drawing</source>
         <translation>Dibujo a mano</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="43"/>
+        <location filename="core/engine/filtercollection.cpp" line="44"/>
         <source>Soft border</source>
         <translation>Borde suave</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="44"/>
+        <location filename="core/engine/filtercollection.cpp" line="45"/>
         <source>Opacity</source>
         <translation>Opacidad</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="45"/>
+        <location filename="core/engine/filtercollection.cpp" line="46"/>
         <source>Erase</source>
         <translation>Borrar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="46"/>
-        <location filename="core/engine/filtercollection.cpp" line="76"/>
+        <location filename="core/engine/filtercollection.cpp" line="47"/>
+        <location filename="core/engine/filtercollection.cpp" line="77"/>
         <source>Fade in</source>
         <translation>Fundido de entrada</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="47"/>
-        <location filename="core/engine/filtercollection.cpp" line="77"/>
+        <location filename="core/engine/filtercollection.cpp" line="48"/>
+        <location filename="core/engine/filtercollection.cpp" line="78"/>
         <source>Fade out</source>
         <translation>Fundido de salida</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="48"/>
+        <location filename="core/engine/filtercollection.cpp" line="49"/>
         <source>Drop shadow</source>
         <translation>Sombra proyectada</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="49"/>
-        <location filename="core/engine/filtercollection.cpp" line="64"/>
+        <location filename="core/engine/filtercollection.cpp" line="50"/>
+        <location filename="core/engine/filtercollection.cpp" line="65"/>
         <source>Defish</source>
         <translation>Corregir ojo de pez</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="50"/>
+        <location filename="core/engine/filtercollection.cpp" line="51"/>
         <source>Pixelize</source>
         <translation>Pixelar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="51"/>
+        <location filename="core/engine/filtercollection.cpp" line="52"/>
         <source>Water</source>
         <translation>Agua</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="52"/>
+        <location filename="core/engine/filtercollection.cpp" line="53"/>
         <source>Kaleidoscope</source>
         <translation>Caleidoscopio</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="53"/>
+        <location filename="core/engine/filtercollection.cpp" line="54"/>
         <source>Custom</source>
         <translation>Personalizado</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="58"/>
+        <location filename="core/engine/filtercollection.cpp" line="59"/>
         <source>Lift Gamma Gain</source>
         <translation>Lift Gamma Gain</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="61"/>
+        <location filename="core/engine/filtercollection.cpp" line="62"/>
         <source>Sharpen (fast)</source>
         <translation>Nitidez (rápida)</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="67"/>
-        <location filename="core/engine/filtercollection.cpp" line="91"/>
+        <location filename="core/engine/filtercollection.cpp" line="68"/>
+        <location filename="core/engine/filtercollection.cpp" line="92"/>
         <source>Crossfade</source>
         <translation>Fundido cruzado</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="68"/>
+        <location filename="core/engine/filtercollection.cpp" line="69"/>
         <source>Push</source>
         <translation>Empujar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="69"/>
+        <location filename="core/engine/filtercollection.cpp" line="70"/>
         <source>Cover</source>
         <translation>Cubrir</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="70"/>
-        <location filename="core/engine/filtercollection.cpp" line="92"/>
+        <location filename="core/engine/filtercollection.cpp" line="71"/>
+        <location filename="core/engine/filtercollection.cpp" line="93"/>
         <source>Hard cut</source>
         <translation>Corte seco</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="71"/>
+        <location filename="core/engine/filtercollection.cpp" line="72"/>
         <source>Fade out in</source>
         <translation>Fundido de salida y entrada</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="72"/>
+        <location filename="core/engine/filtercollection.cpp" line="73"/>
         <source>Frosted glass</source>
         <translation>Vidrio esmerilado</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="73"/>
+        <location filename="core/engine/filtercollection.cpp" line="74"/>
         <source>Zoom in</source>
         <translation>Acercar</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="78"/>
-        <location filename="core/engine/filtercollection.cpp" line="86"/>
+        <location filename="core/engine/filtercollection.cpp" line="79"/>
+        <location filename="core/engine/filtercollection.cpp" line="87"/>
         <source>Volume</source>
         <translation>Volumen</translation>
     </message>
@@ -1077,6 +1082,49 @@
         <location filename="core/vfx/glkaleidoscope.cpp" line="7"/>
         <source>Size:</source>
         <translation>Tamaño:</translation>
+    </message>
+</context>
+<context>
+    <name>GLLensBlur</name>
+    <message>
+        <location filename="core/vfx/gllensblur.cpp" line="210"/>
+        <source>Radius:</source>
+        <translation>Radio:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gllensblur.cpp" line="211"/>
+        <source>Aperture:</source>
+        <translation>Diafragma:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gllensblur.cpp" line="212"/>
+        <source>Round</source>
+        <translation>Redondo</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gllensblur.cpp" line="212"/>
+        <source>5 blades</source>
+        <translation>5 palas</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gllensblur.cpp" line="212"/>
+        <source>6 blades</source>
+        <translation>6 palas</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gllensblur.cpp" line="212"/>
+        <source>8 blades</source>
+        <translation>8 palas</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gllensblur.cpp" line="213"/>
+        <source>Aperture angle:</source>
+        <translation>Ángulo del diafragma:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gllensblur.cpp" line="216"/>
+        <source>Highlights:</source>
+        <translation>Luces altas:</translation>
     </message>
 </context>
 <context>

@@ -19,6 +19,7 @@ FilterCollection::FilterCollection()
 	videoFilters.append( FilterEntry( "colors", "GLCurves", tr("Color curves"), &Maker<GLCurves>::make ) );
 	videoFilters.append( FilterEntry( "colors", "GLLut", tr("3D LUT"), &Maker<GLLut>::make ) );
 	videoFilters.append( FilterEntry( "lens", "GLBlur", tr("Blur"), &Maker<GLBlur>::make ) );
+	videoFilters.append( FilterEntry( "lens", "GLLensBlur", tr("Lens blur"), &Maker<GLLensBlur>::make ) );
 	//videoFilters.append( FilterEntry( "lens", "GLDeconvolutionSharpen", tr("Sharpen (deconvolution)"), &Maker<GLDeconvolutionSharpen>::make ) );
 	videoFilters.append( FilterEntry( "lens", "GLSharpen", tr("Sharpen"), &Maker<GLSharpen>::make ) );
 	//videoFilters.append( FilterEntry( "lens", "GLDenoise", tr("Denoise"), &Maker<GLDenoise>::make ) );

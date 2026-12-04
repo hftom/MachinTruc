@@ -17,6 +17,7 @@ private slots:
 	void renderingKeepsTheSettings();
 	void cropShowsTheWholePictureOnlyWhileEdited();
 	void cropHandles();
+	void lensBlur();
 	void neutralSettingsChangeNothing();
 	void chromaKeyRemovesTheScreen();
 	void shapeMaskMatchesItsFrame();

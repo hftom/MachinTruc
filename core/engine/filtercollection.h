@@ -11,6 +11,7 @@
 // video filters
 #include "vfx/glbackgroundcolor.h"
 #include "vfx/glblur.h"
+#include "vfx/gllensblur.h"
 #include "vfx/glborder.h"
 #include "vfx/glcontrast.h"
 #include "vfx/glcrop.h"

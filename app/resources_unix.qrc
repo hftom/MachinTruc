@@ -47,6 +47,8 @@
     <file>shaders/mask_multiply.frag</file>
     <file>shaders/mirror.frag</file>
     <file>shaders/mix_mask.frag</file>
+    <file>shaders/lens_expand.frag</file>
+    <file>shaders/lens_margin.frag</file>
     <file>shaders/mix_window.frag</file>
     <file>shaders/movit_background.frag</file>
     <file>shaders/movit_flip.frag</file>
