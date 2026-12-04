@@ -1,3 +1,5 @@
+#include <math.h>
+
 #include <QDebug>
 
 #include "filter.h"
@@ -87,9 +89,25 @@ void Filter::removeParameters( QList<Parameter*> *params )
 
 
 
+double Filter::frameDuration = 1000000.0 / 25.0; // static
+
+
+
 double Filter::getNormalizedTime( double pts )
 {
 	return (pts - (posInTrack + posOffset) ) / length;
+}
+
+
+
+// Time of the animations: 0 at the first frame of the effect, 1 at its last frame (the effect isn't active at its end),
+// so that the first and the last keys are the values shown on those frames.
+double Filter::getAnimationTime( double pts )
+{
+	double span = length - frameDuration;
+	if ( span <= 0 )
+		return 0;
+	return (pts - (posInTrack + posOffset) ) / span;
 }
 
 
@@ -101,36 +119,93 @@ QVariant Filter::getParamValue( Parameter *p, double pts )
 	}
 	
 	double range = qAbs( -p->min.toDouble() + p->max.toDouble() );
-	return (range * p->graph.valueAt( getNormalizedTime( pts ) )) + p->min.toDouble();
+	return (range * p->graph.valueAt( getAnimationTime( pts ) )) + p->min.toDouble();
 }
 
 
 
+// The animations of an effect cut in two at posPts (from its start): each part goes from its first to its last frame.
 void Filter::splitParameters( Filter *second, double posPts )
 {
 	QList<Parameter*> p_second = second->getParameters();
 	QList<Parameter*> params = getParameters();
+
+	// durations from the first to the last frame: whole effect, first part, second part
+	double span = qMax( length - frameDuration, 1.0 );
+	double span1 = qMax( posPts - frameDuration, 1.0 );
+	double span2 = qMax( length - posPts - frameDuration, 1.0 );
+	const double eps = 1.0; // microsecond
+
 	for ( int i = 0; i < params.count(); ++i ) {
 		p_second[i]->value = params[i]->value;
 		AnimationGraph graph = params[i]->graph;
 		params[i]->graph.keys.clear();
-		if ( graph.keys.count() ) {
-			double split_pos = posPts / length;
-			QVariant split_value = graph.valueAt( split_pos );
-			for ( int j = 0; j < graph.keys.count(); ++j ) {
-				if ( graph.keys[j].x < split_pos )
-					params[i]->graph.keys.append( AnimationKey( graph.keys[j].keyType, graph.keys[j].x / split_pos, graph.keys[j].y ) );
-				else
-					p_second[i]->graph.keys.append( AnimationKey( graph.keys[j].keyType, (graph.keys[j].x - split_pos) / (1.0 - split_pos), graph.keys[j].y ) );
-			}
-			if (p_second[i]->graph.keys.count()) {
-				p_second[i]->graph.keys.prepend( AnimationKey( p_second[i]->graph.keys.first().keyType, 0.0, split_value.toDouble() ) );
-			}
-			if (params[i]->graph.keys.count()) {
-				params[i]->graph.keys.append( AnimationKey( params[i]->graph.keys.last().keyType, 1.0, split_value.toDouble() ) );
-			}
+		if ( !graph.keys.count() )
+			continue;
+
+		double endValue = graph.valueAt( span1 / span ); // last frame of the first part
+		double splitValue = graph.valueAt( posPts / span ); // first frame of the second part
+		int splitType = graph.keys.first().keyType; // interpolation of the segment which is cut
+		for ( int j = 0; j < graph.keys.count(); ++j ) {
+			double t = graph.keys[j].x * span;
+			if ( t < span1 - eps )
+				params[i]->graph.keys.append( AnimationKey( graph.keys[j].keyType, t / span1, graph.keys[j].y ) );
+			if ( t < posPts - eps )
+				splitType = graph.keys[j].keyType;
+			else
+				p_second[i]->graph.keys.append( AnimationKey( graph.keys[j].keyType, qMax( 0.0, ( t - posPts ) / span2 ), graph.keys[j].y ) );
 		}
+		if ( p_second[i]->graph.keys.count() && p_second[i]->graph.keys.first().x > 1e-9 )
+			p_second[i]->graph.keys.prepend( AnimationKey( splitType, 0.0, splitValue ) );
+		if ( params[i]->graph.keys.count() )
+			params[i]->graph.keys.append( AnimationKey( params[i]->graph.keys.last().keyType, 1.0, endValue ) );
 	}
+}
+
+
+
+Filter::AnimationRemap Filter::remapAnimations( double oldFrameDuration, double oldLength, double newFrameDuration, double newLength, double newStart, bool apply )
+{
+	AnimationRemap result;
+	double oldSpan = oldLength - oldFrameDuration;
+	double newSpan = newLength - newFrameDuration;
+	if ( oldSpan <= 0 || newSpan <= 0 || newFrameDuration <= 0 )
+		return result;
+
+	const double eps = 1.0; // microsecond
+	foreach ( Parameter *p, parameters ) {
+		QList<AnimationKey> &keys = p->graph.keys;
+		if ( keys.count() < 2 )
+			continue;
+
+		QList<AnimationKey> out;
+		out.append( keys.first() );
+		for ( int i = 1; i < keys.count() - 1; ++i ) {
+			// the time from the start of the effect is kept, on the nearest frame
+			double t = keys[i].x * oldSpan;
+			double snapped = qRound64( ( newStart + t ) / newFrameDuration ) * newFrameDuration - newStart;
+			double x = snapped / newSpan;
+
+			if ( snapped <= eps || snapped >= newSpan - eps ) {
+				// on the first or last frame, which have their own keys
+				++result.merged;
+				continue;
+			}
+			if ( fabs( snapped - t ) > eps )
+				++result.moved;
+			if ( !out.isEmpty() && x <= out.last().x + 1e-9 && out.count() > 1 ) {
+				// same frame as the previous key: the later one stays
+				++result.merged;
+				out.removeLast();
+			}
+			out.append( AnimationKey( keys[i].keyType, x, keys[i].y ) );
+		}
+		out.append( keys.last() );
+
+		if ( apply )
+			keys = out;
+	}
+	return result;
 }
 
 

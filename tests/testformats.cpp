@@ -2,6 +2,7 @@
 
 #include <QFile>
 
+#include "engine/filter.h"
 #include "engine/parameter.h"
 #include "input/rotation.h"
 #include "vfx/cubelut.h"
@@ -9,6 +10,20 @@
 #include "vfx/subtitles.h"
 
 #include "testformats.h"
+
+
+
+// An effect with one animatable parameter, to read its value at a time.
+class AnimatedFilter : public Filter
+{
+public:
+	AnimatedFilter() : Filter( "test", "test" ) {
+		param = addParameter( "v", "v", Parameter::PDOUBLE, 0.0, 0.0, 1.0, true );
+	}
+	double valueAt( double pts ) { return getParamValue( param, pts ).toDouble(); }
+
+	Parameter *param;
+};
 
 
 
@@ -145,6 +160,114 @@ void TestFormats::animationInterpolation()
 	// slow start, slow end
 	QVERIFY( AnimationKey::interpolate( AnimationKey::EASEIN, 0, 1, 0.25 ) < 0.25 );
 	QVERIFY( AnimationKey::interpolate( AnimationKey::EASEOUT, 0, 1, 0.75 ) > 0.75 );
+}
+
+
+
+// The first key is the value of the first frame of the effect and the last key the value of its last frame
+// (the effect isn't active at its end).
+void TestFormats::animationEndsOnTheLastFrame()
+{
+	const double fd = 40000;
+	Filter::setFrameDuration( fd );
+
+	AnimatedFilter f;
+	f.setPosition( 1000000 );
+	f.setLength( 100 * fd );
+	f.param->graph.keys << AnimationKey( AnimationKey::LINEAR, 0, 0.0 ) << AnimationKey( AnimationKey::LINEAR, 1, 1.0 );
+
+	QVERIFY( fabs( f.valueAt( 1000000 ) - 0.0 ) < 1e-9 );
+	QVERIFY( fabs( f.valueAt( 1000000 + 99 * fd ) - 1.0 ) < 1e-9 );
+	QVERIFY( fabs( f.valueAt( 1000000 + 99 * fd / 2 ) - 0.5 ) < 1e-9 );
+
+	// an effect of one frame shows its first key
+	f.setLength( fd );
+	QVERIFY( fabs( f.valueAt( 1000000 ) - 0.0 ) < 1e-9 );
+}
+
+
+
+// Cut in two, each part keeps the values of its frames: the first one ends on the frame before the cut and the second
+// one starts on the frame after it.
+void TestFormats::animationSplitKeepsTheValues()
+{
+	const double fd = 40000;
+	Filter::setFrameDuration( fd );
+
+	AnimatedFilter whole, first, second;
+	whole.setPosition( 0 );
+	whole.setLength( 100 * fd );
+	whole.param->graph.keys << AnimationKey( AnimationKey::LINEAR, 0, 0.0 ) << AnimationKey( AnimationKey::LINEAR, 0.5, 1.0 )
+		<< AnimationKey( AnimationKey::LINEAR, 1, 0.0 );
+	AnimationGraph original = whole.param->graph;
+
+	// the whole animation is the reference: its value at each frame
+	double expected[100];
+	for ( int i = 0; i < 100; ++i )
+		expected[i] = whole.valueAt( i * fd );
+
+	whole.splitParameters( &second, 40 * fd );
+	first.param->graph = whole.param->graph;
+	whole.param->graph = original;
+
+	first.setPosition( 0 );
+	first.setLength( 40 * fd );
+	second.setPosition( 40 * fd );
+	second.setLength( 60 * fd );
+
+	for ( int i = 0; i < 40; ++i )
+		QVERIFY2( fabs( first.valueAt( i * fd ) - expected[i] ) < 1e-6, qPrintable( QString( "first part, frame %1" ).arg( i ) ) );
+	for ( int i = 40; i < 100; ++i )
+		QVERIFY2( fabs( second.valueAt( i * fd ) - expected[i] ) < 1e-6, qPrintable( QString( "second part, frame %1" ).arg( i ) ) );
+}
+
+
+
+// 25 to 50 images per second: the frames of the old rate are frames of the new one, nothing moves.
+void TestFormats::animationRemapOnDoubleRate()
+{
+	AnimatedFilter f;
+	const double length = 100 * 40000, span = length - 40000;
+	f.param->graph.keys << AnimationKey( AnimationKey::LINEAR, 0, 0.0 ) << AnimationKey( AnimationKey::LINEAR, 25 * 40000 / span, 1.0 )
+		<< AnimationKey( AnimationKey::LINEAR, 1, 0.0 );
+
+	Filter::AnimationRemap r = f.remapAnimations( 40000, length, 20000, length, 0, true );
+	QCOMPARE( r.moved, 0 );
+	QCOMPARE( r.merged, 0 );
+	// the time is kept, the scale is the one of the new rate
+	QCOMPARE( f.param->graph.keys.count(), 3 );
+	QVERIFY( fabs( f.param->graph.keys[1].x * ( length - 20000 ) - 25 * 40000 ) < 1e-3 );
+	QCOMPARE( f.param->graph.keys[0].x, 0.0 );
+	QCOMPARE( f.param->graph.keys[2].x, 1.0 );
+}
+
+
+
+// 60 to 25 images per second: the keys go to the nearest frame, two keys on the same frame are merged.
+void TestFormats::animationRemapMergesKeys()
+{
+	const double fd60 = 1000000.0 / 60.0, fd25 = 40000;
+	const double length = 120 * fd60, span = length - fd60;
+	AnimatedFilter f;
+	f.param->graph.keys << AnimationKey( AnimationKey::LINEAR, 0, 0.0 )
+		<< AnimationKey( AnimationKey::LINEAR, 12 * fd60 / span, 0.2 )  // 200 ms: the frame 5 of 25 images/s
+		<< AnimationKey( AnimationKey::LINEAR, 13 * fd60 / span, 0.8 )  // 216 ms: the same frame
+		<< AnimationKey( AnimationKey::LINEAR, 60 * fd60 / span, 0.5 )  // 1 s: the frame 25
+		<< AnimationKey( AnimationKey::LINEAR, 1, 1.0 );
+
+	// counting changes nothing
+	Filter::AnimationRemap r = f.remapAnimations( fd60, length, fd25, 50 * fd25, 0, false );
+	QCOMPARE( f.param->graph.keys.count(), 5 );
+	QCOMPARE( r.merged, 1 );
+	QVERIFY( r.moved >= 1 );
+
+	f.remapAnimations( fd60, length, fd25, 50 * fd25, 0, true );
+	QCOMPARE( f.param->graph.keys.count(), 4 );
+	// the later key stays, on the frame 5
+	double newSpan = 50 * fd25 - fd25;
+	QVERIFY( fabs( f.param->graph.keys[1].x * newSpan - 5 * fd25 ) < 1e-3 );
+	QCOMPARE( f.param->graph.keys[1].y, 0.8 );
+	QVERIFY( fabs( f.param->graph.keys[2].x * newSpan - 25 * fd25 ) < 1e-3 );
 }
 
 

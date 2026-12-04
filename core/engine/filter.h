@@ -40,6 +40,14 @@ public:
 	
 	virtual QList<Parameter*> getParameters() { return parameters; }
 	void splitParameters( Filter *second, double posPts );
+	// A change of the frame rate of the project: the keys of the animations keep their time from the start of the effect, moved
+	// to the nearest frame of the new rate. The first and last keys stay the first and last frames. Keys which fall on the same frame
+	// are merged (the later one stays). Without apply nothing is changed, the result is only counted.
+	struct AnimationRemap {
+		AnimationRemap() : moved( 0 ), merged( 0 ) {}
+		int moved, merged;
+	};
+	AnimationRemap remapAnimations( double oldFrameDuration, double oldLength, double newFrameDuration, double newLength, double newStart, bool apply );
 	void duplicateFilter( QSharedPointer<Filter> f );
 
 	virtual void setPosition( double p ) { posInTrack = p; }
@@ -58,6 +66,10 @@ public:
 	void enableOVD( bool b ) { showOVD = b; }
 	// size in pixels the overlay translations are relative to (the offset parameters are percents of it); empty until a frame is processed
 	QSizeF getOvdReference() const { return ovdReference; }
+	// Duration of a frame of the project: the animations of the parameters go from the first frame of the effect (time 0)
+	// to its last frame (time 1), which is a frame before its end.
+	static void setFrameDuration( double d ) { frameDuration = d; }
+	static double getFrameDuration() { return frameDuration; }
 	bool ovdEnabled() { return showOVD; }
 
 protected:
@@ -69,8 +81,10 @@ protected:
 
 	QVariant getParamValue( Parameter *param, double pts = 0 );
 	double getNormalizedTime( double pts );
+	double getAnimationTime( double pts );
 	
 private:
+	static double frameDuration;
 	QList<Parameter*> parameters;
 	QString identifier, filterName;
 	double posInTrack, length;

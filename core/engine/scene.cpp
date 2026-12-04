@@ -25,10 +25,56 @@ Scene::~Scene()
 
 
 
+// The effects of a clip, and of its transition.
+static QList<Filter*> clipFilters( Clip *c )
+{
+	QList<Filter*> list;
+	for ( int i = 0; i < c->videoFilters.count(); ++i )
+		list.append( c->videoFilters.at( i ).data() );
+	for ( int i = 0; i < c->audioFilters.count(); ++i )
+		list.append( c->audioFilters.at( i ).data() );
+	if ( c->getTransition() ) {
+		if ( c->getTransition()->getVideoFilter() )
+			list.append( c->getTransition()->getVideoFilter().data() );
+		if ( c->getTransition()->getAudioFilter() )
+			list.append( c->getTransition()->getAudioFilter().data() );
+	}
+	return list;
+}
+
+
+
+void Scene::animationKeysToAlign( const Profile &p, int &moved, int &merged )
+{
+	moved = merged = 0;
+	double oldDuration = profile.getVideoFrameDuration();
+	double newDuration = p.getVideoFrameDuration();
+	if ( oldDuration == newDuration )
+		return;
+
+	for ( int i = 0; i < tracks.count(); ++i ) {
+		for ( int j = 0; j < tracks[i]->clipCount(); ++j ) {
+			Clip *c = tracks[i]->clipAt( j );
+			QList<Filter*> filters = clipFilters( c );
+			for ( int k = 0; k < filters.count(); ++k ) {
+				Filter *f = filters[k];
+				// the clip and its effects are put on the frames of the new rate
+				Filter::AnimationRemap r = f->remapAnimations( oldDuration, f->getLength(), newDuration, nearestPTS( f->getLength(), newDuration ),
+						nearestPTS( c->position(), newDuration ) + f->getPositionOffset(), false );
+				moved += r.moved;
+				merged += r.merged;
+			}
+		}
+	}
+}
+
+
+
 bool Scene::setProfile( Profile &p )
 {
 	bool ok = true;
 	double duration = profile.getVideoFrameDuration();
+	double oldDuration = duration;
 	profile = p;
 	double margin = profile.getVideoFrameDuration() / 4.0;
 	
@@ -38,6 +84,10 @@ bool Scene::setProfile( Profile &p )
 			Track *t = tracks[i];
 			for ( int j = 0; j < t->clipCount(); ++j ) {
 				Clip *c = t->clipAt( j );
+				QList<Filter*> filters = clipFilters( c );
+				QList<double> oldLengths;
+				for ( int k = 0; k < filters.count(); ++k )
+					oldLengths.append( filters[k]->getLength() );
 				c->setFrameDuration( duration );
 				double newPos = nearestPTS( c->position(), duration );
 				if ( !c->getTransition() && j > 0 ) {
@@ -50,6 +100,11 @@ bool Scene::setProfile( Profile &p )
 					move( c, i, newPos, i );
 				else
 					ok = false;
+
+				// the keys of the animations go to the frames of the new rate
+				for ( int k = 0; k < filters.count(); ++k )
+					filters[k]->remapAnimations( oldDuration, oldLengths[k], duration, filters[k]->getLength(),
+							filters[k]->getPosition() + filters[k]->getPositionOffset(), true );
 			}
 		}
 	}

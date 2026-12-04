@@ -100,6 +100,7 @@ double Clip::length()
 void Clip::setFrameDuration( double d )
 {
 	frameDuration = d;
+	Filter::setFrameDuration( d );
 	for ( int i = 0; i< videoFilters.count(); ++i ) {
 		Filter *f = videoFilters.at( i ).data();
 		f->setLength( nearestPTS( f->getLength(), frameDuration ) );

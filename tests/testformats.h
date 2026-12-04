@@ -15,6 +15,10 @@ private slots:
 	void subtitlesParsed();
 	void subtitlesEncodings();
 	void animationInterpolation();
+	void animationEndsOnTheLastFrame();
+	void animationSplitKeepsTheValues();
+	void animationRemapOnDoubleRate();
+	void animationRemapMergesKeys();
 	void videoRotationFromMetadata();
 };
 

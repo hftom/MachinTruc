@@ -17,6 +17,9 @@ public:
 	~Scene();
 	
 	bool setProfile( Profile &p );
+	// What a change of the frame rate does to the keys of the animations (nothing is changed): the keys moved to another frame
+	// and the ones merged with another key.
+	void animationKeysToAlign( const Profile &p, int &moved, int &merged );
 	Profile & getProfile() { return profile; }
 	
 	void drain();

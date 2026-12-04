@@ -40,6 +40,7 @@ public:
 	
 	void newProject( Profile p );
 	bool setProfile( Profile p );
+	void animationKeysToAlign( Profile p, int &moved, int &merged );
 	Profile getProfile();
 	Metronom* getMetronom() { return metronom; }
 	bool play( bool b, bool backward = false );

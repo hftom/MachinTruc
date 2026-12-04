@@ -114,6 +114,20 @@ void Sampler::setSceneList( QList<Scene*> list )
 
 
 
+// What changing the profile would do to the animations: the keys moved to another frame and the ones merged.
+void Sampler::animationKeysToAlign( Profile p, int &moved, int &merged )
+{
+	moved = merged = 0;
+	for ( int i = 0; i < sceneList.count(); ++i ) {
+		int m, g;
+		sceneList[i]->animationKeysToAlign( p, m, g );
+		moved += m;
+		merged += g;
+	}
+}
+
+
+
 bool Sampler::setProfile( Profile p )
 {
 	bool ok = true;
