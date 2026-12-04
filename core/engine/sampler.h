@@ -75,6 +75,8 @@ public slots:
 	void updateFrame();
 
 private:
+	void flushQueuedFrames();
+	void seekAfterShownFrame();
 	void drainScenes();
 	void stopComposer();
 	Clip* searchCurrentClip( int &i, Track *t, int clipIndex, double pts, double margin );
@@ -93,6 +95,8 @@ private:
 	bool playBackward;
 	PlaybackBuffer playbackBuffer;
 	double bufferedPlaybackPts;
+	// the position of the composer is not the one following the shown frame
+	bool composerAhead;
 	
 	Metronom *metronom;
 	Composer *composer;

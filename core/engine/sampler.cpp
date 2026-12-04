@@ -7,7 +7,8 @@
 
 Sampler::Sampler()
 	: playBackward( false ),
-	bufferedPlaybackPts( -1 )
+	bufferedPlaybackPts( -1 ),
+	composerAhead( false )
 {
 	metronom = new Metronom( &playbackBuffer );
 	composer = new Composer( this, &playbackBuffer );
@@ -159,6 +160,7 @@ void Sampler::switchMode( bool down )
 		return;
 
 	stopComposer();
+	composerAhead = false;
 
 	if ( down ) {
 		currentScene = timelineScene;
@@ -260,10 +262,36 @@ bool Sampler::play( bool b, bool backward )
 		}
 		else if ( composer->isPlaying() )
 			return false;
+		else if ( composerAhead )
+			seekAfterShownFrame();
 	}
 
 	composer->play( b, backward );
 	return b;
+}
+
+
+
+// The composer works ahead of what is shown: the frames it queued are about to
+// be thrown away, it will have to come back to them.
+void Sampler::flushQueuedFrames()
+{
+	if ( !metronom->videoFrames.queueEmpty() )
+		composerAhead = true;
+	metronom->flush();
+}
+
+
+
+// goes on with the frame following the one on screen
+void Sampler::seekAfterShownFrame()
+{
+	composerAhead = false;
+	Frame *last = metronom->getLastFrame();
+	if ( !last )
+		return;
+	double step = last->profile.getVideoFrameDuration();
+	composer->seekTo( last->pts() + (playBackward ? -step : step), playBackward );
 }
 
 
@@ -285,12 +313,15 @@ void Sampler::slideSeek( double p )
 void Sampler::wheelSeek( int a )
 {
 	stopComposer();
-	metronom->flush();
+	flushQueuedFrames();
 
 	if ( a == 1 || a == -1 ) {
 		bool backward = a < 0;
 		if ( playBackward != backward ) {
 			composer->frameByFrameSetPlaybackBuffer( backward );
+		}
+		else if ( composerAhead ) {
+			seekAfterShownFrame();
 		}
 		else {
 			composer->frameByFrame();
@@ -308,7 +339,7 @@ void Sampler::updateFrame()
 	if ( composer->isPlaying() )
 		return;
 
-	metronom->flush();
+	flushQueuedFrames();
 	composer->updateFrame();
 }
 
@@ -372,6 +403,7 @@ void Sampler::fromComposerSeekTo( double p, bool backward, bool seek )
 	}
 	currentScene->currentPTS = p;
 	currentScene->currentPTSAudio = p;
+	composerAhead = false;
 
 	playBackward = backward;
 

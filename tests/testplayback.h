@@ -1,0 +1,16 @@
+#include "AutoTest.h"
+
+
+
+// The engine playing, with its threads and OpenGL, without any window.
+// Skipped without OpenGL.
+class TestPlayback : public QObject
+{
+	Q_OBJECT
+private slots:
+	void goesOnWithTheNextFrame_data();
+	void goesOnWithTheNextFrame();
+	void stepsOneFrame();
+};
+
+DECLARE_TEST(TestPlayback)
