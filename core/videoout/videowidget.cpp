@@ -58,6 +58,7 @@ VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBu
 	glInitialized(false),
 	picking( false ),
 	keepRatio( false ),
+	draggable( false ),
 	scopeReadFbo( 0 ),
 	scopeDrawFbo( 0 ),
 	scopeRenderBuffer( 0 ),
@@ -465,6 +466,14 @@ void VideoWidget::mouseMoveEvent( QMouseEvent * event )
 {
 	if ( picking )
 		return;
+	if ( draggable ) {
+		if ( leftButtonPressed && (QPointF( event->pos() ) - mousePressedPoint).manhattanLength() >= QApplication::startDragDistance() ) {
+			// the release of the button goes to the drag and drop
+			leftButtonPressed = false;
+			emit dragRequested();
+		}
+		return;
+	}
 	int target = 0;
 	if ( !playing && lastFrame && lastFrame->sample ) {
 		for ( int i = 0; i < lastFrame->sample->frames.count(); ++i ) {
@@ -541,6 +550,19 @@ void VideoWidget::controlKeyPressed( bool down )
 {
 	QMouseEvent event( QEvent::MouseMove, mapFromGlobal( QCursor::pos() ), Qt::NoButton, Qt::NoButton, down ? Qt::ControlModifier : Qt::NoModifier );
 	mouseMoveEvent( &event );
+}
+
+
+
+void VideoWidget::setDraggable( bool b )
+{
+	if ( b == draggable )
+		return;
+	draggable = b;
+	if ( b )
+		setCursor( QCursor( Qt::OpenHandCursor ) );
+	else
+		unsetCursor();
 }
 
 

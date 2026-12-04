@@ -42,21 +42,14 @@ public:
 		}
 		setText( text );
 		setIcon( pix );
-		currentPts = inPoint = 0;
-		outPoint = inPoint + ( p.getStreamDuration() / 2 );
+		currentPts = 0;
 	}
 
 	const QString & getFileName() { return source->getFileName(); }
 	const Profile & getProfile() { return source->getProfile(); }
-	void setInPoint( QImage img, double d ) { inPoint = d; inThumb = img; }
-	void setOutPoint( QImage img, double d ) { outPoint = d; outThumb = img; }
-	double getInPoint() { return inPoint; }
-	double getOutPoint() { return outPoint; }
 	void setCurrentPts( double d ) { currentPts = d; }
 	double getCurrentPts() { return currentPts; }
 	Source* getSource() { return source; }
-	const QImage & getInThumb() { return inThumb; }
-	QSize getThumbSize() { return QSize( source->getProfile().getVideoSAR() * source->getProfile().getVideoWidth() * THUMBHEIGHT / source->getProfile().getVideoHeight(), THUMBHEIGHT ); }
 	
 	void setPixmap( QPixmap pix ) {
 		setIcon(pix);
@@ -64,9 +57,7 @@ public:
 	
 private:
 	Source *source;
-	double inPoint, outPoint;
 	double currentPts;
-	QImage inThumb, outThumb;
 };
 
 
@@ -94,6 +85,9 @@ public:
 	Source *sourceActiveSource() { return activeSource->getSource(); }
 	double currentPtsActiveSource() { return activeSource->getCurrentPts(); }
 	void activeSourceSetCurrentPts( double d ) { activeSource->setCurrentPts( d ); }
+	// drag and drop of the active source, as from the list; the caller owns it
+	QMimeData* activeSourceMimeData();
+	QPixmap activeSourcePixmap();
 	Profile activeSourceGetProfile() { return activeSource->getProfile(); }
 
 private slots:
@@ -101,9 +95,11 @@ private slots:
 	void sourceItemActivated( QListWidgetItem *item, QListWidgetItem *prev );
 	void showSourceProperties();
 	void showSourceFilters();
+	void clearInOutPoints();
 
 signals:
 	void sourceActivated();
+	void inOutPointsCleared();
 	void openSourcesBtnClicked();
 	void addSelectionToTimeline();
 	void requestBuiltinThumb(QString, int);

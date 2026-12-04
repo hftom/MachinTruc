@@ -4,6 +4,7 @@
 
 #include "engine/filter.h"
 #include "engine/parameter.h"
+#include "engine/source.h"
 #include "input/rotation.h"
 #include "vfx/cubelut.h"
 #include "vfx/curves.h"
@@ -284,4 +285,44 @@ void TestFormats::videoRotationFromMetadata()
 		QCOMPARE( videoRotation( stream ), c.expected );
 	}
 	avformat_free_context( context );
+}
+
+
+
+void TestFormats::sourceInOutPoints()
+{
+	Profile profile;
+	profile.setStreamStartTime( 1000 );
+	profile.setStreamDuration( 10e6 );
+	Source *source = new Source( InputBase::FFMPEG, "video", profile );
+
+	QVERIFY( !source->isTrimmed() );
+	QCOMPARE( source->getTrimStart(), 1000.0 );
+	QCOMPARE( source->getTrimLength(), 10e6 );
+
+	source->setInPoint( 2e6 );
+	source->setOutPoint( 7e6, 20000 );
+	QCOMPARE( source->getTrimStart(), 2001000.0 );
+	QCOMPARE( source->getTrimLength(), 5e6 );
+
+	// the last frame is the end of the source
+	source->setOutPoint( 10e6 - 1, 20000 );
+	QCOMPARE( source->getTrimLength(), 8e6 );
+
+	// a point on the other side of the second one starts a new selection
+	source->setOutPoint( 7e6, 20000 );
+	source->setInPoint( 8e6 );
+	QCOMPARE( source->getTrimLength(), 2e6 );
+	source->setOutPoint( 3e6, 20000 );
+	QCOMPARE( source->getInPoint(), 0.0 );
+	QCOMPARE( source->getTrimLength(), 3e6 );
+
+	// meaningless times are ignored
+	source->setInPoint( 20e6 );
+	source->setOutPoint( 0, 20000 );
+	QCOMPARE( source->getTrimLength(), 3e6 );
+
+	source->clearInOutPoints();
+	QVERIFY( !source->isTrimmed() );
+	source->release();
 }

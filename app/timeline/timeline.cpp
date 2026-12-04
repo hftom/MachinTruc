@@ -1355,8 +1355,8 @@ void Timeline::addSelectionToTimeline()
 	double minLength = 0;
 	for (int j = 0; j < list.count(); ++j) {
 		if (list.at(j)->getType() != InputBase::IMAGE) {
-			if (minLength == 0 || list.at(j)->getProfile().getStreamDuration() < minLength) {
-				minLength = list.at(j)->getProfile().getStreamDuration();
+			if (minLength == 0 || list.at(j)->getTrimLength() < minLength) {
+				minLength = list.at(j)->getTrimLength();
 			}
 		}
 	}
@@ -1379,8 +1379,8 @@ void Timeline::addSelectionToTimeline()
 	
 	for (int j = 0; j < list.count(); ++j) {
 		Source *source = list.at(j);
-		double len = (source->getType() == InputBase::IMAGE ? (double)settings.imageDuration * MICROSECOND / 1000.0 : source->getProfile().getStreamDuration());
-		Clip *c = scene->createClip( source, clipPos, source->getProfile().getStreamStartTime(), len );
+		double len = (source->getType() == InputBase::IMAGE ? (double)settings.imageDuration * MICROSECOND / 1000.0 : source->getTrimLength());
+		Clip *c = scene->createClip( source, clipPos, source->getTrimStart(), len );
 		if (scene->canMove( c, c->length(), clipPos, activeTrack )) {
 			c->setPosition( clipPos );
 			clipPos += c->length() - transitionLength;

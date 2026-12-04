@@ -215,6 +215,22 @@ QList<Source*> ProjectSourcesPage::getSelectedSources()
 }
 
 
+QMimeData* ProjectSourcesPage::activeSourceMimeData()
+{
+	QMimeData *data = new QMimeData();
+	data->setData( MIMETYPESOURCE, QString( "%1 source" ).arg( sourceListWidget->row( activeSource ) ).toLatin1() );
+	return data;
+}
+
+
+
+QPixmap ProjectSourcesPage::activeSourcePixmap()
+{
+	return activeSource->icon().pixmap( sourceListWidget->iconSize() );
+}
+
+
+
 void ProjectSourcesPage::sourceItemActivated( QListWidgetItem *item, QListWidgetItem *prev )
 {
 	Q_UNUSED( prev );
@@ -224,6 +240,18 @@ void ProjectSourcesPage::sourceItemActivated( QListWidgetItem *item, QListWidget
 	SourceListItem *it = (SourceListItem*)item;
 	activeSource = it;
 	emit sourceActivated();
+}
+
+
+
+// of the selected sources
+void ProjectSourcesPage::clearInOutPoints()
+{
+	foreach ( QListWidgetItem *item, sourceListWidget->selectedItems() ) {
+		SourceListItem *it = (SourceListItem*)item;
+		it->getSource()->clearInOutPoints();
+	}
+	emit inOutPointsCleared();
 }
 
 
@@ -239,6 +267,12 @@ void ProjectSourcesPage::sourceItemMenu( const QPoint &pos )
 		menu.addAction( tr("Add selection to track..."), this, SIGNAL(addSelectionToTimeline()) );
 	}
 	menu.addAction( tr("Source properties"), this, SLOT(showSourceProperties()) );
+	foreach ( Source *source, getSelectedSources() << item->getSource() ) {
+		if ( source->isTrimmed() ) {
+			menu.addAction( tr("Clear in and out points"), this, SLOT(clearInOutPoints()) );
+			break;
+		}
+	}
 	//menu.addAction( tr("Filters..."), this, SLOT(showSourceFilters()) );
 	menu.exec( QCursor::pos() );
 }

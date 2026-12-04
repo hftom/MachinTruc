@@ -164,6 +164,8 @@ public:
 	~VideoWidget();
 	
 	void controlKeyPressed( bool down );
+	// when set, dragging the picture asks for a drag and drop of what is shown
+	void setDraggable( bool b );
 
 	// Asynchronous read back of a reduced copy of the displayed frame, for the
 	// scopes. Pixels are picked, not averaged, to keep the extreme values.
@@ -218,6 +220,7 @@ private:
 	bool glInitialized;
 	bool picking;
 	bool keepRatio;
+	bool draggable;
 	static VideoWidget *mainInstance;
 	QColor colorAt( const QPointF &pos );
 
@@ -228,6 +231,7 @@ signals:
 	void colorPicked( const QColor &color );
 	void pickCancelled();
 	void playPause();
+	void dragRequested();
 	void wheelSeek( int );
 	void move( int, int );
 	void newComposerContext(QGLWidget*);

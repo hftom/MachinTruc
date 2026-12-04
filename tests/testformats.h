@@ -20,6 +20,7 @@ private slots:
 	void animationRemapOnDoubleRate();
 	void animationRemapMergesKeys();
 	void videoRotationFromMetadata();
+	void sourceInOutPoints();
 };
 
 DECLARE_TEST(TestFormats)

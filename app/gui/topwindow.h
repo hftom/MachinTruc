@@ -102,9 +102,15 @@ class SeekSlider : public QSlider
 {
 	Q_OBJECT
 public:
-	explicit SeekSlider(QWidget *parent) : QSlider(parent), buttonDown( false ) { }
+	explicit SeekSlider(QWidget *parent) : QSlider(parent), buttonDown( false ), markStart( -1 ), markEnd( -1 ) { }
 	~SeekSlider() { }
 	bool isButtonDown() { return buttonDown; }
+	// part of the source between its in and out points, from 0 to 1; hidden if start < 0
+	void setMarkedRange( double start, double end ) {
+		markStart = start;
+		markEnd = end;
+		update();
+	}
 
 private:
 	void mousePressEvent(QMouseEvent *event) {
@@ -121,7 +127,25 @@ private:
 		QSlider::mouseReleaseEvent( event );
 	}
 	
+	void paintEvent(QPaintEvent *event) {
+		QSlider::paintEvent( event );
+		if ( markStart < 0 )
+			return;
+		// the center of the handle moves between these positions
+		QStyleOptionSlider option;
+		initStyleOption( &option );
+		int handle = style()->subControlRect( QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, this ).width();
+		int left = handle / 2 + markStart * (width() - handle);
+		int right = handle / 2 + markEnd * (width() - handle);
+		QPainter painter( this );
+		QColor color( 255, 170, 0 );
+		painter.fillRect( left, height() - 4, qMax( right - left, 1 ), 3, color );
+		painter.fillRect( left, height() - 9, 2, 8, color );
+		painter.fillRect( right - 2, height() - 9, 2, 8, color );
+	}
+
 	bool buttonDown;
+	double markStart, markEnd;
 };
 
 
@@ -197,6 +221,8 @@ private slots:
 
 	void setInPoint();
 	void setOutPoint();
+	void updateInOutPoints();
+	void dragFromPreview();
 
 	void composerPaused( bool b );
 	void playPause( bool playing );

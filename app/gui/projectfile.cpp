@@ -261,6 +261,11 @@ void ProjectFile::readSource( QDomElement &element )
 		source = new Source( (InputBase::InputType)type, name, prof );
 	}
 	sourcesList.append( source );
+	// not set if the file has changed and is probed again
+	if ( source->getType() ) {
+		source->setInPoint( element.attribute( "in" ).toDouble() );
+		source->setOutPoint( element.attribute( "out" ).toDouble(), 0 );
+	}
 
 	for ( int i = 0; i < nodes.count(); ++i ) {
 		QDomElement e = nodes.at( i ).toElement();
@@ -422,6 +427,11 @@ void ProjectFile::writeSource( QDomNode &parent, Source *source )
 		n1.setAttribute( "alayout", QString::number( prof.getAudioLayout() ) );
 		n1.setAttribute( "acodec", prof.getAudioCodecName() );
 		n1.setAttribute( "layoutName", prof.getAudioLayoutName() );
+	}
+
+	if ( source->isTrimmed() ) {
+		n1.setAttribute( "in", QString::number( source->getInPoint(), 'e', 17 ) );
+		n1.setAttribute( "out", QString::number( source->getOutPoint(), 'e', 17 ) );
 	}
 
 	XMLizer::createText( document, n1, "Name", source->getFileName() );

@@ -1,3 +1,4 @@
+#include <QDrag>
 #include <QApplication>
 #include <QFileDialog>
 #include <QFileIconProvider>
@@ -171,6 +172,7 @@ TopWindow::TopWindow()
 
 	connect( vw, SIGNAL(ovdUpdateSignal(QList<OVDUpdateMessage>)), animEditor, SLOT(ovdUpdate(QList<OVDUpdateMessage>)) );
 	connect( vw, SIGNAL(playPause()), this, SLOT(videoPlayPause()) );
+	connect( vw, SIGNAL(dragRequested()), this, SLOT(dragFromPreview()) );
 	connect( vw, SIGNAL(wheelSeek(int)), sampler, SLOT(wheelSeek(int)) );
 	connect( vw, SIGNAL(newComposerContext(QGLWidget*)), this, SLOT(setComposerContext(QGLWidget*)) );
 	connect( vw, SIGNAL(newMetronomContext(QGLWidget*)), sampler, SLOT(setMetronomContext(QGLWidget*)) );
@@ -200,8 +202,15 @@ TopWindow::TopWindow()
 
 	connect( inButton, SIGNAL(clicked()), this, SLOT(setInPoint()) );
 	connect( outButton, SIGNAL(clicked()), this, SLOT(setOutPoint()) );
+	inButton->setShortcut( QKeySequence( "I" ) );
+	inButton->setToolTip( tr("Set in point (I)") );
+	outButton->setShortcut( QKeySequence( "O" ) );
+	outButton->setToolTip( tr("Set out point (O)") );
+	connect( sourcePage, SIGNAL(inOutPointsCleared()), this, SLOT(updateInOutPoints()) );
 
 	connect( switchButton, SIGNAL(toggled(bool)), sampler, SLOT(switchMode(bool)) );
+	connect( switchButton, SIGNAL(toggled(bool)), this, SLOT(updateInOutPoints()) );
+	updateInOutPoints();
 
 	//HACK: add actions to this widget to get shortcuts working with ubuntu's appmenu-qt5
 	addAction( actionNewProject ); 				connect( actionNewProject, SIGNAL(triggered()), this, SLOT(newProject()) );
@@ -701,6 +710,7 @@ void TopWindow::newProject()
 	sampler->newProject( tempProfile );
 	timeline->setScene( sampler->getCurrentScene() );
 	sourcePage->clearAllSources();
+	updateInOutPoints();
 	timelineSeek( 0 );
 	QTimer::singleShot( VIDEOCLEARDELAY, vw, SLOT(clear()) );
 	currentProjectFile = "";
@@ -796,28 +806,59 @@ void TopWindow::modeSwitched()
 
 void TopWindow::setInPoint()
 {
-	// ATTENTION preview pts is now in timeline range (start at 0)
-	if ( sourcePage->hasActiveSource() ) {
-		//double pts;
-		//QImage img = vw->getThumb( THUMBHEIGHT, &pts, false );
-		//if ( !img.isNull() )
-			//activeSource->setInPoint( img, pts );
-	}
+	if ( switchButton->isChecked() || !sourcePage->hasActiveSource() )
+		return;
+	// times of the preview start at 0, as the in and out points
+	sourcePage->sourceActiveSource()->setInPoint( sourcePage->currentPtsActiveSource() );
+	updateInOutPoints();
 }
 
 
 
 void TopWindow::setOutPoint()
 {
-	// ATTENTION preview pts is now in timeline range (start at 0)
-	if ( sourcePage->hasActiveSource() ) {
-		//double pts;
-		//QImage img = vw->getThumb( THUMBHEIGHT, &pts, true );
-		//if ( !img.isNull() ) {
-			//activeSource->setOutPoint( img, pts );
-			//sourcePage->newCut( activeSource );
-		//}
+	if ( switchButton->isChecked() || !sourcePage->hasActiveSource() )
+		return;
+	// the frame shown is the last one used
+	double frame = sampler->getCurrentScene()->getProfile().getVideoFrameDuration();
+	sourcePage->sourceActiveSource()->setOutPoint( sourcePage->currentPtsActiveSource() + frame, frame / 2 );
+	updateInOutPoints();
+}
+
+
+
+// the source shown by the player is dragged to the timeline, as from the list:
+// only what is between its in and out points is put there
+void TopWindow::dragFromPreview()
+{
+	if ( switchButton->isChecked() || !sourcePage->hasActiveSource() )
+		return;
+	QDrag *drag = new QDrag( vw );
+	drag->setMimeData( sourcePage->activeSourceMimeData() );
+	drag->setPixmap( sourcePage->activeSourcePixmap() );
+	drag->exec( Qt::CopyAction );
+}
+
+
+
+// the buttons and the marks of the seek bar
+void TopWindow::updateInOutPoints()
+{
+	vw->setDraggable( !switchButton->isChecked() && sourcePage->hasActiveSource() );
+
+	// only while previewing a media file: a picture lasts as long as wanted
+	bool preview = !switchButton->isChecked() && sourcePage->hasActiveSource()
+		&& sourcePage->sourceActiveSource()->getType() == InputBase::FFMPEG;
+	inButton->setEnabled( preview );
+	outButton->setEnabled( preview );
+
+	Source *source = preview ? sourcePage->sourceActiveSource() : NULL;
+	if ( source && source->isTrimmed() ) {
+		double duration = source->getProfile().getStreamDuration();
+		seekSlider->setMarkedRange( source->getInPoint() / duration, source->getOutPoint() / duration );
 	}
+	else
+		seekSlider->setMarkedRange( -1, -1 );
 }
 
 
@@ -835,8 +876,8 @@ Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, dou
 			source = sourcePage->getSource( index, filename );
 		if ( !source )
 			return NULL;
-		start = source->getProfile().getStreamStartTime();
-		len = source->getProfile().getStreamDuration();
+		start = source->getTrimStart();
+		len = source->getTrimLength();
 		// some titles need more time than a still image
 		if ( title == TitleSpec::PRESETCREDITS )
 			len = 20 * MICROSECOND;
@@ -879,6 +920,7 @@ void TopWindow::sourceActivated()
 		else
 			sampler->setSource( sourcePage->sourceActiveSource(), sourcePage->currentPtsActiveSource() );
 	}
+	updateInOutPoints();
 }
 
 
@@ -1294,6 +1336,7 @@ void TopWindow::openProject()
 	sampler->clearAll();
 	timeline->setScene( sampler->getCurrentScene() );
 	sourcePage->clearAllSources();
+	updateInOutPoints();
 	undoStack.clear();
 	QTimer::singleShot( VIDEOCLEARDELAY, vw, SLOT(clear()) );
 
@@ -1322,6 +1365,7 @@ bool TopWindow::loadProject(QString filename, QString &backupFilename)
 	sampler->clearAll();
 	timeline->setScene( sampler->getCurrentScene() );
 	sourcePage->clearAllSources();
+	updateInOutPoints();
 	undoStack.clear();
 	QTimer::singleShot( VIDEOCLEARDELAY, vw, SLOT(clear()) );
 	// the previous project is gone, whether the new one loads or not

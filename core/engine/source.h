@@ -27,12 +27,28 @@ public:
 	
 	void setAfter( InputBase::InputType t, Profile prof );
 
+	// The part of the source to put on the timeline, chosen in the preview.
+	// Times are in microseconds from the start of the stream, the out point
+	// being the end of the last frame used.
+	void setInPoint( double time );
+	// an out point closer than tolerance to the end is the end
+	void setOutPoint( double time, double tolerance );
+	void clearInOutPoints() { inPoint = outPoint = 0; }
+	bool isTrimmed() const { return inPoint > 0 || outPoint > 0; }
+	double getInPoint() const { return inPoint; }
+	double getOutPoint() const { return outPoint > 0 ? outPoint : profile.getStreamDuration(); }
+	// what a new clip of this source starts at, and its length
+	double getTrimStart() const { return profile.getStreamStartTime() + inPoint; }
+	double getTrimLength() const { return getOutPoint() - inPoint; }
+
 private:
 	QString fileName;
 	QString displayName;
 	qint64 size;
 	Profile profile;
 	InputBase::InputType type;
+	// 0 for the beginning and the end of the source
+	double inPoint, outPoint;
 	
 	// HACK for glstabilize
 	int refcount;
