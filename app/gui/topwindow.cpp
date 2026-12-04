@@ -694,6 +694,20 @@ void TopWindow::projectSettings( int warn )
 	ProjectProfileDialog dlg( this, tempProfile, warn );
 	dlg.exec();
 	if ( dlg.result() == QDialog::Accepted ) {
+		// the keys of the animations go to the frames of the new rate: ask before when some of them move
+		// (a rate which has the frames of the old one, 25 to 50 images per second, moves nothing)
+		Profile newProfile = dlg.getCurrentProfile();
+		int moved, merged;
+		sampler->animationKeysToAlign( newProfile, moved, merged );
+		if ( moved + merged > 0 ) {
+			QString text = tr("The new frame rate moves %1 animation key(s) to the nearest frame.").arg( moved );
+			if ( merged > 0 )
+				text += "\n" + tr("%1 key(s) fall on the same frame as another one and are merged with it.").arg( merged );
+			text += "\n\n" + tr("Continue?");
+			if ( QMessageBox::question( this, tr("Animations"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No ) != QMessageBox::Yes )
+				return;
+		}
+
 		if (warn == WARNCHANGE) {
 			if (!saveAndContinue()) {
 				return;
@@ -701,7 +715,11 @@ void TopWindow::projectSettings( int warn )
 			undoStack.clear();
 		}
 
-		if ( !sampler->setProfile( dlg.getCurrentProfile() ) )
+		// the animation editor shows keys which are about to change
+		if ( timelineStackedWidget->currentIndex() == 1 )
+			animEditor->closeEditor();
+
+		if ( !sampler->setProfile( newProfile ) )
 			QMessageBox::warning( this, tr("Error"), tr("Somme errors occured while changing profile.\nCheck clips alignment.") );
 		timeline->setScene( sampler->getCurrentScene() );
 
@@ -978,7 +996,7 @@ void TopWindow::animEditorSeek( double pts )
 {
 	// same frame alignment as when the playhead is dragged on the timeline
 	double d = sampler->getCurrentScene()->getProfile().getVideoFrameDuration();
-	timelineSeek( (qint64)( pts / d ) * d );
+	timelineSeek( floor( pts / d + 1e-6 ) * d ); // the epsilon: an exact frame must not fall on the one before
 }
 
 

@@ -98,7 +98,7 @@ void AnimItem::updateCursor()
 	if ( currentParam && currentFilterWidget ) {
 		QSharedPointer<Filter> f = currentFilterWidget->getFilter();
 		if ( f && f->getLength() > 0 )
-			pos = ( lastPts - ( f->getPosition() + f->getPositionOffset() ) ) / f->getLength();
+			pos = ptsToTime( f, lastPts );
 	}
 
 	if ( qAbs( pos - cursorPos ) > 0.00001 ) {
@@ -121,7 +121,7 @@ int AnimItem::keyAtCursor( bool create )
 	if ( !f || f->getLength() <= 0 )
 		return -1;
 
-	double best = frameDuration / f->getLength();
+	double best = frameDuration * 1.001 / qMax( animSpan( f ), frameDuration ); // a frame
 	int index = -1;
 	for ( int i = 0; i < currentParam->graph.keys.count(); ++i ) {
 		double d = qAbs( currentParam->graph.keys[i].x - cursorPos );
@@ -153,7 +153,7 @@ int AnimItem::createKeyAt( double x )
 
 	KeyItem *k = new KeyItem( this );
 	k->setKeyType( AnimationKey::LINEAR );
-	k->setPos( x * rect().width() - HALFKEYSIZE, rect().height() - y * rect().height() - HALFKEYSIZE + BORDER );
+	k->setPos( timeToX( x ) - HALFKEYSIZE, rect().height() - y * rect().height() - HALFKEYSIZE + BORDER );
 	keys.insert( pos, k );
 
 	insertSyncedKeys( x );
@@ -197,12 +197,52 @@ void AnimItem::syncSelection()
 void AnimItem::setKeyValue( int index, double value )
 {
 	currentParam->graph.keys[index].y = qBound( 0.0, currentParam->getNormalizedKeyValue( value ), 1.0 );
-	double w = rect().width();
 	double h = rect().height();
-	keys[index]->setPos( currentParam->graph.keys[index].x * w - HALFKEYSIZE,
+	keys[index]->setPos( timeToX( currentParam->graph.keys[index].x ) - HALFKEYSIZE,
 			h - currentParam->graph.keys[index].y * h - HALFKEYSIZE + BORDER );
 	propagateConstant( index );
 	currentKeyIndex = index;
+}
+
+
+
+// The time of the animations goes from the first frame of the effect (0) to its last frame (1), a frame before its end:
+// the effect isn't active at its end, and the keys at 0 and 1 are the values shown on the first and last frames.
+// The duration from the first to the last frame, 0 for an effect of one frame.
+double AnimItem::animSpan( QSharedPointer<Filter> f )
+{
+	return qMax( 0.0, f->getLength() - frameDuration );
+}
+
+
+
+// The frame which is shown at a time: the same alignment as the seeks of the editor (and of the timeline).
+double AnimItem::alignPts( double pts )
+{
+	if ( frameDuration <= 0 )
+		return pts;
+	return floor( pts / frameDuration + 1e-6 ) * frameDuration;
+}
+
+
+
+double AnimItem::ptsToTime( QSharedPointer<Filter> f, double pts )
+{
+	// the position of the playhead is given within a fraction of a frame (the timeline puts it a quarter of a frame
+	// after the edges): the cursor is on the frame which is shown
+	pts = alignPts( pts );
+	double start = f->getPosition() + f->getPositionOffset();
+	double span = animSpan( f );
+	if ( span <= 0 )
+		return ( pts >= start && pts < start + f->getLength() ) ? 0 : -1;
+	return ( pts - start ) / span;
+}
+
+
+
+double AnimItem::timeToPts( QSharedPointer<Filter> f, double x )
+{
+	return f->getPosition() + f->getPositionOffset() + x * animSpan( f );
 }
 
 
@@ -217,7 +257,7 @@ void AnimItem::seekToKey( KeyItem *it )
 	if ( !f || f->getLength() <= 0 )
 		return;
 
-	double pts = f->getPosition() + f->getPositionOffset() + currentParam->graph.keys[index].x * f->getLength();
+	double pts = alignPts( timeToPts( f, currentParam->graph.keys[index].x ) );
 	lastPts = pts;
 	updateCursor();
 	emit seekTo( pts );
@@ -237,14 +277,14 @@ void AnimItem::seekFromX( double x )
 	double snapped = x;
 	double best = SNAPKEY;
 	for ( int i = 0; i < currentParam->graph.keys.count(); ++i ) {
-		double kx = currentParam->graph.keys[i].x * rect().width();
+		double kx = timeToX( currentParam->graph.keys[i].x );
 		if ( qAbs( x - kx ) <= best ) {
 			best = qAbs( x - kx );
 			snapped = kx;
 		}
 	}
 
-	double pts = f->getPosition() + f->getPositionOffset() + qBound( 0.0, snapped / rect().width(), 1.0 ) * f->getLength();
+	double pts = alignPts( timeToPts( f, qBound( 0.0, xToTime( snapped ), 1.0 ) ) );
 	lastPts = pts;
 	updateCursor();
 	emit seekTo( pts );
@@ -566,9 +606,7 @@ void AnimItem::buildKeys()
 	while ( !keys.isEmpty() )
 		delete keys.takeFirst();
 
-	QRectF r = rect();
-	double w = r.width();
-	double h = r.height();
+	double h = rect().height();
 
 	if ( !currentParam->graph.keys.count() ) {
 		double val = currentParam->getNormalizedKeyValue( currentParam->value.toDouble() );
@@ -579,7 +617,7 @@ void AnimItem::buildKeys()
 	for ( int i = 0; i < currentParam->graph.keys.count(); ++i ) {
 		KeyItem *k = new KeyItem( this );
 		k->setKeyType( currentParam->graph.keys[i].keyType );
-		double x = currentParam->graph.keys[i].x * w - HALFKEYSIZE;
+		double x = timeToX( currentParam->graph.keys[i].x ) - HALFKEYSIZE;
 		double y = h - currentParam->graph.keys[i].y * h - HALFKEYSIZE + BORDER;
 		k->setPos( x, y );
 		keys.append( k );
@@ -691,7 +729,7 @@ void AnimItem::relayout()
 	setRect( 0, BORDER, w, h );
 	if ( currentParam ) {
 		for ( int i = 0; i < keys.count(); ++i ) {
-			double x = currentParam->graph.keys[i].x * w - HALFKEYSIZE;
+			double x = timeToX( currentParam->graph.keys[i].x ) - HALFKEYSIZE;
 			double y = h - currentParam->graph.keys[i].y * h - HALFKEYSIZE + BORDER;
 			keys[i]->setPos( x, y );
 		}
@@ -707,7 +745,7 @@ double AnimItem::maxZoom()
 	if ( currentFilterWidget && frameDuration > 0 && viewWidth > 0 ) {
 		QSharedPointer<Filter> f = currentFilterWidget->getFilter();
 		if ( f && f->getLength() > 0 )
-			return qMax( 1.0, f->getLength() / frameDuration * MAXFRAMEWIDTH / viewWidth );
+			return qMax( 1.0, ( animSpan( f ) / frameDuration * MAXFRAMEWIDTH + 2 * MARGINX ) / viewWidth );
 	}
 	return 1;
 }
@@ -721,11 +759,11 @@ void AnimItem::zoomAt( double factor, double sceneX )
 	if ( newZoom == zoom )
 		return;
 
-	double t = sceneX / rect().width();
+	double t = xToTime( sceneX );
 	double offset = sceneX - scrollX;
 	zoom = newZoom;
 	relayout();
-	scrollX = qRound( qBound( 0.0, t * rect().width() - offset, qMax( 0.0, rect().width() - viewWidth ) ) );
+	scrollX = qRound( qBound( 0.0, timeToX( t ) - offset, qMax( 0.0, rect().width() - viewWidth ) ) );
 	emit viewChanged( rect().width(), scrollX );
 }
 
@@ -764,7 +802,7 @@ void AnimItem::ensureCursorVisible()
 	if ( zoom <= 1 || cursorPos < 0 || cursorPos > 1 || draggingCursor )
 		return;
 
-	double x = cursorPos * rect().width();
+	double x = timeToX( cursorPos );
 	if ( x > scrollX + viewWidth - CURSORMARGIN )
 		scrollTo( x - viewWidth * 0.1 );
 	else if ( x < scrollX + CURSORMARGIN )
@@ -799,10 +837,10 @@ double AnimItem::snapTime( double v, double width )
 
 	if ( currentFilterWidget && frameDuration > 0 ) {
 		QSharedPointer<Filter> f = currentFilterWidget->getFilter();
-		if ( f && f->getLength() > 0 ) {
+		if ( f && animSpan( f ) > 0 ) {
 			double start = f->getPosition() + f->getPositionOffset();
-			double pts = qRound64( ( start + v * f->getLength() ) / frameDuration ) * frameDuration;
-			return ( pts - start ) / f->getLength();
+			double pts = qRound64( timeToPts( f, v ) / frameDuration ) * frameDuration;
+			return ( pts - start ) / animSpan( f );
 		}
 	}
 	return v;
@@ -813,7 +851,7 @@ double AnimItem::snapTime( double v, double width )
 void AnimItem::itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF startMouse )
 {
 	int index = keys.indexOf( it );
-	double w = rect().width();
+	double w = plotWidth();
 	double h = rect().height();
 	AnimationKey &key = currentParam->graph.keys[index];
 	double oldX = key.x;
@@ -845,7 +883,7 @@ void AnimItem::itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF s
 			lo = qMax( lo, ok[others[i].second - 1].x + eps );
 			hi = qMin( hi, ok[others[i].second + 1].x - eps );
 		}
-		newX = qMax( lo, qMin( hi, snapTime( center.x() / w, w ) ) );
+		newX = qMax( lo, qMin( hi, snapTime( xToTime( center.x() ), w ) ) );
 	}
 
 	key.x = newX;
@@ -853,7 +891,7 @@ void AnimItem::itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF s
 		others[i].first->graph.keys[others[i].second].x = newX;
 	if ( valueDrag )
 		key.y = qBound( 0.0, 1.0 - ( center.y() - BORDER ) / h, 1.0 );
-	it->setPos( newX * w - HALFKEYSIZE, h - key.y * h - HALFKEYSIZE + BORDER );
+	it->setPos( timeToX( newX ) - HALFKEYSIZE, h - key.y * h - HALFKEYSIZE + BORDER );
 
 	propagateConstant( index );
 	// the cursor stays where it was while the key is dragged in time: it is the reference the key snaps to
@@ -875,9 +913,9 @@ void AnimItem::mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event )
 	if ( !currentParam || ( zoom > 1 && event->scenePos().y() < SCROLLHIT ) )
 		return;
 
-	double w = rect().width();
+	double w = plotWidth();
 	double h = rect().height();
-	double x = qBound( 0.0, event->scenePos().x() / w, 1.0 );
+	double x = qBound( 0.0, xToTime( event->scenePos().x() ), 1.0 );
 	double y = qBound( 0.0, 1.0 - ( event->scenePos().y() - BORDER ) / h, 1.0 );
 
 	for ( i = 1; i < currentParam->graph.keys.count(); ++i ) {
@@ -891,7 +929,7 @@ void AnimItem::mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event )
 
 			currentParam->graph.keys.insert( i, AnimationKey( AnimationKey::LINEAR, x, y ) );
 			KeyItem *k = new KeyItem( this );
-			k->setPos( x * w - HALFKEYSIZE, h - y * h - HALFKEYSIZE + BORDER );
+			k->setPos( timeToX( x ) - HALFKEYSIZE, h - y * h - HALFKEYSIZE + BORDER );
 			keys.insert( i, k );
 			itemSelected( k );
 			insertSyncedKeys( x );
@@ -1095,19 +1133,19 @@ void AnimItem::paintGrid( QPainter *painter, int w, int h )
 		painter->drawLine( QPointF( vx0, BORDER + h * k / 4 ), QPointF( vx1, BORDER + h * k / 4 ) );
 
 	QSharedPointer<Filter> f = currentFilterWidget ? currentFilterWidget->getFilter() : QSharedPointer<Filter>();
-	if ( !f || f->getLength() <= 0 )
+	if ( !f || animSpan( f ) <= 0 )
 		return;
 
-	// pts are in microseconds
-	double seconds = f->getLength() / 1000000.0;
+	// pts are in microseconds, the scale goes from the first to the last frame
+	double seconds = animSpan( f ) / 1000000.0;
 	double pxPerSec = w / seconds;
 
 	if ( frameDuration > 0 ) {
-		double framePx = frameDuration / f->getLength() * w;
+		double framePx = frameDuration / animSpan( f ) * w;
 		if ( framePx >= 6 ) {
 			painter->setPen( QColor(200, 200, 140) );
-			for ( qint64 n = qMax( 0, (int)( vx0 / framePx ) ); n * framePx <= vx1; ++n ) {
-				int x = (int)( n * framePx );
+			for ( qint64 n = qMax( 0, (int)( ( vx0 - MARGINX ) / framePx ) ); MARGINX + n * framePx <= vx1; ++n ) {
+				int x = (int)( MARGINX + n * framePx );
 				painter->drawLine( x, BORDER, x, BORDER + 4 );
 			}
 		}
@@ -1122,11 +1160,11 @@ void AnimItem::paintGrid( QPainter *painter, int w, int h )
 		}
 	}
 
-	for ( qint64 n = qMax( 1, (int)( vx0 / ( step * pxPerSec ) ) ); ; ++n ) {
+	for ( qint64 n = qMax( 1, (int)( ( vx0 - MARGINX ) / ( step * pxPerSec ) ) ); ; ++n ) {
 		double t = n * step;
-		if ( t >= seconds || t * pxPerSec > vx1 )
+		if ( t > seconds || MARGINX + t * pxPerSec > vx1 )
 			break;
-		int x = (int)( t * pxPerSec );
+		int x = (int)( MARGINX + t * pxPerSec );
 		painter->setPen( pen );
 		painter->drawLine( x, BORDER, x, BORDER + h );
 		painter->setPen( QColor(170, 170, 120) );
@@ -1146,8 +1184,8 @@ void AnimItem::paintGraph( QPainter *painter, Parameter *p, int w, int h, const 
 	int vx0 = (int)scrollX - 2, vx1 = (int)( scrollX + viewWidth ) + 2;
 
 	for ( i = 0; i < p->graph.keys.count() - 1; ++i ) {
-		int x1 = p->graph.keys[i].x * w;
-		int x2 = p->graph.keys[i+1].x * w;
+		int x1 = MARGINX + p->graph.keys[i].x * w;
+		int x2 = MARGINX + p->graph.keys[i+1].x * w;
 		if ( x2 <= x1 || x2 < vx0 || x1 > vx1 )
 			continue;
 		double y1 = p->graph.keys[i].y;
@@ -1212,7 +1250,7 @@ void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option,
 	if ( !currentParam || currentParam->graph.keys.isEmpty() )
 		return;
 
-	int i, w = rect().width(), h = rect().height();
+	int i, w = plotWidth(), h = rect().height(); // w: from the first frame to the last one
 	QPen pen;
 	pen.setWidth( 1 );
 
@@ -1229,7 +1267,7 @@ void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option,
 	if ( cursorPos >= 0 && cursorPos <= 1 ) {
 		pen.setColor( QColor(128, 128, 128) );
 		painter->setPen( pen );
-		int x = qMin( (int)( cursorPos * w ), w - 1 );
+		int x = MARGINX + (int)( cursorPos * w );
 		painter->drawLine( x, BORDER, x, BORDER + h );
 
 		// value of the parameter under the cursor
@@ -1239,7 +1277,7 @@ void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option,
 		// time from the start of the effect (pts are in microseconds)
 		QSharedPointer<Filter> f = currentFilterWidget->getFilter();
 		if ( f )
-			text += QString( "  (%1 s)" ).arg( cursorPos * f->getLength() / 1000000.0, 0, 'f', 2 );
+			text += QString( "  (%1 s)" ).arg( cursorPos * animSpan( f ) / 1000000.0, 0, 'f', 2 );
 		int tw = painter->fontMetrics().horizontalAdvance( text );
 		int tx = ( x + 4 + tw < scrollX + viewWidth ) ? x + 4 : x - 4 - tw;
 		painter->setPen( QColor(80, 80, 80) );

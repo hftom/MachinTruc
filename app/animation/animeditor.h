@@ -18,6 +18,7 @@ public:
 	void setCurrentParam( FilterWidget *f, ParameterWidget *pw, Parameter *p );
 	bool refreshParam( Parameter *p );
 	void setFrameDuration( double d );
+	void closeEditor() { editorQuit(); }
 
 public slots:
 	void filterDeleted( Clip *c, QSharedPointer<Filter> f );

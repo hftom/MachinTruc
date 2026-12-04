@@ -11,6 +11,8 @@
 #include "gui/filter/filterwidget.h"
 #include "keyitem.h"
 
+#define MARGINX 10 // pixels left of the first frame and right of the last one, to see the cursor and the keys there
+
 
 
 class AnimItem : public QObject, public QGraphicsRectItem
@@ -62,6 +64,13 @@ private:
 	void zoomAt( double factor, double sceneX );
 	void scrollTo( double x );
 	void ensureCursorVisible();
+	double plotWidth() { return qMax( 1.0, rect().width() - 2 * MARGINX ); } // from the first frame to the last one
+	double timeToX( double t ) { return MARGINX + t * plotWidth(); } // item coordinates
+	double xToTime( double x ) { return ( x - MARGINX ) / plotWidth(); }
+	double alignPts( double pts );
+	double animSpan( QSharedPointer<Filter> f );
+	double ptsToTime( QSharedPointer<Filter> f, double pts );
+	double timeToPts( QSharedPointer<Filter> f, double x );
 	QRectF scrollThumb(); // in scene coordinates
 	void updateCursor();
 	int keyAtCursor( bool create );
