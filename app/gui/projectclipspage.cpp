@@ -25,6 +25,7 @@ ProjectSourcesPage::ProjectSourcesPage( Sampler *samp )
 	sourceListWidget->setContextMenuPolicy( Qt::CustomContextMenu );
 	connect( sourceListWidget, SIGNAL(customContextMenuRequested(const QPoint&)), this, SLOT(sourceItemMenu(const QPoint&)) );
 	connect( sourceListWidget, SIGNAL(currentItemChanged(QListWidgetItem*,QListWidgetItem*)), this, SLOT(sourceItemActivated(QListWidgetItem*,QListWidgetItem*)) );
+	connect( sourceListWidget, SIGNAL(itemClicked(QListWidgetItem*)), this, SLOT(sourceItemClicked(QListWidgetItem*)) );
 	
 	//patternsListWidget->setViewMode(QListView::IconMode);
 	patternsListWidget->setType("GLSL");
@@ -252,6 +253,15 @@ void ProjectSourcesPage::clearInOutPoints()
 		it->getSource()->clearInOutPoints();
 	}
 	emit inOutPointsCleared();
+}
+
+
+
+// clicking the source already selected does not change the selection
+void ProjectSourcesPage::sourceItemClicked( QListWidgetItem *item )
+{
+	if ( item && item == activeSource )
+		emit activeSourceClicked();
 }
 
 

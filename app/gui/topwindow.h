@@ -216,6 +216,7 @@ private slots:
 	void setComposerContext( QGLWidget* );
 	void setThumbContext( QGLWidget* );
 	void sourceActivated();
+	void showActiveSource();
 	void currentFramePts( double d );
 	void modeSwitched();
 

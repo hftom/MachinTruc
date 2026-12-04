@@ -125,6 +125,7 @@ TopWindow::TopWindow()
 	sourcePage = new ProjectSourcesPage( sampler );
 	connect( sourcePage, SIGNAL(requestBuiltinThumb(QString,int)), this, SLOT(requestBuiltinThumb(QString,int)));
 	connect( sourcePage, SIGNAL(sourceActivated()), this, SLOT(sourceActivated()) );
+	connect( sourcePage, SIGNAL(activeSourceClicked()), this, SLOT(showActiveSource()) );
 	connect( sourcePage, SIGNAL(openSourcesBtnClicked()), this, SLOT(openSources()) );
 	connect( sourcePage, SIGNAL(addSelectionToTimeline()), timeline, SLOT(addSelectionToTimeline()) );
 	sourcePage->populateBuiltins();
@@ -820,7 +821,7 @@ void TopWindow::setOutPoint()
 	if ( switchButton->isChecked() || !sourcePage->hasActiveSource() )
 		return;
 	// the frame shown is the last one used
-	double frame = sampler->getCurrentScene()->getProfile().getVideoFrameDuration();
+	double frame = sampler->previewFrameDuration();
 	sourcePage->sourceActiveSource()->setOutPoint( sourcePage->currentPtsActiveSource() + frame, frame / 2 );
 	updateInOutPoints();
 }
@@ -908,6 +909,15 @@ void TopWindow::ensureVisible( const QGraphicsItem *it )
 void TopWindow::centerOn( const QGraphicsItem *it )
 {
 	timelineView->centerOn( it );
+}
+
+
+
+// back from the timeline to the source: the player shows it again, where it was
+void TopWindow::showActiveSource()
+{
+	if ( switchButton->isChecked() && sourcePage->hasActiveSource() )
+		switchButton->toggle();
 }
 
 

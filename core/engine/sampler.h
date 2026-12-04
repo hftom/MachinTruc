@@ -50,6 +50,8 @@ public:
 	bool isProjectEmpty();
 	QList<Scene*> getSceneList() { return sceneList; }
 	Scene* getCurrentScene() { return timelineScene; }
+	// of the source shown by the preview, which may differ from the timeline one
+	double previewFrameDuration() { return preview->getProfile().getVideoFrameDuration(); }
 	void setSceneList( QList<Scene*> list );
 	bool previewMode() { return currentScene == preview; }
 	

@@ -93,12 +93,15 @@ public:
 private slots:
 	void sourceItemMenu( const QPoint &pos );
 	void sourceItemActivated( QListWidgetItem *item, QListWidgetItem *prev );
+	void sourceItemClicked( QListWidgetItem *item );
 	void showSourceProperties();
 	void showSourceFilters();
 	void clearInOutPoints();
 
 signals:
 	void sourceActivated();
+	// the source already selected has been clicked
+	void activeSourceClicked();
 	void inOutPointsCleared();
 	void openSourcesBtnClicked();
 	void addSelectionToTimeline();
