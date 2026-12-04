@@ -18,6 +18,14 @@ int main( int argc, char *argv[] )
 	if ( !home.isValid() )
 		return 1;
 	qputenv( "HOME", home.path().toLocal8Bit() );
+	foreach ( const char *name, QList<const char*>() << "XDG_CONFIG_HOME" << "XDG_CACHE_HOME" << "XDG_DATA_HOME" )
+		qputenv( name, (home.path() + "/" + name).toLocal8Bit() );
+	// no sound, and the same display system as the application, if there is one
+	qputenv( "SDL_AUDIODRIVER", "dummy" );
+	if ( qEnvironmentVariableIsEmpty( "QT_QPA_PLATFORM" ) && !qEnvironmentVariableIsEmpty( "DISPLAY" ) )
+		qputenv( "QT_QPA_PLATFORM", "xcb" );
+	QCoreApplication::setAttribute( Qt::AA_X11InitThreads );
+	QCoreApplication::setAttribute( Qt::AA_DontUseNativeDialogs );
 	// the tests write their files here
 	QFile::copy( QString( TESTDIR ) + "/test.mp4", home.path() + "/test.mp4" );
 	QDir::setCurrent( home.path() );

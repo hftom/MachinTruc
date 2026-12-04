@@ -17,9 +17,7 @@ SOURCES = main.cpp \
 	testproject.cpp \
 	testtimeline.cpp \
 	testeffects.cpp \
-	\
-	../app/gui/xmlizer.cpp \
-	../app/gui/shadercollection.cpp
+	testapplication.cpp
 
 HEADERS = AutoTest.h \
 	testutil.h \
@@ -30,9 +28,13 @@ HEADERS = AutoTest.h \
 	testtitles.h \
 	testproject.h \
 	testtimeline.h \
-	testeffects.h
+	testeffects.h \
+	testapplication.h
 
-# the shaders
+# the whole application, to open its main window
+include( ../app/sources.pri )
+
+# the shaders and translations
 RESOURCES = ../app/resources_unix.qrc
 
 INCLUDEPATH += ../core ../app
