@@ -117,6 +117,7 @@ TopWindow::TopWindow()
 	connect( timeline, SIGNAL(hovered(int)), hintBar, SLOT(setContext(int)) );
 
 	animEditor = new AnimEditor( 0 );
+	connect( animEditor, SIGNAL(hovered(int)), hintBar, SLOT(setContext(int)) );
 	connect( this, SIGNAL(setCursorPos(double,bool)), animEditor, SLOT(setCursorPos(double,bool)) );
 	connect( animEditor, SIGNAL(seekTo(double)), this, SLOT(animEditorSeek(double)) );
 	connect( animEditor, SIGNAL(animUndoCommand(QSharedPointer<Filter>,QList<AnimationChange>,bool)),
@@ -865,6 +866,7 @@ void TopWindow::editAnimation( FilterWidget* f, ParameterWidget *pw, Parameter *
 
 void TopWindow::quitEditor()
 {
+	hintBar->setContext( HintBar::NONE );
 	timelineStackedWidget->setCurrentIndex( 0 );
 }
 

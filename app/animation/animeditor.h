@@ -55,6 +55,7 @@ private:
 signals:
 	void ovdValueChanged(ParameterWidget*);
 	void quitEditor();
+	void hovered( int );
 	void updateFrame();
 	void seekTo( double pts );
 	void animUndoCommand( QSharedPointer<Filter>, QList<AnimationChange>, bool );

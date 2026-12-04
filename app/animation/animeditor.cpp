@@ -39,6 +39,7 @@ AnimEditor::AnimEditor( QWidget *parent ) : QWidget( parent ),
 
 	animItem = new AnimItem();
 	connect( animItem, SIGNAL(updateFrame()), this, SIGNAL(updateFrame()) );
+	connect( animItem, SIGNAL(hovered(int)), this, SIGNAL(hovered(int)) );
 	connect( animItem, SIGNAL(ovdValueChanged(ParameterWidget*)), this, SIGNAL(ovdValueChanged(ParameterWidget*)) );
 	connect( animItem, SIGNAL(seekTo(double)), this, SIGNAL(seekTo(double)) );
 	connect( animItem, SIGNAL(keyTypeChanged(int)), this, SLOT(keyTypeChanged(int)) );

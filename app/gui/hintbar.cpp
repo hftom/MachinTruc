@@ -115,6 +115,31 @@ QList<HintBar::Hint> HintBar::hints() const
 				<< Hint( shift, tr("Shift+click"), tr("select a range") )
 				<< Hint( none, tr("Right click"), tr("menu") );
 			break;
+		case ANIMGRAPH:
+			list << Hint( none, tr("Click"), tr("move the cursor") )
+				<< Hint( none, tr("Double-click"), tr("add a key") )
+				<< Hint( ctrl, tr("Ctrl+drag"), tr("select keys") )
+				<< Hint( ctrl | shift, tr("Ctrl+Shift+drag"), tr("add to the selection") )
+				<< Hint( ctrl, tr("Ctrl+wheel"), tr("zoom") )
+				<< Hint( none, tr("Wheel"), tr("scroll") )
+				<< Hint( ctrl, tr("Ctrl+C/X/V/A"), tr("copy, cut, paste, select all keys") )
+				<< Hint( ctrl, tr("Ctrl+Left/Right"), tr("previous or next key") );
+			break;
+		case ANIMKEY:
+			list << Hint( none, tr("Drag"), tr("value") )
+				<< Hint( ctrl, tr("Ctrl"), tr("time") )
+				<< Hint( shift, tr("Shift"), tr("both") )
+				<< Hint( none, tr("Double-click"), tr("interpolation") )
+				<< Hint( ctrl, tr("Ctrl+click"), tr("select several keys") )
+				<< Hint( none, tr("Right click, Del"), tr("delete") )
+				<< Hint( ctrl, tr("Ctrl+Left/Right"), tr("previous or next key") );
+			break;
+		case ANIMENDKEY:
+			list << Hint( none, tr("Drag"), tr("value") )
+				<< Hint( none, tr("Double-click"), tr("interpolation") )
+				<< Hint( ctrl, tr("Ctrl+click"), tr("select several keys") )
+				<< Hint( ctrl, tr("Ctrl+Left/Right"), tr("previous or next key") );
+			break;
 		case CROP:
 			list << Hint( none, tr("Drag a side or corner"), tr("crop") )
 				<< Hint( shift, tr("Shift+corner"), tr("keep the proportions") )

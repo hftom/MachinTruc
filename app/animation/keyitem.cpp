@@ -1,6 +1,7 @@
 #include <QGraphicsScene>
 #include <QGraphicsView>
 
+#include "gui/hintbar.h"
 #include "animitem.h"
 
 
@@ -91,9 +92,7 @@ QString KeyItem::toolTipText()
 		case AnimationKey::EASEOUT: type = tr( "Ease out" ); break;
 		default: type = tr( "Ease in/out" );
 	}
-	if ( anim->keyIsEnd( this ) )
-		return type + "\n" + tr( "Drag: value. Double-click: interpolation." );
-	return type + "\n" + tr( "Drag: value. Ctrl: time. Shift: both." ) + "\n" + tr( "Right-click or Delete: delete. Double-click: interpolation. Ctrl+Left/Right: previous/next key." ) + "\n" + tr( "Ctrl+click or Shift+click: select. A selection moves, is copied and deleted together." );
+	return type;
 }
 
 
@@ -101,6 +100,7 @@ QString KeyItem::toolTipText()
 void KeyItem::hoverEnterEvent( QGraphicsSceneHoverEvent *event )
 {
 	setToolTip( toolTipText() );
+	anim->hover( anim->keyIsEnd( this ) ? HintBar::ANIMENDKEY : HintBar::ANIMKEY );
 	updateCursor( event->modifiers(), false );
 }
 
@@ -108,6 +108,7 @@ void KeyItem::hoverEnterEvent( QGraphicsSceneHoverEvent *event )
 
 void KeyItem::hoverMoveEvent( QGraphicsSceneHoverEvent *event )
 {
+	anim->hover( anim->keyIsEnd( this ) ? HintBar::ANIMENDKEY : HintBar::ANIMKEY );
 	updateCursor( event->modifiers(), false );
 }
 

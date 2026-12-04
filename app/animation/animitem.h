@@ -20,6 +20,8 @@ class AnimItem : public QObject, public QGraphicsRectItem
 {
 	Q_OBJECT
 public:
+	// what the pointer is over, a HintBar::Context
+	void hover( int context ) { emit hovered( context ); }
 	AnimItem();
 
 	void setCursorPos( double pts, bool isPlaying );
@@ -55,6 +57,8 @@ public:
 
 protected:
 	bool eventFilter( QObject *obj, QEvent *event );
+	void hoverMoveEvent( QGraphicsSceneHoverEvent *event );
+	void hoverLeaveEvent( QGraphicsSceneHoverEvent *event );
 	void mouseDoubleClickEvent( QGraphicsSceneMouseEvent *event );
 	void mousePressEvent( QGraphicsSceneMouseEvent *event );
 	void mouseMoveEvent( QGraphicsSceneMouseEvent *event );
@@ -146,6 +150,7 @@ private slots:
 	void keyValueChanged( Parameter *p, QVariant val );
 
 signals:
+	void hovered( int );
 	void ovdValueChanged(ParameterWidget *exclude);
 	void updateFrame();
 	void seekTo( double pts );

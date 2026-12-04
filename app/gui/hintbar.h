@@ -13,7 +13,7 @@ class HintBar : public QLabel
 	Q_OBJECT
 public:
 	// PREVIEW: a source with in and out points, PICTURE: one without
-	enum Context{ NONE, CLIP, CLIPEDGE, GRAPH, PREVIEW, PICTURE, TRACK, CROP, SOURCES };
+	enum Context{ NONE, CLIP, CLIPEDGE, GRAPH, PREVIEW, PICTURE, TRACK, CROP, SOURCES, ANIMGRAPH, ANIMKEY, ANIMENDKEY };
 
 	HintBar( QWidget *parent = 0 );
 

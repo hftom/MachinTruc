@@ -14,6 +14,7 @@
 #include <QtMath>
 #include <QDebug>
 
+#include "gui/hintbar.h"
 #include "engine/util.h"
 
 #include "animitem.h"
@@ -51,7 +52,8 @@ AnimItem::AnimItem() : QGraphicsRectItem(),
 	rubberAdd( false ),
 	cursorPos( -1 )
 {
-	setToolTip( tr( "Click: move the cursor. Double-click: add a key. Ctrl+drag: select keys. Ctrl+wheel: zoom, wheel: scroll." ) );
+	// the gestures are told in the status bar
+	setAcceptHoverEvents( true );
 	setRect( 0, 0, 10, 10 );
 	setPen( QPen( QColor("silver") ) );
 	setBrush( QBrush( QColor(255,255,200) ) );
@@ -1196,6 +1198,22 @@ void AnimItem::scrollTo( double x )
 	scrollX = x;
 	emit viewChanged( rect().width(), scrollX );
 	update();
+}
+
+
+
+void AnimItem::hoverMoveEvent( QGraphicsSceneHoverEvent *event )
+{
+	Q_UNUSED( event );
+	hover( HintBar::ANIMGRAPH );
+}
+
+
+
+void AnimItem::hoverLeaveEvent( QGraphicsSceneHoverEvent *event )
+{
+	Q_UNUSED( event );
+	hover( HintBar::NONE );
 }
 
 
