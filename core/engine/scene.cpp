@@ -471,6 +471,138 @@ void Scene::resizeStart( Clip *clip, double newPos, double newLength, int track 
 
 
 
+QList<Clip*> Scene::rippleFollowers( Clip *clip, int track, bool allTracks, QList<int> &ltracks )
+{
+	double margin = profile.getVideoFrameDuration() / 4.0;
+	double end = clip->position() + clip->length();
+	QList<Clip*> list;
+	ltracks.clear();
+	for ( int i = 0; i < tracks.count(); ++i ) {
+		Track *t = tracks[i];
+		int first = t->clipCount();
+		if ( i == track )
+			first = t->indexOf( clip ) + 1;
+		else if ( allTracks ) {
+			for ( int j = 0; j < t->clipCount(); ++j ) {
+				Clip *c = t->clipAt( j );
+				Clip *previous = j > 0 ? t->clipAt( j - 1 ) : NULL;
+				if ( c->position() > end - margin && !(previous && previous->position() + previous->length() > c->position() + margin) ) {
+					first = j;
+					break;
+				}
+			}
+		}
+		for ( int j = first; j < t->clipCount(); ++j ) {
+			list.append( t->clipAt( j ) );
+			ltracks.append( i );
+		}
+	}
+	return list;
+}
+
+
+
+double Scene::rippleLimit( const QList<Clip*> &followers, const QList<int> &ltracks, int track, double delta )
+{
+	if ( delta >= 0 )
+		return delta;
+	int done = -1;
+	for ( int i = 0; i < followers.count(); ++i ) {
+		int t = ltracks[i];
+		// the first follower of each other track
+		if ( t == track || t == done )
+			continue;
+		done = t;
+		int index = tracks[t]->indexOf( followers[i] );
+		double room = followers[i]->position();
+		if ( index > 0 ) {
+			Clip *previous = tracks[t]->clipAt( index - 1 );
+			room -= previous->position() + previous->length();
+		}
+		delta = qMax( delta, -qMax( room, 0.0 ) );
+	}
+	return delta;
+}
+
+
+
+double Scene::rippleDeleteDelta( Clip *clip, int track )
+{
+	Track *t = tracks[track];
+	int index = t->indexOf( clip );
+	double start = clip->position();
+	double end = start + clip->length();
+	// not the part shared with a transition
+	if ( index > 0 )
+		start = qMax( start, t->clipAt( index - 1 )->position() + t->clipAt( index - 1 )->length() );
+	if ( index < t->clipCount() - 1 )
+		end = qMin( end, t->clipAt( index + 1 )->position() );
+	// nearestPTS only rounds positive times
+	return -nearestPTS( qMax( end - start, 0.0 ), profile.getVideoFrameDuration() );
+}
+
+
+
+void Scene::shiftClips( const QList<Clip*> &clips, double delta )
+{
+	QMutexLocker ml( &mutex );
+	foreach ( Clip *c, clips ) {
+		c->setPosition( nearestPTS( c->position() + delta, profile.getVideoFrameDuration() ) );
+		c->setInput( NULL );
+	}
+	update = true;
+}
+
+
+
+bool Scene::canTrim( Clip *clip, int track, bool atStart, double &newLength, bool allTracks )
+{
+	double frame = profile.getVideoFrameDuration();
+	double margin = frame / 4.0;
+	Track *t = tracks[track];
+	int index = t->indexOf( clip );
+
+	// the transitions keep their length
+	double shared = 0;
+	if ( index > 0 )
+		shared += qMax( t->clipAt( index - 1 )->position() + t->clipAt( index - 1 )->length() - clip->position(), 0.0 );
+	if ( index < t->clipCount() - 1 )
+		shared += qMax( clip->position() + clip->length() - t->clipAt( index + 1 )->position(), 0.0 );
+	newLength = qMax( nearestPTS( qMax( newLength, 0.0 ), frame ), qMax( nearestPTS( shared, frame ), frame ) );
+
+	// no further than what the file holds
+	if ( clip->getSource()->getType() == InputBase::FFMPEG ) {
+		double speed = qAbs( clip->getSpeed() );
+		double first = clip->getSource()->getProfile().getStreamStartTime();
+		double last = first + clip->getSource()->getProfile().getStreamDuration();
+		// the end of the file part which moves: reversed clips play it backward
+		bool movesIn = atStart == (clip->getSpeed() >= 0);
+		double max = movesIn ? clip->length() + (clip->start() - first) / speed : (last - clip->start()) / speed;
+		if ( newLength > max + margin )
+			newLength = qint64( (max + margin) / frame ) * frame;
+	}
+
+	QList<int> ltracks;
+	QList<Clip*> followers = rippleFollowers( clip, track, allTracks, ltracks );
+	double delta = rippleLimit( followers, ltracks, track, newLength - clip->length() );
+	newLength = clip->length() + delta;
+	return newLength > margin;
+}
+
+
+
+void Scene::trimClip( Clip *clip, bool atStart, double newLength )
+{
+	QMutexLocker ml( &mutex );
+	if ( clip->getSource()->getType() == InputBase::FFMPEG && atStart == (clip->getSpeed() >= 0) )
+		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
+	clip->setLength( newLength );
+	clip->setInput( NULL );
+	update = true;
+}
+
+
+
 bool Scene::canResize( Clip *clip, double &newLength, int track )
 {
 	newLength = nearestPTS( newLength, profile.getVideoFrameDuration() );

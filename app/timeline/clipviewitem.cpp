@@ -439,6 +439,11 @@ void ClipViewItem::setSelected( int i )
 
 void ClipViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 {
+	// another button during a drag must not stop it
+	if ( event->button() != Qt::LeftButton && (event->buttons() & Qt::LeftButton) )
+		return;
+	((Timeline*)scene())->dragStarts();
+
 	if ( event->buttons() & Qt::LeftButton ) {
 		QDateTime old = lastTime;
 		lastTime = QDateTime::currentDateTime();
@@ -449,7 +454,10 @@ void ClipViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 	}
 	else if ( event->buttons() & Qt::RightButton ) {
 		Timeline* t = (Timeline*)scene();
+		// nothing else: the menu selects, and may delete the clip
+		firstMove = true;
 		t->clipRightClick( this );
+		return;
 	}
 	
 	firstMove = true;
@@ -488,7 +496,10 @@ void ClipViewItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 	if ( firstMove )
 		t->undockRuler();
 	firstMove = false;
-	if ( moveResize )
+	// with Shift, what follows the clip stays with its end
+	if ( moveResize && multiMove )
+		t->clipItemCanTrim( this, moveResize, event->scenePos(), moveStartLength, moveStartMouse, unsnap, allTracks );
+	else if ( moveResize )
 		t->clipItemCanResize( this, moveResize, event->scenePos(), moveStartPosition, moveStartLength, moveStartMouse, unsnap );
 	else
 		t->clipItemCanMove( this, event->scenePos(), moveStartPosition, moveStartMouse, unsnap, multiMove, allTracks && !moveResize );
@@ -503,7 +514,9 @@ void ClipViewItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 	if ( firstMove )
 		return;
 	Timeline* t = (Timeline*)scene();
-	if ( moveResize )
+	if ( moveResize && multiMove )
+		t->clipItemTrimmed( this, moveResize, allTracks );
+	else if ( moveResize )
 		t->clipItemResized( this, moveResize );
 	else
 		t->clipItemMoved( this, moveStartMouse, multiMove, allTracks );

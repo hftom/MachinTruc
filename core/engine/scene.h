@@ -61,6 +61,21 @@ public:
 	
 	double getDuration();
 
+	// Ripple editing: what comes after a clip follows when it is deleted or
+	// trimmed. Followers are the clips after it on its track and, with
+	// allTracks, the clips of the other tracks starting at its end or later,
+	// except one joined by a transition to a clip which stays.
+	QList<Clip*> rippleFollowers( Clip *clip, int track, bool allTracks, QList<int> &ltracks );
+	// a move of the followers to the left is limited so that none of another track covers the clip before it
+	double rippleLimit( const QList<Clip*> &followers, const QList<int> &ltracks, int track, double delta );
+	// the move of the followers when the clip is removed: gaps and transitions of the others stay
+	double rippleDeleteDelta( Clip *clip, int track );
+	void shiftClips( const QList<Clip*> &clips, double delta );
+	// whether the length can be changed at one end, newLength being limited to what is possible
+	bool canTrim( Clip *clip, int track, bool atStart, double &newLength, bool allTracks );
+	// changes the length at one end, the clip staying where it starts
+	void trimClip( Clip *clip, bool atStart, double newLength );
+
 	bool update;
 	QList<Track*> tracks;
 	double currentPTS, currentPTSAudio;

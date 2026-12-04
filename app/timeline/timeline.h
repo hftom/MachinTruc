@@ -71,6 +71,10 @@ public:
 	void clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipStartPos, QPointF clipStartMouse, bool unsnap, bool multiMove, bool allTracks );
 	void clipItemMoved( ClipViewItem *clip, QPointF clipMouseStart, bool multiMove, bool allTracks );
 	void clipItemCanResize( ClipViewItem *clip, int way, QPointF mouse, double clipStartPos, double clipStartLen, QPointF clipStartMouse, bool unsnap );
+	// resizing an end of a clip, what comes after following it
+	void clipItemCanTrim( ClipViewItem *clip, int way, QPointF mouse, double clipStartLen, QPointF clipStartMouse, bool unsnap, bool allTracks );
+	void clipItemTrimmed( ClipViewItem *clip, int way, bool allTracks );
+	void commandRipple( Clip *clip, int track, bool atStart, double length, QList<Clip*> followers, QList<int> ltracks, double delta );
 	void clipItemResized( ClipViewItem *clip, int way );
 	
 	void effectCanMove( QPointF mouse, double clipStartPos, QPointF clipStartMouse, bool unsnap );
@@ -82,6 +86,8 @@ public:
 	
 	void transitionSelected( TransitionViewItem *it );
 	void clipDoubleClicked();
+	// a new drag starts
+	void dragStarts() { movingItems.clear(); movingOrigins.clear(); }
 	// what the pointer is over, a HintBar::Context
 	void hover( int context ) { emit hovered( context ); }
 	void clipRightClick( ClipViewItem *cv );
@@ -140,6 +146,8 @@ public slots:
 	void setScene( Scene *s );
 	void addFilter( ClipViewItem *clip, QString fx, int index = -1 );
 	void splitCurrentClip();
+	// the selected clips; with ripple, what follows them closes the gap
+	void deleteClips( bool ripple, bool allTracks );
 	
 	void filtersDeleted( Clip *c, QList< QSharedPointer<Filter> > filters );
 	void filterReordered( Clip *c, bool video, int index, int newIndex );
@@ -179,8 +187,12 @@ private:
 	void hideGroupDrag();
 	void destroyGroupDrag();
 	void dropGroupDrag();
-	// the items moving together when all tracks are moved
+	// the clips moving together when all tracks are moved
 	void collectMovingItems( double from );
+	// a clip view and its transition
+	void placeClipView( ClipViewItem *cv, double position );
+	// the view of a clip as the engine has it
+	void syncClipView( Clip *clip, int track );
 	// the transitions of the first moving clip of each track
 	void updateMovingTransitions( bool remove );
 	void snapMove( AbstractViewItem *item, double &pos, double mouseX, double itemScenePos, bool limit = false );
@@ -202,8 +214,11 @@ private:
 	QList<TrackViewItem*> tracks;
 	
 	QList<AbstractViewItem*> selectedItems;
-	// only during a move of all tracks
+	// The clips moving together, only during a drag. Not their transitions:
+	// those are removed and made again while dragging.
 	QList<AbstractViewItem*> movingItems;
+	// where they were, during a trim
+	QList<double> movingOrigins;
 	ClipEffectViewItem *effectItem;
 	
 	Scene *scene;

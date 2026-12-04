@@ -123,6 +123,7 @@ HEADERS = \
 	timeline/undoclipresize.h\
 	timeline/undoclipspeed.h\
 	timeline/undoclipsplit.h\
+	timeline/undoripple.h\
 	timeline/undoeffectadd.h\
 	timeline/undoeffectmove.h\
 	timeline/undoeffectanim.h\

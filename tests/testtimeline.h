@@ -9,6 +9,10 @@ private slots:
 	void firstClipsOfEachTrack();
 	void allTracksMoveToTheRight();
 	void allTracksStopOnTheClipBefore();
+	void rippleDeleteClosesTheGap();
+	void rippleDeleteKeepsTransitions();
+	void rippleTrim();
+	void rippleTrimLimits();
 };
 
 DECLARE_TEST(TestTimeline)

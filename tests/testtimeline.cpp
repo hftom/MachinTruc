@@ -14,12 +14,12 @@ const double SECOND = 1000000;
 class Timeline3
 {
 public:
-	Timeline3() {
+	Timeline3( InputBase::InputType type = InputBase::GLSL ) {
 		Profile p;
 		p.setVideoFrameRate( 25 );
 		p.setVideoFrameDuration( SECOND / 25 );
 		p.setStreamDuration( 100 * SECOND );
-		source = new Source( InputBase::GLSL, "blank", p );
+		source = new Source( type, "blank", p );
 		scene = new Scene( p );
 		while ( scene->tracks.count() < 3 )
 			scene->tracks.append( new Track() );
@@ -100,3 +100,113 @@ void TestTimeline::allTracksStopOnTheClipBefore()
 	// and no transition has been made
 	QVERIFY( !t.d->getTransition() );
 }
+
+
+
+namespace {
+
+void rippleDelete( Timeline3 &t, Clip *clip, int track, bool allTracks )
+{
+	QList<int> ltracks;
+	QList<Clip*> followers = t.scene->rippleFollowers( clip, track, allTracks, ltracks );
+	double delta = t.scene->rippleLimit( followers, ltracks, track, t.scene->rippleDeleteDelta( clip, track ) );
+	t.scene->removeClip( clip );
+	t.scene->shiftClips( followers, delta );
+	delete clip;
+}
+
+bool trim( Timeline3 &t, Clip *clip, int track, bool atStart, double length, bool allTracks )
+{
+	if ( !t.scene->canTrim( clip, track, atStart, length, allTracks ) )
+		return false;
+	QList<int> ltracks;
+	QList<Clip*> followers = t.scene->rippleFollowers( clip, track, allTracks, ltracks );
+	double delta = length - clip->length();
+	t.scene->trimClip( clip, atStart, length );
+	t.scene->shiftClips( followers, delta );
+	return true;
+}
+
+}
+
+
+
+void TestTimeline::rippleDeleteClosesTheGap()
+{
+	// the gap which was between the two clips stays
+	Timeline3 one;
+	rippleDelete( one, one.a, 0, false );
+	QCOMPARE( one.b->position(), 3 * SECOND );
+	QCOMPARE( one.d->position(), 6 * SECOND );
+
+	// on all tracks: what starts after the clip follows, and no clip is covered
+	Timeline3 all;
+	rippleDelete( all, all.a, 0, true );
+	QCOMPARE( all.b->position(), 3 * SECOND );
+	QCOMPARE( all.c->position(), 1 * SECOND );
+	QCOMPARE( all.d->position(), 4 * SECOND );
+	QCOMPARE( all.longClip->position(), 1 * SECOND );
+}
+
+
+
+void TestTimeline::rippleDeleteKeepsTransitions()
+{
+	Timeline3 t;
+	// b over the end of a, by half a second, and e over the end of b
+	t.scene->move( t.b, 0, 1.52 * SECOND, 0 );
+	Clip *e = t.scene->createClip( t.source, 3 * SECOND, 0, 2 * SECOND );
+	t.scene->addClip( e, 0 );
+	QVERIFY( t.b->getTransition() && e->getTransition() );
+	// neither a new transition nor a gap
+	rippleDelete( t, t.b, 0, false );
+	QCOMPARE( e->position(), 2 * SECOND );
+	QVERIFY( !e->getTransition() );
+}
+
+
+
+void TestTimeline::rippleTrim()
+{
+	Timeline3 t( InputBase::FFMPEG );
+	t.a->setStart( 10 * SECOND );
+	// shorter at the end: what follows comes closer
+	QVERIFY( trim( t, t.a, 0, false, 1 * SECOND, false ) );
+	QCOMPARE( t.a->length(), 1 * SECOND );
+	QCOMPARE( t.b->position(), 4 * SECOND );
+	QCOMPARE( t.d->position(), 6 * SECOND );
+	// longer at the start: the clip stays where it is, earlier frames of the file come in
+	QVERIFY( trim( t, t.a, 0, true, 4 * SECOND, false ) );
+	QCOMPARE( t.a->position(), 0.0 );
+	QCOMPARE( t.a->start(), 7 * SECOND );
+	QCOMPARE( t.b->position(), 7 * SECOND );
+}
+
+
+
+void TestTimeline::rippleTrimLimits()
+{
+	Timeline3 t( InputBase::FFMPEG );
+	// nothing before the beginning of the file
+	double length = 10 * SECOND;
+	QVERIFY( t.scene->canTrim( t.a, 0, true, length, false ) );
+	QCOMPARE( length, 2 * SECOND );
+	// at least one frame
+	length = -5 * SECOND;
+	QVERIFY( t.scene->canTrim( t.a, 0, false, length, false ) );
+	QCOMPARE( length, SECOND / 25 );
+	// all tracks: d has only 2 s before reaching c
+	QVERIFY( trim( t, t.longClip, 1, false, 2 * SECOND, false ) );
+	length = 0.04 * SECOND;
+	t.b->setLength( 4 * SECOND );
+	t.a->setLength( 5 * SECOND );
+	t.scene->shiftClips( QList<Clip*>() << t.b << t.d, 10 * SECOND );
+	QVERIFY( t.scene->canTrim( t.a, 0, false, length, true ) );
+	// b would come back 4.96 s, but d is 12 s after c
+	QCOMPARE( length, 0.04 * SECOND );
+	t.scene->shiftClips( QList<Clip*>() << t.d, -11 * SECOND );
+	length = 0.04 * SECOND;
+	QVERIFY( t.scene->canTrim( t.a, 0, false, length, true ) );
+	QCOMPARE( length, 4 * SECOND );
+}
+

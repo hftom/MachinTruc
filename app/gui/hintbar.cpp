@@ -94,10 +94,15 @@ QList<HintBar::Hint> HintBar::hints() const
 				<< Hint( shift, tr("Shift"), tr("with the following clips") )
 				<< Hint( ctrl | shift, tr("Ctrl+Shift"), tr("on all tracks") )
 				<< Hint( ctrl, tr("Ctrl"), tr("without snapping") )
-				<< Hint( ctrl, tr("Ctrl+click"), tr("select several clips") );
+				<< Hint( ctrl, tr("Ctrl+click"), tr("select several clips") )
+				<< Hint( none, tr("Del"), tr("delete") )
+				<< Hint( shift, tr("Shift+Del"), tr("delete and close the gap") )
+				<< Hint( ctrl | shift, tr("Ctrl+Shift+Del"), tr("on all tracks") );
 			break;
 		case CLIPEDGE:
 			list << Hint( none, tr("Drag"), tr("shorten or lengthen") )
+				<< Hint( shift, tr("Shift"), tr("with the following clips") )
+				<< Hint( ctrl | shift, tr("Ctrl+Shift"), tr("on all tracks") )
 				<< Hint( ctrl, tr("Ctrl"), tr("without snapping") );
 			break;
 		case SOURCES:

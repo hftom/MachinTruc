@@ -258,8 +258,25 @@ TopWindow::TopWindow()
 	connect( moveAll, SIGNAL(triggered()), this, SLOT(moveMulti()) );
 	connect( moveFree, SIGNAL(triggered()), this, SLOT(moveMulti()) );
 	QAction *next = menuTimeline->actions().value( menuTimeline->actions().indexOf( actionMoveMulti ) + 1 );
+	QAction *trim = new QAction( tr("Trim, the following clips follow") + "\t" + tr("Shift+drag an edge"), this );
+	QAction *trimAll = new QAction( tr("Trim, on all tracks") + "\t" + tr("Ctrl+Shift+drag an edge"), this );
+	// the keys are handled by keyPressEvent: these are no shortcuts
+	QAction *del = new QAction( tr("Delete") + "\t" + tr("Del"), this );
+	QAction *ripple = new QAction( tr("Delete and close the gap") + "\t" + tr("Shift+Del"), this );
+	QAction *rippleAll = new QAction( tr("Delete and close the gap on all tracks") + "\t" + tr("Ctrl+Shift+Del"), this );
+	connect( del, &QAction::triggered, [this](){ timeline->deleteClips( false, false ); } );
+	connect( ripple, &QAction::triggered, [this](){ timeline->deleteClips( true, false ); } );
+	connect( rippleAll, &QAction::triggered, [this](){ timeline->deleteClips( true, true ); } );
+	connect( trim, &QAction::triggered, [this](){ QMessageBox::information(this, tr("Advice"), tr("Hold down the SHIFT key before dragging an edge of a clip to move the following clips with it.\nHold down CTRL and SHIFT to do it on all tracks.")); } );
+	connect( trimAll, &QAction::triggered, trim, &QAction::trigger );
 	menuTimeline->insertAction( next, moveAll );
 	menuTimeline->insertAction( next, moveFree );
+	menuTimeline->insertAction( next, trim );
+	menuTimeline->insertAction( next, trimAll );
+	menuTimeline->insertSeparator( next );
+	menuTimeline->insertAction( next, del );
+	menuTimeline->insertAction( next, ripple );
+	menuTimeline->insertAction( next, rippleAll );
 	connect( actionSaveImage, SIGNAL(triggered()), vw, SLOT(shot()) );
 
 	// video scopes beside the player, hidden until asked for
@@ -560,6 +577,14 @@ void TopWindow::closeEvent( QCloseEvent *event )
 
 void TopWindow::keyPressEvent( QKeyEvent *event )
 {
+	// not a shortcut: the animation editor and the text fields have their own use of it
+	// not while dragging: the clip under the mouse would be gone
+	if ( event->key() == Qt::Key_Delete && timelineStackedWidget->currentIndex() == 0
+		&& !(QApplication::mouseButtons() & Qt::LeftButton) ) {
+		timeline->deleteClips( event->modifiers() & Qt::ShiftModifier,
+			(event->modifiers() & Qt::ShiftModifier) && (event->modifiers() & Qt::ControlModifier) );
+		return;
+	}
 	if ( event->key() == Qt::Key_Control )
 		vw->controlKeyPressed( true );
 	QMainWindow::keyPressEvent( event );

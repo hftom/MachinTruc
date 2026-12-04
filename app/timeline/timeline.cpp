@@ -10,6 +10,7 @@
 #include "undoclipresize.h"
 #include "undoclipspeed.h"
 #include "undoclipsplit.h"
+#include "undoripple.h"
 #include "undoeffectadd.h"
 #include "undoeffectremove.h"
 #include "undotrackadd.h"
@@ -572,11 +573,24 @@ void Timeline::transitionSelected( TransitionViewItem *it )
 
 void Timeline::clipRightClick( ClipViewItem *cv )
 {
+	if ( !selectedItems.contains( cv ) )
+		itemSelected( cv );
+
 	QMenu menu;
-	menu.addAction( tr("Clip speed") );
+	QAction *speedAction = menu.addAction( tr("Clip speed") );
+	menu.addSeparator();
+	QAction *del = menu.addAction( tr("Delete") + "\t" + tr("Del") );
+	menu.addAction( tr("Delete and close the gap") + "\t" + tr("Shift+Del") );
+	QAction *rippleAll = menu.addAction( tr("Delete and close the gap on all tracks") + "\t" + tr("Ctrl+Shift+Del") );
 	QAction *action = menu.exec( QCursor::pos() );
 	if ( !action )
 		return;
+	if ( action != speedAction ) {
+		// later: the clip is still handling the click
+		QMetaObject::invokeMethod( this, "deleteClips", Qt::QueuedConnection,
+			Q_ARG( bool, action != del ), Q_ARG( bool, action == rippleAll ) );
+		return;
+	}
 
 	Clip *c = cv->getClip();
 	double oldSpeed = c->getSpeed();
@@ -765,13 +779,23 @@ void Timeline::collectMovingItems( double from )
 	for ( int t = 0; t < tracks.count(); ++t ) {
 		QList<QGraphicsItem*> list = tracks.at( t )->childItems();
 		for ( int i = 0; i < list.count(); ++i ) {
-			if ( list.at( i )->data( DATAITEMTYPE ).toInt() < TYPECLIP )
+			if ( list.at( i )->data( DATAITEMTYPE ).toInt() != TYPECLIP )
 				continue;
 			AbstractViewItem *av = (AbstractViewItem*)list.at( i );
 			if ( av->getPosition() > from - margin )
 				movingItems.append( av );
 		}
 	}
+}
+
+
+
+void Timeline::placeClipView( ClipViewItem *cv, double position )
+{
+	cv->setPosition( position );
+	// a transition starts where its clip does
+	if ( cv->getTransition() )
+		cv->getTransition()->setPosition( position );
 }
 
 
@@ -814,7 +838,7 @@ void Timeline::clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipSt
 			double delta = newPos - clip->getPosition();
 			updateMovingTransitions( true );
 			foreach ( AbstractViewItem *av, movingItems )
-				av->moveDelta( delta );
+				placeClipView( (ClipViewItem*)av, av->getPosition() + delta );
 			updateMovingTransitions( false );
 		}
 	}
@@ -983,7 +1007,7 @@ void Timeline::snapResize( AbstractViewItem *item, int way, double &poslen, doub
 		QGraphicsItem *it = snapItems.at( i );
 		if ( it->data( DATAITEMTYPE ).toInt() == TYPECLIP ) {
 			ClipViewItem *cv = (ClipViewItem*)it;
-			if ( cv != item ) {
+			if ( cv != item && !movingItems.contains( cv ) ) {
 				QRectF dst = cv->mapRectToScene( cv->rect() );
 				if ( way == 2 ) {
 					if ( (dst.left() > src.right() - SNAPWIDTH) && (dst.left() < src.right() + SNAPWIDTH) ) {
@@ -1508,6 +1532,128 @@ void Timeline::addSelectionToTimeline()
 	if ( empty ) {
 		emit clipAddedToTimeline(added.first()->getProfile());
 	}
+}
+
+
+
+void Timeline::deleteClips( bool ripple, bool allTracks )
+{
+	// from the end, so that closing a gap does not move the next ones to delete
+	QMap<double, ClipViewItem*> map;
+	foreach ( AbstractViewItem *av, selectedItems ) {
+		if ( av->data( DATAITEMTYPE ).toInt() == TYPECLIP )
+			map.insertMulti( -((ClipViewItem*)av)->getClip()->position(), (ClipViewItem*)av );
+	}
+	if ( map.isEmpty() )
+		return;
+	QList<Clip*> clips;
+	QList<int> ltracks;
+	foreach ( ClipViewItem *cv, map.values() ) {
+		clips.append( cv->getClip() );
+		ltracks.append( getTrack( cv->sceneBoundingRect().topLeft() ) );
+	}
+
+	if ( !ripple ) {
+		UndoClipRemove *u = new UndoClipRemove(this);
+		for ( int i = 0; i < clips.count(); ++i )
+			u->append( clips[i], ltracks[i], scene->getTailTransition(clips[i], ltracks[i]) );
+		undoStack->push(u);
+		return;
+	}
+
+	itemSelected( NULL );
+	undoStack->beginMacro( tr("Delete and close the gap") );
+	for ( int i = 0; i < clips.count(); ++i ) {
+		Clip *c = clips[i];
+		int track = ltracks[i];
+		QList<int> followerTracks;
+		QList<Clip*> followers = scene->rippleFollowers( c, track, allTracks, followerTracks );
+		double delta = scene->rippleLimit( followers, followerTracks, track, scene->rippleDeleteDelta( c, track ) );
+		UndoClipRemove *u = new UndoClipRemove(this);
+		u->append( c, track, scene->getTailTransition(c, track) );
+		undoStack->push(u);
+		if ( !followers.isEmpty() && delta < 0 )
+			undoStack->push( new UndoRipple(this, NULL, track, false, 0, 0, followers, followerTracks, delta) );
+	}
+	undoStack->endMacro();
+}
+
+
+
+void Timeline::syncClipView( Clip *clip, int track )
+{
+	ClipViewItem *cv = getClipViewItem( clip, track );
+	if ( !cv )
+		return;
+	cv->setGeometry( clip->position(), clip->length() );
+	cv->updateTransition( clip->getTransition() ? clip->getTransition()->length() : 0 );
+}
+
+
+
+void Timeline::commandRipple( Clip *clip, int track, bool atStart, double length, QList<Clip*> followers, QList<int> ltracks, double delta )
+{
+	if ( clip )
+		scene->trimClip( clip, atStart, length );
+	scene->shiftClips( followers, delta );
+	if ( clip ) {
+		syncClipView( clip, track );
+		ClipViewItem *cv = getClipViewItem( clip, track );
+		if ( cv )
+			clipThumbRequest( cv, atStart );
+	}
+	for ( int i = 0; i < followers.count(); ++i )
+		syncClipView( followers[i], ltracks[i] );
+	updateAfterEdit(true, true);
+}
+
+
+
+void Timeline::clipItemCanTrim( ClipViewItem *clip, int way, QPointF mouse, double clipStartLen, QPointF clipStartMouse, bool unsnap, bool allTracks )
+{
+	Clip *c = clip->getClip();
+	int track = getTrack( clip->sceneBoundingRect().topLeft() );
+	QList<int> ltracks;
+	QList<Clip*> followers = scene->rippleFollowers( c, track, allTracks, ltracks );
+	if ( movingItems.isEmpty() ) {
+		for ( int i = 0; i < followers.count(); ++i ) {
+			ClipViewItem *cv = getClipViewItem( followers[i], ltracks[i] );
+			if ( !cv )
+				continue;
+			movingItems.append( cv );
+		}
+		movingOrigins.clear();
+		foreach ( AbstractViewItem *av, movingItems )
+			movingOrigins.append( av->getPosition() );
+	}
+
+	double move = ( mouse.x() - clipStartMouse.x() ) * zoom;
+	// the start of the clip stays where it is: its left side moves backward
+	double newLength = way == 2 ? clipStartLen + move : clipStartLen - move;
+	if ( way == 2 && !unsnap )
+		snapResize( clip, way, newLength, mouse.x(), ( clipStartMouse.x() - ((clip->getPosition() + clipStartLen) / zoom) ) );
+	if ( !scene->canTrim( c, track, way != 2, newLength, allTracks ) )
+		return;
+
+	clip->setLength( newLength );
+	for ( int i = 0; i < movingItems.count(); ++i )
+		placeClipView( (ClipViewItem*)movingItems[i], movingOrigins[i] + newLength - c->length() );
+}
+
+
+
+void Timeline::clipItemTrimmed( ClipViewItem *clip, int way, bool allTracks )
+{
+	movingItems.clear();
+	movingOrigins.clear();
+	Clip *c = clip->getClip();
+	int track = getTrack( clip->sceneBoundingRect().topLeft() );
+	double delta = clip->getLength() - c->length();
+	if ( qAbs( delta ) < scene->getProfile().getVideoFrameDuration() / 4.0 )
+		return;
+	QList<int> ltracks;
+	QList<Clip*> followers = scene->rippleFollowers( c, track, allTracks, ltracks );
+	undoStack->push( new UndoRipple(this, c, track, way != 2, c->length(), clip->getLength(), followers, ltracks, delta) );
 }
 
 
@@ -2037,6 +2183,7 @@ void Timeline::commandAddClip(QList<Clip*> clips, QList<int> ltracks, QList<Tran
 
 void Timeline::commandRemoveClip(QList<Clip*> clips, QList<int> ltracks)
 {
+	dragStarts();
 	itemSelected( NULL );
 	for (int i = 0; i < clips.count(); ++i) {
 		int track = ltracks.at(i);
