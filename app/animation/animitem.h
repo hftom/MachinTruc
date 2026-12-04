@@ -32,6 +32,8 @@ public:
 	void keyReleased();
 	bool keyIsEnd( KeyItem *it ) { int i = keys.indexOf( it ); return i == 0 || i == keys.count() - 1; }
 	void seekToKey( KeyItem *it );
+	void gotoKey( int direction ); // the cursor goes to the previous (<0) or next (>0) key
+	void deleteKeyAtCursor();
 	void setFrameDuration( double d ) { frameDuration = d; }
 	void setScrollX( double x ) { scrollX = x; update(); } // the view was scrolled (scene coordinates of its left edge)
 

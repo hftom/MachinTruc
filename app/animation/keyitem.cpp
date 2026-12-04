@@ -82,7 +82,7 @@ QString KeyItem::toolTipText()
 	}
 	if ( anim->keyIsEnd( this ) )
 		return type + "\n" + tr( "Drag: value. Double-click: interpolation." );
-	return type + "\n" + tr( "Drag: value. Ctrl: time. Shift: both." ) + "\n" + tr( "Right-click: delete. Double-click: interpolation." );
+	return type + "\n" + tr( "Drag: value. Ctrl: time. Shift: both." ) + "\n" + tr( "Right-click or Delete: delete. Double-click: interpolation. Ctrl+Left/Right: previous/next key." );
 }
 
 

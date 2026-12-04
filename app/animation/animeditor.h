@@ -32,6 +32,9 @@ private slots:
 	void paramRowChanged( int row );
 	void paramItemChanged( QListWidgetItem *item );
 	void typeButtonClicked( int type );
+	void previousKey() { animItem->gotoKey( -1 ); }
+	void nextKey() { animItem->gotoKey( 1 ); }
+	void deleteKeyAtCursor() { animItem->deleteKeyAtCursor(); }
 	void keyTypeChanged( int type );
 
 private:

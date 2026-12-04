@@ -4,6 +4,7 @@
 #include <QIcon>
 #include <QSignalMapper>
 #include <QScrollBar>
+#include <QShortcut>
 
 #include "animeditor.h"
 
@@ -58,6 +59,11 @@ AnimEditor::AnimEditor( QWidget *parent ) : QWidget( parent ),
 	connect( graphicsView->horizontalScrollBar(), SIGNAL(valueChanged(int)), this, SLOT(viewScrolled(int)) );
 	connect( graphicsView, SIGNAL(sizeChanged(const QSize&)), animScene, SLOT(viewSizeChanged(const QSize&)) );
 	connect( quitBtn, SIGNAL(clicked()), this, SLOT(editorQuit()) );
+
+	// keyboard: only active while the editor is shown (the arrows alone step by frame, Alt+arrows go to the edges of the effect)
+	new QShortcut( QKeySequence( "Ctrl+Left" ), this, SLOT(previousKey()) );
+	new QShortcut( QKeySequence( "Ctrl+Right" ), this, SLOT(nextKey()) );
+	new QShortcut( QKeySequence( Qt::Key_Delete ), this, SLOT(deleteKeyAtCursor()) );
 	connect( removeGraphBtn, SIGNAL(clicked()), this, SLOT(removeGraph()) );
 	setupTypeButtons();
 }

@@ -265,6 +265,44 @@ void AnimItem::seekToKey( KeyItem *it )
 
 
 
+// The cursor goes to the previous or next key of the edited parameter.
+void AnimItem::gotoKey( int direction )
+{
+	if ( !currentParam || !currentFilterWidget || cursorPos < 0 || cursorPos > 1 || keys.isEmpty() )
+		return;
+
+	int target = -1;
+	int at = keyAtCursor( false );
+	if ( at >= 0 )
+		target = at + ( direction < 0 ? -1 : 1 );
+	else {
+		for ( int i = 0; i < currentParam->graph.keys.count(); ++i ) {
+			double x = currentParam->graph.keys[i].x;
+			if ( direction < 0 && x < cursorPos )
+				target = i;
+			else if ( direction > 0 && x > cursorPos ) {
+				target = i;
+				break;
+			}
+		}
+	}
+
+	if ( target >= 0 && target < keys.count() )
+		seekToKey( keys[target] );
+}
+
+
+
+// The key at the cursor is deleted, except the first and the last ones which are the bounds of the animation.
+void AnimItem::deleteKeyAtCursor()
+{
+	int index = keyAtCursor( false );
+	if ( index >= 0 )
+		deleteKey( index );
+}
+
+
+
 void AnimItem::seekFromX( double x )
 {
 	if ( !currentFilterWidget || rect().width() <= 0 )
