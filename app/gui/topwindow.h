@@ -231,6 +231,7 @@ private slots:
 	// the previewed source, put at the playhead
 	void placeSource( bool overwrite, bool allTracks );
 	void dragFromPreview();
+	void sourcePropertiesChanged( Source *source );
 	void videoOverlayHovered( int flags );
 
 	void composerPaused( bool b );

@@ -39,6 +39,8 @@ public:
 	void setOutputResize( QSize size );
 	
 	void newProject( Profile p );
+	// changes the properties of a source, whose frames are then read again
+	void setSourceOverrides( Source *source, int forced, const Profile &values );
 	bool setProfile( Profile p );
 	void animationKeysToAlign( Profile p, int &moved, int &merged );
 	Profile getProfile();

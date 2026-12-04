@@ -173,6 +173,28 @@ void Sampler::switchMode( bool down )
 
 
 
+void Sampler::setSourceOverrides( Source *source, int forced, const Profile &values )
+{
+	stopComposer();
+	metronom->flush();
+	source->setOverrides( forced, values );
+	foreach ( Scene *scene, sceneList + (QList<Scene*>() << preview) ) {
+		QMutexLocker ml( &scene->mutex );
+		foreach ( Track *t, scene->tracks ) {
+			for ( int i = 0; i < t->clipCount(); ++i ) {
+				if ( t->clipAt( i )->getSource() == source ) {
+					t->clipAt( i )->setInput( NULL );
+					scene->update = true;
+				}
+			}
+		}
+	}
+	if ( currentScene != preview )
+		composer->seekTo( currentPTS() );
+}
+
+
+
 void Sampler::setSource( Source *source, double pts )
 {
 	stopComposer();

@@ -101,7 +101,8 @@ class Yadif
 public:
 	Yadif();
 	~Yadif();
-	bool reset( bool sendFields, int videoStreamIndex, AVFormatContext *fmtCtx, AVCodecContext *codecCtx );
+	// parity: 0 top field first, 1 bottom field first, -1 as each frame says
+	bool reset( bool sendFields, int parity, int videoStreamIndex, AVFormatContext *fmtCtx, AVCodecContext *codecCtx );
 	bool pushFrame( AVFrame *f, double pts, double duration, double ratio );
 	AVFrame* pullFrame( double &pts, double &duration, double &ratio );
 
@@ -148,6 +149,11 @@ private:
 
 	void close();
 	void flush();
+	int yadifParity() const {
+		if ( !(inProfile.getVideoForced() & Profile::FORCE_INTERLACE) )
+			return -1;
+		return inProfile.getVideoTopFieldFirst() ? 0 : 1;
+	}
 	bool ffOpen( QString fn );
 	bool getPacket();
 	void freePacket( AVPacket *packet );

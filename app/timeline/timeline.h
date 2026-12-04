@@ -82,6 +82,8 @@ public:
 	void effectCanResize( int way, QPointF mouse, double clipStartPos, double clipStartLen, QPointF clipStartMouse, bool unsnap );
 	void effectResized( int way );
 	void addTitle( Clip *clip, int style );
+	// the pictures of the clips of a source which has changed
+	void refreshThumbs( Source *source );
 	// Puts the part of a source between its in and out points at the playhead,
 	// on the active track. Inserting pushes what follows (of all tracks with
 	// allTracks), overwriting replaces what is there. The playhead goes after

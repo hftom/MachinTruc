@@ -1,12 +1,8 @@
 TODO
 
-2.0
-- title animation (producers ?)
 - Source properties override
 - Show source's filters in filter graph (readonly ?)
-- selection mask
 - multi timeline
 - nested timeline
 - multicam
-- reintroduce glcustom
 - project audio params (samplerate, layout)

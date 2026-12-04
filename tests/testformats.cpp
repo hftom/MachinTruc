@@ -5,6 +5,7 @@
 #include "engine/filter.h"
 #include "engine/parameter.h"
 #include "engine/source.h"
+#include "input/input_ff.h"
 #include "input/rotation.h"
 #include "vfx/cubelut.h"
 #include "vfx/curves.h"
@@ -326,3 +327,78 @@ void TestFormats::sourceInOutPoints()
 	QVERIFY( !source->isTrimmed() );
 	source->release();
 }
+
+
+
+void TestFormats::sourceOverrides()
+{
+	Profile file;
+	file.setVideoSAR( 1.0 );
+	file.setVideoColorSpace( Profile::SPC_709 );
+	file.setVideoColorFullRange( false );
+	Source *source = new Source( InputBase::FFMPEG, "video", file );
+
+	Profile values;
+	values.setVideoSAR( 1.5 );
+	values.setVideoColorFullRange( true );
+	source->setOverrides( Profile::FORCE_SAR | Profile::FORCE_RANGE, values );
+	QCOMPARE( source->getProfile().getVideoSAR(), 1.5 );
+	QCOMPARE( source->getProfile().getVideoColorFullRange(), true );
+	// the others stay as in the file, which is remembered
+	QCOMPARE( source->getProfile().getVideoColorSpace(), (int)Profile::SPC_709 );
+	QCOMPARE( source->getDetectedProfile().getVideoSAR(), 1.0 );
+	// kept when the file is probed again
+	source->setAfter( InputBase::FFMPEG, file );
+	QCOMPARE( source->getProfile().getVideoSAR(), 1.5 );
+	source->setOverrides( 0, Profile() );
+	QCOMPARE( source->getProfile().getVideoSAR(), 1.0 );
+	QCOMPARE( source->getProfile().getVideoForced(), 0 );
+	source->release();
+}
+
+
+
+void TestFormats::overridesReachTheFrames()
+{
+	// test.mp4: 720x576, 25 images per second, progressive
+	InputFF probe;
+	Profile file;
+	QVERIFY( probe.probe( "test.mp4", &file ) );
+	QVERIFY( !file.getVideoInterlaced() );
+	Source *source = new Source( InputBase::FFMPEG, "test.mp4", file );
+	Profile values = file;
+	values.setVideoSAR( 1.25 );
+	values.setVideoColorSpace( Profile::SPC_601_525 );
+	values.setVideoColorPrimaries( Profile::PRI_601_525 );
+	values.setVideoGammaCurve( Profile::GAMMA_601 );
+	values.setVideoColorFullRange( !file.getVideoColorFullRange() );
+	values.setVideoInterlaced( true );
+	values.setVideoTopFieldFirst( false );
+
+	// without, then with all of them, and without again
+	for ( int pass = 0; pass < 3; ++pass ) {
+		source->setOverrides( pass == 1 ? 63 : 0, values );
+		const Profile &used = source->getProfile();
+		InputFF in;
+		in.setProfile( used, used );
+		in.openSeekPlay( "test.mp4", used.getStreamStartTime() );
+		int frames = 0;
+		Frame *f;
+		while ( frames < 8 && (f = in.getVideoFrame()) ) {
+			const Profile &p = f->profile;
+			QCOMPARE( p.getVideoSAR(), used.getVideoSAR() );
+			QCOMPARE( p.getVideoColorSpace(), used.getVideoColorSpace() );
+			QCOMPARE( p.getVideoColorPrimaries(), used.getVideoColorPrimaries() );
+			QCOMPARE( p.getVideoGammaCurve(), used.getVideoGammaCurve() );
+			QCOMPARE( p.getVideoColorFullRange(), used.getVideoColorFullRange() );
+			QCOMPARE( p.getVideoInterlaced(), used.getVideoInterlaced() );
+			delete f;
+			++frames;
+		}
+		in.play( false );
+		// forced interlaced, the pictures go through the deinterlacer
+		QCOMPARE( frames, 8 );
+	}
+	source->release();
+}
+

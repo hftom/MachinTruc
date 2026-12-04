@@ -29,6 +29,10 @@ public:
 
 	Profile();
 	static int bytesPerChannel( Profile *prof );
+	// properties of a source set by the user instead of what its file says
+	enum Forced{ FORCE_SAR = 1, FORCE_INTERLACE = 2, FORCE_COLORSPACE = 4, FORCE_PRIMARIES = 8, FORCE_GAMMA = 16, FORCE_RANGE = 32 };
+	void setVideoForced( int f ) { videoForced = f; }
+	int getVideoForced() const { return videoForced; }
 	QString colorPrimariesName();
 	QString gammaCurveName();	
 	QString colorSpaceName();
@@ -97,6 +101,7 @@ private:
 	int videoChromaLocation;
 	int videoGammaCurve;
 	bool videoColorFullRange;
+	int videoForced;
 	
 	bool haveVideo, haveAudio;
 

@@ -21,6 +21,8 @@ private slots:
 	void animationRemapMergesKeys();
 	void videoRotationFromMetadata();
 	void sourceInOutPoints();
+	void sourceOverrides();
+	void overridesReachTheFrames();
 };
 
 DECLARE_TEST(TestFormats)

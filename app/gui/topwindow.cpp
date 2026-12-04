@@ -214,6 +214,7 @@ TopWindow::TopWindow()
 	outButton->setShortcut( QKeySequence( "O" ) );
 	outButton->setToolTip( tr("Set out point (O)") );
 	connect( sourcePage, SIGNAL(inOutPointsCleared()), this, SLOT(updateInOutPoints()) );
+	connect( sourcePage, SIGNAL(sourcePropertiesChanged(Source*)), this, SLOT(sourcePropertiesChanged(Source*)) );
 
 	connect( switchButton, SIGNAL(toggled(bool)), sampler, SLOT(switchMode(bool)) );
 	hintBar->watch( vw );
@@ -939,6 +940,16 @@ void TopWindow::movePlayhead( double pts )
 	else
 		// the switch to the timeline steps back by one frame
 		sampler->setTimelinePTS( pts + sampler->getCurrentScene()->getProfile().getVideoFrameDuration() );
+}
+
+
+
+void TopWindow::sourcePropertiesChanged( Source *source )
+{
+	// the preview is built again with the new properties
+	if ( !switchButton->isChecked() && sourcePage->hasActiveSource() && sourcePage->sourceActiveSource() == source )
+		sampler->setSource( source, sourcePage->currentPtsActiveSource() );
+	timeline->refreshThumbs( source );
 }
 
 

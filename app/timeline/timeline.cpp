@@ -1896,6 +1896,23 @@ void Timeline::commandSlip( Clip *clip, int track, double start )
 
 
 
+void Timeline::refreshThumbs( Source *source )
+{
+	for ( int t = 0; t < tracks.count(); ++t ) {
+		foreach ( QGraphicsItem *it, tracks.at( t )->childItems() ) {
+			if ( it->data( DATAITEMTYPE ).toInt() != TYPECLIP )
+				continue;
+			ClipViewItem *cv = (ClipViewItem*)it;
+			if ( cv->getClip()->getSource() == source ) {
+				clipThumbRequest( cv, true );
+				clipThumbRequest( cv, false );
+			}
+		}
+	}
+}
+
+
+
 void Timeline::splitCurrentClip()
 {
 	ClipViewItem *cv = getSelectedClip();

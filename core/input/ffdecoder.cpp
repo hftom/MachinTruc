@@ -318,7 +318,7 @@ bool FFDecoder::ffOpen( QString fn )
 		if ( avcodec_open2( videoCodecCtx, videoCodec, NULL ) < 0 ) {
 			return false; // Could not open codec_id
 		}
-		yadif.reset( outProfile.getVideoFrameRate() > inProfile.getVideoFrameRate(), videoStream, formatCtx, videoCodecCtx );
+		yadif.reset( outProfile.getVideoFrameRate() > inProfile.getVideoFrameRate(), yadifParity(), videoStream, formatCtx, videoCodecCtx );
 	}
 
 	if ( audioCodecCtx ) {
@@ -365,7 +365,7 @@ void FFDecoder::flush()
 {
 	resetAudioResampler();
 	if ( haveVideo && doYadif )
-		yadif.reset( doYadif > Yadif1X, videoStream, formatCtx, videoCodecCtx );
+		yadif.reset( doYadif > Yadif1X, yadifParity(), videoStream, formatCtx, videoCodecCtx );
 }
 
 
@@ -443,7 +443,7 @@ bool FFDecoder::seekTo( double p, Frame *f, AudioFrame *af )
 		while ( loop < maxloop ) {
 			before = false;
 			if ( doYadif )
-				yadif.reset( doYadif > Yadif1X, videoStream, formatCtx, videoCodecCtx );
+				yadif.reset( doYadif > Yadif1X, yadifParity(), videoStream, formatCtx, videoCodecCtx );
 			seek( timestamp );
 			if ( !seekDecodeNext( f ) ) {
 				if ( p > tail && timestamp > startTime ) {
@@ -740,8 +740,28 @@ bool FFDecoder::makeFrame( Frame *f, AVFrame *avFrame, double ratio, double pts,
 		}
 	}
 
+	bool interlaced = (avFrame->flags & AV_FRAME_FLAG_INTERLACED) != 0;
+	bool topFirst = (avFrame->flags & AV_FRAME_FLAG_TOP_FIELD_FIRST) != 0;
+
+	// what the user says of the source, instead of the file
+	int forced = inProfile.getVideoForced();
+	if ( forced & Profile::FORCE_SAR )
+		ratio = inProfile.getVideoSAR();
+	if ( forced & Profile::FORCE_INTERLACE ) {
+		interlaced = inProfile.getVideoInterlaced();
+		topFirst = inProfile.getVideoTopFieldFirst();
+	}
+	if ( forced & Profile::FORCE_COLORSPACE )
+		f->profile.setVideoColorSpace( inProfile.getVideoColorSpace() );
+	if ( forced & Profile::FORCE_PRIMARIES )
+		f->profile.setVideoColorPrimaries( inProfile.getVideoColorPrimaries() );
+	if ( forced & Profile::FORCE_GAMMA )
+		f->profile.setVideoGammaCurve( inProfile.getVideoGammaCurve() );
+	if ( forced & Profile::FORCE_RANGE )
+		f->profile.setVideoColorFullRange( inProfile.getVideoColorFullRange() );
+
 	f->setVideoFrame( formatType, videoCodecCtx->width, videoCodecCtx->height,
-					  ratio, (avFrame->flags & AV_FRAME_FLAG_INTERLACED) != 0, (avFrame->flags & AV_FRAME_FLAG_TOP_FIELD_FIRST) != 0, pts, dur, orientation, 0, bitDepth);
+					  ratio, interlaced, topFirst, pts, dur, orientation, 0, bitDepth);
 
 	if (formatType >= Frame::RGBA) {
 		uint8_t *buf = f->data();
@@ -1004,7 +1024,7 @@ AVFrame* Yadif::pullFrame( double &pts, double &duration, double &ratio )
 
 
 
-bool Yadif::reset( bool sendFields, int videoStreamIndex, AVFormatContext *fmtCtx, AVCodecContext *codecCtx )
+bool Yadif::reset( bool sendFields, int parity, int videoStreamIndex, AVFormatContext *fmtCtx, AVCodecContext *codecCtx )
 {
 	if ( filterGraph ) {
 		avfilter_graph_free( &filterGraph );
@@ -1015,11 +1035,11 @@ bool Yadif::reset( bool sendFields, int videoStreamIndex, AVFormatContext *fmtCt
 	durationQueue.clear();
 	twice = sendFields;
 
-	const char *filter_descr;
-	if ( twice )
-		filter_descr = "yadif=1,format=pix_fmts=yuv420p|yuv422p";
-	else
-		filter_descr = "yadif=0,format=pix_fmts=yuv420p|yuv422p";
+	QByteArray description = twice ? "yadif=mode=1" : "yadif=mode=0";
+	if ( parity >= 0 )
+		description += ":parity=" + QByteArray::number( parity );
+	description += ",format=pix_fmts=yuv420p|yuv422p";
+	const char *filter_descr = description.constData();
 	char args[512];
 	int ret = 0;
 	const AVFilter *buffersrc  = avfilter_get_by_name("buffer");

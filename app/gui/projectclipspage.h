@@ -103,6 +103,7 @@ signals:
 	// the source already selected has been clicked
 	void activeSourceClicked();
 	void inOutPointsCleared();
+	void sourcePropertiesChanged( Source *source );
 	void openSourcesBtnClicked();
 	void addSelectionToTimeline();
 	void requestBuiltinThumb(QString, int);

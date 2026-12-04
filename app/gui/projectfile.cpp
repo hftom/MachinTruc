@@ -261,6 +261,41 @@ void ProjectFile::readSource( QDomElement &element )
 		source = new Source( (InputBase::InputType)type, name, prof );
 	}
 	sourcesList.append( source );
+
+	// the properties set by the user, kept even if the file is probed again
+	int forced = 0;
+	Profile values;
+	double osar = element.attribute( "o_sar" ).toDouble();
+	if ( osar >= 0.1 && osar <= 10 ) {
+		forced |= Profile::FORCE_SAR;
+		values.setVideoSAR( osar );
+	}
+	if ( element.hasAttribute( "o_ilace" ) ) {
+		int il = element.attribute( "o_ilace" ).toInt();
+		forced |= Profile::FORCE_INTERLACE;
+		values.setVideoInterlaced( il > 0 );
+		values.setVideoTopFieldFirst( il != 2 );
+	}
+	int value = element.attribute( "o_csp" ).toInt();
+	if ( value > 0 && value < Profile::SPC_LAST ) {
+		forced |= Profile::FORCE_COLORSPACE;
+		values.setVideoColorSpace( value );
+	}
+	value = element.attribute( "o_cprim" ).toInt();
+	if ( value > 0 && value < Profile::PRI_LAST ) {
+		forced |= Profile::FORCE_PRIMARIES;
+		values.setVideoColorPrimaries( value );
+	}
+	value = element.attribute( "o_gamma" ).toInt();
+	if ( value > 0 && value < Profile::GAMMA_LAST ) {
+		forced |= Profile::FORCE_GAMMA;
+		values.setVideoGammaCurve( value );
+	}
+	if ( element.hasAttribute( "o_range" ) ) {
+		forced |= Profile::FORCE_RANGE;
+		values.setVideoColorFullRange( element.attribute( "o_range" ).toInt() > 0 );
+	}
+	source->setOverrides( forced, values );
 	// not set if the file has changed and is probed again
 	if ( source->getType() ) {
 		source->setInPoint( element.attribute( "in" ).toDouble() );
@@ -402,7 +437,7 @@ void ProjectFile::writeSource( QDomNode &parent, Source *source )
 	parent.appendChild( n1 );
 	
 	
-	Profile prof = source->getProfile();
+	Profile prof = source->getDetectedProfile();
 	n1.setAttribute( "type", QString::number( source->getType() ) );
 	n1.setAttribute( "duration", QString::number( prof.getStreamDuration(), 'e', 17 ) );
 	n1.setAttribute( "startTime", QString::number( prof.getStreamStartTime(), 'e', 17 ) );
@@ -428,6 +463,21 @@ void ProjectFile::writeSource( QDomNode &parent, Source *source )
 		n1.setAttribute( "acodec", prof.getAudioCodecName() );
 		n1.setAttribute( "layoutName", prof.getAudioLayoutName() );
 	}
+
+	const Profile &used = source->getProfile();
+	int forced = used.getVideoForced();
+	if ( forced & Profile::FORCE_SAR )
+		n1.setAttribute( "o_sar", QString::number( used.getVideoSAR(), 'e', 17 ) );
+	if ( forced & Profile::FORCE_INTERLACE )
+		n1.setAttribute( "o_ilace", !used.getVideoInterlaced() ? 0 : (used.getVideoTopFieldFirst() ? 1 : 2) );
+	if ( forced & Profile::FORCE_COLORSPACE )
+		n1.setAttribute( "o_csp", used.getVideoColorSpace() );
+	if ( forced & Profile::FORCE_PRIMARIES )
+		n1.setAttribute( "o_cprim", used.getVideoColorPrimaries() );
+	if ( forced & Profile::FORCE_GAMMA )
+		n1.setAttribute( "o_gamma", used.getVideoGammaCurve() );
+	if ( forced & Profile::FORCE_RANGE )
+		n1.setAttribute( "o_range", used.getVideoColorFullRange() ? 1 : 0 );
 
 	if ( source->isTrimmed() ) {
 		n1.setAttribute( "in", QString::number( source->getInPoint(), 'e', 17 ) );

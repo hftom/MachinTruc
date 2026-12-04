@@ -15,6 +15,7 @@ Profile::Profile()
 	videoChromaLocation( LOC_UNDEF ),
 	videoGammaCurve( GAMMA_UNDEF ),
 	videoColorFullRange( true ),
+	videoForced( 0 ),
 	haveVideo( true ),
 	haveAudio( true ),
 	audioSampleRate( DEFAULTSAMPLERATE ),

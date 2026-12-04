@@ -20,6 +20,10 @@ public:
 	const QString & getDisplayName() const;
 	qint64 getSize() const;
 	const Profile & getProfile() const;
+	// what the file says, getProfile() being what is used
+	const Profile & getDetectedProfile() const { return detected; }
+	// replaces the properties of the mask (Profile::Forced) with the given ones
+	void setOverrides( int forced, const Profile &values );
 	InputBase::InputType getType() const;
 
 	FList< QSharedPointer<GLFilter> > videoFilters;
@@ -47,6 +51,9 @@ private:
 	qint64 size;
 	Profile profile;
 	InputBase::InputType type;
+	Profile detected, forcedValues;
+	int forced;
+	void applyOverrides();
 	// 0 for the beginning and the end of the source
 	double inPoint, outPoint;
 	

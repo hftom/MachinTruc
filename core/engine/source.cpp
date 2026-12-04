@@ -9,6 +9,8 @@ Source::Source( InputBase::InputType t, QString path, Profile prof, QString name
 	displayName(nameToDisplay),
 	profile( prof ),
 	type( t ),
+	detected( prof ),
+	forced( 0 ),
 	inPoint( 0 ),
 	outPoint( 0 ),
 	refcount( 1 )
@@ -21,6 +23,7 @@ Source::Source( InputBase::InputType t, QString path, Profile prof, QString name
 Source::Source( QString path )
 	: fileName( path ),
 	type( InputBase::UNDEF ),
+	forced( 0 ),
 	inPoint( 0 ),
 	outPoint( 0 ),
 	refcount( 1 )
@@ -48,8 +51,40 @@ void Source::release()
 
 void Source::setAfter( InputBase::InputType t, Profile prof )
 {
-	profile = prof;
+	detected = prof;
 	type = t;
+	applyOverrides();
+}
+
+
+
+void Source::setOverrides( int mask, const Profile &values )
+{
+	forced = mask;
+	forcedValues = values;
+	applyOverrides();
+}
+
+
+
+void Source::applyOverrides()
+{
+	profile = detected;
+	profile.setVideoForced( forced );
+	if ( forced & Profile::FORCE_SAR )
+		profile.setVideoSAR( forcedValues.getVideoSAR() );
+	if ( forced & Profile::FORCE_INTERLACE ) {
+		profile.setVideoInterlaced( forcedValues.getVideoInterlaced() );
+		profile.setVideoTopFieldFirst( forcedValues.getVideoTopFieldFirst() );
+	}
+	if ( forced & Profile::FORCE_COLORSPACE )
+		profile.setVideoColorSpace( forcedValues.getVideoColorSpace() );
+	if ( forced & Profile::FORCE_PRIMARIES )
+		profile.setVideoColorPrimaries( forcedValues.getVideoColorPrimaries() );
+	if ( forced & Profile::FORCE_GAMMA )
+		profile.setVideoGammaCurve( forcedValues.getVideoGammaCurve() );
+	if ( forced & Profile::FORCE_RANGE )
+		profile.setVideoColorFullRange( forcedValues.getVideoColorFullRange() );
 }
 
 

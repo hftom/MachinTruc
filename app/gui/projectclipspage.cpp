@@ -296,10 +296,22 @@ void ProjectSourcesPage::showSourceProperties()
 	if ( !item )
 		return;
 
-	ProfileDialog *box = new ProfileDialog( this, item->getFileName(), item->getProfile() );
-	box->move( QCursor::pos() );
-	box->exec();
-	delete box;
+	Source *source = item->getSource();
+	ProfileDialog box( this, source );
+	box.move( QCursor::pos() );
+	if ( box.exec() != QDialog::Accepted )
+		return;
+	Profile values;
+	int forced = box.overrides( values );
+	// nothing to read again if nothing changes
+	const Profile &used = source->getProfile();
+	if ( forced == used.getVideoForced() && (!forced || (qFuzzyCompare( values.getVideoSAR(), used.getVideoSAR() )
+		&& values.getVideoInterlaced() == used.getVideoInterlaced() && values.getVideoTopFieldFirst() == used.getVideoTopFieldFirst()
+		&& values.getVideoColorSpace() == used.getVideoColorSpace() && values.getVideoColorPrimaries() == used.getVideoColorPrimaries()
+		&& values.getVideoGammaCurve() == used.getVideoGammaCurve() && values.getVideoColorFullRange() == used.getVideoColorFullRange())) )
+		return;
+	sampler->setSourceOverrides( source, forced, values );
+	emit sourcePropertiesChanged( source );
 }
 
 
