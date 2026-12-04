@@ -1,0 +1,19 @@
+#include "AutoTest.h"
+
+
+
+// the effect graph, the status bar and the handles on the video
+class TestInterface : public QObject
+{
+	Q_OBJECT
+private slots:
+	void init();
+	void cleanup();
+	void copyAndPasteSeveralEffects();
+	void deleteSeveralEffects();
+	void statusBarOverTheTimeline();
+	void statusBarElsewhere();
+	void cropHandlesOnTheVideo();
+};
+
+DECLARE_TEST(TestInterface)

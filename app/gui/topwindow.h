@@ -162,7 +162,6 @@ class ScopePanel;
 class TopWindow : public QMainWindow, protected Ui::MainWindow
 {
 	Q_OBJECT
-	friend class TestApplication;
 public:
 	// the playhead of the timeline, whatever the player shows
 	void movePlayhead( double pts );

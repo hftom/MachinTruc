@@ -1,0 +1,306 @@
+#include "testwindow.h"
+
+#include <QGraphicsSceneHoverEvent>
+#include <QGraphicsSceneMouseEvent>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QTextDocument>
+
+#include "animation/animeditor.h"
+#include "animation/animitem.h"
+#include "animation/keyitem.h"
+#include "gui/clipboard.h"
+#include "gui/fxpage.h"
+#include "gui/graph.h"
+#include "gui/grapheffectitem.h"
+#include "videoout/videowidget.h"
+
+#include "testinterface.h"
+#include "testutil.h"
+
+using namespace TestWindow;
+
+
+
+namespace {
+
+QString effects( Clip *clip )
+{
+	QStringList list;
+	for ( int i = 0; i < clip->videoFilters.count(); ++i )
+		list << clip->videoFilters.at( i )->getIdentifier().mid( 2 );
+	return list.join( "," );
+}
+
+// three clips, the first one with three effects, selected
+struct Graphed
+{
+	Graphed() {
+		Source *source = addSource( "graph", 300 );
+		for ( int i = 0; i < 3; ++i )
+			clips << addClip( source, 0, i * 20, 10 );
+		for ( const char *id : { "GLSaturation", "GLBlur", "GLVignette" } )
+			get()->timeline->addFilter( view( clips[0] ), id, -1 );
+		set( *clips[0]->videoFilters.at( 1 ), "amount", 7.5 );
+		select( clips[0] );
+		graph = get()->fxPage->videoGraph;
+	}
+	void click( int effect, Qt::KeyboardModifiers modifiers = Qt::NoModifier ) {
+		GraphEffectItem *item = graph->effectItems()[effect];
+		item->lastTime = QDateTime::currentDateTime().addSecs( -10 );
+		QGraphicsSceneMouseEvent press( QEvent::GraphicsSceneMousePress );
+		press.setButtons( Qt::LeftButton );
+		press.setButton( Qt::LeftButton );
+		press.setModifiers( modifiers );
+		item->mousePressEvent( &press );
+		QGraphicsSceneMouseEvent release( QEvent::GraphicsSceneMouseRelease );
+		release.setButton( Qt::LeftButton );
+		item->mouseReleaseEvent( &release );
+	}
+	// what the actions of the context menu do, without opening it
+	QList< QSharedPointer<Filter> > marked() {
+		QList<int> indexes;
+		foreach ( GraphEffectItem *item, graph->effectItems() ) {
+			if ( item->isMarked() )
+				indexes << item->index();
+		}
+		return graph->filtersAt( indexes );
+	}
+	QList<Clip*> clips;
+	Graph *graph;
+};
+
+QString plainText( HintBar *bar )
+{
+	QTextDocument document;
+	document.setHtml( bar->text() );
+	return document.toPlainText().trimmed();
+}
+
+int highlighted( HintBar *bar ) { return bar->text().count( "#ffaa00" ); }
+
+void key( bool press, int which, Qt::KeyboardModifiers before )
+{
+	QKeyEvent event( press ? QEvent::KeyPress : QEvent::KeyRelease, which, before );
+	QApplication::sendEvent( get(), &event );
+}
+
+}
+
+
+
+void TestInterface::cleanup()
+{
+	if ( available() )
+		QCOMPARE( unexpectedWindows().join( ", " ), QString() );
+}
+
+
+
+void TestInterface::init()
+{
+	if ( !available() )
+		QSKIP( "no OpenGL display" );
+	reset();
+}
+
+
+
+void TestInterface::copyAndPasteSeveralEffects()
+{
+	Graphed g;
+	QCOMPARE( g.graph->effectItems().count(), 3 );
+	g.click( 0 );
+	g.click( 2, Qt::ControlModifier );
+	QVERIFY( g.graph->effectItems()[0]->isMarked() && g.graph->effectItems()[2]->isMarked() );
+	emit g.graph->filterCopy( g.marked(), false );
+	QCOMPARE( get()->clipboard->getFilters().count(), 2 );
+
+	Timeline *timeline = get()->timeline;
+	select( g.clips[1] );
+	select( g.clips[2], true );
+	timeline->editPaste( get()->clipboard );
+	QCOMPARE( effects( g.clips[1] ), QString( "Saturation,Vignette" ) );
+	QCOMPARE( effects( g.clips[2] ), QString( "Saturation,Vignette" ) );
+	QVERIFY( g.clips[1]->videoFilters.at( 0 ) != g.clips[2]->videoFilters.at( 0 ) );
+	QCOMPARE( timeline->selectedItems.count(), 2 );
+	get()->undoStack.undo();
+	QVERIFY( effects( g.clips[1] ).isEmpty() && effects( g.clips[2] ).isEmpty() );
+
+	select( g.clips[0] );
+	emit g.graph->filterCopy( g.graph->filtersAt( QList<int>() << 0 << 1 << 2 ), false );
+	select( g.clips[1] );
+	timeline->editPaste( get()->clipboard );
+	QCOMPARE( effects( g.clips[1] ), QString( "Saturation,Blur,Vignette" ) );
+	QCOMPARE( param( *g.clips[1]->videoFilters.at( 1 ), "amount" )->value.toDouble(), 7.5 );
+}
+
+
+
+void TestInterface::deleteSeveralEffects()
+{
+	Graphed g;
+	g.click( 0 );
+	g.click( 2, Qt::ControlModifier );
+	emit g.graph->filtersDeleted( g.clips[0], g.marked() );
+	QCOMPARE( effects( g.clips[0] ), QString( "Blur" ) );
+	// one undo puts them back at their places
+	get()->undoStack.undo();
+	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Blur,Vignette" ) );
+	// a plain click clears the marks
+	g.click( 0, Qt::ControlModifier );
+	g.click( 1 );
+	QVERIFY( g.marked().isEmpty() );
+}
+
+
+
+void TestInterface::statusBarOverTheTimeline()
+{
+	HintBar *bar = get()->hintBar;
+	Source *source = addSource( "hovered", 300 );
+	Clip *clip = addClip( source, 0, 0, 20 );
+	ClipViewItem *item = view( clip );
+	auto hover = [&]( double x ) {
+		QGraphicsSceneHoverEvent event( QEvent::GraphicsSceneHoverMove );
+		event.setPos( QPointF( x, 10 ) );
+		item->hoverMoveEvent( &event );
+	};
+	QVERIFY( plainText( bar ).isEmpty() );
+	hover( item->rect().width() / 2 );
+	QVERIFY( plainText( bar ).contains( "on all tracks" ) );
+	QCOMPARE( highlighted( bar ), 0 );
+	// the gesture of the keys held is lit
+	key( true, Qt::Key_Shift, Qt::NoModifier );
+	QVERIFY( highlighted( bar ) > 0 );
+	key( false, Qt::Key_Shift, Qt::ShiftModifier );
+	QCOMPARE( highlighted( bar ), 0 );
+	hover( 1 );
+	QVERIFY( plainText( bar ).contains( "shorten" ) );
+	QGraphicsSceneHoverEvent leave( QEvent::GraphicsSceneHoverLeave );
+	item->hoverLeaveEvent( &leave );
+	QVERIFY( plainText( bar ).isEmpty() );
+	QGraphicsSceneHoverEvent over( QEvent::GraphicsSceneHoverMove );
+	get()->timeline->tracks[0]->hoverMoveEvent( &over );
+	QVERIFY( plainText( bar ).contains( "rectangle" ) );
+}
+
+
+
+void TestInterface::statusBarElsewhere()
+{
+	HintBar *bar = get()->hintBar;
+	QWidget *graph = get()->fxPage->findChild<QWidget*>( "videoGraphView" );
+	QEvent enter( QEvent::Enter ), leave( QEvent::Leave );
+	QApplication::sendEvent( graph, &enter );
+	QVERIFY( plainText( bar ).contains( "effects" ) );
+	QApplication::sendEvent( graph, &leave );
+	QVERIFY( plainText( bar ).isEmpty() );
+
+	Source *source = addSource( "previewed", 12 );
+	selectSource( source );
+	QApplication::sendEvent( get()->vw, &enter );
+	QVERIFY( plainText( bar ).contains( "I / O" ) );
+	QApplication::sendEvent( get()->vw, &leave );
+
+	// the animation editor: its graph, a key, and the first one
+	AnimItem *item = get()->animEditor->animItem;
+	KeyItem first( item ), middle( item ), last( item );
+	item->keys << &first << &middle << &last;
+	QGraphicsSceneHoverEvent move( QEvent::GraphicsSceneHoverMove );
+	item->hoverMoveEvent( &move );
+	QVERIFY( plainText( bar ).contains( "add a key" ) );
+	middle.hoverMoveEvent( &move );
+	QVERIFY( plainText( bar ).contains( "time" ) );
+	first.hoverMoveEvent( &move );
+	QVERIFY( plainText( bar ).contains( "value" ) && !plainText( bar ).contains( "time" ) );
+	item->keys.clear();
+	first.setParentItem( NULL );
+	middle.setParentItem( NULL );
+	last.setParentItem( NULL );
+	get()->quitEditor();
+	QVERIFY( plainText( bar ).isEmpty() );
+}
+
+
+
+void TestInterface::cropHandlesOnTheVideo()
+{
+	// the video widget, given the frame the composer would
+	const int W = 1280, H = 720;
+	VideoWidget video;
+	video.resize( 640, 360 );
+	video.right = 1;
+	video.playing = false;
+	QSharedPointer<GLFilter> crop = FilterCollection::getGlobalInstance()->createVideoFilter( "GLCrop" ).staticCast<GLFilter>();
+	crop->setLength( SECONDS );
+	crop->enableOVD( true );
+	Profile profile;
+	// never freed: the engine owns and recycles its frames, here there is none
+	Frame *frame = new Frame( NULL ), *input = new Frame( NULL );
+	frame->glWidth = W;
+	frame->glHeight = H;
+	frame->glSAR = 1;
+	frame->sample = new ProjectSample();
+	FrameSample *frameSample = new FrameSample();
+	frame->sample->frames.append( frameSample );
+	frameSample->frame = input;
+	frameSample->videoFilters.append( crop );
+	video.lastFrame = frame;
+	QList<Effect*> effects = crop->getMovitEffects();
+
+	auto draw = [&]() {
+		input->glWidth = W;
+		input->glHeight = H;
+		input->glSAR = 1;
+		input->glOVD = 0;
+		input->glOVDTransformList.clear();
+		input->editing = true;
+		crop->process( effects, 0, input, &profile );
+		QImage image( 640, 360, QImage::Format_RGB32 );
+		image.fill( QColor( 120, 160, 90 ) );
+		QPainter painter( &image );
+		video.drawOVD( &painter, false );
+		return image;
+	};
+	auto mouse = [&]( QEvent::Type type, QPointF at, Qt::KeyboardModifiers modifiers ) {
+		QMouseEvent event( type, at, at, type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+			type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, modifiers );
+		if ( type == QEvent::MouseButtonPress )
+			video.mousePressEvent( &event );
+		else if ( type == QEvent::MouseMove )
+			video.mouseMoveEvent( &event );
+		else
+			video.mouseReleaseEvent( &event );
+	};
+	QObject::connect( &video, &VideoWidget::ovdUpdateSignal, []( QList<OVDUpdateMessage> messages ) {
+		for ( auto &m : messages )
+			m.filter->ovdUpdate( m.messageType, m.values );
+	} );
+	auto drag = [&]( QPointF from, QPointF to, Qt::KeyboardModifiers modifiers = Qt::NoModifier ) {
+		draw();
+		mouse( QEvent::MouseMove, from, modifiers );
+		mouse( QEvent::MouseButtonPress, from, modifiers );
+		for ( int i = 1; i <= 5; ++i ) {
+			mouse( QEvent::MouseMove, from + (to - from) * i / 5.0, modifiers );
+			draw();
+		}
+		mouse( QEvent::MouseButtonRelease, to, modifiers );
+	};
+	auto edge = [&]( const char *id ) { return param( *crop, id )->value.toDouble(); };
+
+	// widget pixels are half image pixels
+	drag( QPointF( 0, 180 ), QPointF( 160, 180 ) );
+	QVERIFY( qAbs( edge( "left" ) - 25 ) < 0.5 );
+	QImage image = draw();
+	QVERIFY( qGreen( image.pixel( 60, 180 ) ) < 90 );
+	QCOMPARE( qGreen( image.pixel( 400, 180 ) ), 160 );
+	drag( QPointF( 639.5, 0.5 ), QPointF( 560, 45 ) );
+	QVERIFY( qAbs( edge( "right" ) - 12.5 ) < 0.5 && qAbs( edge( "top" ) - 12.5 ) < 0.5 );
+	// inside: the frame moves, keeping its size
+	double width = 100 - edge( "left" ) - edge( "right" );
+	drag( QPointF( 360, 200 ), QPointF( 5, 5 ) );
+	QVERIFY( edge( "left" ) < 0.01 && edge( "top" ) < 0.01 );
+	QVERIFY( qAbs( 100 - edge( "left" ) - edge( "right" ) - width ) < 0.01 );
+	video.lastFrame = NULL;
+}

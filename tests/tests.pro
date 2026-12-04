@@ -17,7 +17,11 @@ SOURCES = main.cpp \
 	testproject.cpp \
 	testtimeline.cpp \
 	testeffects.cpp \
-	testapplication.cpp
+	testapplication.cpp \
+	testwindow.cpp \
+	testediting.cpp \
+	testsources.cpp \
+	testinterface.cpp
 
 HEADERS = AutoTest.h \
 	testutil.h \
@@ -29,7 +33,11 @@ HEADERS = AutoTest.h \
 	testproject.h \
 	testtimeline.h \
 	testeffects.h \
-	testapplication.h
+	testapplication.h \
+	testwindow.h \
+	testediting.h \
+	testsources.h \
+	testinterface.h
 
 # the whole application, to open its main window
 include( ../app/sources.pri )
@@ -43,6 +51,9 @@ LIBS += $$OUT_PWD/../core/libcore.a
 PRE_TARGETDEPS += $$OUT_PWD/../core/libcore.a
 
 CONFIG += c++11
+
+# the tests of the interface look at private members
+QMAKE_CXXFLAGS += -fno-access-control
 CONFIG += debug
 
 CONFIG += link_pkgconfig

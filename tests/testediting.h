@@ -1,0 +1,29 @@
+#include "AutoTest.h"
+
+
+
+// the editing of the timeline, with the mouse and the keys
+class TestEditing : public QObject
+{
+	Q_OBJECT
+private slots:
+	void init();
+	void cleanup();
+	void deleteLeavesAGap();
+	void rippleDelete();
+	void rippleTrim();
+	void rippleTrimKeepsTransitions();
+	void moveAllTracks();
+	void moveAllTracksWithTransitions();
+	void rightClickDuringADrag();
+	void roll();
+	void slip();
+	void insert();
+	void overwrite();
+	void insertRefusedInATransition();
+	void playheadComesBackWithUndo();
+	void dragSeveralSources();
+	void trackHeight();
+};
+
+DECLARE_TEST(TestEditing)

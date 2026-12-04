@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+# Which part of the code the tests run. Builds an instrumented copy of the
+# library and of the tests in ../build/coverage, runs them and sums what gcov
+# says. Only needs gcov, which comes with gcc.
+#
+#   tests/coverage              by folder, and the least covered files
+#   tests/coverage --files      every file
+#
+# A line counted is a line run by the tests, not one whose result is checked.
+
+import collections
+import json
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+BUILD = os.path.join(ROOT, 'build', 'coverage')
+QMAKE = '/usr/lib/qt5/bin/qmake' if os.access('/usr/lib/qt5/bin/qmake', os.X_OK) else 'qmake'
+FLAGS = ['QMAKE_CXXFLAGS+=--coverage', 'QMAKE_CFLAGS+=--coverage', 'QMAKE_LFLAGS+=--coverage']
+
+
+def run(command, folder, log):
+    with open(log, 'a') as out:
+        if subprocess.call(command, cwd=folder, stdout=out, stderr=out) != 0:
+            sys.exit('failed: %s, see %s' % (' '.join(command), log))
+
+
+def build_and_run():
+    log = os.path.join(BUILD, 'build.log')
+    os.makedirs(BUILD, exist_ok=True)
+    open(log, 'w').close()
+    for name, project in (('core', 'core/core.pro'), ('tests', 'tests/tests.pro')):
+        folder = os.path.join(BUILD, name)
+        os.makedirs(folder, exist_ok=True)
+        print('building %s...' % name, flush=True)
+        run([QMAKE, os.path.join(ROOT, project)] + FLAGS, folder, log)
+        run(['make', '-j%d' % os.cpu_count()], folder, log)
+    # what the previous run counted
+    for folder, _, files in os.walk(BUILD):
+        for f in files:
+            if f.endswith('.gcda'):
+                os.remove(os.path.join(folder, f))
+    print('running the tests...', flush=True)
+    run(['./tests'], os.path.join(BUILD, 'tests'), os.path.join(BUILD, 'run.log'))
+
+
+def mine(rel):
+    """the code of the project: not the generated one, nor vidstab"""
+    return (rel.startswith(('core/', 'app/')) and not rel.startswith('core/vidstab')
+            and not os.path.basename(rel).startswith(('moc_', 'ui_', 'qrc_')))
+
+
+def collect():
+    # file -> line -> run; a header is counted in every object including it
+    lines = collections.defaultdict(dict)
+    for folder, _, files in os.walk(BUILD):
+        for f in files:
+            if not f.endswith('.gcno'):
+                continue
+            out = subprocess.run(['gcov', '--json-format', '--stdout', f], cwd=folder,
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+            for chunk in out.decode(errors='replace').splitlines():
+                if not chunk.startswith('{'):
+                    continue
+                data = json.loads(chunk)
+                cwd = data.get('current_working_directory', folder)
+                for entry in data['files']:
+                    path = os.path.realpath(os.path.join(cwd, entry['file']))
+                    rel = os.path.relpath(path, ROOT)
+                    if not mine(rel):
+                        continue
+                    for line in entry['lines']:
+                        number = line['line_number']
+                        lines[rel][number] = lines[rel].get(number, False) or line['count'] > 0
+    return lines
+
+
+def count(lines, files):
+    return sum(sum(lines[f].values()) for f in files), sum(len(lines[f]) for f in files)
+
+
+def show(name, hit, total):
+    print('  %-40s %6d / %6d  %3.0f %%' % (name, hit, total, 100.0 * hit / max(total, 1)))
+
+
+def report(lines, every_file):
+    groups = collections.defaultdict(list)
+    for f in lines:
+        groups[os.path.dirname(f)].append(f)
+
+    print('\nby folder:')
+    for group in sorted(groups, key=lambda g: -count(lines, groups[g])[1]):
+        show(group, *count(lines, groups[group]))
+
+    if every_file:
+        print('\nby file:')
+        for f in sorted(lines):
+            show(f, *count(lines, [f]))
+    else:
+        print('\nmost lines never run:')
+        missed = lambda f: count(lines, [f])[1] - count(lines, [f])[0]
+        for f in sorted(lines, key=lambda f: -missed(f))[:15]:
+            show(f, *count(lines, [f]))
+
+    print()
+    show('TOTAL', *count(lines, list(lines)))
+
+
+if __name__ == '__main__':
+    build_and_run()
+    report(collect(), '--files' in sys.argv[1:])

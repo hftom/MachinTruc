@@ -1,0 +1,21 @@
+#include "AutoTest.h"
+
+
+
+// the sources, their preview, and the project they belong to
+class TestSources : public QObject
+{
+	Q_OBJECT
+private slots:
+	void init();
+	void cleanup();
+	void inAndOutPoints();
+	void dragFromThePlayer();
+	void clickTheSourceToSeeItAgain();
+	void outPointAtTheFrameRateOfTheSource();
+	void properties();
+	void unsavedChanges();
+	void titleOnlyProject();
+};
+
+DECLARE_TEST(TestSources)
