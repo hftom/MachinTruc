@@ -88,7 +88,8 @@ private:
 	void makeThumb( ThumbRequest &request );
 	void compileShader( ThumbRequest &request );
 	
-	QImage getSourceThumb( Frame *f, bool border );
+	// scale: of the icon size, for pictures shown larger
+	QImage getSourceThumb( Frame *f, bool border, int scale = 1 );
 	
 	QList<ThumbRequest> requestList;
 	QList<ThumbRequest> resultList;

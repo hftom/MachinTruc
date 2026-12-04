@@ -45,7 +45,7 @@ private:
 class ThumbStripCache
 {
 public:
-	enum { HEIGHT = 40 };
+	enum { HEIGHT = 80 };
 
 	static ThumbStripCache* instance();
 

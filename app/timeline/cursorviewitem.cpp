@@ -11,7 +11,7 @@
 CursorViewItem::CursorViewItem() : isMoving(false)
 {
 	setData( DATAITEMTYPE, TYPECURSOR );
-	setRect( 0, 0, 10, TRACKVIEWITEMHEIGHT - 2 );
+	setRect( 0, 0, 10, trackHeight() - 2 );
 	setAcceptHoverEvents(true);
 	
 	setPen( QColor(0, 255, 0, 100) );
@@ -26,7 +26,7 @@ CursorViewItem::CursorViewItem() : isMoving(false)
 void CursorViewItem::setActiveTrack( int t )
 {
 	activeTrack = qMax(t, 0);
-	markerYPos = rect().height() - 4 - (TRACKVIEWITEMHEIGHT / 2) - (activeTrack * TRACKVIEWITEMHEIGHT);
+	markerYPos = rect().height() - 4 - (trackHeight() / 2) - (activeTrack * trackHeight());
 	update();
 }
 
@@ -57,7 +57,7 @@ void CursorViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *o
 void CursorViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 {
 	if ( event->buttons() & Qt::RightButton ) {
-		setActiveTrack((rect().height() - event->pos().y() - 5 - RULERDOCKHEIGHT) / TRACKVIEWITEMHEIGHT);
+		setActiveTrack((rect().height() - event->pos().y() - 5 - RULERDOCKHEIGHT) / trackHeight());
 		return;
 	}
 	startMoveOffset = event->scenePos().x() - mapToScene( rect().topLeft() ).x();

@@ -1,14 +1,15 @@
 #include "abstractviewitem.h"
+#include "typeitem.h"
 
 
 
-AbstractViewItem::AbstractViewItem( double heightFactor )
+AbstractViewItem::AbstractViewItem( double factor )
 	: selected( 0 ),
 	position( 0 ),
 	length( 0 ),
-	scaleFactor( 1 )
+	scaleFactor( 1 ),
+	heightFactor( factor )
 {
-	height = heightFactor * TRACKVIEWITEMHEIGHT;
 }
 
 
@@ -72,5 +73,5 @@ void AbstractViewItem::updateGeometry()
 	if ( width < 0 )
 		width = 0;
 	setPos( x, 2 );
-	setRect( 0, 0, width, height - 3 );
+	setRect( 0, 0, width, (int)(heightFactor * trackHeight()) - 3 );
 }

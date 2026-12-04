@@ -24,7 +24,17 @@
 #define RULERWIDTH 400.0
 #define RULERDOCKHEIGHT 18.0
 #define RULERHEIGHT 18.0
-#define TRACKVIEWITEMHEIGHT 42
+#define TRACKHEIGHTDEFAULT 42
+#define TRACKHEIGHTMIN 30
+#define TRACKHEIGHTMAX 120
+
+// the height of the tracks, the same for all, set by the user
+inline int & trackHeight()
+{
+	static int height = TRACKHEIGHTDEFAULT;
+	return height;
+}
+
 #define SNAPWIDTH 12
 
 

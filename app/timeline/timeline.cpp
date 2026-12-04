@@ -92,7 +92,7 @@ void Timeline::viewMouseMove( QPointF pos )
 	if ( ruler->isDocked() || t == tc - 1)
 		y = 0;
 	else
-		y = (double)(tc -1 - t) * (TRACKVIEWITEMHEIGHT + 1);
+		y = (double)(tc -1 - t) * (trackHeight() + 1);
 
 	ruler->setPosition( qMax( 0.0, pos.x() - RULERWIDTH / 2 ), y );
 
@@ -154,9 +154,42 @@ void Timeline::viewSizeChanged( const QSize &size )
 
 
 
+void Timeline::setTrackHeight( int height )
+{
+	height = qBound( TRACKHEIGHTMIN, height, TRACKHEIGHTMAX );
+	if ( height == trackHeight() )
+		return;
+	trackHeight() = height;
+
+	for ( int i = 0; i < tracks.count(); ++i ) {
+		TrackViewItem *track = tracks.at( tracks.count() - 1 - i );
+		QRectF r = track->rect();
+		r.setHeight( height );
+		track->setRect( r );
+		track->setPos( 0, ((height + 1) * i) + RULERDOCKHEIGHT );
+	}
+	// clips, transitions and effects
+	foreach ( QGraphicsItem *it, items() ) {
+		int type = it->data( DATAITEMTYPE ).toInt();
+		// not the ruler nor the playhead, which are other kinds of items
+		if ( type == TYPECLIP || type == TYPETRANSITION || type == TYPEFILTER )
+			((AbstractViewItem*)it)->updateHeight();
+	}
+	cursor->setHeight( (tracks.count() * (height + 1)) + RULERDOCKHEIGHT );
+	cursor->setActiveTrack( cursor->getActiveTrack() );
+	updateAfterEdit(false, true);
+	update();
+}
+
+
+
 void Timeline::wheelEvent( QGraphicsSceneWheelEvent *e )
 {
-	if ( e->modifiers() & Qt::ControlModifier ) {
+	if ( (e->modifiers() & Qt::ControlModifier) && (e->modifiers() & Qt::ShiftModifier) ) {
+		setTrackHeight( trackHeight() + (e->delta() > 0 ? 6 : -6) );
+		e->accept();
+	}
+	else if ( e->modifiers() & Qt::ControlModifier ) {
 		zoomInOut( e->delta() > 0 );
 		e->accept();
 	}
@@ -1205,7 +1238,7 @@ void Timeline::updateLength()
 	QRectF r = rulerDock->rect();
 	r.setWidth( maxlen );
 	rulerDock->setRect( r );
-	setSceneRect( 0, 0, maxlen, tracks.count() * TRACKVIEWITEMHEIGHT );
+	setSceneRect( 0, 0, maxlen, tracks.count() * trackHeight() );
 }
 
 
@@ -2687,7 +2720,7 @@ void Timeline::commandTrackAddRemove(int index, bool remove, bool noparent)
 		removeItem( it );
 		delete it;
 		for ( int i = 0; i < tracks.count(); ++i )
-			tracks.at( tracks.count() - 1 - i )->setPos( 0, ((TRACKVIEWITEMHEIGHT + 1) * i) + RULERDOCKHEIGHT );
+			tracks.at( tracks.count() - 1 - i )->setPos( 0, ((trackHeight() + 1) * i) + RULERDOCKHEIGHT );
 	}
 	else {
 		TrackViewItem *tv = new TrackViewItem();
@@ -2695,10 +2728,10 @@ void Timeline::commandTrackAddRemove(int index, bool remove, bool noparent)
 		addItem( tv );
 		int i;
 		for ( i = 0; i < tracks.count(); ++i )
-			tracks.at( tracks.count() - 1 - i )->setPos( 0, ((TRACKVIEWITEMHEIGHT + 1) * i) + RULERDOCKHEIGHT );
+			tracks.at( tracks.count() - 1 - i )->setPos( 0, ((trackHeight() + 1) * i) + RULERDOCKHEIGHT );
 	}
 	
-	cursor->setHeight( (tracks.count() * (TRACKVIEWITEMHEIGHT + 1)) + RULERDOCKHEIGHT );
+	cursor->setHeight( (tracks.count() * (trackHeight() + 1)) + RULERDOCKHEIGHT );
 	cursor->setActiveTrack(0);
 	updateAfterEdit(false, true);
 }

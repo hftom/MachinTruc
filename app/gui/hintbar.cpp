@@ -126,6 +126,7 @@ QList<HintBar::Hint> HintBar::hints() const
 				<< Hint( ctrl | shift, tr("Ctrl+Shift+drag"), tr("add to the selection") )
 				<< Hint( ctrl, tr("Ctrl+drag"), tr("scroll") )
 				<< Hint( ctrl, tr("Ctrl+wheel"), tr("zoom") )
+				<< Hint( ctrl | shift, tr("Ctrl+Shift+wheel"), tr("track height") )
 				<< Hint( none, tr("Right click"), tr("add or delete tracks") );
 			break;
 		case GRAPH:

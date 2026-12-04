@@ -8,6 +8,7 @@
 #include <QShortcut>
 #include <QStyle>
 
+#include "timeline/typeitem.h"
 #include "gui/vumeter.h"
 #include "vfx/titlerenderer.h"
 #include "gui/scopes.h"
@@ -281,6 +282,16 @@ TopWindow::TopWindow()
 	menuTimeline->insertAction( next, roll );
 	menuTimeline->insertAction( next, slip );
 	menuTimeline->insertSeparator( next );
+	QAction *taller = new QAction( tr("Higher tracks") + "\t" + tr("Ctrl+Shift+wheel"), this );
+	QAction *lower = new QAction( tr("Lower tracks"), this );
+	QAction *usual = new QAction( tr("Default track height"), this );
+	connect( taller, &QAction::triggered, [this](){ timeline->setTrackHeight( trackHeight() + 12 ); } );
+	connect( lower, &QAction::triggered, [this](){ timeline->setTrackHeight( trackHeight() - 12 ); } );
+	connect( usual, &QAction::triggered, [this](){ timeline->setTrackHeight( TRACKHEIGHTDEFAULT ); } );
+	menuTimeline->insertAction( next, taller );
+	menuTimeline->insertAction( next, lower );
+	menuTimeline->insertAction( next, usual );
+	menuTimeline->insertSeparator( next );
 	menuTimeline->insertAction( next, del );
 	menuTimeline->insertAction( next, ripple );
 	menuTimeline->insertAction( next, rippleAll );
@@ -351,6 +362,7 @@ TopWindow::TopWindow()
 	scopeAction->setChecked( appConfig.value("scopesVisible").toBool() );
 	waveformAction->setChecked( appConfig.value("waveforms", true).toBool() );
 	filmstripAction->setChecked( appConfig.value("filmstrip", true).toBool() );
+	timeline->setTrackHeight( appConfig.value("trackHeight", TRACKHEIGHTDEFAULT).toInt() );
 	videoSplitter->restoreState( appConfig.value("videoSplitter").toByteArray() );
 	timelineSplitter->restoreState( appConfig.value("timelineSplitter").toByteArray() );
 	//sourcePage->getSplitter()->restoreState( appConfig.value("sourceSplitter").toByteArray() );
@@ -578,6 +590,7 @@ void TopWindow::closeEvent( QCloseEvent *event )
 	appConfig.setValue( "scopesVisible", scopeAction->isChecked() );
 	appConfig.setValue( "waveforms", waveformAction->isChecked() );
 	appConfig.setValue( "filmstrip", filmstripAction->isChecked() );
+	appConfig.setValue( "trackHeight", trackHeight() );
 	appConfig.setValue( "videoSplitter", videoSplitter->saveState() );
 	appConfig.setValue( "timelineSplitter", timelineSplitter->saveState() );
 	//appConfig.setValue( "sourceSplitter", sourcePage->getSplitter()->saveState() );

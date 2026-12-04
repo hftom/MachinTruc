@@ -11,7 +11,7 @@
 class AbstractViewItem : public QGraphicsRectItem
 {
 public:
-	AbstractViewItem( double heightFactor = 1.0 );
+	AbstractViewItem( double factor = 1.0 );
 	virtual ~AbstractViewItem() {}
 	
 	void setPosition( double pos );
@@ -24,6 +24,8 @@ public:
 	void setScale( double scale );
 	
 	virtual void setSelected( int i ) = 0;
+	// the height of the tracks has changed
+	void updateHeight() { updateGeometry(); }
 	
 protected:
 	int selected;
@@ -34,7 +36,7 @@ protected:
 private:
 	void updateGeometry();
 	
-	int height;
+	double heightFactor;
 };
 
 #endif // ABSTRACTVIEWITEM_H

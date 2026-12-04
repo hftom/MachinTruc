@@ -129,6 +129,8 @@ public:
 	void thumbResultReady( ThumbRequest result );
 	
 	void zoomInOut( bool in );
+	// of all tracks, kept between TRACKHEIGHTMIN and TRACKHEIGHTMAX
+	void setTrackHeight( int height );
 	void selectAll();
 	void editCopy(ClipBoard *clipboard);
 	void editCut(ClipBoard *clipboard);

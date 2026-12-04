@@ -25,7 +25,7 @@ extern "C" {
 #include "thumbstrip.h"
 
 #define STRIP_MAGIC 0x4d545354
-#define STRIP_VERSION 2
+#define STRIP_VERSION 3
 #define MAXIMAGES 3600
 
 

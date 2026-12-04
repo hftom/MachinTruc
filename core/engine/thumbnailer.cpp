@@ -211,7 +211,7 @@ void Thumbnailer::makeThumb( ThumbRequest &request )
 {
 	int nf = (request.thumbPTS - request.profile.getStreamStartTime()) / request.profile.getVideoFrameDuration();
 	QString filename = QCryptographicHash::hash( request.filePath.toUtf8(), QCryptographicHash::Sha256 ).toHex();
-	filename += "." + QString::number( nf ) + THUMB_EXTENSION;
+	filename += "." + QString::number( nf ) + ".x2" + THUMB_EXTENSION;
 	QDir dir;
 	if ( cdThumbDir( dir ) ) {
 		if ( QFile::exists( dir.filePath( filename ) ) ) {
@@ -241,7 +241,8 @@ void Thumbnailer::makeThumb( ThumbRequest &request )
 			for ( int i = 0; i < request.profile.getVideoFrameRate() + 2; ++i )
 				f = input->getVideoFrame();
 		}
-		request.thumb = getSourceThumb( f, false );
+		// twice the icon size: tracks can be high
+		request.thumb = getSourceThumb( f, false, 2 );
 		if ( !request.thumb.isNull() ) {
 			if ( cdThumbDir( dir ) ) {
 				request.thumb.save( dir.filePath( filename ) );
@@ -324,7 +325,7 @@ void Thumbnailer::compileShader( ThumbRequest &request )
 
 
 
-QImage Thumbnailer::getSourceThumb( Frame *f, bool border )
+QImage Thumbnailer::getSourceThumb( Frame *f, bool border, int scale )
 {
 	if ( !f )
 		return QImage();
@@ -349,12 +350,13 @@ QImage Thumbnailer::getSourceThumb( Frame *f, bool border )
 	branch->input->process( f, f->pts() );
 
 	int iw, ih;
+	const int boxWidth = ICONSIZEWIDTH * scale, boxHeight = ICONSIZEHEIGHT * scale;
 	if ( ar >= ICONSIZEWIDTH / ICONSIZEHEIGHT ) {
-		iw = ICONSIZEWIDTH;
+		iw = boxWidth;
 		ih = qMax( 1.0, iw / ar );
 	}
 	else {
-		ih = ICONSIZEHEIGHT;
+		ih = boxHeight;
 		iw = qMax( 1.0, ih * ar );
 	}
 	if ( f->orientation() ) {
@@ -389,7 +391,8 @@ QImage Thumbnailer::getSourceThumb( Frame *f, bool border )
 	fbo->release();
 	
 	if ( f->type() == Frame::GLSL && f->profile.getVideoCodecName() == "Blank" ) {
-		QImage trans(":/images/icons/transparency.png");
+		QImage trans = QImage(":/images/icons/transparency.png").convertToFormat( QImage::Format_ARGB32 )
+			.scaled( iw, ih, Qt::IgnoreAspectRatio );
 		for ( int i = 0; i < ih; ++i )
 			memcpy( data + iw * 4 * i, trans.constScanLine( i ), iw * 4 );
 	}
@@ -402,10 +405,10 @@ QImage Thumbnailer::getSourceThumb( Frame *f, bool border )
 		p.drawImage( (ICONSIZEWIDTH - iw) / 2 + 2, (ICONSIZEHEIGHT - ih) / 2 + 2, QImage( data, iw, ih, QImage::Format_ARGB32 ) );
 	}
 	else {
-		img = QImage( ICONSIZEWIDTH, ICONSIZEHEIGHT, QImage::Format_ARGB32 );
+		img = QImage( boxWidth, boxHeight, QImage::Format_ARGB32 );
 		img.fill( QColor(0,0,0) );
 		QPainter p(&img);
-		p.drawImage( (ICONSIZEWIDTH - iw) / 2, (ICONSIZEHEIGHT - ih) / 2, QImage( data, iw, ih, QImage::Format_ARGB32 ) );
+		p.drawImage( (boxWidth - iw) / 2, (boxHeight - ih) / 2, QImage( data, iw, ih, QImage::Format_ARGB32 ) );
 	}
 
 	delete f;

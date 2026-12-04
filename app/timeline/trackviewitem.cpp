@@ -11,7 +11,7 @@ TrackViewItem::TrackViewItem()
 {
 	setData( DATAITEMTYPE, TYPETRACK );
 	setAcceptHoverEvents( true );
-	setRect( 0, 0, 1, TRACKVIEWITEMHEIGHT );
+	setRect( 0, 0, 1, trackHeight() );
 	
 	QLinearGradient grad( QPointF(0, 0), QPointF(0, 1) );
 	grad.setCoordinateMode( QGradient::ObjectBoundingMode );

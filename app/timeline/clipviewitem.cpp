@@ -21,7 +21,7 @@
 #include "afx/audiovolume.h"
 #include "vfx/gltitle.h"
 
-// height of the waveform over thumbnails, tracks are low
+// height of the waveform over thumbnails, for a clip 39 pixels high
 #define WAVEHEIGHT 15
 #define TITLEHEIGHT 13
 
@@ -246,7 +246,7 @@ void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
 
 	QRectF r = rect();
 	// over the thumbnails if there are some, otherwise all the room under the title
-	double height = source->getProfile().hasVideo() ? WAVEHEIGHT : r.height() - TITLEHEIGHT;
+	double height = source->getProfile().hasVideo() ? qMax( (double)WAVEHEIGHT, r.height() * WAVEHEIGHT / 39.0 ) : r.height() - TITLEHEIGHT;
 	QRectF area( r.left() + 1, r.bottom() - height, r.width() - 1, height );
 	int first = qMax( (int)area.left(), (int)exposed.left() - 1 );
 	int last = qMin( (int)area.right(), (int)exposed.right() + 1 );
@@ -360,6 +360,7 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 	}
 
 	// draw thumbs
+	painter->setRenderHint( QPainter::SmoothPixmapTransform );
 #if QT_VERSION < 0x050000
 	inside.setWidth( inside.width() + 1 );
 #endif
@@ -372,7 +373,7 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 		QRectF ir( inside ); 
 		ir.setWidth( ir.height() * src.width() / src.height() );
 		if ( ir.width() > w ) {
-			src.setX( (ir.width() - w) * src.height() / src.height() );
+			src.setX( (ir.width() - w) * src.height() / ir.height() );
 			painter->drawImage( inside, endThumb, src );
 		}
 		else {
