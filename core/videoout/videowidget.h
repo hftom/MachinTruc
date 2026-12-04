@@ -194,6 +194,7 @@ protected :
 	void mousePressEvent( QMouseEvent * event );
 	void mouseMoveEvent( QMouseEvent * event );
 	void mouseReleaseEvent( QMouseEvent * event );
+	void leaveEvent( QEvent *event );
 
 private:
 	void openglDraw();
@@ -221,6 +222,9 @@ private:
 	bool picking;
 	bool keepRatio;
 	bool draggable;
+	// of the overlay under the pointer, 0 if none
+	int overlayFlags;
+	void setOverlayFlags( int flags );
 	static VideoWidget *mainInstance;
 	QColor colorAt( const QPointF &pos );
 
@@ -232,6 +236,7 @@ signals:
 	void pickCancelled();
 	void playPause();
 	void dragRequested();
+	void overlayHovered( int flags );
 	void wheelSeek( int );
 	void move( int, int );
 	void newComposerContext(QGLWidget*);

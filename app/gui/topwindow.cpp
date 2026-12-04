@@ -179,6 +179,7 @@ TopWindow::TopWindow()
 	connect( vw, SIGNAL(ovdUpdateSignal(QList<OVDUpdateMessage>)), animEditor, SLOT(ovdUpdate(QList<OVDUpdateMessage>)) );
 	connect( vw, SIGNAL(playPause()), this, SLOT(videoPlayPause()) );
 	connect( vw, SIGNAL(dragRequested()), this, SLOT(dragFromPreview()) );
+	connect( vw, SIGNAL(overlayHovered(int)), this, SLOT(videoOverlayHovered(int)) );
 	connect( vw, SIGNAL(wheelSeek(int)), sampler, SLOT(wheelSeek(int)) );
 	connect( vw, SIGNAL(newComposerContext(QGLWidget*)), this, SLOT(setComposerContext(QGLWidget*)) );
 	connect( vw, SIGNAL(newMetronomContext(QGLWidget*)), sampler, SLOT(setMetronomContext(QGLWidget*)) );
@@ -848,6 +849,17 @@ void TopWindow::setOutPoint()
 
 
 
+void TopWindow::videoOverlayHovered( int flags )
+{
+	// only the crop handles are told
+	if ( flags & FilterTransform::DIM )
+		hintBar->setContext( HintBar::CROP );
+	else if ( !vw->property( "hintContext" ).toInt() )
+		hintBar->setContext( HintBar::NONE );
+}
+
+
+
 // the source shown by the player is dragged to the timeline, as from the list:
 // only what is between its in and out points is put there
 void TopWindow::dragFromPreview()
@@ -1002,6 +1014,9 @@ void TopWindow::composerPaused( bool b )
 	playToolButton->blockSignals( true );
 	playToolButton->setChecked( !b );
 	playToolButton->blockSignals( false );
+	// an effect being edited shows its handles only in a picture drawn while paused
+	if ( b && stackedWidget->currentIndex() == 1 )
+		sampler->updateFrame();
 }
 
 

@@ -1,3 +1,4 @@
+#include <QPainterPath>
 #include <stdio.h>
 #include <sys/time.h>
 #include <math.h>
@@ -59,6 +60,7 @@ VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBu
 	picking( false ),
 	keepRatio( false ),
 	draggable( false ),
+	overlayFlags( 0 ),
 	scopeReadFbo( 0 ),
 	scopeDrawFbo( 0 ),
 	scopeRenderBuffer( 0 ),
@@ -475,10 +477,12 @@ void VideoWidget::mouseMoveEvent( QMouseEvent * event )
 		return;
 	}
 	int target = 0;
+	int flags = 0;
 	if ( !playing && lastFrame && lastFrame->sample ) {
 		for ( int i = 0; i < lastFrame->sample->frames.count(); ++i ) {
 			Frame *f = lastFrame->sample->frames[i]->frame ;
 			if ( f && f->glOVD ) {
+				flags = f->glOVD;
 				if ( leftButtonPressed ) {
 					keepRatio = event->modifiers() & Qt::ShiftModifier;
 					if ( ovdTarget > 0 )
@@ -539,6 +543,7 @@ void VideoWidget::mouseMoveEvent( QMouseEvent * event )
 		}
 	}
 	
+	setOverlayFlags( flags );
 	ovdTarget = target;
 	if ( ovdTarget == 0 && cursor().shape() != Qt::ArrowCursor )
 		setCursor( QCursor(Qt::ArrowCursor) );
@@ -550,6 +555,24 @@ void VideoWidget::controlKeyPressed( bool down )
 {
 	QMouseEvent event( QEvent::MouseMove, mapFromGlobal( QCursor::pos() ), Qt::NoButton, Qt::NoButton, down ? Qt::ControlModifier : Qt::NoModifier );
 	mouseMoveEvent( &event );
+}
+
+
+
+void VideoWidget::setOverlayFlags( int flags )
+{
+	if ( flags == overlayFlags )
+		return;
+	overlayFlags = flags;
+	emit overlayHovered( flags );
+}
+
+
+
+void VideoWidget::leaveEvent( QEvent *event )
+{
+	setOverlayFlags( 0 );
+	QGLWidget::leaveEvent( event );
 }
 
 
@@ -638,6 +661,14 @@ void VideoWidget::drawOVD( QPainter *painter, bool nonSquare )
 			double sc = (double)width() / (lastFrame->glSAR * lastFrame->glWidth) * right;
 			ovdPoints = QTransform::fromScale( sc, sc ).map( ovdPoints );
 			ovdPoints = QTransform::fromTranslate( (double)width() / 2.0, (double)height() / 2.0 ).map( ovdPoints );
+
+			if ( f->glOVD & FilterTransform::DIM ) {
+				QPainterPath outside;
+				outside.addRect( rect() );
+				outside.addPolygon( ovdPoints );
+				outside.closeSubpath();
+				painter->fillPath( outside, QColor( 0, 0, 0, 150 ) );
+			}
 
 			painter->setPen( "black" );
 			painter->drawPolygon( ovdPoints );

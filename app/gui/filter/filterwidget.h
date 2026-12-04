@@ -31,6 +31,10 @@ private slots:
 	}
 	void ovdValueChanged( ParameterWidget *exclude );
 	
+protected:
+	void showEvent( QShowEvent *event );
+	void hideEvent( QHideEvent *event );
+
 private:
 	Clip *clip;
 	QSharedPointer<Filter> filter;

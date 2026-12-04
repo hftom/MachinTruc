@@ -100,6 +100,11 @@ QList<HintBar::Hint> HintBar::hints() const
 			list << Hint( none, tr("Drag"), tr("shorten or lengthen") )
 				<< Hint( ctrl, tr("Ctrl"), tr("without snapping") );
 			break;
+		case CROP:
+			list << Hint( none, tr("Drag a side or corner"), tr("crop") )
+				<< Hint( shift, tr("Shift+corner"), tr("keep the proportions") )
+				<< Hint( none, tr("Drag inside"), tr("move the frame") );
+			break;
 		case TRACK:
 			list << Hint( none, tr("Click"), tr("move the playhead") )
 				<< Hint( shift, tr("Shift+drag"), tr("select with a rectangle") )

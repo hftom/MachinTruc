@@ -225,6 +225,7 @@ private slots:
 	void setOutPoint();
 	void updateInOutPoints();
 	void dragFromPreview();
+	void videoOverlayHovered( int flags );
 
 	void composerPaused( bool b );
 	void playPause( bool playing );

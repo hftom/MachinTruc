@@ -136,6 +136,9 @@ public:
 		return image;
 	}
 
+	// with the frame as it is
+	void processFrame( double pts ) { filter->process( effects, pts, &frame, &profile ); }
+
 	Frame frame, frame2;
 
 private:
@@ -403,3 +406,67 @@ void TestEffects::titlePlaybackEndsOnTheFullTitle()
 		}
 	}
 }
+
+
+
+void TestEffects::cropShowsTheWholePictureOnlyWhileEdited()
+{
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLCrop" );
+	f->setLength( MICROSECOND );
+	set( *f, "left", 25.0 );
+	Profile profile;
+	// playing or rendering to a file, even with the handles asked for
+	for ( int editing = 0; editing < 2; ++editing ) {
+		for ( int handles = 0; handles < 2; ++handles ) {
+			f->enableOVD( handles );
+			Frame frame;
+			Chain::resetFrame( frame );
+			frame.editing = editing;
+			gl( f )->getDescriptor( 0, &frame, &profile );
+			QCOMPARE( frame.glWidth, editing && handles ? W : W * 3 / 4 );
+		}
+	}
+}
+
+
+
+void TestEffects::cropHandles()
+{
+	// a chain, for the frame drawn over the video
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLCrop" );
+	f->setLength( MICROSECOND );
+	set( *f, "left", 10.0 );
+	set( *f, "right", 30.0 );
+	f->enableOVD( true );
+	Chain chain( gl( f ), picture() );
+	auto draw = [&]() {
+		Chain::resetFrame( chain.frame );
+		chain.frame.editing = true;
+		chain.processFrame( 0 );
+	};
+	draw();
+	QVERIFY( chain.frame.glOVD & FilterTransform::DIM );
+	QCOMPARE( chain.frame.glOVDRect.width(), W * 0.6 );
+
+	// the left side goes to the middle: its size, then its center, as the video widget sends them
+	double right = W / 2.0 - W * 0.3;
+	f->ovdUpdate( "stretch", QPointF( right, H ) );
+	f->ovdUpdate( "translate", QPointF( right / 2.0, 0 ) );
+	QVERIFY( qAbs( param( *f, "left" )->value.toDouble() - 50 ) < 0.01 );
+	QVERIFY( qAbs( param( *f, "right" )->value.toDouble() - 30 ) < 0.01 );
+	QCOMPARE( param( *f, "top" )->value.toDouble(), 0.0 );
+
+	// dragged out of the picture: the other side does not move
+	draw();
+	f->ovdUpdate( "stretch", QPointF( W, H ) );
+	f->ovdUpdate( "translate", QPointF( right - W / 2.0, 0 ) );
+	QCOMPARE( param( *f, "left" )->value.toDouble(), 0.0 );
+	QVERIFY( qAbs( param( *f, "right" )->value.toDouble() - 30 ) < 0.01 );
+
+	// moving the frame keeps its size and stops on the edge
+	draw();
+	f->ovdUpdate( "translate", QPointF( W, 0 ) );
+	QVERIFY( qAbs( param( *f, "left" )->value.toDouble() - 30 ) < 0.01 );
+	QVERIFY( qAbs( param( *f, "right" )->value.toDouble() ) < 0.01 );
+}
+

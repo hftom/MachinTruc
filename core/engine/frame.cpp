@@ -11,6 +11,7 @@ Frame::Frame( MQueue<Frame*> *origin )
 	mmi( 0 ),
 	sample( NULL ),
 	isDuplicate( false ),
+	editing( false ),
 	pType( Frame::NONE ),
 	fb( NULL ),
 	pb( NULL ),

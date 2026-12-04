@@ -15,6 +15,8 @@ private slots:
 	void everyVideoFilterRenders();
 	void everyTransitionRenders();
 	void renderingKeepsTheSettings();
+	void cropShowsTheWholePictureOnlyWhileEdited();
+	void cropHandles();
 	void neutralSettingsChangeNothing();
 	void chromaKeyRemovesTheScreen();
 	void shapeMaskMatchesItsFrame();

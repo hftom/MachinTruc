@@ -187,7 +187,31 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 	
 	updateVisibility();
 
-	filter->enableOVD( true );
+	// the crop changes the picture while edited: only when on screen
+	if ( filter->getIdentifier() != "GLCrop" )
+		filter->enableOVD( true );
+}
+
+
+
+void FilterWidget::showEvent( QShowEvent *event )
+{
+	QWidget::showEvent( event );
+	if ( filter->getIdentifier() == "GLCrop" ) {
+		filter->enableOVD( true );
+		emit updateFrame();
+	}
+}
+
+
+
+void FilterWidget::hideEvent( QHideEvent *event )
+{
+	QWidget::hideEvent( event );
+	if ( filter->getIdentifier() == "GLCrop" ) {
+		filter->enableOVD( false );
+		emit updateFrame();
+	}
 }
 
 

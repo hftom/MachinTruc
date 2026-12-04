@@ -116,6 +116,9 @@ public:
 	QRectF glOVDRect;
 	QList<FilterTransform> glOVDTransformList;
 	bool paddingAuto, resizeAuto, sarAuto;
+	// Set when the picture is paused and not rendered to a file: an effect being
+	// edited may then show something else than its result.
+	bool editing;
 
 private:
 	int pType;

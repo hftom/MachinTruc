@@ -508,6 +508,7 @@ void Composer::movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPoi
 {
 	double pts = sampler->currentPTS();
 	f->paddingAuto = f->resizeAuto = f->sarAuto = false;
+	f->editing = !playing && outputResize.width() <= 0;
 	f->glWidth = f->profile.getVideoWidth();
 	f->glHeight = f->profile.getVideoHeight();
 	f->glSAR = f->profile.getVideoSAR();
