@@ -42,6 +42,7 @@ ClipViewItem::ClipViewItem( Clip *c, double scale ) : AbstractViewItem(),
 	firstMove( true ),
 	multiMove( false ),
 	allTracks( false ),
+	altDrag( false ),
 	transition( NULL )
 {
 	setData( DATAITEMTYPE, TYPECLIP );
@@ -461,6 +462,7 @@ void ClipViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 	}
 	
 	firstMove = true;
+	altDrag = event->modifiers() & Qt::AltModifier;
 	multiMove = event->modifiers() & Qt::ShiftModifier;
 	// Ctrl+Shift: all tracks
 	allTracks = multiMove && (event->modifiers() & Qt::ControlModifier);
@@ -496,8 +498,12 @@ void ClipViewItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 	if ( firstMove )
 		t->undockRuler();
 	firstMove = false;
+	if ( altDrag && moveResize )
+		t->clipItemCanRoll( this, moveResize, event->scenePos(), moveStartMouse, unsnap );
+	else if ( altDrag )
+		t->clipItemSlip( this, event->scenePos(), moveStartMouse );
 	// with Shift, what follows the clip stays with its end
-	if ( moveResize && multiMove )
+	else if ( moveResize && multiMove )
 		t->clipItemCanTrim( this, moveResize, event->scenePos(), moveStartLength, moveStartMouse, unsnap, allTracks );
 	else if ( moveResize )
 		t->clipItemCanResize( this, moveResize, event->scenePos(), moveStartPosition, moveStartLength, moveStartMouse, unsnap );
@@ -514,7 +520,11 @@ void ClipViewItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 	if ( firstMove )
 		return;
 	Timeline* t = (Timeline*)scene();
-	if ( moveResize && multiMove )
+	if ( altDrag && moveResize )
+		t->clipItemRolled( this, moveResize );
+	else if ( altDrag )
+		t->clipItemSlipped( this );
+	else if ( moveResize && multiMove )
 		t->clipItemTrimmed( this, moveResize, allTracks );
 	else if ( moveResize )
 		t->clipItemResized( this, moveResize );

@@ -11,6 +11,7 @@
 #include "undoclipspeed.h"
 #include "undoclipsplit.h"
 #include "undoripple.h"
+#include "undoroll.h"
 #include "undoplayhead.h"
 #include "undoeffectadd.h"
 #include "undoeffectremove.h"
@@ -44,6 +45,8 @@ Timeline::Timeline( TopWindow *parent, QUndoStack *stack ) : QGraphicsScene(),
 	topParent( parent ),
 	selectWindowItem( NULL ),
 	forceEnsureVisible( false ),
+	slipping( NULL ),
+	slipOrigin( 0 ),
 	undoStack(stack)
 {
 	setBackgroundBrush( QBrush( QColor(20,20,20) ) );
@@ -1778,6 +1781,117 @@ QString Timeline::placeSource( Source *source, bool overwrite, bool allTracks )
 	if ( empty )
 		emit clipAddedToTimeline( clip->getProfile() );
 	return QString();
+}
+
+
+
+void Timeline::clipItemCanRoll( ClipViewItem *clip, int way, QPointF mouse, QPointF clipStartMouse, bool unsnap )
+{
+	Clip *c = clip->getClip();
+	int track = getTrack( clip->sceneBoundingRect().topLeft() );
+	Clip *partner = scene->rollPartner( c, track, way != 2 );
+	if ( !partner )
+		return;
+	ClipViewItem *other = getClipViewItem( partner, track );
+	if ( movingItems.isEmpty() )
+		movingItems.append( other );
+	Clip *left = way == 2 ? c : partner, *right = way == 2 ? partner : c;
+
+	double delta = ( mouse.x() - clipStartMouse.x() ) * zoom;
+	if ( !unsnap ) {
+		// the dragged end snaps, but not on the neighbour which follows
+		double edge = ( way == 2 ? c->length() : c->position() ) + delta;
+		double itemX = clipStartMouse.x() - ( (way == 2 ? c->position() + c->length() : c->position()) / zoom );
+		snapResize( clip, way, edge, mouse.x(), itemX );
+		delta = edge - ( way == 2 ? c->length() : c->position() );
+	}
+	delta = scene->rollLimit( left, right, track, delta );
+
+	ClipViewItem *leftView = way == 2 ? clip : other, *rightView = way == 2 ? other : clip;
+	leftView->setLength( left->length() + delta );
+	rightView->setLength( right->length() - delta );
+	placeClipView( rightView, right->position() + delta );
+}
+
+
+
+void Timeline::clipItemRolled( ClipViewItem *clip, int way )
+{
+	if ( movingItems.isEmpty() )
+		return;
+	ClipViewItem *other = (ClipViewItem*)movingItems.first();
+	movingItems.clear();
+	int track = getTrack( clip->sceneBoundingRect().topLeft() );
+	ClipViewItem *leftView = way == 2 ? clip : other, *rightView = way == 2 ? other : clip;
+	Clip *left = leftView->getClip(), *right = rightView->getClip();
+	double delta = leftView->getLength() - left->length();
+	if ( qAbs( delta ) < scene->getProfile().getVideoFrameDuration() / 4.0 )
+		return;
+	undoStack->push( new UndoRoll(this, left, right, track, delta) );
+}
+
+
+
+void Timeline::commandRoll( Clip *left, Clip *right, int track, double delta )
+{
+	scene->roll( left, right, delta );
+	syncClipView( left, track );
+	syncClipView( right, track );
+	ClipViewItem *cv = getClipViewItem( left, track );
+	if ( cv )
+		clipThumbRequest( cv, false );
+	cv = getClipViewItem( right, track );
+	if ( cv )
+		clipThumbRequest( cv, true );
+	updateAfterEdit(true, true);
+}
+
+
+
+void Timeline::clipItemSlip( ClipViewItem *clip, QPointF mouse, QPointF clipStartMouse )
+{
+	Clip *c = clip->getClip();
+	if ( c->getSource()->getType() != InputBase::FFMPEG )
+		return;
+	if ( slipping != c ) {
+		slipping = c;
+		slipOrigin = c->start();
+	}
+	c->setStart( slipOrigin );
+	double start = scene->slipStart( c, ( mouse.x() - clipStartMouse.x() ) * zoom );
+	// the waveform and the pictures of the clip follow at once
+	c->setStart( start );
+	clip->update();
+	double moved = (start - slipOrigin) / MICROSECOND;
+	topParent->showMessage( tr("Slip: %1 s").arg( QString( moved > 0 ? "+" : "" ) + QLocale().toString( moved, 'f', 2 ) ) );
+}
+
+
+
+void Timeline::clipItemSlipped( ClipViewItem *clip )
+{
+	Clip *c = clip->getClip();
+	if ( slipping != c )
+		return;
+	slipping = NULL;
+	double start = c->start();
+	c->setStart( slipOrigin );
+	if ( start != slipOrigin )
+		undoStack->push( new UndoSlip(this, c, getTrack( clip->sceneBoundingRect().topLeft() ), slipOrigin, start) );
+}
+
+
+
+void Timeline::commandSlip( Clip *clip, int track, double start )
+{
+	scene->slip( clip, start );
+	ClipViewItem *cv = getClipViewItem( clip, track );
+	if ( cv ) {
+		clipThumbRequest( cv, true );
+		clipThumbRequest( cv, false );
+		cv->update();
+	}
+	updateAfterEdit(true, false);
 }
 
 

@@ -165,6 +165,8 @@ class TopWindow : public QMainWindow, protected Ui::MainWindow
 public:
 	// the playhead of the timeline, whatever the player shows
 	void movePlayhead( double pts );
+	// a short message over the video
+	void showMessage( const QString &text );
 	TopWindow();
 	
 	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title );

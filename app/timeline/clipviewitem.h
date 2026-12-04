@@ -63,6 +63,8 @@ private:
 	bool firstMove;
 	bool multiMove;
 	bool allTracks;
+	// Alt: roll or slip
+	bool altDrag;
 	
 	QImage startThumb, endThumb;
 	

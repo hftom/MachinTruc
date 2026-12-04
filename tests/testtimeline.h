@@ -13,6 +13,8 @@ private slots:
 	void rippleDeleteKeepsTransitions();
 	void rippleTrim();
 	void rippleTrimLimits();
+	void rollMovesTheCut();
+	void slipShowsAnotherPart();
 };
 
 DECLARE_TEST(TestTimeline)

@@ -89,12 +89,19 @@ public:
 	QString placeSource( Source *source, bool overwrite, bool allTracks );
 	void moveCursor( double pts );
 	void commandPlayhead( double pts );
+	// Alt+drag: an end of a clip rolls the cut with its neighbour, the clip itself slips
+	void clipItemCanRoll( ClipViewItem *clip, int way, QPointF mouse, QPointF clipStartMouse, bool unsnap );
+	void clipItemRolled( ClipViewItem *clip, int way );
+	void clipItemSlip( ClipViewItem *clip, QPointF mouse, QPointF clipStartMouse );
+	void clipItemSlipped( ClipViewItem *clip );
+	void commandRoll( Clip *left, Clip *right, int track, double delta );
+	void commandSlip( Clip *clip, int track, double start );
 	void previewEffect();
 	
 	void transitionSelected( TransitionViewItem *it );
 	void clipDoubleClicked();
 	// a new drag starts
-	void dragStarts() { movingItems.clear(); movingOrigins.clear(); }
+	void dragStarts() { movingItems.clear(); movingOrigins.clear(); slipping = NULL; }
 	// what the pointer is over, a HintBar::Context
 	void hover( int context ) { emit hovered( context ); }
 	void clipRightClick( ClipViewItem *cv );
@@ -248,6 +255,9 @@ private:
 
 	TimelineScroller timelineScroller;
 	
+	// the clip being slipped and where it started in its file
+	Clip *slipping;
+	double slipOrigin;
 	QUndoStack *undoStack;
 	
 signals:

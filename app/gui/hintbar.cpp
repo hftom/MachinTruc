@@ -32,7 +32,7 @@ void HintBar::setContext( int c )
 		return;
 	context = c;
 	// the keys may have changed while another application had them
-	modifiers = QApplication::queryKeyboardModifiers() & (Qt::ShiftModifier | Qt::ControlModifier);
+	modifiers = QApplication::queryKeyboardModifiers() & (Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier);
 	update();
 }
 
@@ -40,7 +40,7 @@ void HintBar::setContext( int c )
 
 void HintBar::setModifiers( Qt::KeyboardModifiers m )
 {
-	m &= Qt::ShiftModifier | Qt::ControlModifier;
+	m &= Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier;
 	if ( m == modifiers )
 		return;
 	modifiers = m;
@@ -60,6 +60,8 @@ bool HintBar::eventFilter( QObject *object, QEvent *event )
 				key = Qt::ShiftModifier;
 			else if ( e->key() == Qt::Key_Control )
 				key = Qt::ControlModifier;
+			else if ( e->key() == Qt::Key_Alt )
+				key = Qt::AltModifier;
 			// the event of a modifier key does not include itself
 			if ( key )
 				setModifiers( event->type() == QEvent::KeyPress ? e->modifiers() | key : e->modifiers() & ~key );
@@ -93,6 +95,7 @@ QList<HintBar::Hint> HintBar::hints() const
 			list << Hint( none, tr("Drag"), tr("move") )
 				<< Hint( shift, tr("Shift"), tr("with the following clips") )
 				<< Hint( ctrl | shift, tr("Ctrl+Shift"), tr("on all tracks") )
+				<< Hint( Qt::AltModifier, tr("Alt"), tr("slip the content") )
 				<< Hint( ctrl, tr("Ctrl"), tr("without snapping") )
 				<< Hint( ctrl, tr("Ctrl+click"), tr("select several clips") )
 				<< Hint( none, tr("Del"), tr("delete") )
@@ -103,6 +106,7 @@ QList<HintBar::Hint> HintBar::hints() const
 			list << Hint( none, tr("Drag"), tr("shorten or lengthen") )
 				<< Hint( shift, tr("Shift"), tr("with the following clips") )
 				<< Hint( ctrl | shift, tr("Ctrl+Shift"), tr("on all tracks") )
+				<< Hint( Qt::AltModifier, tr("Alt"), tr("roll the cut") )
 				<< Hint( ctrl, tr("Ctrl"), tr("without snapping") );
 			break;
 		case SOURCES:

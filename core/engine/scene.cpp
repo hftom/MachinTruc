@@ -555,32 +555,108 @@ void Scene::shiftClips( const QList<Clip*> &clips, double delta )
 
 
 
-bool Scene::canTrim( Clip *clip, int track, bool atStart, double &newLength, bool allTracks )
+double Scene::minLength( Clip *clip, int track )
 {
 	double frame = profile.getVideoFrameDuration();
-	double margin = frame / 4.0;
 	Track *t = tracks[track];
 	int index = t->indexOf( clip );
-
 	// the transitions keep their length
 	double shared = 0;
 	if ( index > 0 )
 		shared += qMax( t->clipAt( index - 1 )->position() + t->clipAt( index - 1 )->length() - clip->position(), 0.0 );
 	if ( index < t->clipCount() - 1 )
 		shared += qMax( clip->position() + clip->length() - t->clipAt( index + 1 )->position(), 0.0 );
-	newLength = qMax( nearestPTS( qMax( newLength, 0.0 ), frame ), qMax( nearestPTS( shared, frame ), frame ) );
+	return qMax( nearestPTS( shared, frame ), frame );
+}
 
+
+
+double Scene::maxLength( Clip *clip, bool atStart )
+{
+	// pictures and generators last as long as wanted
+	if ( clip->getSource()->getType() != InputBase::FFMPEG )
+		return 1e15;
+	double frame = profile.getVideoFrameDuration();
+	double speed = qAbs( clip->getSpeed() );
+	double first = clip->getSource()->getProfile().getStreamStartTime();
+	double last = first + clip->getSource()->getProfile().getStreamDuration();
+	// the end of the file part which moves: reversed clips play it backward
+	bool movesIn = atStart == (clip->getSpeed() >= 0);
+	double max = movesIn ? clip->length() + (clip->start() - first) / speed : (last - clip->start()) / speed;
+	return qint64( (max + frame / 4.0) / frame ) * frame;
+}
+
+
+
+Clip* Scene::rollPartner( Clip *clip, int track, bool atStart )
+{
+	double margin = profile.getVideoFrameDuration() / 4.0;
+	Track *t = tracks[track];
+	int index = t->indexOf( clip );
+	int left = atStart ? index - 1 : index;
+	if ( index < 0 || left < 0 || left + 1 >= t->clipCount() )
+		return NULL;
+	Clip *a = t->clipAt( left ), *b = t->clipAt( left + 1 );
+	if ( a->position() + a->length() < b->position() - margin )
+		return NULL;
+	return atStart ? a : b;
+}
+
+
+
+double Scene::rollLimit( Clip *left, Clip *right, int track, double delta )
+{
+	double frame = profile.getVideoFrameDuration();
+	double most = qMin( maxLength( left, false ) - left->length(), right->length() - minLength( right, track ) );
+	double least = qMax( minLength( left, track ) - left->length(), right->length() - maxLength( right, true ) );
+	delta = qBound( qMin( least, 0.0 ), delta, qMax( most, 0.0 ) );
+	// whole frames, nearestPTS only rounding positive times
+	return delta < 0 ? -nearestPTS( -delta, frame ) : nearestPTS( delta, frame );
+}
+
+
+
+void Scene::roll( Clip *left, Clip *right, double delta )
+{
+	trimClip( left, false, left->length() + delta );
+	trimClip( right, true, right->length() - delta );
+	shiftClips( QList<Clip*>() << right, delta );
+}
+
+
+
+double Scene::slipStart( Clip *clip, double delta )
+{
+	if ( clip->getSource()->getType() != InputBase::FFMPEG )
+		return clip->start();
+	double speed = clip->getSpeed();
+	double used = clip->length() * qAbs( speed );
+	double first = clip->getSource()->getProfile().getStreamStartTime();
+	double last = first + clip->getSource()->getProfile().getStreamDuration() - used;
+	double move = delta < 0 ? -nearestPTS( -delta, profile.getVideoFrameDuration() ) : nearestPTS( delta, profile.getVideoFrameDuration() );
+	return qBound( first, clip->start() - move * speed, qMax( first, last ) );
+}
+
+
+
+void Scene::slip( Clip *clip, double newStart )
+{
+	QMutexLocker ml( &mutex );
+	clip->setStart( newStart );
+	clip->setInput( NULL );
+	update = true;
+}
+
+
+
+bool Scene::canTrim( Clip *clip, int track, bool atStart, double &newLength, bool allTracks )
+{
+	double frame = profile.getVideoFrameDuration();
+	double margin = frame / 4.0;
+	newLength = qMax( nearestPTS( qMax( newLength, 0.0 ), frame ), minLength( clip, track ) );
 	// no further than what the file holds
-	if ( clip->getSource()->getType() == InputBase::FFMPEG ) {
-		double speed = qAbs( clip->getSpeed() );
-		double first = clip->getSource()->getProfile().getStreamStartTime();
-		double last = first + clip->getSource()->getProfile().getStreamDuration();
-		// the end of the file part which moves: reversed clips play it backward
-		bool movesIn = atStart == (clip->getSpeed() >= 0);
-		double max = movesIn ? clip->length() + (clip->start() - first) / speed : (last - clip->start()) / speed;
-		if ( newLength > max + margin )
-			newLength = qint64( (max + margin) / frame ) * frame;
-	}
+	if ( newLength > maxLength( clip, atStart ) + margin )
+		newLength = maxLength( clip, atStart );
 
 	QList<int> ltracks;
 	QList<Clip*> followers = rippleFollowers( clip, track, allTracks, ltracks );

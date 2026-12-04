@@ -124,6 +124,7 @@ HEADERS = \
 	timeline/undoclipspeed.h\
 	timeline/undoclipsplit.h\
 	timeline/undoripple.h\
+	timeline/undoroll.h\
 	timeline/undoplayhead.h\
 	timeline/undoeffectadd.h\
 	timeline/undoeffectmove.h\

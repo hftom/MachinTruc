@@ -273,6 +273,12 @@ TopWindow::TopWindow()
 	menuTimeline->insertAction( next, moveFree );
 	menuTimeline->insertAction( next, trim );
 	menuTimeline->insertAction( next, trimAll );
+	QAction *roll = new QAction( tr("Roll the cut between two clips") + "\t" + tr("Alt+drag an edge"), this );
+	QAction *slip = new QAction( tr("Slip the content of a clip") + "\t" + tr("Alt+drag"), this );
+	connect( roll, &QAction::triggered, [this](){ QMessageBox::information(this, tr("Advice"), tr("Hold down the ALT key and drag the edge shared by two clips to move the cut between them.\nHold down the ALT key and drag a clip to show another part of its file.")); } );
+	connect( slip, &QAction::triggered, roll, &QAction::trigger );
+	menuTimeline->insertAction( next, roll );
+	menuTimeline->insertAction( next, slip );
 	menuTimeline->insertSeparator( next );
 	menuTimeline->insertAction( next, del );
 	menuTimeline->insertAction( next, ripple );
@@ -914,6 +920,13 @@ void TopWindow::placeSource( bool overwrite, bool allTracks )
 	QString error = timeline->placeSource( sourcePage->sourceActiveSource(), overwrite, allTracks );
 	if ( !error.isEmpty() )
 		vw->showOSDMessage( error, 3 );
+}
+
+
+
+void TopWindow::showMessage( const QString &text )
+{
+	vw->showOSDMessage( text, 2 );
 }
 
 

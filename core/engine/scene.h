@@ -76,12 +76,25 @@ public:
 	// changes the length at one end, the clip staying where it starts
 	void trimClip( Clip *clip, bool atStart, double newLength );
 
+	// Rolling edit: the cut between a clip and the next one, touching or joined
+	// by a transition, moves; what is around stays. NULL if there is none.
+	Clip* rollPartner( Clip *clip, int track, bool atStart );
+	double rollLimit( Clip *left, Clip *right, int track, double delta );
+	void roll( Clip *left, Clip *right, double delta );
+	// Slip: the clip stays, showing another part of its file. delta is how far
+	// the pictures are dragged: to the right, earlier ones come in.
+	double slipStart( Clip *clip, double delta );
+	void slip( Clip *clip, double newStart );
+
 	bool update;
 	QList<Track*> tracks;
 	double currentPTS, currentPTSAudio;
 	QMutex mutex;
 	
 private:
+	// at an end of a clip: what the file holds, and the transitions need
+	double maxLength( Clip *clip, bool atStart );
+	double minLength( Clip *clip, int track );
 	bool checkPlacement( Clip *clip, int track, double clipPos, double clipLength );
 	void removeTransitions( Clip *clip, int oldTrack, int newTrack, int newIndex, double clipPos, double clipLength, double margin, bool multi = false );
 	void updateTransitions( Clip *clip, int newTrack, double margin );

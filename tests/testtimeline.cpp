@@ -210,3 +210,51 @@ void TestTimeline::rippleTrimLimits()
 	QCOMPARE( length, 4 * SECOND );
 }
 
+
+
+void TestTimeline::rollMovesTheCut()
+{
+	Timeline3 t( InputBase::FFMPEG );
+	// a [0,2] b [5,7] do not touch
+	QCOMPARE( t.scene->rollPartner( t.a, 0, false ), (Clip*)NULL );
+	t.scene->move( t.b, 0, 2 * SECOND, 0 );
+	t.a->setStart( 10 * SECOND );
+	t.b->setStart( 20 * SECOND );
+	QCOMPARE( t.scene->rollPartner( t.a, 0, false ), t.b );
+	QCOMPARE( t.scene->rollPartner( t.b, 0, true ), t.a );
+
+	t.scene->roll( t.a, t.b, t.scene->rollLimit( t.a, t.b, 0, 0.52 * SECOND ) );
+	QCOMPARE( t.a->length(), 2.52 * SECOND );
+	QCOMPARE( t.b->position(), 2.52 * SECOND );
+	QCOMPARE( t.b->start(), 20.52 * SECOND );
+	QCOMPARE( t.b->position() + t.b->length(), 4 * SECOND );
+	QCOMPARE( t.a->start(), 10 * SECOND );
+
+	// each side keeps one frame
+	QCOMPARE( t.scene->rollLimit( t.a, t.b, 0, 10 * SECOND ), 1.44 * SECOND );
+	QCOMPARE( t.scene->rollLimit( t.a, t.b, 0, -10 * SECOND ), -2.48 * SECOND );
+	// and what the files hold: nothing before the start of the second one
+	t.b->setStart( 1 * SECOND );
+	QCOMPARE( t.scene->rollLimit( t.a, t.b, 0, -10 * SECOND ), -1 * SECOND );
+}
+
+
+
+void TestTimeline::slipShowsAnotherPart()
+{
+	Timeline3 t( InputBase::FFMPEG );  // files of 100 s
+	t.a->setStart( 10 * SECOND );
+	// dragged to the right, earlier pictures come in
+	QCOMPARE( t.scene->slipStart( t.a, 4 * SECOND ), 6 * SECOND );
+	QCOMPARE( t.scene->slipStart( t.a, -4 * SECOND ), 14 * SECOND );
+	QCOMPARE( t.scene->slipStart( t.a, 50 * SECOND ), 0.0 );
+	QCOMPARE( t.scene->slipStart( t.a, -200 * SECOND ), 98 * SECOND );
+	t.scene->slip( t.a, 6 * SECOND );
+	QCOMPARE( t.a->start(), 6 * SECOND );
+	QCOMPARE( t.a->position(), 0.0 );
+	QCOMPARE( t.a->length(), 2 * SECOND );
+	// a reversed clip goes the other way
+	t.a->setSpeed( -1 );
+	QCOMPARE( t.scene->slipStart( t.a, 4 * SECOND ), 10 * SECOND );
+}
+
