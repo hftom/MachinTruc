@@ -51,6 +51,8 @@ public:
 	QList<Scene*> getSceneList() { return sceneList; }
 	Scene* getCurrentScene() { return timelineScene; }
 	// of the source shown by the preview, which may differ from the timeline one
+	// where the timeline will show when it comes back, while the preview is on screen
+	void setTimelinePTS( double pts ) { timelineScene->currentPTS = timelineScene->currentPTSAudio = pts; }
 	double previewFrameDuration() { return preview->getProfile().getVideoFrameDuration(); }
 	void setSceneList( QList<Scene*> list );
 	bool previewMode() { return currentScene == preview; }

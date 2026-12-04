@@ -277,6 +277,20 @@ TopWindow::TopWindow()
 	menuTimeline->insertAction( next, del );
 	menuTimeline->insertAction( next, ripple );
 	menuTimeline->insertAction( next, rippleAll );
+	menuTimeline->insertSeparator( next );
+	QAction *insert = new QAction( tr("Insert the source at the playhead"), this );
+	QAction *insertAll = new QAction( tr("Insert the source, pushing all tracks"), this );
+	QAction *overwrite = new QAction( tr("Overwrite with the source at the playhead"), this );
+	insert->setShortcut( QKeySequence( Qt::Key_Comma ) );
+	insertAll->setShortcut( QKeySequence( Qt::CTRL + Qt::Key_Comma ) );
+	overwrite->setShortcut( QKeySequence( Qt::Key_Semicolon ) );
+	connect( insert, &QAction::triggered, [this](){ placeSource( false, false ); } );
+	connect( insertAll, &QAction::triggered, [this](){ placeSource( false, true ); } );
+	connect( overwrite, &QAction::triggered, [this](){ placeSource( true, false ); } );
+	foreach ( QAction *action, QList<QAction*>() << insert << insertAll << overwrite ) {
+		addAction( action );
+		menuTimeline->insertAction( next, action );
+	}
 	connect( actionSaveImage, SIGNAL(triggered()), vw, SLOT(shot()) );
 
 	// video scopes beside the player, hidden until asked for
@@ -884,6 +898,34 @@ void TopWindow::videoOverlayHovered( int flags )
 		hintBar->setContext( HintBar::CROP );
 	else if ( !vw->property( "hintContext" ).toInt() )
 		hintBar->setContext( HintBar::NONE );
+}
+
+
+
+void TopWindow::placeSource( bool overwrite, bool allTracks )
+{
+	if ( timelineStackedWidget->currentIndex() != 0 || (QApplication::mouseButtons() & Qt::LeftButton) )
+		return;
+	if ( !sourcePage->hasActiveSource() ) {
+		vw->showOSDMessage( tr("Select a source first."), 3 );
+		return;
+	}
+
+	QString error = timeline->placeSource( sourcePage->sourceActiveSource(), overwrite, allTracks );
+	if ( !error.isEmpty() )
+		vw->showOSDMessage( error, 3 );
+}
+
+
+
+void TopWindow::movePlayhead( double pts )
+{
+	timeline->moveCursor( pts );
+	if ( switchButton->isChecked() )
+		timelineSeek( pts );
+	else
+		// the switch to the timeline steps back by one frame
+		sampler->setTimelinePTS( pts + sampler->getCurrentScene()->getProfile().getVideoFrameDuration() );
 }
 
 

@@ -131,10 +131,16 @@ QList<HintBar::Hint> HintBar::hints() const
 			break;
 		case PREVIEW:
 			list << Hint( none, "I / O", tr("in and out points") )
-				<< Hint( none, tr("Drag the picture"), tr("put the source on the timeline") );
+				<< Hint( none, tr("Drag the picture"), tr("put the source on the timeline") )
+				<< Hint( none, ",", tr("insert at the playhead") )
+				<< Hint( ctrl, tr("Ctrl+,"), tr("on all tracks") )
+				<< Hint( none, ";", tr("overwrite") );
 			break;
 		case PICTURE:
-			list << Hint( none, tr("Drag the picture"), tr("put the source on the timeline") );
+			list << Hint( none, tr("Drag the picture"), tr("put the source on the timeline") )
+				<< Hint( none, ",", tr("insert at the playhead") )
+				<< Hint( ctrl, tr("Ctrl+,"), tr("on all tracks") )
+				<< Hint( none, ";", tr("overwrite") );
 			break;
 		default:
 			break;

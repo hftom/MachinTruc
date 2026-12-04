@@ -163,6 +163,8 @@ class TopWindow : public QMainWindow, protected Ui::MainWindow
 {
 	Q_OBJECT
 public:
+	// the playhead of the timeline, whatever the player shows
+	void movePlayhead( double pts );
 	TopWindow();
 	
 	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title );
@@ -224,6 +226,8 @@ private slots:
 	void setInPoint();
 	void setOutPoint();
 	void updateInOutPoints();
+	// the previewed source, put at the playhead
+	void placeSource( bool overwrite, bool allTracks );
 	void dragFromPreview();
 	void videoOverlayHovered( int flags );
 

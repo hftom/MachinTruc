@@ -82,6 +82,13 @@ public:
 	void effectCanResize( int way, QPointF mouse, double clipStartPos, double clipStartLen, QPointF clipStartMouse, bool unsnap );
 	void effectResized( int way );
 	void addTitle( Clip *clip, int style );
+	// Puts the part of a source between its in and out points at the playhead,
+	// on the active track. Inserting pushes what follows (of all tracks with
+	// allTracks), overwriting replaces what is there. The playhead goes after
+	// the new clip. Returns why nothing has been done, or an empty string.
+	QString placeSource( Source *source, bool overwrite, bool allTracks );
+	void moveCursor( double pts );
+	void commandPlayhead( double pts );
 	void previewEffect();
 	
 	void transitionSelected( TransitionViewItem *it );
@@ -189,6 +196,11 @@ private:
 	void dropGroupDrag();
 	// the clips moving together when all tracks are moved
 	void collectMovingItems( double from );
+	void splitClip( ClipViewItem *cv, double pts );
+	// the clip of a track which goes on both sides of a time, NULL if none
+	Clip* clipAcross( int track, double pts );
+	// false if a time is inside a transition, or too close to one to cut there
+	bool canCutAt( int track, double pts );
 	// a clip view and its transition
 	void placeClipView( ClipViewItem *cv, double position );
 	// the view of a clip as the engine has it

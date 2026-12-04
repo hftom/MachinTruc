@@ -11,6 +11,7 @@
 #include "undoclipspeed.h"
 #include "undoclipsplit.h"
 #include "undoripple.h"
+#include "undoplayhead.h"
 #include "undoeffectadd.h"
 #include "undoeffectremove.h"
 #include "undotrackadd.h"
@@ -1658,57 +1659,185 @@ void Timeline::clipItemTrimmed( ClipViewItem *clip, int way, bool allTracks )
 
 
 
+Clip* Timeline::clipAcross( int track, double pts )
+{
+	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
+	Track *t = scene->tracks.at( track );
+	for ( int i = 0; i < t->clipCount(); ++i ) {
+		Clip *c = t->clipAt( i );
+		if ( c->position() < pts - margin && c->position() + c->length() > pts + margin )
+			return c;
+	}
+	return NULL;
+}
+
+
+
+bool Timeline::canCutAt( int track, double pts )
+{
+	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
+	Track *t = scene->tracks.at( track );
+	for ( int i = 1; i < t->clipCount(); ++i ) {
+		Clip *previous = t->clipAt( i - 1 );
+		if ( t->clipAt( i )->position() < pts - margin && previous->position() + previous->length() > pts + margin )
+			return false;
+	}
+	Clip *c = clipAcross( track, pts );
+	return !c || scene->canSplitClip( c, track, pts );
+}
+
+
+
+void Timeline::moveCursor( double pts )
+{
+	cursor->setX( pts / zoom );
+}
+
+
+
+void Timeline::commandPlayhead( double pts )
+{
+	topParent->movePlayhead( pts );
+}
+
+
+
+QString Timeline::placeSource( Source *source, bool overwrite, bool allTracks )
+{
+	double frame = scene->getProfile().getVideoFrameDuration();
+	double margin = frame / 4.0;
+	bool empty = topParent->getSampler()->isProjectEmpty();
+	int track = qBound( 0, cursor->getActiveTrack(), tracks.count() - 1 );
+	double playhead = qMax( cursor->x() * zoom, 0.0 );
+	double start = nearestPTS( playhead, frame );
+	double length = qMax( nearestPTS( source->getTrimLength(), frame ), frame );
+	double end = start + length;
+
+	if ( !canCutAt( track, start ) || (overwrite && !canCutAt( track, end )) )
+		return tr("Not possible inside a transition. Move the playhead.");
+
+	Clip *clip = scene->createClip( source, start, source->getTrimStart(), source->getTrimLength() );
+	undoStack->beginMacro( overwrite ? tr("Overwrite") : tr("Insert") );
+
+	Clip *across = clipAcross( track, start );
+	if ( across )
+		splitClip( getClipViewItem( across, track ), start );
+
+	if ( overwrite ) {
+		across = clipAcross( track, end );
+		if ( across )
+			splitClip( getClipViewItem( across, track ), end );
+		// what is left in the place of the new clip
+		Track *t = scene->tracks.at( track );
+		UndoClipRemove *u = new UndoClipRemove(this);
+		int n = 0;
+		for ( int i = 0; i < t->clipCount(); ++i ) {
+			Clip *c = t->clipAt( i );
+			if ( c->position() > start - margin && c->position() + c->length() < end + margin ) {
+				u->append( c, track, scene->getTailTransition( c, track ) );
+				++n;
+			}
+		}
+		if ( n )
+			undoStack->push( u );
+		else
+			delete u;
+	}
+	else {
+		QList<Clip*> followers;
+		QList<int> ltracks;
+		for ( int i = 0; i < scene->tracks.count(); ++i ) {
+			if ( i != track && !allTracks )
+				continue;
+			Track *t = scene->tracks.at( i );
+			bool following = false;
+			for ( int j = 0; j < t->clipCount(); ++j ) {
+				Clip *c = t->clipAt( j );
+				Clip *previous = j > 0 ? t->clipAt( j - 1 ) : NULL;
+				// one joined by a transition to a clip which stays does not move
+				if ( !following )
+					following = c->position() > start - margin
+						&& !(i != track && previous && previous->position() + previous->length() > c->position() + margin);
+				if ( following ) {
+					followers.append( c );
+					ltracks.append( i );
+				}
+			}
+		}
+		if ( !followers.isEmpty() )
+			undoStack->push( new UndoRipple(this, NULL, track, false, 0, 0, followers, ltracks, length) );
+	}
+
+	UndoClipAdd *add = new UndoClipAdd(this, false);
+	add->append( clip, track, NULL );
+	undoStack->push( add );
+	// ready for the next one
+	undoStack->push( new UndoPlayhead(this, playhead, end) );
+	undoStack->endMacro();
+
+	if ( empty )
+		emit clipAddedToTimeline( clip->getProfile() );
+	return QString();
+}
+
+
+
 void Timeline::splitCurrentClip()
 {
 	ClipViewItem *cv = getSelectedClip();
-	if ( cv ) {
-		Clip *current_clip = cv->getClip();
-		double cursor_pts = cursor->mapRectToScene( cursor->rect() ).left() * zoom ;
-		int t = getTrack( cv->sceneBoundingRect().topLeft() );
-		if (!scene->canSplitClip(current_clip, t, cursor_pts)) {
-			return;
-		}
-		Clip *dup = scene->duplicateClip(current_clip);
-		Transition *startTrans = current_clip->getTransition() ? new Transition(current_clip->getTransition()) : NULL;
-		Transition *trans = scene->getTailTransition(current_clip, t);
-		Transition *tail = trans ? new Transition(trans) : NULL;
-		updateTransitions(cv, true);
-		itemSelected(NULL);
-		removeItem(cv);
-		delete cv;
-		updateStabilize( current_clip, NULL, true);
-		scene->removeClip(current_clip);
-		scene->addClip(dup, t);
-		if (startTrans) {
-			dup->setTransition(new Transition(startTrans));
-		}
-		if (tail) {
-			Clip *next = scene->getTailClip(dup, t);
-			next->setTransition(new Transition(tail));
-		}
-		Clip *c = scene->sceneSplitClip( dup, t, cursor_pts );
-		UndoClipSplit *u = new UndoClipSplit(this, current_clip, dup, c, t, startTrans, tail, true);
-		undoStack->push(u);
-		if (tail) {
-			delete tail;
-		}
-		if (startTrans) {
-			delete startTrans;
-		}
-		ClipViewItem *cv1 = new ClipViewItem( dup, zoom );
-		cv1->setParentItem( tracks.at( t ) );
-		updateTransitions(cv1, false);
-		ClipViewItem *cv2 = new ClipViewItem( c, zoom );
-		cv2->setParentItem( tracks.at( t ) );
-		updateTransitions(cv2, false);
-		itemSelected( cv2 );
-		clipThumbRequest( cv1, true );
-		clipThumbRequest( cv1, false );
-		clipThumbRequest( cv2, true );
-		clipThumbRequest( cv2, false );
-		
-		updateAfterEdit(true, false);
+	if ( cv )
+		splitClip( cv, cursor->mapRectToScene( cursor->rect() ).left() * zoom );
+}
+
+
+
+void Timeline::splitClip( ClipViewItem *cv, double cursor_pts )
+{
+	Clip *current_clip = cv->getClip();
+	int t = getTrack( cv->sceneBoundingRect().topLeft() );
+	if (!scene->canSplitClip(current_clip, t, cursor_pts)) {
+		return;
 	}
+	Clip *dup = scene->duplicateClip(current_clip);
+	Transition *startTrans = current_clip->getTransition() ? new Transition(current_clip->getTransition()) : NULL;
+	Transition *trans = scene->getTailTransition(current_clip, t);
+	Transition *tail = trans ? new Transition(trans) : NULL;
+	updateTransitions(cv, true);
+	itemSelected(NULL);
+	removeItem(cv);
+	delete cv;
+	updateStabilize( current_clip, NULL, true);
+	scene->removeClip(current_clip);
+	scene->addClip(dup, t);
+	if (startTrans) {
+		dup->setTransition(new Transition(startTrans));
+	}
+	if (tail) {
+		Clip *next = scene->getTailClip(dup, t);
+		next->setTransition(new Transition(tail));
+	}
+	Clip *c = scene->sceneSplitClip( dup, t, cursor_pts );
+	UndoClipSplit *u = new UndoClipSplit(this, current_clip, dup, c, t, startTrans, tail, true);
+	undoStack->push(u);
+	if (tail) {
+		delete tail;
+	}
+	if (startTrans) {
+		delete startTrans;
+	}
+	ClipViewItem *cv1 = new ClipViewItem( dup, zoom );
+	cv1->setParentItem( tracks.at( t ) );
+	updateTransitions(cv1, false);
+	ClipViewItem *cv2 = new ClipViewItem( c, zoom );
+	cv2->setParentItem( tracks.at( t ) );
+	updateTransitions(cv2, false);
+	itemSelected( cv2 );
+	clipThumbRequest( cv1, true );
+	clipThumbRequest( cv1, false );
+	clipThumbRequest( cv2, true );
+	clipThumbRequest( cv2, false );
+
+	updateAfterEdit(true, false);
 }
 
 
