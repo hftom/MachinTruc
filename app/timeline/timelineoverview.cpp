@@ -211,8 +211,11 @@ void TimelineOverview::wheelEvent( QWheelEvent *event )
 	int delta = event->angleDelta().y();
 	if ( !delta )
 		return;
-	if ( event->modifiers() & Qt::ControlModifier )
-		timeline->zoomInOut( delta > 0 );
+	if ( event->modifiers() & Qt::ControlModifier ) {
+		// the place pointed comes to the middle of the view
+		double time = event->position().x() / width() * span();
+		timeline->zoomAt( delta > 0, time, view->viewport()->width() / 2.0 );
+	}
 	else
 		showFrom( shownStart() - (delta > 0 ? 1 : -1) * shownDuration() / 8 );
 	event->accept();

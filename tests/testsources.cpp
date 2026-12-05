@@ -14,6 +14,7 @@
 #include "gui/projectclipspage.h"
 #include "videoout/videowidget.h"
 
+#include <QGraphicsSceneWheelEvent>
 #include <QScrollBar>
 #include <QTest>
 
@@ -418,6 +419,89 @@ void TestSources::followingThePlayhead()
 		QCOMPARE( vertical->value(), top );
 		timeline->setZoomShowing( timeline->zoom * 2 * view->viewport()->width(), view->viewport()->width() );
 	}
+}
+
+
+
+void TestSources::zoomWithTheWheel()
+{
+	TopWindow *w = get();
+	Timeline *timeline = w->timeline;
+	QGraphicsView *view = w->timelineView;
+	QScrollBar *bar = view->horizontalScrollBar();
+	Source *source = addSource( "wheeled", 700 );
+	addClip( source, 0, 0, 600 );
+	timeline->updateAfterEdit( false, true );
+	view->resize( 800, 200 );
+	view->grab();
+	timeline->setCursorPos( 5 * SECONDS, false );
+	bar->setValue( 4000 );
+
+	auto timeAt = [&]( double x ) { return (bar->value() + x) * timeline->shownZoom(); };
+	// the wheel with the pointer at this pixel of the view
+	auto wheel = [&]( double x, bool in ) {
+		QGraphicsSceneWheelEvent event( QEvent::GraphicsSceneWheel );
+		event.setModifiers( Qt::ControlModifier );
+		event.setDelta( in ? 120 : -120 );
+		event.setScenePos( QPointF( view->mapToScene( 0, 0 ).x() + x, 50 ) );
+		timeline->wheelEvent( &event );
+		QTRY_COMPARE( timeline->shownZoom(), timeline->zoom );
+	};
+
+	// what is under the pointer stays there
+	double zoom = timeline->zoom;
+	for ( double x : { 100.0, 600.0 } ) {
+		double time = timeAt( x );
+		wheel( x, true );
+		QCOMPARE( timeline->zoom, zoom / 2 );
+		QVERIFY( qAbs( timeAt( x ) - time ) <= timeline->shownZoom() );
+		wheel( x, false );
+		QVERIFY( qAbs( timeAt( x ) - time ) <= 2 * timeline->shownZoom() );
+	}
+	// the keys keep the playhead in the middle
+	timeline->zoomInOut( true );
+	QTRY_COMPARE( timeline->shownZoom(), timeline->zoom );
+	QVERIFY( qAbs( timeAt( view->viewport()->width() / 2.0 ) - 5 * SECONDS ) < 30 * timeline->shownZoom() || bar->value() == 0 );
+	timeline->setZoomShowing( zoom * view->viewport()->width(), view->viewport()->width() );
+}
+
+
+
+void TestSources::activeTrackStays()
+{
+	Timeline *timeline = get()->timeline;
+	Source *source = addSource( "kept", 20 );
+	addClip( source, 2, 0, 5 );
+	auto active = [&]() { return timeline->tracks[timeline->cursor->getActiveTrack()]; };
+	// as the menu of the tracks asks for them
+	auto add = [&]( int index ) { emit timeline->trackRequest( false, index ); };
+	auto remove = [&]( int index ) { emit timeline->trackRequest( true, index ); };
+	timeline->cursor->setActiveTrack( 1 );
+	TrackViewItem *track = active();
+	const int count = timeline->tracks.count();
+	// added below, then above
+	add( 0 );
+	QCOMPARE( timeline->tracks.count(), count + 1 );
+	QCOMPARE( active(), track );
+	add( timeline->tracks.count() );
+	QCOMPARE( active(), track );
+	// removed below
+	remove( 0 );
+	QCOMPARE( timeline->tracks.count(), count + 1 );
+	QCOMPARE( active(), track );
+	// itself removed: the one which was above takes its place
+	TrackViewItem *above = timeline->tracks[2];
+	remove( 1 );
+	QCOMPARE( active(), above );
+	get()->undoStack.undo();
+	QCOMPARE( active(), above );
+	// the top one removed
+	timeline->cursor->setActiveTrack( timeline->tracks.count() - 1 );
+	remove( timeline->tracks.count() - 1 );
+	QCOMPARE( timeline->cursor->getActiveTrack(), timeline->tracks.count() - 1 );
+	// another project starts on the first track
+	reset();
+	QCOMPARE( timeline->cursor->getActiveTrack(), 0 );
 }
 
 

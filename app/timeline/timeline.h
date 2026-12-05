@@ -151,7 +151,10 @@ public:
 	
 	void thumbResultReady( ThumbRequest result );
 	
+	// around the playhead
 	void zoomInOut( bool in );
+	// around a time, which stays at this pixel of the view
+	void zoomAt( bool in, double time, double viewX );
 	// of all tracks, kept between TRACKHEIGHTMIN and TRACKHEIGHTMAX
 	void setTrackHeight( int height );
 	void selectAll();
@@ -220,6 +223,7 @@ private slots:
 private:
 	void updateAfterEdit(bool doFrame, bool doLength);
 	void updateLength();
+	void startZoom( bool in );
 	// the zone on the ruler, after a change of its bounds, the duration or the zoom
 	void updateZone();
 	double playheadFrame() const;
@@ -284,6 +288,9 @@ private:
 	
 	bool forceEnsureVisible;
 	bool viewHeld;
+	// what a zoom with the wheel keeps in place, if anchored
+	bool anchored;
+	double anchorTime, anchorX;
 
 	TimelineScroller timelineScroller;
 	

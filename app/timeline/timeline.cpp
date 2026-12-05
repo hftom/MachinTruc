@@ -46,6 +46,9 @@ Timeline::Timeline( TopWindow *parent, QUndoStack *stack ) : QGraphicsScene(),
 	selectWindowItem( NULL ),
 	forceEnsureVisible( false ),
 	viewHeld( false ),
+	anchored( false ),
+	anchorTime( 0 ),
+	anchorX( 0 ),
 	slipping( NULL ),
 	slipOrigin( 0 ),
 	undoStack(stack)
@@ -182,7 +185,9 @@ void Timeline::wheelEvent( QGraphicsSceneWheelEvent *e )
 		e->accept();
 	}
 	else if ( e->modifiers() & Qt::ControlModifier ) {
-		zoomInOut( e->delta() > 0 );
+		// what is under the mouse stays there
+		double left = views().isEmpty() ? 0 : views().first()->mapToScene( 0, 0 ).x();
+		zoomAt( e->delta() > 0, e->scenePos().x() * currentZoom, e->scenePos().x() - left );
 		e->accept();
 	}
 }
@@ -190,6 +195,24 @@ void Timeline::wheelEvent( QGraphicsSceneWheelEvent *e )
 
 
 void Timeline::zoomInOut( bool in )
+{
+	anchored = false;
+	startZoom( in );
+}
+
+
+
+void Timeline::zoomAt( bool in, double time, double viewX )
+{
+	anchored = true;
+	anchorTime = time;
+	anchorX = viewX;
+	startZoom( in );
+}
+
+
+
+void Timeline::startZoom( bool in )
 {
 	double oldzoom = zoom;
 
@@ -227,6 +250,7 @@ void Timeline::setZoomShowing( double duration, int pixels )
 		return;
 	zoomAnim->stop();
 	zoom = z;
+	anchored = false;
 	setCurrentZoom( z );
 }
 
@@ -246,7 +270,10 @@ void Timeline::setCurrentZoom( qreal z )
 	ruler->setTimeScale( MICROSECOND / z );
 	cursor->setX( (cursor->x() * currentZoom) / z );
 	updateLength();
-	emit centerOn( cursor );
+	if ( anchored && !views().isEmpty() )
+		views().first()->horizontalScrollBar()->setValue( qRound( anchorTime / z - anchorX ) );
+	else
+		emit centerOn( cursor );
 	currentZoom = z;
 	updateZone();
 	update();
@@ -1333,6 +1360,7 @@ void Timeline::setScene( Scene *s )
 		}
 	}
 	
+	cursor->setActiveTrack( 0 );
 	setCursorPos( 0, true );
 	ruler->setFrameDuration( scene->getProfile().getVideoFrameDuration() );
 	ruler->setTimeScale(MICROSECOND / zoom);
@@ -2778,6 +2806,13 @@ void Timeline::commandTrackAddRemove(int index, bool remove, bool noparent)
 	if ( !noparent ) // special for setScene() that doesn't set a undo command and has already the track
 		topParent->timelineTrackAddRemove(index, remove);
 
+	// the active track stays the same one, or becomes the one which takes its place
+	int active = cursor->getActiveTrack();
+	if ( remove && index < active )
+		--active;
+	else if ( !remove && index <= active )
+		++active;
+
 	if (remove) {
 		QGraphicsItem *it = tracks.takeAt( index );
 		removeItem( it );
@@ -2795,7 +2830,7 @@ void Timeline::commandTrackAddRemove(int index, bool remove, bool noparent)
 	}
 	
 	cursor->setHeight( (tracks.count() * (trackHeight() + 1)) + RULERHEIGHT );
-	cursor->setActiveTrack(0);
+	cursor->setActiveTrack( qMin( active, tracks.count() - 1 ) );
 	updateAfterEdit(false, true);
 }
 
