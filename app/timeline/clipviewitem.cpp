@@ -496,8 +496,6 @@ void ClipViewItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 		return;
 	
 	Timeline* t = (Timeline*)scene();
-	if ( firstMove )
-		t->undockRuler();
 	firstMove = false;
 	if ( altDrag && moveResize )
 		t->clipItemCanRoll( this, moveResize, event->scenePos(), moveStartMouse, unsnap );
@@ -531,8 +529,6 @@ void ClipViewItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 		t->clipItemResized( this, moveResize );
 	else
 		t->clipItemMoved( this, moveStartMouse, multiMove, allTracks );
-	
-	t->dockRuler();
 }
 
 

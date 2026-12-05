@@ -61,6 +61,16 @@ public:
 	
 	double getDuration();
 
+	// The marked zone, the part to export. Each bound can be set alone, -1 if
+	// not set. The end is the one of the last frame of the zone.
+	void setZoneIn( double pts );
+	void setZoneOut( double end );
+	void clearZone() { zoneIn = zoneOut = -1; }
+	double getZoneIn() const { return zoneIn; }
+	double getZoneOut() const { return zoneOut; }
+	// the zone within the timeline; false if there is none
+	bool getZone( double &start, double &end );
+
 	// Ripple editing: what comes after a clip follows when it is deleted or
 	// trimmed. Followers are the clips after it on its track and, with
 	// allTracks, the clips of the other tracks starting at its end or later,
@@ -103,6 +113,7 @@ private:
 	bool updateCurrentPosition( double begin, double end );
 	
 	Profile profile;
+	double zoneIn, zoneOut;
 };
 
 #endif //SCENE_H

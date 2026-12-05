@@ -44,7 +44,6 @@ SOURCES += \
 	$$PWD/timeline/clipeffectviewitem.cpp \
 	$$PWD/timeline/cursorviewitem.cpp \
 	$$PWD/timeline/trackviewitem.cpp \
-	$$PWD/timeline/rulerdock.cpp \
 	$$PWD/timeline/rulerviewitem.cpp \
 	$$PWD/timeline/selectwindowitem.cpp \
 	$$PWD/animation/animeditor.cpp \
@@ -104,7 +103,6 @@ HEADERS += \
 	$$PWD/timeline/clipeffectviewitem.h \
 	$$PWD/timeline/cursorviewitem.h \
 	$$PWD/timeline/trackviewitem.h \
-	$$PWD/timeline/rulerdock.h \
 	$$PWD/timeline/rulerviewitem.h \
 	$$PWD/timeline/selectwindowitem.h \
 	$$PWD/timeline/undoclipadd.h \

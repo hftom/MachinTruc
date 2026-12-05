@@ -147,12 +147,18 @@ QList<HintBar::Hint> HintBar::hints() const
 			break;
 		case TRACK:
 			list << Hint( none, tr("Click"), tr("move the playhead") )
+				<< Hint( none, "I / O", tr("mark a zone") )
 				<< Hint( shift, tr("Shift+drag"), tr("select with a rectangle") )
 				<< Hint( ctrl | shift, tr("Ctrl+Shift+drag"), tr("add to the selection") )
 				<< Hint( ctrl, tr("Ctrl+drag"), tr("scroll") )
 				<< Hint( ctrl, tr("Ctrl+wheel"), tr("zoom") )
 				<< Hint( ctrl | shift, tr("Ctrl+Shift+wheel"), tr("track height") )
 				<< Hint( none, tr("Right click"), tr("add or delete tracks") );
+			break;
+		case RULER:
+			list << Hint( none, tr("Click or drag"), tr("move the playhead") )
+				<< Hint( none, "I / O", tr("mark a zone") )
+				<< Hint( ctrl, tr("Ctrl+wheel"), tr("zoom") );
 			break;
 		case GRAPH:
 			list << Hint( none, tr("Drag"), tr("reorder") )

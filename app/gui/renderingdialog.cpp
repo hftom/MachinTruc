@@ -55,6 +55,8 @@ RenderingDialog::RenderingDialog( QWidget *parent, Profile prof, double playhead
 	encodeStartPts( 0 ),
 	encodeLength( sceneLen ),
 	timelineLength( sceneLen ),
+	zoneStart( 0 ),
+	zoneEnd( 0 ),
 	profile( prof ),
 	encoderRunning( false ),
 	cancelled( false )
@@ -73,6 +75,8 @@ RenderingDialog::RenderingDialog( QWidget *parent, Profile prof, double playhead
 	
 	h264RadBtn->setChecked( true );
 	timelineRadBtn->setChecked(true);
+	zoneRadBtn->setEnabled( false );
+	zoneRadBtn->setToolTip( tr("Mark it on the timeline with the I and O keys.") );
 	cancelBtn->setFocus();
 	
 	FFmpegCommon::getGlobalInstance()->initFFmpeg();
@@ -113,6 +117,30 @@ RenderingDialog::RenderingDialog( QWidget *parent, Profile prof, double playhead
 RenderingDialog::~RenderingDialog()
 {
 	delete out;
+}
+
+
+
+void RenderingDialog::setZone( double start, double end )
+{
+	zoneStart = start;
+	zoneEnd = end;
+	zoneRadBtn->setText( tr("&Marked zone (%1 - %2, duration %3)")
+		.arg( timeText( start ) ).arg( timeText( end ) ).arg( timeText( end - start ) ) );
+	zoneRadBtn->setToolTip( "" );
+	zoneRadBtn->setEnabled( true );
+	zoneRadBtn->setChecked( true );
+}
+
+
+
+// as on the ruler of the timeline: hours, minutes, seconds and frames
+QString RenderingDialog::timeText( double pts ) const
+{
+	qint64 frames = qRound64( pts / profile.getVideoFrameDuration() );
+	int rate = qRound( profile.getVideoFrameRate() );
+	QTime time = QTime( 0, 0 ).addMSecs( (frames / rate) * 1000 );
+	return QString( "%1.%2" ).arg( time.toString( "hh:mm:ss" ) ).arg( frames % rate, 2, 10, QChar('0') );
 }
 
 
@@ -231,7 +259,8 @@ void RenderingDialog::openFile()
 
 void RenderingDialog::startRender()
 {	
-	double endPts = timelineLength - profile.getVideoFrameDuration();
+	bool zone = zoneRadBtn->isChecked();
+	double endPts = (zone ? zoneEnd : timelineLength) - profile.getVideoFrameDuration();
 	if ( playheadRadBtn->isChecked() ) {
 		double end = playheadPts + (double)durationSpin->value() * MICROSECOND;
 		if ( end < endPts )
@@ -241,7 +270,11 @@ void RenderingDialog::startRender()
 	
 	encodeLength = timelineLength;
 	encodeStartPts = 0;
-	if ( playheadRadBtn->isChecked() || playheadToEndRadBtn->isChecked() ) {
+	if ( zone ) {
+		encodeLength = zoneEnd - zoneStart;
+		encodeStartPts = zoneStart;
+	}
+	else if ( playheadRadBtn->isChecked() || playheadToEndRadBtn->isChecked() ) {
 		encodeLength = endPts + profile.getVideoFrameDuration() * 3.0 / 2.0;
 		encodeLength -= playheadPts;
 		encodeStartPts = playheadPts;
@@ -431,6 +464,7 @@ void RenderingDialog::enableUI( bool b )
 	hevcRadBtn->setEnabled( b );
 	filenameLE->setEnabled( b );
 	timelineRadBtn->setEnabled( b );
+	zoneRadBtn->setEnabled( b && zoneEnd > zoneStart );
 	playheadRadBtn->setEnabled( b );
 	playheadToEndRadBtn->setEnabled( b );
 	durationSpin->setEnabled( b );

@@ -8,7 +8,6 @@
 #include "engine/scene.h"
 #include "clipviewitem.h"
 #include "cursorviewitem.h"
-#include "rulerdock.h"
 #include "rulerviewitem.h"
 #include "trackviewitem.h"
 #include "transitionviewitem.h"
@@ -90,6 +89,17 @@ public:
 	// the new clip. Returns why nothing has been done, or an empty string.
 	QString placeSource( Source *source, bool overwrite, bool allTracks );
 	void moveCursor( double pts );
+
+	// The marked zone, the part to export. Its bounds are set at the playhead,
+	// the frame there being the first or the last one of the zone.
+	void markZoneStart();
+	void markZoneEnd();
+	void clearZone();
+	bool getZone( double &start, double &end ) { return scene && scene->getZone( start, end ); }
+	// even one which is empty, after the end of the timeline
+	bool hasZoneBounds() const { return scene && (scene->getZoneIn() >= 0 || scene->getZoneOut() >= 0); }
+	// as shown on the ruler
+	QRectF zoneRect() const { return ruler->zoneRect(); }
 	void commandPlayhead( double pts );
 	// Alt+drag: an end of a clip rolls the cut with its neighbour, the clip itself slips
 	void clipItemCanRoll( ClipViewItem *clip, int way, QPointF mouse, QPointF clipStartMouse, bool unsnap );
@@ -107,9 +117,6 @@ public:
 	// what the pointer is over, a HintBar::Context
 	void hover( int context ) { emit hovered( context ); }
 	void clipRightClick( ClipViewItem *cv );
-	
-	void undockRuler();
-	void dockRuler();
 	
 	void trackPressed( QPointF p );
 	void trackPressedRightBtn( TrackViewItem *t, QPoint p );
@@ -159,6 +166,8 @@ public slots:
 	void viewMouseMove( QPointF pos );
 	void viewMouseLeave();
 	void viewSizeChanged( const QSize &size );
+	// the first line of the scene which is seen
+	void viewScrolled( qreal top );
 	void setCursorPos( double pts, bool isPlaying );
 	
 	void setScene( Scene *s );
@@ -195,6 +204,9 @@ private slots:
 private:
 	void updateAfterEdit(bool doFrame, bool doLength);
 	void updateLength();
+	// the zone on the ruler, after a change of its bounds, the duration or the zoom
+	void updateZone();
+	double playheadFrame() const;
 	ClipViewItem* getSelectedClip();
 	void updateStabilize(Clip *clip, Filter *f, bool stop);
 	int getTrack( const QPointF &p );
@@ -228,7 +240,6 @@ private:
 	qreal getCurrentZoom();
 	void setCurrentZoom( qreal z );
 	
-	RulerDock *rulerDock;
 	CursorViewItem *cursor;
 	RulerViewItem *ruler;
 	double zoom, currentZoom;
@@ -265,6 +276,7 @@ private:
 	QUndoStack *undoStack;
 	
 signals:
+	void zoneChanged();
 	void ensureVisible( const QGraphicsItem* );
 	void centerOn( const QGraphicsItem* );
 	void seekTo( double );

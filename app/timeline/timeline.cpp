@@ -51,9 +51,6 @@ Timeline::Timeline( TopWindow *parent, QUndoStack *stack ) : QGraphicsScene(),
 {
 	setBackgroundBrush( QBrush( QColor(20,20,20) ) );
 	
-	rulerDock = new RulerDock();
-	addItem( rulerDock );
-	
 	cursor = new CursorViewItem();
 	addItem( cursor );
 	cursor->setZValue( ZCURSOR );
@@ -83,18 +80,8 @@ Timeline::~Timeline()
 void Timeline::viewMouseMove( QPointF pos )
 {
 	int t = qMax( 0, getTrack( pos ) );
-	int tc = tracks.count();
-	double y;
-
-	if ( pos.y() < RULERDOCKHEIGHT )
-		t = tc - 1;
-
-	if ( ruler->isDocked() || t == tc - 1)
-		y = 0;
-	else
-		y = (double)(tc -1 - t) * (trackHeight() + 1);
-
-	ruler->setPosition( qMax( 0.0, pos.x() - RULERWIDTH / 2 ), y );
+	if ( pos.y() < RULERHEIGHT )
+		t = tracks.count() - 1;
 
 	mouseScenePosition = QPointF( pos.x(), t );
 
@@ -113,25 +100,16 @@ void Timeline::viewMouseMove( QPointF pos )
 
 
 
-void Timeline::undockRuler()
-{
-	ruler->undock();
-}
-
-
-
-void Timeline::dockRuler()
-{
-	ruler->dock();
-}
-
-
-
 void Timeline::viewMouseLeave()
 {
-	ruler->setPosition( ruler->pos().x(), 0 );
-	
 	mouseScenePosition = QPointF( -1, -1 );
+}
+
+
+
+void Timeline::viewScrolled( qreal top )
+{
+	ruler->setY( qMax( 0.0, top ) );
 }
 
 
@@ -166,7 +144,7 @@ void Timeline::setTrackHeight( int height )
 		QRectF r = track->rect();
 		r.setHeight( height );
 		track->setRect( r );
-		track->setPos( 0, ((height + 1) * i) + RULERDOCKHEIGHT );
+		track->setPos( 0, ((height + 1) * i) + RULERHEIGHT );
 	}
 	// clips, transitions and effects
 	foreach ( QGraphicsItem *it, items() ) {
@@ -175,7 +153,7 @@ void Timeline::setTrackHeight( int height )
 		if ( type == TYPECLIP || type == TYPETRANSITION || type == TYPEFILTER )
 			((AbstractViewItem*)it)->updateHeight();
 	}
-	cursor->setHeight( (tracks.count() * (height + 1)) + RULERDOCKHEIGHT );
+	cursor->setHeight( (tracks.count() * (height + 1)) + RULERHEIGHT );
 	cursor->setActiveTrack( cursor->getActiveTrack() );
 	updateAfterEdit(false, true);
 	update();
@@ -236,6 +214,7 @@ void Timeline::setCurrentZoom( qreal z )
 	updateLength();
 	emit centerOn( cursor );
 	currentZoom = z;
+	updateZone();
 	update();
 }
 
@@ -1235,10 +1214,55 @@ void Timeline::updateLength()
 		tracks.at( i )->setRect( r );
 	}
 	
-	QRectF r = rulerDock->rect();
+	QRectF r = ruler->rect();
 	r.setWidth( maxlen );
-	rulerDock->setRect( r );
-	setSceneRect( 0, 0, maxlen, tracks.count() * trackHeight() );
+	ruler->setRect( r );
+	setSceneRect( 0, 0, maxlen, tracks.count() * (trackHeight() + 1) + RULERHEIGHT );
+	updateZone();
+}
+
+
+
+double Timeline::playheadFrame() const
+{
+	double d = scene->getProfile().getVideoFrameDuration();
+	return qRound64( cursor->x() * currentZoom / d ) * d;
+}
+
+
+
+void Timeline::markZoneStart()
+{
+	scene->setZoneIn( playheadFrame() );
+	updateZone();
+}
+
+
+
+void Timeline::markZoneEnd()
+{
+	scene->setZoneOut( playheadFrame() + scene->getProfile().getVideoFrameDuration() );
+	updateZone();
+}
+
+
+
+void Timeline::clearZone()
+{
+	scene->clearZone();
+	updateZone();
+}
+
+
+
+void Timeline::updateZone()
+{
+	double start, end;
+	bool zone = scene->getZone( start, end );
+	double left = zone ? start / currentZoom : 0, right = zone ? end / currentZoom : 0;
+	bool startSet = zone && scene->getZoneIn() >= 0, endSet = zone && scene->getZoneOut() >= 0;
+	ruler->setZone( left, right, startSet, endSet );
+	emit zoneChanged();
 }
 
 
@@ -2720,7 +2744,7 @@ void Timeline::commandTrackAddRemove(int index, bool remove, bool noparent)
 		removeItem( it );
 		delete it;
 		for ( int i = 0; i < tracks.count(); ++i )
-			tracks.at( tracks.count() - 1 - i )->setPos( 0, ((trackHeight() + 1) * i) + RULERDOCKHEIGHT );
+			tracks.at( tracks.count() - 1 - i )->setPos( 0, ((trackHeight() + 1) * i) + RULERHEIGHT );
 	}
 	else {
 		TrackViewItem *tv = new TrackViewItem();
@@ -2728,10 +2752,10 @@ void Timeline::commandTrackAddRemove(int index, bool remove, bool noparent)
 		addItem( tv );
 		int i;
 		for ( i = 0; i < tracks.count(); ++i )
-			tracks.at( tracks.count() - 1 - i )->setPos( 0, ((trackHeight() + 1) * i) + RULERDOCKHEIGHT );
+			tracks.at( tracks.count() - 1 - i )->setPos( 0, ((trackHeight() + 1) * i) + RULERHEIGHT );
 	}
 	
-	cursor->setHeight( (tracks.count() * (trackHeight() + 1)) + RULERDOCKHEIGHT );
+	cursor->setHeight( (tracks.count() * (trackHeight() + 1)) + RULERHEIGHT );
 	cursor->setActiveTrack(0);
 	updateAfterEdit(false, true);
 }

@@ -98,8 +98,6 @@ void ClipEffectViewItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 		return;
 	
 	Timeline* t = (Timeline*)scene();
-	if ( firstMove )
-		t->undockRuler();
 	firstMove = false;
 	if ( moveResize )
 		t->effectCanResize( moveResize, event->scenePos(), moveStartPosition, moveStartLength, moveStartMouse, unsnap );
@@ -119,8 +117,6 @@ void ClipEffectViewItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 		t->effectResized( moveResize );
 	else
 		t->effectMoved( moveStartMouse );
-	
-	t->dockRuler();
 }
 
 

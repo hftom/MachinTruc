@@ -1,200 +1,185 @@
-#include <QDebug>
-#include <QCursor>
+#include <cmath>
+
+#include <QPainter>
+#include <QStyleOptionGraphicsItem>
+#include <QTime>
 
 #include "engine/profile.h"
 #include "timeline.h"
 #include "typeitem.h"
+#include "gui/hintbar.h"
 #include "rulerviewitem.h"
 
+#define NTICKS 5
+// pixels between two ticks, at least
+#define TICKSPACE 18.0
+#define ZONESTRIP 5
 
 
-RulerViewItem::RulerViewItem() : frameDuration(40000), lastY(0), docked(true)
+
+RulerViewItem::RulerViewItem()
+	: frameDuration( 40000 ),
+	ticklen( 1 ),
+	tickdistance( TICKSPACE ),
+	inFrames( false ),
+	zoneLeft( 0 ),
+	zoneRight( 0 ),
+	zoneStartSet( false ),
+	zoneEndSet( false )
 {
 	setData( DATAITEMTYPE, TYPERULER );
-	setRect( 0, 0, RULERWIDTH, RULERHEIGHT );
-	
-	background = QPixmap( RULERWIDTH, RULERHEIGHT );
-	background.fill( QColor(0,0,0,0) );
-	QPainter p;
-	p.begin( &background );
-	p.setRenderHints( QPainter::Antialiasing );
-	p.setPen( QColor(0,0,0,0) );
-	QLinearGradient grad( QPointF(0, 0), QPointF(1, 0) );
-	grad.setCoordinateMode( QGradient::ObjectBoundingMode );
-	grad.setColorAt( 0, QColor(255,255,150,10) );
-	grad.setColorAt( 0.05, QColor(255,255,150,140) );
-	grad.setColorAt( 0.5, QColor(255,255,0,180) );
-	grad.setColorAt( 0.95, QColor(255,255,150,140) );
-	grad.setColorAt( 1, QColor(255,255,150,10) );
-	p.setBrush( QBrush( grad ) );
-	p.drawRoundedRect( QRectF( 0, 0, RULERWIDTH, RULERHEIGHT ), RULERHEIGHT / 2, RULERHEIGHT / 2 );
-	p.end();
-	
-	anim = new QPropertyAnimation( this, "posy" );
-	anim->setDuration( 250 );
-	anim->setEasingCurve( QEasingCurve::InOutSine );
-	
+	setRect( 0, 0, 1, RULERHEIGHT );
+	// the ruler is as long as the timeline: only what is seen is drawn
+	setFlag( ItemUsesExtendedStyleOption );
+	setAcceptHoverEvents( true );
+
 	int fontSize = 12;
 	font = QFont( "Arial", fontSize );
-	QFontMetrics fm( font );
-	while (fontSize > 0 && fm.boundingRect( "99:99:99" ).height() > 14) {
+	while ( fontSize > 1 && QFontMetrics( font ).boundingRect( "99:99:99" ).height() > 14 )
 		font = QFont( "Arial", --fontSize );
-		fm =  QFontMetrics( font );
-	}
-	currentTextLen = textShortLen = fm.boundingRect( "99:99:99" ).width();
-	textLongLen = fm.boundingRect( "99:99:99.99" ).width();
-}
-
-
-
-void RulerViewItem::setPosition( qreal posx, qreal posy )
-{
-	setX( posx );
-	if ( posy == lastY )
-		return;
-	anim->stop();
-	anim->setKeyValueAt( 0, y() );
-	anim->setKeyValueAt( 1, posy );
-	anim->start();
-	lastY = posy;
+	textWidth = QFontMetrics( font ).boundingRect( "99:99:99.99" ).width();
 }
 
 
 
 void RulerViewItem::setTimeScale( double pps )
 {
-	pixelsPerUnit = pps;
-	currentTextLen = textShortLen;
-	double target = 18.0;
+	inFrames = false;
+	double target = TICKSPACE;
 	do {
 		ticklen = target / pps;
 		tickdistance = pps * ticklen;
 		target += 1;
-	} while ( tickdistance < 18 && ticklen > 0 );
+	} while ( tickdistance < TICKSPACE && ticklen > 0 );
+
 	if ( ticklen < 1 ) {
-		currentTextLen = textLongLen;
-		pixelsPerUnit = frameDuration * pps / MICROSECOND;
-		target = 18.0;
+		inFrames = true;
+		double ppf = frameDuration * pps / MICROSECOND;
+		target = TICKSPACE;
 		do {
-			ticklen = target / pixelsPerUnit;
-			tickdistance = pixelsPerUnit * ticklen;
+			ticklen = target / ppf;
+			tickdistance = ppf * ticklen;
 			target += 1;
-		} while ( tickdistance < 18 && ticklen > 0 );
+		} while ( tickdistance < TICKSPACE && ticklen > 0 );
 		if ( ticklen < 1 ) {
 			ticklen = 1;
-			tickdistance = pixelsPerUnit * ticklen;
+			tickdistance = ppf;
 		}
 	}
+	update();
 }
 
 
 
-#define FADELENGTH 50
-#define NTICKS 5
+void RulerViewItem::setZone( double left, double right, bool startSet, bool endSet )
+{
+	zoneLeft = left;
+	zoneRight = right;
+	zoneStartSet = startSet;
+	zoneEndSet = endSet;
+	update();
+}
+
+
+
+QRectF RulerViewItem::zoneRect() const
+{
+	if ( zoneRight <= zoneLeft )
+		return QRectF();
+	return QRectF( zoneLeft, 0, zoneRight - zoneLeft, rect().height() );
+}
+
+
+
+QString RulerViewItem::tickText( qint64 tick ) const
+{
+	double seconds = (double)tick * ticklen;
+	if ( inFrames )
+		seconds *= frameDuration / MICROSECOND;
+	QTime time = QTime( 0, 0 ).addMSecs( seconds * 1000 );
+	if ( !inFrames )
+		return time.toString( "hh:mm:ss" );
+	return QString( "%1.%2" ).arg( time.toString( "hh:mm:ss" ) )
+		.arg( (int)(time.msec() / (frameDuration / MILLISECOND) + 0.5), 2, 10, QChar('0') );
+}
+
+
+
 void RulerViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget )
 {
-	Q_UNUSED( option );
 	Q_UNUSED( widget );
 
 	QRectF r = rect();
-	painter->setRenderHints( QPainter::Antialiasing | QPainter::TextAntialiasing );
-	painter->drawPixmap( 0, 0, background );
-	
+	QRectF seen = option->exposedRect.intersected( r );
+	if ( seen.isEmpty() )
+		return;
+
+	painter->save();
+	painter->setRenderHint( QPainter::Antialiasing, false );
+	QLinearGradient grad( QPointF(0, 0), QPointF(0, r.height()) );
+	grad.setColorAt( 0, "#454545" );
+	grad.setColorAt( 1, "#2b2b2b" );
+	painter->fillRect( QRectF( seen.left(), 0, seen.width(), r.height() ), grad );
+
+	QRectF zone = zoneRect();
+	if ( !zone.isEmpty() ) {
+		painter->fillRect( zone, QColor( 40, 120, 255, 70 ) );
+		painter->fillRect( QRectF( zone.left(), r.height() - ZONESTRIP, zone.width(), ZONESTRIP ), QColor( 40, 130, 255 ) );
+	}
+
+	// from the last time written before what is seen, for its end to be drawn
+	qint64 tick = qMax( 0.0, floor( (seen.left() - textWidth - 4) / tickdistance ) );
+	tick -= tick % NTICKS;
 	painter->setFont( font );
-	QColor tickColor( 0, 0, 0, 0 );
-	double rw = r.width(), rh = r.height();
-	unsigned n = x() / tickdistance;
-	double start = (tickdistance * n) - x() + tickdistance;
-	double tlen = (currentTextLen == textShortLen) ? ticklen : ticklen * frameDuration / MICROSECOND;
-	
-	// search for the previous time position since we want
-	// to display the tail of this text.
-	double prev = start - (tickdistance * NTICKS);
-	double firstText = prev;
-	double ip;
-	while ( prev < rw ) {
-		double fract = modf( (((x() + prev) / pixelsPerUnit) / (ticklen * NTICKS) + 1e-6), &ip );
-		if (  fract < 1e-3 ) {
-			firstText = prev;
-			break;
+	for ( ; tick * tickdistance <= seen.right(); ++tick ) {
+		double x = floor( tick * tickdistance );
+		if ( tick % NTICKS ) {
+			painter->fillRect( QRectF( x, r.height() - 4, 1, 4 ), QColor( "#808080" ) );
+			continue;
 		}
-		prev += tickdistance;
+		painter->fillRect( QRectF( x, 0, 1, r.height() ), QColor( "#808080" ) );
+		painter->setPen( QColor( "#d8d8d8" ) );
+		painter->drawText( QRectF( x + 4, 0, textWidth + 4, r.height() ), Qt::AlignTop | Qt::AlignLeft, tickText( tick ) );
 	}
-	// draw it
-	if ( firstText + currentTextLen > 0 ) {
-		QTime time = QTime(0,0).addMSecs( tlen * NTICKS * ip * 1000 );
-		painter->setPen( QPen( QBrush( getTextGradient( firstText, currentTextLen, false ) ), 0 ) );
-		if ( currentTextLen == textShortLen )
-			painter->drawText( QRectF( firstText, 0.0,  rw - firstText, rh ), time.toString("hh:mm:ss"), Qt::AlignTop | Qt::AlignLeft );
-		else
-			painter->drawText( QRectF( firstText, 0.0,  rw - firstText, rh ), QString("%1.%2").arg( time.toString("hh:mm:ss") )
-				.arg( (int)( time.msec() / (frameDuration / MILLISECOND) + 0.5), 2, 10, QChar('0') ), Qt::AlignTop | Qt::AlignLeft );
+
+	if ( !zone.isEmpty() ) {
+		QColor line( 150, 200, 255 );
+		if ( zoneStartSet )
+			painter->fillRect( QRectF( zone.left(), 0, 2, r.height() ), line );
+		if ( zoneEndSet )
+			painter->fillRect( QRectF( zone.right() - 2, 0, 2, r.height() ), line );
 	}
-	
-	while ( start < rw ) {
-		if ( start < FADELENGTH )
-			tickColor.setAlpha( start * 255 / FADELENGTH );
-		else if ( start > RULERWIDTH - FADELENGTH )
-			tickColor.setAlpha( (RULERWIDTH - start) * 255 / FADELENGTH );
-		else
-			tickColor.setAlpha( 255 );
-		painter->setPen( tickColor );
-		double fract = modf( (((x() + start) / pixelsPerUnit) / (ticklen * NTICKS) + 1e-6), &ip );
-		if (  fract < 1e-3 ) {
-			painter->drawLine( start, RULERHEIGHT / 2, start, rh - 1 );
-			QTime time = QTime(0,0).addMSecs( tlen * NTICKS * ip * MILLISECOND );
-			if ( start < FADELENGTH )
-				painter->setPen( QPen( QBrush( getTextGradient( start, currentTextLen, false ) ), 0 ) );
-			else if ( start > rw - FADELENGTH - currentTextLen )
-				painter->setPen( QPen( QBrush( getTextGradient( rw - start - currentTextLen, currentTextLen, true ) ), 0 ) );
-			if ( currentTextLen == textShortLen )
-				painter->drawText( QRectF( start, 0.0,  rw - start, rh ), time.toString("hh:mm:ss"), Qt::AlignTop | Qt::AlignLeft );
-			else
-				painter->drawText( QRectF( start, 0.0,  rw - start, rh ), QString("%1.%2").arg( time.toString("hh:mm:ss") )
-					.arg( (int)( time.msec() / (frameDuration / MILLISECOND) + 0.5), 2, 10, QChar('0') ), Qt::AlignTop | Qt::AlignLeft );
-		}
-		else {
-			painter->drawLine( start, RULERHEIGHT * 2 / 3, start, rh - 1 );
-		}
-		
-		start += tickdistance;
-	}
-	
-	/*painter->setPen( "blue" );
-	if ( currentTextLen == textShortLen )
-		painter->drawText( 60, rh - 2, QString("%1s").arg( ticklen ) );
-	else
-		painter->drawText( 60, rh - 2, QString("%1i").arg( ticklen ) );*/
+	painter->restore();
 }
 
 
 
-QLinearGradient RulerViewItem::getTextGradient( double start, double textLen, bool revert )
+void RulerViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 {
-	double p1 = 0.0, p2 = 1.0, v1 = 0.0, v2 = 1.0;
-	
-	if ( start < 0 )
-		p1 = -start / textLen;
-	else
-		v1 = start / FADELENGTH;
-	
-	if ( (start + textLen) > FADELENGTH )
-		p2 = (FADELENGTH - start) / textLen;
-	else
-		v2 = (start + textLen) / FADELENGTH;
-	
-	QLinearGradient grad;
-	grad.setCoordinateMode( QGradient::ObjectBoundingMode );
-	if ( revert ) {
-		grad.setFinalStop( QPointF(0, 0) );
-		grad.setStart( QPointF(1, 0) );
-	}
-	else {
-		grad.setStart( QPointF(0, 0) );
-		grad.setFinalStop( QPointF(1, 0) );
-	}
-	grad.setColorAt( qMin(1.0, qMax(0.0, p1)), QColor(0, 0, 0, qMin(255, qMax(0, (int)(v1 * 255))) ) );
-	grad.setColorAt( qMin(1.0, qMax(0.0, p2)), QColor(0, 0, 0, qMin(255, qMax(0, (int)(v2 * 255))) ) );
-	
-	return grad;
+	if ( event->button() == Qt::LeftButton )
+		((Timeline*)scene())->trackPressed( event->scenePos() );
+}
+
+
+
+void RulerViewItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
+{
+	if ( event->buttons() & Qt::LeftButton )
+		((Timeline*)scene())->trackPressed( QPointF( qMax( event->scenePos().x(), 0.0 ), event->scenePos().y() ) );
+}
+
+
+
+void RulerViewItem::hoverMoveEvent( QGraphicsSceneHoverEvent *event )
+{
+	Q_UNUSED( event );
+	((Timeline*)scene())->hover( HintBar::RULER );
+}
+
+
+
+void RulerViewItem::hoverLeaveEvent( QGraphicsSceneHoverEvent *event )
+{
+	Q_UNUSED( event );
+	((Timeline*)scene())->hover( HintBar::NONE );
 }

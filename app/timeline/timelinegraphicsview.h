@@ -21,6 +21,11 @@ protected:
 		emit sizeChanged( e->size() ); 
 	}
 	
+	virtual void scrollContentsBy( int dx, int dy ) {
+		QGraphicsView::scrollContentsBy( dx, dy );
+		emit scrolled( mapToScene( 0, 0 ).y() );
+	}
+
 	virtual void mouseMoveEvent( QMouseEvent *event ) {
 		emit viewMouseMove( mapToScene( event->pos() ) );
 		QGraphicsView::mouseMoveEvent( event );
@@ -35,6 +40,7 @@ signals:
 	void sizeChanged( const QSize& );
 	void viewMouseMove( QPointF pos );
 	void viewMouseLeave();
+	void scrolled( qreal top );
 };
 
 #endif //TIMELINEGRAPHICSVIEW_H

@@ -18,6 +18,8 @@ public:
 	// files which must not be written over
 	void setSourceFiles( const QStringList &files ) { sourceFiles = files; }
 	bool isSourceFile( const QString &file ) const;
+	// the zone marked on the timeline, chosen when there is one
+	void setZone( double start, double end );
 	
 public slots:
 	void timelineReady();
@@ -36,6 +38,7 @@ private slots:
 	
 private:
 	void enableUI( bool b );
+	QString timeText( double pts ) const;
 	// the choices of the last export
 	void saveChoices();
 	void restoreChoices();
@@ -51,6 +54,8 @@ private:
 	double encodeStartPts;
 	double encodeLength;
 	double timelineLength;
+	// none if zoneEnd <= zoneStart
+	double zoneStart, zoneEnd;
 	Profile profile;
 	bool encoderRunning;
 	bool cancelled;

@@ -234,14 +234,21 @@
           </property>
          </widget>
         </item>
-        <item row="1" column="0">
+        <item row="1" column="0" colspan="3">
+         <widget class="QRadioButton" name="zoneRadBtn">
+          <property name="text">
+           <string>&amp;Marked zone</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0">
          <widget class="QRadioButton" name="playheadRadBtn">
           <property name="text">
            <string>F&amp;rom playhead</string>
           </property>
          </widget>
         </item>
-        <item row="1" column="1">
+        <item row="2" column="1">
          <widget class="QLabel" name="label_2">
           <property name="text">
            <string>+</string>
@@ -251,7 +258,7 @@
           </property>
          </widget>
         </item>
-        <item row="1" column="2">
+        <item row="2" column="2">
          <widget class="QSpinBox" name="durationSpin">
           <property name="suffix">
            <string>s</string>
@@ -267,7 +274,7 @@
           </property>
          </widget>
         </item>
-        <item row="2" column="0" colspan="2">
+        <item row="3" column="0" colspan="2">
          <widget class="QRadioButton" name="playheadToEndRadBtn">
           <property name="text">
            <string>From playhead &amp;to the end</string>

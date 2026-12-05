@@ -14,6 +14,9 @@
 #include "gui/projectclipspage.h"
 #include "videoout/videowidget.h"
 
+#include <QScrollBar>
+#include <QSignalSpy>
+
 #include "testsources.h"
 
 using namespace TestWindow;
@@ -59,6 +62,8 @@ void TestSources::init()
 void TestSources::inAndOutPoints()
 {
 	TopWindow *w = get();
+	// on the timeline they mark the zone of the timeline
+	w->switchButton->setChecked( false );
 	QVERIFY( !w->inButton->isEnabled() );
 	Source *source = addSource( "marked", 12 );
 	selectSource( source );
@@ -80,7 +85,7 @@ void TestSources::inAndOutPoints()
 	QCOMPARE( length, 100 * frame );
 
 	w->switchButton->setChecked( true );
-	QVERIFY( !w->inButton->isEnabled() && w->seekSlider->markStart < 0 );
+	QVERIFY( w->seekSlider->markStart < 0 );
 	w->switchButton->setChecked( false );
 	QVERIFY( w->inButton->isEnabled() && w->seekSlider->markStart > 0 );
 
@@ -92,7 +97,7 @@ void TestSources::inAndOutPoints()
 	QVERIFY( w->isProjectModified() );
 	w->savedState = w->projectState();
 	reset();
-	QVERIFY( !w->inButton->isEnabled() && w->seekSlider->markStart < 0 );
+	QVERIFY( w->seekSlider->markStart < 0 );
 	QVERIFY( load( file ) );
 	Source *back = w->sourcePage->getAllSources( false ).value( 0 );
 	QVERIFY( back && !w->isProjectModified() );
@@ -103,6 +108,132 @@ void TestSources::inAndOutPoints()
 	sourceList()->item( 0 )->setSelected( true );
 	QMetaObject::invokeMethod( w->sourcePage, "clearInOutPoints" );
 	QVERIFY( !back->isTrimmed() && w->seekSlider->markStart < 0 && w->isProjectModified() );
+}
+
+
+
+void TestSources::zoneOfTheTimeline()
+{
+	TopWindow *w = get();
+	Timeline *timeline = w->timeline;
+	Source *source = addSource( "zoned", 20 );
+	addClip( source, 0, 0, 10 );
+	auto playhead = [&]( double seconds ) { timeline->setCursorPos( seconds * SECONDS, false ); };
+	const double frame = w->sampler->getCurrentScene()->getProfile().getVideoFrameDuration();
+	double start, end;
+	QVERIFY( w->inButton->isEnabled() && w->outButton->isEnabled() );
+	QVERIFY( !timeline->getZone( start, end ) && timeline->zoneRect().isEmpty() );
+	QVERIFY( !w->clearZoneAction->isEnabled() );
+
+	// the start alone goes to the end of the timeline
+	playhead( 2 );
+	w->inButton->click();
+	QVERIFY( timeline->getZone( start, end ) );
+	QCOMPARE( start, 2 * SECONDS );
+	QCOMPARE( end, 10 * SECONDS );
+	QVERIFY( w->clearZoneAction->isEnabled() );
+
+	// the frame at the playhead is the last one of the zone
+	playhead( 5 );
+	w->outButton->click();
+	QVERIFY( timeline->getZone( start, end ) );
+	QCOMPARE( start, 2 * SECONDS );
+	QCOMPARE( end, 5 * SECONDS + frame );
+	QCOMPARE( timeline->zoneRect().left(), start / timeline->zoom );
+	QCOMPARE( timeline->zoneRect().right(), end / timeline->zoom );
+	QVERIFY( qAbs( w->seekSlider->markStart - 0.2 ) < 1e-6 );
+	QVERIFY( qAbs( w->seekSlider->markEnd - end / (10 * SECONDS) ) < 1e-6 );
+	// and follows the zoom
+	double width = timeline->zoneRect().width();
+	timeline->setCurrentZoom( timeline->zoom / 2 );
+	QCOMPARE( timeline->zoneRect().width(), width * 2 );
+	timeline->setCurrentZoom( timeline->zoom );
+
+	// a start after the end forgets the end
+	playhead( 7 );
+	w->inButton->click();
+	QVERIFY( timeline->getZone( start, end ) );
+	QCOMPARE( start, 7 * SECONDS );
+	QCOMPARE( end, 10 * SECONDS );
+
+	// the preview of a source has its own points
+	selectSource( source );
+	QVERIFY( w->seekSlider->markStart < 0 );
+	showFrame( source, 50 );
+	w->inButton->click();
+	QVERIFY( source->isTrimmed() );
+	w->switchButton->setChecked( true );
+	QVERIFY( timeline->getZone( start, end ) && start == 7 * SECONDS );
+	QVERIFY( w->seekSlider->markStart > 0 );
+
+	// saved in the project
+	playhead( 8 );
+	w->outButton->click();
+	QString file = QDir::currentPath() + "/zoned.mct";
+	QVERIFY( w->writeProject( file ) );
+	w->savedState = w->projectState();
+	playhead( 3 );
+	w->inButton->click();
+	QVERIFY( w->isProjectModified() );
+	w->savedState = w->projectState();
+	reset();
+	QVERIFY( !timeline->getZone( start, end ) && timeline->zoneRect().isEmpty() );
+	QVERIFY( load( file ) );
+	QVERIFY( !w->isProjectModified() );
+	QVERIFY( timeline->getZone( start, end ) && !timeline->zoneRect().isEmpty() );
+	QCOMPARE( start, 7 * SECONDS );
+	QCOMPARE( end, 8 * SECONDS + frame );
+
+	w->clearZoneAction->trigger();
+	QVERIFY( !timeline->getZone( start, end ) && timeline->zoneRect().isEmpty() );
+	QVERIFY( !w->clearZoneAction->isEnabled() && w->seekSlider->markStart < 0 );
+}
+
+
+
+void TestSources::rulerOfTheTimeline()
+{
+	TopWindow *w = get();
+	Timeline *timeline = w->timeline;
+	Source *source = addSource( "ruled", 20 );
+	addClip( source, 0, 0, 10 );
+	RulerViewItem *ruler = timeline->ruler;
+	QGraphicsView *view = w->timelineView;
+
+	// a click or a drag moves the playhead
+	QSignalSpy seeks( timeline, SIGNAL(seekTo(double)) );
+	auto mouse = [&]( QEvent::Type type, double seconds ) {
+		QGraphicsSceneMouseEvent event( type );
+		event.setButton( Qt::LeftButton );
+		event.setButtons( Qt::LeftButton );
+		event.setScenePos( QPointF( seconds * SECONDS / timeline->zoom, 5 ) );
+		if ( type == QEvent::GraphicsSceneMousePress )
+			ruler->mousePressEvent( &event );
+		else
+			ruler->mouseMoveEvent( &event );
+	};
+	mouse( QEvent::GraphicsSceneMousePress, 4 );
+	mouse( QEvent::GraphicsSceneMouseMove, 6 );
+	mouse( QEvent::GraphicsSceneMouseMove, -3 );
+	QCOMPARE( seeks.count(), 3 );
+	QCOMPARE( seeks[0][0].toDouble(), 4 * SECONDS );
+	QCOMPARE( seeks[1][0].toDouble(), 6 * SECONDS );
+	QCOMPARE( seeks[2][0].toDouble(), 0.0 );
+
+	// over the clips, and on top of the view when the tracks are scrolled
+	QCOMPARE( ruler->rect().width(), timeline->tracks[0]->rect().width() );
+	while ( timeline->tracks.count() < 20 )
+		timeline->addTrack( timeline->tracks.count(), true );
+	QApplication::sendPostedEvents();
+	QScrollBar *bar = view->verticalScrollBar();
+	QTRY_VERIFY( bar->maximum() > 100 );
+	bar->setValue( 100 );
+	QVERIFY( ruler->y() > 0 );
+	QCOMPARE( ruler->y(), view->mapToScene( 0, 0 ).y() );
+	bar->setValue( 0 );
+	QCOMPARE( ruler->y(), 0.0 );
+	// the last track can be seen entirely
+	QVERIFY( timeline->sceneRect().bottom() >= timeline->tracks[0]->sceneBoundingRect().bottom() - 1 );
 }
 
 

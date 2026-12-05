@@ -68,6 +68,8 @@ TopWindow::TopWindow()
 	thumbnailer( new Thumbnailer() )
 {
 	setupUi( this );
+	// used by updateInOutPoints, called before the menus are filled
+	clearZoneAction = new QAction( tr("Clear the zone"), this );
 	setWindowIcon(QIcon(":/toolbar/icons/umovit.png"));
 
 	qRegisterMetaType<OVDUpdateMessage>();
@@ -111,6 +113,7 @@ TopWindow::TopWindow()
 	connect( timelineView, SIGNAL(sizeChanged(const QSize&)), timeline, SLOT(viewSizeChanged(const QSize&)) );
 	connect( timelineView, SIGNAL(viewMouseMove(QPointF)), timeline, SLOT(viewMouseMove(QPointF)) );
 	connect( timelineView, SIGNAL(viewMouseLeave()), timeline, SLOT(viewMouseLeave()) );
+	connect( timelineView, SIGNAL(scrolled(qreal)), timeline, SLOT(viewScrolled(qreal)) );
 	hintBar = new HintBar();
 	statusBar()->addWidget( hintBar, 1 );
 	statusBar()->setSizeGripEnabled( false );
@@ -229,6 +232,7 @@ TopWindow::TopWindow()
 		hintBar->watch( view );
 	}
 	connect( switchButton, SIGNAL(toggled(bool)), this, SLOT(updateInOutPoints()) );
+	connect( timeline, SIGNAL(zoneChanged()), this, SLOT(updateInOutPoints()) );
 	updateInOutPoints();
 
 	//HACK: add actions to this widget to get shortcuts working with ubuntu's appmenu-qt5
@@ -313,6 +317,16 @@ TopWindow::TopWindow()
 		addAction( action );
 		menuTimeline->insertAction( next, action );
 	}
+	menuTimeline->insertSeparator( next );
+	// the keys are the ones of the buttons under the player: these are no shortcuts
+	QAction *zoneStart = new QAction( tr("Start of the zone at the playhead") + "\t" + "I", this );
+	QAction *zoneEnd = new QAction( tr("End of the zone at the playhead") + "\t" + "O", this );
+	connect( zoneStart, SIGNAL(triggered()), this, SLOT(markZoneStart()) );
+	connect( zoneEnd, SIGNAL(triggered()), this, SLOT(markZoneEnd()) );
+	connect( clearZoneAction, &QAction::triggered, [this](){ timeline->clearZone(); } );
+	menuTimeline->insertAction( next, zoneStart );
+	menuTimeline->insertAction( next, zoneEnd );
+	menuTimeline->insertAction( next, clearZoneAction );
 	connect( actionSaveImage, SIGNAL(triggered()), vw, SLOT(shot()) );
 
 	// video scopes beside the player, hidden until asked for
@@ -704,6 +718,10 @@ void TopWindow::renderDialog()
 		sources << source->getFileName();
 	dlg->setSourceFiles( sources );
 
+	double zoneStart, zoneEnd;
+	if ( timeline->getZone( zoneStart, zoneEnd ) )
+		dlg->setZone( zoneStart, zoneEnd );
+
 	connect( dlg, SIGNAL(renderStarted(double, QSize)), this, SLOT(renderStart(double, QSize)) );
 	connect( dlg, SIGNAL(renderFinished(double)), this, SLOT(renderFinished(double)) );
 	connect( dlg, SIGNAL(showFrame(Frame*)), vw, SLOT(showFrame(Frame*)) );
@@ -900,7 +918,12 @@ void TopWindow::modeSwitched()
 
 void TopWindow::setInPoint()
 {
-	if ( switchButton->isChecked() || !sourcePage->hasActiveSource() )
+	// I and O mark the zone of the timeline when the player shows it
+	if ( switchButton->isChecked() ) {
+		markZoneStart();
+		return;
+	}
+	if ( !sourcePage->hasActiveSource() )
 		return;
 	// times of the preview start at 0, as the in and out points
 	sourcePage->sourceActiveSource()->setInPoint( sourcePage->currentPtsActiveSource() );
@@ -911,7 +934,11 @@ void TopWindow::setInPoint()
 
 void TopWindow::setOutPoint()
 {
-	if ( switchButton->isChecked() || !sourcePage->hasActiveSource() )
+	if ( switchButton->isChecked() ) {
+		markZoneEnd();
+		return;
+	}
+	if ( !sourcePage->hasActiveSource() )
 		return;
 	// the frame shown is the last one used
 	double frame = sampler->previewFrameDuration();
@@ -999,15 +1026,22 @@ void TopWindow::updateInOutPoints()
 	// only while previewing a media file: a picture lasts as long as wanted
 	bool preview = !switchButton->isChecked() && sourcePage->hasActiveSource()
 		&& sourcePage->sourceActiveSource()->getType() == InputBase::FFMPEG;
-	inButton->setEnabled( preview );
-	outButton->setEnabled( preview );
+	inButton->setEnabled( preview || switchButton->isChecked() );
+	outButton->setEnabled( preview || switchButton->isChecked() );
 	int context = HintBar::NONE;
 	if ( !switchButton->isChecked() && sourcePage->hasActiveSource() )
 		context = preview ? HintBar::PREVIEW : HintBar::PICTURE;
 	vw->setProperty( "hintContext", context );
 
 	Source *source = preview ? sourcePage->sourceActiveSource() : NULL;
-	if ( source && source->isTrimmed() ) {
+	double start, end;
+	bool zone = timeline->getZone( start, end );
+	clearZoneAction->setEnabled( timeline->hasZoneBounds() );
+	if ( switchButton->isChecked() && zone ) {
+		double duration = sampler->currentTimelineSceneDuration();
+		seekSlider->setMarkedRange( start / duration, end / duration );
+	}
+	else if ( source && source->isTrimmed() ) {
 		double duration = source->getProfile().getStreamDuration();
 		seekSlider->setMarkedRange( source->getInPoint() / duration, source->getOutPoint() / duration );
 	}

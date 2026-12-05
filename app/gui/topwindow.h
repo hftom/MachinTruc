@@ -228,6 +228,8 @@ private slots:
 
 	void setInPoint();
 	void setOutPoint();
+	void markZoneStart() { timeline->markZoneStart(); }
+	void markZoneEnd() { timeline->markZoneEnd(); }
 	void updateInOutPoints();
 	// the previewed source, put at the playhead
 	void placeSource( bool overwrite, bool allTracks );
@@ -299,6 +301,7 @@ private:
 	QAction *filmstripAction;
 	Sampler *sampler;
 
+	QAction *clearZoneAction;
 	SeekSlider *seekSlider;	
 	
 	QString openSourcesCurrentDir, openProjectCurrentDir, currentProjectFile;

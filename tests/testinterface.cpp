@@ -183,6 +183,8 @@ void TestInterface::statusBarOverTheTimeline()
 	QGraphicsSceneHoverEvent over( QEvent::GraphicsSceneHoverMove );
 	get()->timeline->tracks[0]->hoverMoveEvent( &over );
 	QVERIFY( plainText( bar ).contains( "rectangle" ) );
+	get()->timeline->ruler->hoverMoveEvent( &over );
+	QVERIFY( plainText( bar ).contains( "I / O" ) );
 }
 
 

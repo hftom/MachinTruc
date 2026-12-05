@@ -1,46 +1,51 @@
 #ifndef RULERVIEWITEM_H
 #define RULERVIEWITEM_H
 
-#include <QPropertyAnimation>
-#include <QPainter>
+#include <QFont>
 #include <QGraphicsRectItem>
 #include <QGraphicsSceneMouseEvent>
-#include <QTimer>
-#include <QPen>
-#include <QBrush>
 
 
 
-class RulerViewItem : public QObject, public QGraphicsRectItem
+// The ruler over the tracks: the times, the marked zone, and a click or a drag
+// moves the playhead. It stays on top of the view when the tracks are scrolled.
+class RulerViewItem : public QGraphicsRectItem
 {
-	Q_OBJECT
-	Q_PROPERTY( qreal posy READ y WRITE setY )
 public:
 	RulerViewItem();
-	
-	void setPosition( qreal posx, qreal posy );
+
 	void setTimeScale( double pps );
 	void setFrameDuration( double d ) { frameDuration = d; }
-	void dock() { docked = true; }
-	void undock() { docked = false; }
-	bool isDocked() { return docked; }
+
+	// The marked zone, in pixels, none if right <= left. A line shows each
+	// bound which has been set.
+	void setZone( double left, double right, bool startSet, bool endSet );
+	// from the first to the last pixel of the zone, empty if none
+	QRectF zoneRect() const;
 
 	virtual void paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget );
-	
+
+protected:
+	void mousePressEvent( QGraphicsSceneMouseEvent *event );
+	void mouseMoveEvent( QGraphicsSceneMouseEvent *event );
+	void hoverMoveEvent( QGraphicsSceneHoverEvent *event );
+	void hoverLeaveEvent( QGraphicsSceneHoverEvent *event );
+
 private:
-	QLinearGradient getTextGradient( double start, double textLen, bool revert );
-	
-	QPixmap background;
+	// the time written at a tick, ticks being counted from the start
+	QString tickText( qint64 tick ) const;
+
 	QFont font;
 	double frameDuration;
-	double pixelsPerUnit; // second or frame
-	QPropertyAnimation *anim;
-	qreal lastY;
+	// the ticks, one out of NTICKS having its time written, are ticklen
+	// seconds or, when zoomed in, frames apart
 	int ticklen;
 	double tickdistance;
-	int textShortLen, textLongLen, currentTextLen;
-	
-	bool docked;
+	bool inFrames;
+	int textWidth;
+
+	double zoneLeft, zoneRight;
+	bool zoneStartSet, zoneEndSet;
 };
 
 #endif // RULERVIEWITEM_H

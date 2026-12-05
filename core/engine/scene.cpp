@@ -10,7 +10,9 @@ Scene::Scene( Profile p )
 	: update( true ),
 	currentPTS( 0 ),
 	currentPTSAudio( 0 ),
-	profile( p )
+	profile( p ),
+	zoneIn( -1 ),
+	zoneOut( -1 )
 {
 }
 
@@ -110,6 +112,37 @@ bool Scene::setProfile( Profile &p )
 	}
 	
 	return ok;
+}
+
+
+
+void Scene::setZoneIn( double pts )
+{
+	zoneIn = qMax( pts, 0.0 );
+	if ( zoneOut >= 0 && zoneOut <= zoneIn + profile.getVideoFrameDuration() / 2.0 )
+		zoneOut = -1;
+}
+
+
+
+void Scene::setZoneOut( double end )
+{
+	zoneOut = end;
+	if ( zoneIn >= 0 && zoneOut <= zoneIn + profile.getVideoFrameDuration() / 2.0 )
+		zoneIn = -1;
+}
+
+
+
+bool Scene::getZone( double &start, double &end )
+{
+	if ( zoneIn < 0 && zoneOut < 0 )
+		return false;
+
+	double duration = getDuration();
+	start = zoneIn >= 0 ? zoneIn : 0;
+	end = zoneOut >= 0 ? qMin( zoneOut, duration ) : duration;
+	return end > start + profile.getVideoFrameDuration() / 2.0;
 }
 
 

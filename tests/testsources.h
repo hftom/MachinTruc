@@ -10,6 +10,8 @@ private slots:
 	void init();
 	void cleanup();
 	void inAndOutPoints();
+	void zoneOfTheTimeline();
+	void rulerOfTheTimeline();
 	void dragFromThePlayer();
 	void clickTheSourceToSeeItAgain();
 	void outPointAtTheFrameRateOfTheSource();

@@ -3,6 +3,8 @@
 #include "input/input_ff.h"
 #include "output/output_ff.h"
 
+#include <QSignalSpy>
+
 #include "testoutputff.h"
 
 #include "gui/renderingdialog.h"
@@ -109,7 +111,7 @@ public:
 		for ( int i = 0; i < count; ++i ) {
 			Frame *v = new Frame( &pool ), *a = new Frame( &pool );
 			v->profile = profile;
-			v->setVideoFrame( Frame::YUV420P, 1280, 720, 1, false, false, i * 40000, 40000 );
+			v->setVideoFrame( Frame::YUV420P, 1280, 720, 1, false, false, (first + i) * 40000, 40000 );
 			// coarse noise, which costs more or less to encode as it is asked
 			for ( int y = 0; y < 720; ++y ) {
 				for ( int x = 0; x < 1280; ++x )
@@ -117,7 +119,7 @@ public:
 			}
 			memset( v->data() + 1280 * 720, 128, 1280 * 720 / 2 );
 			a->profile = profile;
-			a->setAudioFrame( 2, 48000, 4, 1920, i * 40000 );
+			a->setAudioFrame( 2, 48000, 4, 1920, (first + i) * 40000 );
 			float *samples = (float*)a->data();
 			for ( int k = 0; k < 1920 * 2; ++k )
 				samples[k] = sound ? (qrand() % 2000 - 1000) / 4000.0 : 0;
@@ -131,11 +133,30 @@ public:
 	Profile profile;
 	OutputFF *out;
 	int count;
+	// the number of the first picture
+	int first = 0;
 	int vcodec = OutputFF::VCODEC_H264;
 	QString encoder = "default";
 	EncodeSettings settings;
 	bool noisy = false, sound = false;
 };
+
+int packetCount( const QString &file, int stream )
+{
+	AVFormatContext *ctx = NULL;
+	if ( avformat_open_input( &ctx, file.toUtf8().constData(), NULL, NULL ) != 0 )
+		return -1;
+	int count = 0;
+	AVPacket *packet = av_packet_alloc();
+	while ( av_read_frame( ctx, packet ) >= 0 ) {
+		if ( packet->stream_index == stream )
+			++count;
+		av_packet_unref( packet );
+	}
+	av_packet_free( &packet );
+	avformat_close_input( &ctx );
+	return count;
+}
 
 qint64 packetBytes( const QString &file, int stream )
 {
@@ -232,6 +253,38 @@ void TestOutputFF::onlyEncodersWhichWork()
 		QVERIFY2( e.out->init( "codec.mp4", e.profile, 5, OutputFF::VCODEC_H264, name, 0 ), qPrintable( name ) );
 	foreach ( const QString &name, hevc )
 		QVERIFY2( e.out->init( "codec.mkv", e.profile, 3, OutputFF::VCODEC_HEVC, name, 0 ), qPrintable( name ) );
+}
+
+
+
+void TestOutputFF::exportOfTheMarkedZone()
+{
+	Export e( 25 );
+	RenderingDialog dialog( NULL, e.profile, 0, 25 * 40000, &e.audio, &e.video );
+	disconnect( dialog.out, 0, &dialog, 0 );
+	QVERIFY( !dialog.zoneRadBtn->isEnabled() );
+	// ten pictures, the sixth to the fifteenth
+	dialog.setZone( 5 * 40000, 15 * 40000 );
+	QVERIFY( dialog.zoneRadBtn->isEnabled() && dialog.zoneRadBtn->isChecked() );
+	QVERIFY2( dialog.zoneRadBtn->text().contains( "00:00:00.05" ), qPrintable( dialog.zoneRadBtn->text() ) );
+	dialog.h264RadBtn->setChecked( true );
+	dialog.h264CodecCb->setCurrentIndex( 0 );
+	dialog.heightSpin->setValue( 720 );
+	QSignalSpy started( &dialog, SIGNAL(renderStarted(double, QSize)) );
+	QFile::remove( "zone.mp4" );
+	dialog.filenameLE->setText( QDir::currentPath() + "/zone" );
+	dialog.startRender();
+	QCOMPARE( started.count(), 1 );
+	QCOMPARE( started[0][0].toDouble(), 5 * 40000.0 );
+	// what the timeline sends from there
+	e.first = 5;
+	e.count = 20;
+	e.feed();
+	dialog.timelineReady();
+	QVERIFY( dialog.out->wait( 30000 ) );
+	QVERIFY( dialog.conclude() );
+	QCOMPARE( packetCount( "zone.mp4", 0 ), 10 );
+	QVERIFY( dialog.zoneRadBtn->isEnabled() );
 }
 
 

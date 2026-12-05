@@ -331,6 +331,10 @@ void ProjectFile::readScene( QDomElement &element )
 {
 	Scene *scene = new Scene( projectProfile );
 	sceneList.append( scene );
+	if ( element.hasAttribute( "zoneIn" ) )
+		scene->setZoneIn( element.attribute( "zoneIn" ).toDouble() );
+	if ( element.hasAttribute( "zoneOut" ) )
+		scene->setZoneOut( element.attribute( "zoneOut" ).toDouble() );
 
 	QDomNodeList nodes = element.childNodes();
 	
@@ -503,6 +507,10 @@ void ProjectFile::writeTracks( QDomNode &parent, Sampler *sampler )
 		QDomElement n = document.createElement( "Scene" );
 		parent.appendChild( n );
 		Scene *scene = list[j];
+		if ( scene->getZoneIn() >= 0 )
+			n.setAttribute( "zoneIn", QString::number( scene->getZoneIn(), 'e', 17 ) );
+		if ( scene->getZoneOut() >= 0 )
+			n.setAttribute( "zoneOut", QString::number( scene->getZoneOut(), 'e', 17 ) );
 		for ( int i = 0; i < scene->tracks.count(); ++i ) {
 			QDomElement n1 = document.createElement( "Track" + QString::number( i ) );
 			n.appendChild( n1 );
