@@ -9,16 +9,31 @@
 
 
 
+// the choices of an export, besides the codec and the size
+struct EncodeSettings
+{
+	EncodeSettings() : quality( -1 ), speed( 1 ), audioRate( 128 ) {}
+
+	int quality;  // OutputFF::qualityLevel, or -1 for the bit rate
+	int speed;  // OutputFF::speedLevel
+	int audioRate;  // kb/s
+};
+
+
+
 class OutputFF : public QThread
 {
 	Q_OBJECT
 public:
 	enum videoCodec{VCODEC_HEVC, VCODEC_H264, VCODEC_MPEG2};
+	enum qualityLevel{QUALITY_VERYHIGH, QUALITY_HIGH, QUALITY_MEDIUM, QUALITY_LOW};
+	enum speedLevel{SPEED_FAST, SPEED_NORMAL, SPEED_SLOW};
 
 	OutputFF( MQueue<Frame*> *vf, MQueue<Frame*> *af );
 	~OutputFF();
 	
-	bool init( QString filename, Profile &prof, int vrate, int vcodec, QString vcodecName, double end );
+	bool init( QString filename, Profile &prof, int vrate, int vcodec, QString vcodecName, double end,
+		const EncodeSettings &settings = EncodeSettings() );
 	void startEncode( bool show = true );
 	bool cancel();
 	// whether something went wrong while encoding or writing
@@ -29,6 +44,7 @@ private:
 	void close();
 	bool openFormat( QString filename, Profile &prof, int vrate, int vcodec, QString vcodecName );
 	bool openVideo( Profile &prof, int vrate, int vcodec, QString vcodecName );
+	void setQualityAndSpeed( const AVCodec *codec, int vcodec );
 	bool openAudio( Profile &prof, int vcodec );
 	bool encodeVideo( Frame *f, int nFrame );
 	bool encodeAudio( Frame *f, int nFrame );
@@ -40,6 +56,7 @@ private:
 	MQueue<Frame*> *videoFrames;
 	bool running;
 	bool error;
+	EncodeSettings choices;
 	
 	AVFormatContext *formatCtx;
 	

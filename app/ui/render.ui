@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>490</width>
-    <height>437</height>
+    <height>480</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -118,9 +118,15 @@
        <item>
         <widget class="QLabel" name="label_3">
          <property name="text">
-          <string>Bit rate:</string>
+          <string>Video:</string>
          </property>
         </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="rateModeCombo"/>
+       </item>
+       <item>
+        <widget class="QComboBox" name="qualityCombo"/>
        </item>
        <item>
         <widget class="QSpinBox" name="videoRateSpin">
@@ -140,6 +146,43 @@
        </item>
        <item>
         <spacer name="horizontalSpacer">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>40</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </item>
+     <item>
+      <layout class="QHBoxLayout" name="horizontalLayout_4">
+       <item>
+        <widget class="QLabel" name="speedLab">
+         <property name="text">
+          <string>Speed:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="speedCombo"/>
+       </item>
+       <item>
+        <widget class="QLabel" name="audioLab">
+         <property name="text">
+          <string>Audio:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="audioRateCombo"/>
+       </item>
+       <item>
+        <spacer name="horizontalSpacer_4">
          <property name="orientation">
           <enum>Qt::Horizontal</enum>
          </property>
@@ -302,7 +345,11 @@
   <tabstop>mpeg2RadBtn</tabstop>
   <tabstop>widthSpin</tabstop>
   <tabstop>heightSpin</tabstop>
+  <tabstop>rateModeCombo</tabstop>
+  <tabstop>qualityCombo</tabstop>
   <tabstop>videoRateSpin</tabstop>
+  <tabstop>speedCombo</tabstop>
+  <tabstop>audioRateCombo</tabstop>
   <tabstop>filenameLE</tabstop>
   <tabstop>openBtn</tabstop>
   <tabstop>timelineRadBtn</tabstop>

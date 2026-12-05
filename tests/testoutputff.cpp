@@ -96,18 +96,24 @@ public:
 	~Export() { delete out; }
 
 	bool run( const QString &file ) {
-		if ( !out->init( file, profile, 5, OutputFF::VCODEC_H264, "default", (count - 1.5) * 40000 ) )
+		if ( !out->init( file, profile, 5, vcodec, encoder, (count - 1.5) * 40000, settings ) )
 			return false;
 		qsrand( 1 );
 		for ( int i = 0; i < count; ++i ) {
 			Frame *v = new Frame( &pool ), *a = new Frame( &pool );
 			v->profile = profile;
 			v->setVideoFrame( Frame::YUV420P, 1280, 720, 1, false, false, i * 40000, 40000 );
-			for ( int k = 0; k < 1280 * 720 * 3 / 2; ++k )
-				v->data()[k] = qrand();
+			// coarse noise, which costs more or less to encode as it is asked
+			for ( int y = 0; y < 720; ++y ) {
+				for ( int x = 0; x < 1280; ++x )
+					v->data()[y * 1280 + x] = noisy ? (x / 8 * 37 + y / 8 * 91 + i * 5 + qrand() % 24) : qrand();
+			}
+			memset( v->data() + 1280 * 720, 128, 1280 * 720 / 2 );
 			a->profile = profile;
 			a->setAudioFrame( 2, 48000, 4, 1920, i * 40000 );
-			memset( a->data(), 0, 1920 * 8 );
+			float *samples = (float*)a->data();
+			for ( int k = 0; k < 1920 * 2; ++k )
+				samples[k] = sound ? (qrand() % 2000 - 1000) / 4000.0 : 0;
 			video.enqueue( v );
 			audio.enqueue( a );
 		}
@@ -120,7 +126,28 @@ public:
 	Profile profile;
 	OutputFF *out;
 	int count;
+	int vcodec = OutputFF::VCODEC_H264;
+	QString encoder = "default";
+	EncodeSettings settings;
+	bool noisy = false, sound = false;
 };
+
+qint64 packetBytes( const QString &file, int stream )
+{
+	AVFormatContext *ctx = NULL;
+	if ( avformat_open_input( &ctx, file.toUtf8().constData(), NULL, NULL ) != 0 )
+		return 0;
+	qint64 bytes = 0;
+	AVPacket *pkt = av_packet_alloc();
+	while ( av_read_frame( ctx, pkt ) >= 0 ) {
+		if ( pkt->stream_index == stream )
+			bytes += pkt->size;
+		av_packet_unref( pkt );
+	}
+	av_packet_free( &pkt );
+	avformat_close_input( &ctx );
+	return bytes;
+}
 
 }
 
@@ -218,3 +245,108 @@ void TestOutputFF::sourcesAreNotWrittenOver()
 	QVERIFY( !dialog.isSourceFile( "not there.mp4" ) );
 }
 
+
+
+void TestOutputFF::qualityLevels_data()
+{
+	QTest::addColumn<int>( "vcodec" );
+	QTest::addColumn<QString>( "encoder" );
+	FFmpegCommon *ff = FFmpegCommon::getGlobalInstance();
+	ff->initFFmpeg();
+	foreach ( const QString &name, ff->getH264Codecs() )
+		QTest::newRow( qPrintable( "h264 " + name ) ) << (int)OutputFF::VCODEC_H264 << name;
+	foreach ( const QString &name, ff->getHevcCodecs() )
+		QTest::newRow( qPrintable( "hevc " + name ) ) << (int)OutputFF::VCODEC_HEVC << name;
+	QTest::newRow( "mpeg2" ) << (int)OutputFF::VCODEC_MPEG2 << QString();
+}
+
+
+
+// the better the quality, the larger the file, with every encoder and speed
+void TestOutputFF::qualityLevels()
+{
+	QFETCH( int, vcodec );
+	QFETCH( QString, encoder );
+	QString file = vcodec == OutputFF::VCODEC_HEVC ? "q.mkv" : (vcodec == OutputFF::VCODEC_MPEG2 ? "q.mpg" : "q.mp4");
+	qint64 previous = 0;
+	for ( int level = OutputFF::QUALITY_LOW; level >= OutputFF::QUALITY_VERYHIGH; --level ) {
+		Export e( 15 );
+		e.vcodec = vcodec;
+		e.encoder = encoder;
+		e.noisy = true;
+		e.settings.quality = level;
+		e.settings.speed = level % 3;
+		QVERIFY( e.run( file ) );
+		QVERIFY( !e.out->failed() );
+		qint64 bytes = packetBytes( file, 0 );
+		QVERIFY2( bytes > previous * 1.1, qPrintable( QString( "level %1: %2 after %3" ).arg( level ).arg( bytes ).arg( previous ) ) );
+		previous = bytes;
+	}
+}
+
+
+
+void TestOutputFF::audioBitRate()
+{
+	qint64 bytes[2];
+	for ( int i = 0; i < 2; ++i ) {
+		Export e( 50 );
+		e.sound = true;
+		e.settings.audioRate = i ? 320 : 128;
+		QVERIFY( e.run( "a.mp4" ) );
+		bytes[i] = packetBytes( "a.mp4", 1 );
+	}
+	// two seconds
+	QVERIFY2( bytes[0] > 20000 && bytes[0] < 45000, qPrintable( QString::number( bytes[0] ) ) );
+	QVERIFY2( bytes[1] > bytes[0] * 1.8, qPrintable( QString::number( bytes[1] ) ) );
+}
+
+
+
+void TestOutputFF::choicesAreRemembered()
+{
+	Profile profile;
+	profile.setVideoWidth( 1280 );
+	profile.setVideoHeight( 720 );
+	profile.setVideoFrameRate( 25 );
+	profile.setVideoFrameDuration( 40000 );
+	MQueue<Frame*> audio, video;
+	// a file which doesn't exist: no question would be asked
+	QString file = QDir::currentPath() + "/remembered";
+	QFile::remove( file + ".mkv" );
+	{
+		RenderingDialog dialog( NULL, profile, 0, MICROSECOND, &audio, &video );
+		QCOMPARE( dialog.rateModeCombo->currentIndex(), 0 );
+		QCOMPARE( dialog.qualityCombo->currentIndex(), (int)OutputFF::QUALITY_HIGH );
+		dialog.hevcRadBtn->setChecked( true );
+		dialog.videoCodecSelected( 0 );
+		dialog.rateModeCombo->setCurrentIndex( 1 );
+		dialog.videoRateSpin->setValue( 7 );
+		dialog.qualityCombo->setCurrentIndex( 3 );
+		dialog.speedCombo->setCurrentIndex( 2 );
+		dialog.audioRateCombo->setCurrentIndex( 3 );
+		dialog.heightSpin->setValue( 360 );
+		dialog.videoRateSpin->setValue( 7 );
+		dialog.filenameLE->setText( file );
+		dialog.startRender();
+		dialog.encoderRunning = false;
+	}
+	RenderingDialog again( NULL, profile, 0, MICROSECOND, &audio, &video );
+	QVERIFY( again.hevcRadBtn->isChecked() );
+	QCOMPARE( again.rateModeCombo->currentIndex(), 1 );
+	QCOMPARE( again.videoRateSpin->value(), 7 );
+	QCOMPARE( again.qualityCombo->currentIndex(), 3 );
+	QCOMPARE( again.speedCombo->currentIndex(), 2 );
+	QCOMPARE( again.audioRateCombo->currentData().toInt(), 320 );
+	QCOMPARE( again.heightSpin->value(), 360 );
+	QCOMPARE( again.widthSpin->value(), 640 );
+	QCOMPARE( again.filenameLE->text(), file );
+
+	// another size of project keeps its own size and bit rate
+	profile.setVideoWidth( 1920 );
+	profile.setVideoHeight( 1080 );
+	RenderingDialog other( NULL, profile, 0, MICROSECOND, &audio, &video );
+	QCOMPARE( other.heightSpin->value(), 1080 );
+	QVERIFY( other.videoRateSpin->value() != 7 );
+	QCOMPARE( other.qualityCombo->currentIndex(), 3 );
+}

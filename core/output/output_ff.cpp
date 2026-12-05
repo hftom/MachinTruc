@@ -149,8 +149,7 @@ bool OutputFF::openVideo( Profile &prof, int vrate, int vcodec, QString vcodecNa
 	videoCodecCtx->color_primaries = AVCOL_PRI_BT709;
 	videoCodecCtx->color_trc = AVCOL_TRC_BT709;
 
-	//if ( codec_id == AV_CODEC_ID_H264 )
-		//av_opt_set( videoCodecCtx->priv_data, "preset", "veryslow", 0 );
+	setQualityAndSpeed( codec, vcodec );
 	
 	if ( formatCtx->oformat->flags & AVFMT_GLOBALHEADER )
 		videoCodecCtx->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
@@ -174,6 +173,8 @@ bool OutputFF::openVideo( Profile &prof, int vrate, int vcodec, QString vcodecNa
 	videoFrame->format = videoCodecCtx->pix_fmt;
 	videoFrame->width  = videoCodecCtx->width;
 	videoFrame->height = videoCodecCtx->height;
+	if ( videoCodecCtx->flags & AV_CODEC_FLAG_QSCALE )
+		videoFrame->quality = videoCodecCtx->global_quality;
 
 	// allocate the buffers for the frame data
 	int ret = av_frame_get_buffer( videoFrame, 32 );
@@ -183,6 +184,47 @@ bool OutputFF::openVideo( Profile &prof, int vrate, int vcodec, QString vcodecNa
 	}
 	
 	return true;
+}
+
+
+
+// What constant quality and speed are called depends on the encoder. One which
+// knows nothing of them keeps the bit rate it has been given.
+void OutputFF::setQualityAndSpeed( const AVCodec *codec, int vcodec )
+{
+	QString name = codec->name;
+	bool nvenc = name.endsWith( "_nvenc" );
+	int level = qBound( 0, choices.quality, (int)QUALITY_LOW );
+	int speed = qBound( 0, choices.speed, (int)SPEED_SLOW );
+
+	const char *x26Presets[] = { "veryfast", "medium", "slow" };
+	const char *nvencPresets[] = { "p2", "p4", "p6" };
+	if ( name.startsWith( "libx26" ) )
+		av_opt_set( videoCodecCtx->priv_data, "preset", x26Presets[speed], 0 );
+	else if ( nvenc )
+		av_opt_set( videoCodecCtx->priv_data, "preset", nvencPresets[speed], 0 );
+
+	if ( choices.quality < 0 )
+		return;
+
+	if ( vcodec == VCODEC_MPEG2 ) {
+		const int scales[] = { 2, 4, 6, 10 };
+		videoCodecCtx->flags |= AV_CODEC_FLAG_QSCALE;
+		videoCodecCtx->global_quality = FF_QP2LAMBDA * scales[level];
+		return;
+	}
+
+	// HEVC reaches the same quality with higher values
+	const int factors[] = { 18, 21, 24, 28 };
+	int value = factors[level] + ( vcodec == VCODEC_HEVC ? 4 : 0 );
+	bool ok = false;
+	if ( name.startsWith( "libx26" ) )
+		ok = av_opt_set_double( videoCodecCtx->priv_data, "crf", value, 0 ) >= 0;
+	else if ( nvenc )
+		ok = av_opt_set( videoCodecCtx->priv_data, "rc", "vbr", 0 ) >= 0
+			&& av_opt_set_double( videoCodecCtx->priv_data, "cq", value, 0 ) >= 0;
+	if ( ok )
+		videoCodecCtx->bit_rate = 0;
 }
 
 
@@ -217,7 +259,7 @@ bool OutputFF::openAudio( Profile &prof, int vcodec )
 
     // 4. Paramétrage (Ajusté pour éviter les incompatibilités)
     audioCodecCtx->sample_fmt     = codec->sample_fmts ? codec->sample_fmts[0] : AV_SAMPLE_FMT_FLTP;
-    audioCodecCtx->bit_rate       = 128000;
+    audioCodecCtx->bit_rate       = choices.audioRate * 1000;
     audioCodecCtx->sample_rate    = prof.getAudioSampleRate();
     av_channel_layout_from_mask( &audioCodecCtx->ch_layout, AV_CH_LAYOUT_STEREO );
     
@@ -349,9 +391,11 @@ bool OutputFF::openFormat( QString filename, Profile &prof, int vrate, int vcode
 
 
 
-bool OutputFF::init( QString filename, Profile &prof, int vrate, int vcodec, QString vcodecName, double end )
+bool OutputFF::init( QString filename, Profile &prof, int vrate, int vcodec, QString vcodecName, double end,
+	const EncodeSettings &settings )
 {
 	close();
+	choices = settings;
 
 	if ( !audioFrames || !videoFrames )
 		return false;

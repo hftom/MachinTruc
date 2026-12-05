@@ -8,6 +8,7 @@
 #include <QStyle>
 
 #include "renderingdialog.h"
+#include "appconfig.h"
 
 namespace {
 
@@ -75,7 +76,18 @@ RenderingDialog::RenderingDialog( QWidget *parent, Profile prof, double playhead
 	hevcCodecCb->addItems(FFmpegCommon::getGlobalInstance()->getHevcCodecs());
 	h264CodecCb->addItems(FFmpegCommon::getGlobalInstance()->getH264Codecs());
 
+	rateModeCombo->addItems( QStringList() << tr("Constant quality") << tr("Bit rate") );
+	qualityCombo->addItems( QStringList() << tr("Very high") << tr("High") << tr("Medium") << tr("Low") );
+	qualityCombo->setCurrentIndex( OutputFF::QUALITY_HIGH );
+	speedCombo->addItems( QStringList() << tr("Fast") << tr("Normal") << tr("Slow") );
+	speedCombo->setToolTip( tr("A slower encoding gives a smaller file.") );
+	speedCombo->setCurrentIndex( OutputFF::SPEED_NORMAL );
+	foreach ( int rate, QList<int>() << 128 << 192 << 256 << 320 )
+		audioRateCombo->addItem( QString( "%1 kb/s" ).arg( rate ), rate );
+	audioRateCombo->setCurrentIndex( 1 );
+
 	videoCodecSelected(0);
+	rateModeChanged( rateModeCombo->currentIndex() );
 	
 	out = new OutputFF( vf, af );
 	connect( out, SIGNAL(finished()), this, SLOT(outputFinished()) );
@@ -88,6 +100,9 @@ RenderingDialog::RenderingDialog( QWidget *parent, Profile prof, double playhead
 	connect( heightSpin, SIGNAL(valueChanged(int)), this, SLOT(heightChanged(int)) );
 	
 	connect( buttonGroup, SIGNAL(buttonClicked(int)), this, SLOT(videoCodecSelected(int)) );
+	connect( rateModeCombo, SIGNAL(currentIndexChanged(int)), this, SLOT(rateModeChanged(int)) );
+
+	restoreChoices();
 }
 
 
@@ -108,6 +123,66 @@ void RenderingDialog::videoCodecSelected(int id)
 	else if (hevcRadBtn->isChecked())
 		brRatio = 0.5;
 	videoRateSpin->setValue(qRound(0.12 * brRatio * widthSpin->value() * heightSpin->value() * profile.getVideoFrameRate() / 1000000));
+	// the MPEG2 encoder has no speed to choose
+	speedCombo->setEnabled( !mpeg2RadBtn->isChecked() );
+}
+
+
+
+void RenderingDialog::rateModeChanged( int mode )
+{
+	qualityCombo->setVisible( mode == 0 );
+	videoRateSpin->setVisible( mode == 1 );
+}
+
+
+
+void RenderingDialog::saveChoices()
+{
+	AppConfig config;
+	config.beginGroup( "render" );
+	config.setValue( "codec", mpeg2RadBtn->isChecked() ? "mpeg2" : (hevcRadBtn->isChecked() ? "hevc" : "h264") );
+	config.setValue( "h264Encoder", h264CodecCb->currentText() );
+	config.setValue( "hevcEncoder", hevcCodecCb->currentText() );
+	config.setValue( "rateMode", rateModeCombo->currentIndex() );
+	config.setValue( "quality", qualityCombo->currentIndex() );
+	config.setValue( "speed", speedCombo->currentIndex() );
+	config.setValue( "audioRate", audioRateCombo->currentData() );
+	// the size and the bit rate only mean something for this size of project
+	config.setValue( "projectSize", QSize( profile.getVideoWidth(), profile.getVideoHeight() ) );
+	config.setValue( "height", heightSpin->value() );
+	config.setValue( "videoRate", videoRateSpin->value() );
+	config.setValue( "file", filenameLE->text() );
+}
+
+
+
+void RenderingDialog::restoreChoices()
+{
+	AppConfig config;
+	config.beginGroup( "render" );
+	if ( !config.contains( "codec" ) )
+		return;
+
+	QString codec = config.value( "codec" ).toString();
+	(codec == "mpeg2" ? mpeg2RadBtn : (codec == "hevc" ? hevcRadBtn : h264RadBtn))->setChecked( true );
+	// an encoder may be gone, with another graphics card
+	h264CodecCb->setCurrentIndex( qMax( 0, h264CodecCb->findText( config.value( "h264Encoder" ).toString() ) ) );
+	hevcCodecCb->setCurrentIndex( qMax( 0, hevcCodecCb->findText( config.value( "hevcEncoder" ).toString() ) ) );
+	rateModeCombo->setCurrentIndex( qBound( 0, config.value( "rateMode" ).toInt(), 1 ) );
+	qualityCombo->setCurrentIndex( qBound( 0, config.value( "quality" ).toInt(), qualityCombo->count() - 1 ) );
+	speedCombo->setCurrentIndex( qBound( 0, config.value( "speed" ).toInt(), speedCombo->count() - 1 ) );
+	audioRateCombo->setCurrentIndex( qMax( 0, audioRateCombo->findData( config.value( "audioRate" ).toInt() ) ) );
+
+	videoCodecSelected( 0 );
+	if ( config.value( "projectSize" ).toSize() == QSize( profile.getVideoWidth(), profile.getVideoHeight() ) ) {
+		heightSpin->setValue( config.value( "height" ).toInt() );
+		videoRateSpin->setValue( config.value( "videoRate" ).toInt() );
+	}
+
+	QString file = config.value( "file" ).toString();
+	if ( !file.isEmpty() && QFileInfo( file ).dir().exists() )
+		filenameLE->setText( file );
 }
 
 
@@ -214,11 +289,17 @@ void RenderingDialog::startRender()
 	p.setVideoWidth(widthSpin->value());
 	p.setVideoHeight(heightSpin->value());
 
-	if ( !out->init( filePath, p, videoRateSpin->value(), vcodec, vcodecName, endPts ) ) {
+	EncodeSettings settings;
+	settings.quality = rateModeCombo->currentIndex() == 0 ? qualityCombo->currentIndex() : -1;
+	settings.speed = speedCombo->currentIndex();
+	settings.audioRate = audioRateCombo->currentData().toInt();
+
+	if ( !out->init( filePath, p, videoRateSpin->value(), vcodec, vcodecName, endPts, settings ) ) {
 		QMessageBox::warning( this, tr("Error"), tr("Could not setup encoder.") );
 		return;
 	}
 	
+	saveChoices();
 	encoderRunning = true;
 	enableUI( false );
 	eta.start();
@@ -314,6 +395,10 @@ void RenderingDialog::enableUI( bool b )
 	heightSpin->setEnabled( b );
 	hevcCodecCb->setEnabled( b );
 	h264CodecCb->setEnabled( b );
+	rateModeCombo->setEnabled( b );
+	qualityCombo->setEnabled( b );
+	speedCombo->setEnabled( b && !mpeg2RadBtn->isChecked() );
+	audioRateCombo->setEnabled( b );
 	if (b) {
 		cancelBtn->hide();
 	}

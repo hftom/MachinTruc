@@ -3002,57 +3002,71 @@
         <translation>x</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="121"/>
         <source>Bit rate:</source>
-        <translation>Tasa de bits:</translation>
+        <translation type="vanished">Tasa de bits:</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="128"/>
+        <location filename="app/ui/render.ui" line="121"/>
+        <source>Video:</source>
+        <translation>Vídeo:</translation>
+    </message>
+    <message>
+        <location filename="app/ui/render.ui" line="134"/>
         <source>Mb/s</source>
         <translation>Mb/s</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="161"/>
+        <location filename="app/ui/render.ui" line="167"/>
+        <source>Speed:</source>
+        <translation>Velocidad:</translation>
+    </message>
+    <message>
+        <location filename="app/ui/render.ui" line="177"/>
+        <source>Audio:</source>
+        <translation>Audio:</translation>
+    </message>
+    <message>
+        <location filename="app/ui/render.ui" line="204"/>
         <source>File name:</source>
         <translation>Nombre del archivo:</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="171"/>
+        <location filename="app/ui/render.ui" line="214"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="190"/>
+        <location filename="app/ui/render.ui" line="233"/>
         <source>&amp;Whole timeline</source>
         <translation>&amp;Toda la línea de tiempo</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="197"/>
+        <location filename="app/ui/render.ui" line="240"/>
         <source>F&amp;rom playhead</source>
         <translation>Desde el cabe&amp;zal</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="204"/>
+        <location filename="app/ui/render.ui" line="247"/>
         <source>+</source>
         <translation>+</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="214"/>
+        <location filename="app/ui/render.ui" line="257"/>
         <source>s</source>
         <translation>s</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="230"/>
+        <location filename="app/ui/render.ui" line="273"/>
         <source>From playhead &amp;to the end</source>
         <translation>Desde el cabezal hasta el &amp;final</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="269"/>
+        <location filename="app/ui/render.ui" line="312"/>
         <source>Render</source>
         <translation>Exportar</translation>
     </message>
     <message>
-        <location filename="app/ui/render.ui" line="289"/>
+        <location filename="app/ui/render.ui" line="332"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -3060,56 +3074,106 @@
 <context>
     <name>RenderingDialog</name>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="135"/>
+        <location filename="app/gui/renderingdialog.cpp" line="210"/>
         <source>Render to file</source>
         <translation>Exportar a un archivo</translation>
     </message>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="179"/>
-        <location filename="app/gui/renderingdialog.cpp" line="200"/>
-        <location filename="app/gui/renderingdialog.cpp" line="218"/>
-        <location filename="app/gui/renderingdialog.cpp" line="277"/>
+        <location filename="app/gui/renderingdialog.cpp" line="254"/>
+        <location filename="app/gui/renderingdialog.cpp" line="275"/>
+        <location filename="app/gui/renderingdialog.cpp" line="298"/>
+        <location filename="app/gui/renderingdialog.cpp" line="358"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="179"/>
+        <location filename="app/gui/renderingdialog.cpp" line="254"/>
         <source>Invalid file name.</source>
         <translation>Nombre de archivo no válido.</translation>
     </message>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="201"/>
+        <location filename="app/gui/renderingdialog.cpp" line="276"/>
         <source>The file %1 is a source of the project, choose another name.</source>
         <translation>El archivo %1 es una fuente del proyecto, elija otro nombre.</translation>
     </message>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="206"/>
-        <location filename="app/gui/renderingdialog.cpp" line="284"/>
+        <location filename="app/gui/renderingdialog.cpp" line="281"/>
+        <location filename="app/gui/renderingdialog.cpp" line="365"/>
         <source>Warning</source>
         <translation>Atención</translation>
     </message>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="207"/>
+        <location filename="app/gui/renderingdialog.cpp" line="282"/>
         <source>The file %1 exists, do you want to overwrite it?</source>
         <translation>El archivo %1 existe, ¿quiere sobrescribirlo?</translation>
     </message>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="277"/>
+        <location filename="app/gui/renderingdialog.cpp" line="358"/>
         <source>The export failed, the file is incomplete. Check the free space on the disk.</source>
         <translation>La exportación ha fallado, el archivo está incompleto. Compruebe el espacio libre en el disco.</translation>
     </message>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="285"/>
+        <location filename="app/gui/renderingdialog.cpp" line="366"/>
         <source>Do you really want to cancel?</source>
         <translation>¿De verdad quiere cancelar?</translation>
     </message>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="218"/>
+        <location filename="app/gui/renderingdialog.cpp" line="298"/>
         <source>Could not setup encoder.</source>
         <translation>No se pudo inicializar el codificador.</translation>
     </message>
     <message>
-        <location filename="app/gui/renderingdialog.cpp" line="254"/>
+        <location filename="app/gui/renderingdialog.cpp" line="79"/>
+        <source>Constant quality</source>
+        <translation>Calidad constante</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="79"/>
+        <source>Bit rate</source>
+        <translation>Tasa de bits</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="80"/>
+        <source>Very high</source>
+        <translation>Muy alta</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="80"/>
+        <source>High</source>
+        <translation>Alta</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="80"/>
+        <source>Medium</source>
+        <translation>Media</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="80"/>
+        <source>Low</source>
+        <translation>Baja</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="82"/>
+        <source>Fast</source>
+        <translation>Rápida</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="82"/>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="82"/>
+        <source>Slow</source>
+        <translation>Lenta</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="83"/>
+        <source>A slower encoding gives a smaller file.</source>
+        <translation>Una codificación más lenta da un archivo más pequeño.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/renderingdialog.cpp" line="335"/>
         <source>Remaining time:</source>
         <translation>Tiempo restante:</translation>
     </message>

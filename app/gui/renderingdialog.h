@@ -32,9 +32,13 @@ private slots:
 	
 	void heightChanged(int val);
 	void videoCodecSelected(int id);
+	void rateModeChanged( int mode );
 	
 private:
 	void enableUI( bool b );
+	// the choices of the last export
+	void saveChoices();
+	void restoreChoices();
 
 	double playheadPts;
 	double encodeStartPts;

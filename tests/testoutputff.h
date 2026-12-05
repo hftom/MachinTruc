@@ -14,6 +14,10 @@ private slots:
 	void writtenFile();
 	void diskFull();
 	void onlyEncodersWhichWork();
+	void qualityLevels_data();
+	void qualityLevels();
+	void audioBitRate();
+	void choicesAreRemembered();
 	void sourcesAreNotWrittenOver();
 
 };
