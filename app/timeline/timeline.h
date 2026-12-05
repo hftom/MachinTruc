@@ -121,6 +121,16 @@ public:
 	void trackPressed( QPointF p );
 	// the track under this point becomes the active one
 	void chooseTrack( QPointF p );
+	// for the overview of the whole timeline
+	Scene* getScene() const { return scene; }
+	// microseconds per pixel, as drawn now
+	double shownZoom() const { return currentZoom; }
+	double playheadTime() const { return cursor->x() * currentZoom; }
+	// at once, the scale closest to the one showing this duration on these pixels
+	void setZoomShowing( double duration, int pixels );
+	// while true, the view does not follow the playhead
+	void holdView( bool hold ) { viewHeld = hold; }
+
 	// as shown by the margin at the left of the view
 	int trackCount() const { return tracks.count(); }
 	QRectF trackRect( int index ) const { return tracks.at( index )->sceneBoundingRect().adjusted( 0, 0.5, 0, -0.5 ); }
@@ -273,6 +283,7 @@ private:
 	QPointF mouseScenePosition;
 	
 	bool forceEnsureVisible;
+	bool viewHeld;
 
 	TimelineScroller timelineScroller;
 	
@@ -285,6 +296,8 @@ signals:
 	void zoneChanged();
 	// the tracks or the active one have changed
 	void tracksShownChanged();
+	// what the overview shows has changed
+	void overviewChanged();
 	void ensureVisible( const QGraphicsItem* );
 	void centerOn( const QGraphicsItem* );
 	void seekTo( double );

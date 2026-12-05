@@ -45,6 +45,7 @@ Timeline::Timeline( TopWindow *parent, QUndoStack *stack ) : QGraphicsScene(),
 	topParent( parent ),
 	selectWindowItem( NULL ),
 	forceEnsureVisible( false ),
+	viewHeld( false ),
 	slipping( NULL ),
 	slipOrigin( 0 ),
 	undoStack(stack)
@@ -207,6 +208,26 @@ void Timeline::zoomInOut( bool in )
 		zoomAnim->setKeyValueAt( 1, zoom );
 		zoomAnim->start();
 	}
+}
+
+
+
+void Timeline::setZoomShowing( double duration, int pixels )
+{
+	if ( pixels <= 0 )
+		return;
+	// the scales double from one to the next
+	double target = qMax( duration, 0.0 ) / pixels;
+	double z = zoom;
+	while ( z < ZOOMMAX && z * M_SQRT2 < target )
+		z *= 2;
+	while ( z > ZOOMMIN && z / M_SQRT2 > target )
+		z /= 2.0;
+	if ( z == zoom && z == currentZoom )
+		return;
+	zoomAnim->stop();
+	zoom = z;
+	setCurrentZoom( z );
 }
 
 
@@ -402,7 +423,7 @@ void Timeline::playheadMoved( double p )
 	i = ( pts + ( d / 2.0 ) ) / d;
 	pts = i * d;
 	cursor->setX( qBound(0.0, pts / zoom, scene->getDuration() / zoom) );
-	
+	emit overviewChanged();
 }
 
 
@@ -415,7 +436,8 @@ void Timeline::setCursorPos( double pts, bool isPlaying )
 	if (!cursor->cursorIsMoving()) {
 		cursor->setX( pts / zoom );
 	}
-	if (isPlaying || forceEnsureVisible) {
+	emit overviewChanged();
+	if ((isPlaying || forceEnsureVisible) && !viewHeld) {
 		emit ensureVisible( cursor );
 		forceEnsureVisible = false;
 	}
@@ -1278,6 +1300,7 @@ void Timeline::updateZone()
 	// the zoom and the frame rate change the width of a picture, too
 	cursor->setFrameWidth( scene->getProfile().getVideoFrameDuration() / currentZoom );
 	emit zoneChanged();
+	emit overviewChanged();
 }
 
 
@@ -1766,6 +1789,7 @@ bool Timeline::canCutAt( int track, double pts )
 void Timeline::moveCursor( double pts )
 {
 	cursor->setX( pts / zoom );
+	emit overviewChanged();
 }
 
 

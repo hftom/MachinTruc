@@ -16,6 +16,8 @@
 
 #include <QScrollBar>
 #include <QTest>
+
+#include "timeline/timelineoverview.h"
 #include <QSignalSpy>
 
 #include "testsources.h"
@@ -302,6 +304,83 @@ void TestSources::playheadAndActiveTrack()
 	view->verticalScrollBar()->setValue( view->verticalScrollBar()->maximum() );
 	click( 0 );
 	QCOMPARE( cursor->getActiveTrack(), 0 );
+}
+
+
+
+void TestSources::overviewOfTheTimeline()
+{
+	TopWindow *w = get();
+	Timeline *timeline = w->timeline;
+	TimelineOverview *overview = w->timelineOverview;
+	QGraphicsView *view = w->timelineView;
+	QScrollBar *bar = view->horizontalScrollBar();
+	Source *source = addSource( "long", 700 );
+	addClip( source, 0, 0, 600 );
+	timeline->updateAfterEdit( false, true );
+	// never shown: the pending resizes are delivered by drawing it
+	view->resize( 800, 200 );
+	view->grab();
+	overview->resize( 800, OVERVIEWHEIGHT );
+	timeline->setCursorPos( 5 * SECONDS, false );
+	bar->setValue( 0 );
+
+	auto total = [&]() { return timeline->sceneRect().width() * timeline->shownZoom(); };
+	auto start = [&]() { return bar->value() * timeline->shownZoom(); };
+	auto shown = [&]() { return view->viewport()->width() * timeline->shownZoom(); };
+	auto mouse = [&]( QEvent::Type type, double x ) {
+		QMouseEvent event( type, QPointF( x, 20 ), Qt::LeftButton, type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier );
+		QApplication::sendEvent( overview, &event );
+	};
+	// no scroll bar anymore
+	QCOMPARE( view->horizontalScrollBarPolicy(), Qt::ScrollBarAlwaysOff );
+	QCOMPARE( overview->frameRect().left(), 0.0 );
+	QVERIFY( qAbs( overview->frameRect().width() - shown() / total() * 800 ) < 1 );
+
+	QSignalSpy seeks( timeline, SIGNAL(seekTo(double)) );
+	// a click shows this place, centered
+	mouse( QEvent::MouseButtonPress, 400 );
+	mouse( QEvent::MouseButtonRelease, 400 );
+	QVERIFY( qAbs( start() + shown() / 2 - total() / 2 ) < 2 * timeline->shownZoom() );
+	QVERIFY( qAbs( overview->frameRect().center().x() - 400 ) < 1 );
+
+	// the frame dragged
+	double before = start();
+	mouse( QEvent::MouseButtonPress, 400 );
+	QVERIFY( timeline->viewHeld );
+	mouse( QEvent::MouseMove, 500 );
+	mouse( QEvent::MouseButtonRelease, 500 );
+	QVERIFY( !timeline->viewHeld );
+	QVERIFY( qAbs( start() - before - total() / 8 ) < 2 * timeline->shownZoom() );
+
+	// its right side dragged: another scale, the start staying
+	double zoom = timeline->zoom;
+	before = start();
+	QRectF frame = overview->frameRect();
+	mouse( QEvent::MouseButtonPress, frame.right() );
+	mouse( QEvent::MouseMove, frame.right() + 3 * frame.width() );
+	mouse( QEvent::MouseButtonRelease, frame.right() + 3 * frame.width() );
+	QCOMPARE( timeline->zoom, zoom * 4 );
+	QCOMPARE( timeline->shownZoom(), zoom * 4 );
+	QVERIFY( qAbs( start() - before ) < 2 * timeline->shownZoom() );
+	// and the left one, the end staying
+	before = start() + shown();
+	frame = overview->frameRect();
+	mouse( QEvent::MouseButtonPress, frame.left() );
+	mouse( QEvent::MouseMove, frame.left() + frame.width() / 2 );
+	mouse( QEvent::MouseButtonRelease, frame.left() + frame.width() / 2 );
+	QCOMPARE( timeline->zoom, zoom * 2 );
+	QVERIFY( qAbs( start() + shown() - before ) < 2 * timeline->shownZoom() );
+
+	// a narrow frame can still be grabbed
+	timeline->setZoomShowing( 1 * SECONDS, view->viewport()->width() );
+	QCOMPARE( overview->frameRect().width(), 12.0 );
+
+	// the playhead has not moved
+	QCOMPARE( seeks.count(), 0 );
+	QCOMPARE( timeline->playheadTime(), 5 * SECONDS );
+	timeline->setZoomShowing( zoom * view->viewport()->width(), view->viewport()->width() );
+	bar->setValue( 0 );
 }
 
 

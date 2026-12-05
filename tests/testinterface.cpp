@@ -1,4 +1,5 @@
 #include "testwindow.h"
+#include "timeline/timelineoverview.h"
 
 #include <QGraphicsSceneHoverEvent>
 #include <QGraphicsSceneMouseEvent>
@@ -188,6 +189,8 @@ void TestInterface::statusBarOverTheTimeline()
 	QEvent enter( QEvent::Enter );
 	QApplication::sendEvent( get()->timelineView->trackMargin(), &enter );
 	QVERIFY( plainText( bar ).contains( "active track" ) );
+	QApplication::sendEvent( get()->timelineOverview, &enter );
+	QVERIFY( plainText( bar ).contains( "frame" ) );
 }
 
 

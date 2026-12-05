@@ -15,6 +15,9 @@
 #include "timeline/clipviewitem.h"
 #include "engine/util.h"
 #include "gui/topwindow.h"
+#include "timeline/timelineoverview.h"
+#include <QScrollBar>
+#include <QVBoxLayout>
 #include "renderingdialog.h"
 #include "projectprofiledialog.h"
 
@@ -100,7 +103,20 @@ TopWindow::TopWindow()
 	timelineView->setAlignment( Qt::AlignLeft | Qt::AlignTop );
 	timelineView->setScene( timeline );
 	timelineView->setAcceptDrops( true );
-	timelineStackedWidget->addWidget( timelineView );
+	// the overview takes the place of the horizontal scroll bar
+	timelineView->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
+	timelineOverview = new TimelineOverview( timeline, timelineView );
+	QWidget *timelinePage = new QWidget();
+	QVBoxLayout *timelineLayout = new QVBoxLayout( timelinePage );
+	timelineLayout->setContentsMargins( 0, 0, 0, 0 );
+	timelineLayout->setSpacing( 1 );
+	timelineLayout->addWidget( timelineView );
+	timelineLayout->addWidget( timelineOverview );
+	timelineStackedWidget->addWidget( timelinePage );
+	connect( timeline, SIGNAL(overviewChanged()), timelineOverview, SLOT(update()) );
+	connect( timeline, SIGNAL(tracksShownChanged()), timelineOverview, SLOT(update()) );
+	connect( timelineView->horizontalScrollBar(), SIGNAL(valueChanged(int)), timelineOverview, SLOT(update()) );
+	connect( timelineView->horizontalScrollBar(), SIGNAL(rangeChanged(int,int)), timelineOverview, SLOT(update()) );
 
 	connect( this, SIGNAL(setCursorPos(double,bool)), timeline, SLOT(setCursorPos(double,bool)) );
 	connect( timeline, SIGNAL(seekTo(double)), this, SLOT(timelineSeek(double)) );
@@ -1091,9 +1107,6 @@ void TopWindow::ensureVisible( const QGraphicsItem *it )
 	//if ( playToolButton->isChecked() )
 		timelineView->ensureVisible( it, 100, 100 );
 }
-
-
-
 void TopWindow::centerOn( const QGraphicsItem *it )
 {
 	timelineView->centerOn( it );

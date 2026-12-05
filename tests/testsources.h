@@ -13,6 +13,7 @@ private slots:
 	void zoneOfTheTimeline();
 	void rulerOfTheTimeline();
 	void playheadAndActiveTrack();
+	void overviewOfTheTimeline();
 	void dragFromThePlayer();
 	void clickTheSourceToSeeItAgain();
 	void outPointAtTheFrameRateOfTheSource();

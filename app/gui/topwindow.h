@@ -156,6 +156,7 @@ class Thumbnailer;
 
 
 class ScopePanel;
+class TimelineOverview;
 
 
 
@@ -291,6 +292,7 @@ private:
 	FxSettingsPage *fxSettingsPage;
 	
 	TimelineGraphicsView *timelineView;
+	TimelineOverview *timelineOverview;
 	Timeline *timeline;
 	AnimEditor *animEditor;
 	
