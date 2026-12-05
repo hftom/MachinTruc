@@ -46,6 +46,11 @@ void GraphEffectItem::paint( QPainter *painter, const QStyleOptionGraphicsItem*,
 	painter->drawRect( inside );
 	painter->setPen( textPen );
 	painter->drawText( inside, Qt::AlignCenter | Qt::TextWordWrap, text );
+	if ( selected && scene() && ((Graph*)scene())->hasKeys() ) {
+		painter->setPen( QPen( QColor( 255, 80, 80 ), 2 ) );
+		painter->setBrush( Qt::NoBrush );
+		painter->drawRect( inside.adjusted( 1, 1, -1, -1 ) );
+	}
 	if ( marked ) {
 		painter->setPen( QPen( QColor( 255, 170, 0 ), 3 ) );
 		painter->setBrush( Qt::NoBrush );

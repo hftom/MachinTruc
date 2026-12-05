@@ -172,8 +172,14 @@ QList<HintBar::Hint> HintBar::hints() const
 			break;
 		case GRAPH:
 			list << Hint( none, tr("Drag"), tr("reorder") )
+				<< Hint( none, tr("Double-click"), tr("show in the timeline") )
 				<< Hint( ctrl, tr("Ctrl+click"), tr("select several effects") )
+				<< Hint( none, tr("Del"), tr("delete") )
 				<< Hint( none, tr("Right click"), tr("copy, delete") );
+			break;
+		case EFFECTLIST:
+			list << Hint( none, tr("Drag"), tr("put it on the clip") )
+				<< Hint( none, tr("Double-click"), tr("add after the others") );
 			break;
 		case PREVIEW:
 			list << Hint( none, "I / O", tr("in and out points") )

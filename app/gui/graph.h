@@ -29,6 +29,11 @@ public:
 	void clearMarks();
 	
 	void hiddenEffect();
+	// the effects marked, or else the selected one
+	void deleteSelected();
+	// whether the Delete key is for the effects: shown on the selected one
+	void setHasKeys( bool b ) { keys = b; update(); }
+	bool hasKeys() const { return keys; }
 	
 public slots:
 	void viewSizeChanged( const QSize &size );
@@ -51,8 +56,10 @@ private:
 	// in the order of the effects
 	QList<GraphEffectItem*> effectItems();
 	QList< QSharedPointer<Filter> > filtersAt( const QList<int> &indexes );
+	void deleteEffects( const QList<int> &indexes );
 
 	bool isAudio;
+	bool keys;
 	int viewHeight;
 	ClipViewItem *currentClip;
 	GraphThumb *currentThumb;

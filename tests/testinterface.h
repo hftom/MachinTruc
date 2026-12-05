@@ -11,6 +11,8 @@ private slots:
 	void cleanup();
 	void copyAndPasteSeveralEffects();
 	void deleteSeveralEffects();
+	void deleteKeyForTheEffects();
+	void doubleClickAddsAnEffect();
 	void statusBarOverTheTimeline();
 	void statusBarElsewhere();
 	void cropHandlesOnTheVideo();

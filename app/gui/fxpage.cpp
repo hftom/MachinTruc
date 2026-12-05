@@ -41,6 +41,55 @@ FxPage::FxPage()
 	connect( audioGraph, SIGNAL(filterReordered(Clip*,bool,int,int)), this, SIGNAL(filterReordered(Clip*,bool,int,int)) );
 	connect( audioGraph, SIGNAL(showEffect(int)), this, SLOT(showAudioEffect(int)) );
 	connect( audioGraph, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)), this, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)) );
+
+	// a double click adds the effect at the end, as a drop does
+	connect( videoEffectsListView, &QAbstractItemView::doubleClicked, [this, fc]( const QModelIndex &index ) {
+		if ( videoGraph->getClip() )
+			emit filterAdded( videoGraph->getClip(), fc->videoFilters.at( index.row() ).identifier, -1 );
+	} );
+	connect( audioEffectsListView, &QAbstractItemView::doubleClicked, [this, fc]( const QModelIndex &index ) {
+		if ( audioGraph->getClip() )
+			emit filterAdded( audioGraph->getClip(), fc->audioFilters.at( index.row() ).identifier, -1 );
+	} );
+}
+
+
+
+bool FxPage::isEffectsArea( QWidget *widget ) const
+{
+	foreach ( QWidget *area, QList<QWidget*>() << videoGraphView << videoEffectsWidget << audioGraphView << audioEffectsWidget ) {
+		if ( widget == area || area->isAncestorOf( widget ) )
+			return true;
+	}
+	return false;
+}
+
+
+
+void FxPage::setHasKeys( bool b )
+{
+	if ( b == hasKeys() )
+		return;
+	videoGraph->setHasKeys( b );
+	audioGraph->setHasKeys( b );
+}
+
+
+
+bool FxPage::hasKeys() const
+{
+	return videoGraph->hasKeys();
+}
+
+
+
+void FxPage::deleteSelected()
+{
+	// of the tab shown
+	if ( tabWidget->currentIndex() == 0 )
+		videoGraph->deleteSelected();
+	else
+		audioGraph->deleteSelected();
 }
 
 

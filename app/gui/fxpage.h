@@ -19,6 +19,12 @@ public:
 	QSplitter* getVideoGraphSplitter() { return videoGraphSplitter; }
 	QSplitter* getAudioSplitter() { return audioSplitter; }
 	QSplitter* getAudioGraphSplitter() { return audioGraphSplitter; }
+	// whether this widget is the effects of the clip or their settings
+	bool isEffectsArea( QWidget *widget ) const;
+	// the Delete key is for the effects, instead of the clips
+	void setHasKeys( bool b );
+	bool hasKeys() const;
+	void deleteSelected();
 	
 public slots:
 	void clipSelected( ClipViewItem *clip );

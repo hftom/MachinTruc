@@ -4,12 +4,16 @@
 #include <QGraphicsSceneHoverEvent>
 #include <QGraphicsSceneMouseEvent>
 #include <QMouseEvent>
+#include <QTest>
+#include <QScrollArea>
+#include <QListView>
 #include <QPainter>
 #include <QTextDocument>
 
 #include "animation/animeditor.h"
 #include "animation/animitem.h"
 #include "animation/keyitem.h"
+#include "engine/filtercollection.h"
 #include "gui/clipboard.h"
 #include "gui/fxpage.h"
 #include "gui/graph.h"
@@ -152,6 +156,93 @@ void TestInterface::deleteSeveralEffects()
 	g.click( 0, Qt::ControlModifier );
 	g.click( 1 );
 	QVERIFY( g.marked().isEmpty() );
+}
+
+
+
+void TestInterface::deleteKeyForTheEffects()
+{
+	Graphed g;
+	TopWindow *w = get();
+	FxPage *page = w->fxPage;
+	w->stackedWidget->setCurrentWidget( page );
+	QGraphicsView *view = page->findChild<QGraphicsView*>( "videoGraphView" );
+	// as a click of the mouse, which the window sees
+	auto press = []( QWidget *widget, QPoint at = QPoint( 5, 5 ) ) {
+		QTest::mouseClick( widget, Qt::LeftButton, Qt::NoModifier, at );
+	};
+	auto onEffect = [&]( int effect ) {
+		GraphEffectItem *item = g.graph->effectItems()[effect];
+		item->lastTime = QDateTime::currentDateTime().addSecs( -10 );
+		press( view->viewport(), view->mapFromScene( item->sceneBoundingRect().center() ) );
+	};
+	auto clips = [&]() { return w->sampler->getCurrentScene()->tracks.at( 0 )->clipCount(); };
+	view->resize( 140, 400 );
+	view->grab();
+
+	g.click( 1 );
+	QVERIFY( !page->hasKeys() );
+
+	// after a click in the effects, Delete is for them
+	onEffect( 1 );
+	QVERIFY( page->hasKeys() );
+	pressDelete();
+	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Vignette" ) );
+	QCOMPARE( clips(), 3 );
+	QTest::qWait( 50 );
+	pressDelete();
+	QTest::qWait( 50 );
+	pressDelete();
+	QTest::qWait( 50 );
+	// never the clip, even with no effect left
+	pressDelete();
+	QVERIFY( effects( g.clips[0] ).isEmpty() );
+	QCOMPARE( clips(), 3 );
+	for ( int i = 0; i < 3; ++i )
+		w->undoStack.undo();
+	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Blur,Vignette" ) );
+
+	// the settings too
+	press( w->timelineView->viewport() );
+	QVERIFY( !page->hasKeys() );
+	select( g.clips[0] );
+	press( page->findChild<QScrollArea*>( "videoEffectsWidget" )->viewport() );
+	QVERIFY( page->hasKeys() );
+
+	// back on the timeline, it is for the clips
+	press( w->timelineView->viewport() );
+	select( g.clips[1] );
+	pressDelete();
+	QCOMPARE( clips(), 2 );
+	// and with Shift it always is
+	select( g.clips[0] );
+	onEffect( 0 );
+	pressDelete( Qt::ShiftModifier );
+	QCOMPARE( clips(), 1 );
+}
+
+
+
+void TestInterface::doubleClickAddsAnEffect()
+{
+	Graphed g;
+	FxPage *page = get()->fxPage;
+	QListView *list = page->findChild<QListView*>( "videoEffectsListView" );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	int vignette = 0;
+	while ( fc->videoFilters.at( vignette ).identifier != "GLVignette" )
+		++vignette;
+	emit list->doubleClicked( list->model()->index( vignette, 0 ) );
+	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Blur,Vignette,Vignette" ) );
+	// nothing without a clip
+	get()->timeline->itemSelected( NULL );
+	emit list->doubleClicked( list->model()->index( vignette, 0 ) );
+	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Blur,Vignette,Vignette" ) );
+
+	HintBar *bar = get()->hintBar;
+	QEvent enter( QEvent::Enter );
+	QApplication::sendEvent( list, &enter );
+	QVERIFY( plainText( bar ).contains( "after the others" ) );
 }
 
 

@@ -190,6 +190,8 @@ TopWindow::TopWindow()
 	stackedWidget->addWidget( sourcePage );
 	stackedWidget->addWidget( fxPage );
 	stackedWidget->addWidget( fxSettingsPage );
+	qApp->installEventFilter( this );
+	connect( stackedWidget, &QStackedWidget::currentChanged, [this](){ fxPage->setHasKeys( false ); } );
 	connect( stackedWidget, SIGNAL(currentChanged(int)), this, SLOT(hideAnimEditor(int)) );
 
 	QHBoxLayout *layout = new QHBoxLayout;
@@ -246,6 +248,11 @@ TopWindow::TopWindow()
 	foreach ( QString name, QStringList() << "videoGraphView" << "audioGraphView" ) {
 		QWidget *view = fxPage->findChild<QWidget*>( name );
 		view->setProperty( "hintContext", HintBar::GRAPH );
+		hintBar->watch( view );
+	}
+	foreach ( QString name, QStringList() << "videoEffectsListView" << "audioEffectsListView" ) {
+		QWidget *view = fxPage->findChild<QWidget*>( name );
+		view->setProperty( "hintContext", HintBar::EFFECTLIST );
 		hintBar->watch( view );
 	}
 	connect( switchButton, SIGNAL(toggled(bool)), this, SLOT(updateInOutPoints()) );
@@ -644,12 +651,32 @@ void TopWindow::closeEvent( QCloseEvent *event )
 
 
 
+bool TopWindow::eventFilter( QObject *object, QEvent *event )
+{
+	if ( event->type() == QEvent::MouseButtonPress && object->isWidgetType() ) {
+		QWidget *widget = static_cast<QWidget*>(object);
+		if ( fxPage->isEffectsArea( widget ) )
+			fxPage->setHasKeys( true );
+		else if ( timelineStackedWidget == widget || timelineStackedWidget->isAncestorOf( widget ) )
+			fxPage->setHasKeys( false );
+	}
+	return QMainWindow::eventFilter( object, event );
+}
+
+
+
 void TopWindow::keyPressEvent( QKeyEvent *event )
 {
 	// not a shortcut: the animation editor and the text fields have their own use of it
 	// not while dragging: the clip under the mouse would be gone
 	if ( event->key() == Qt::Key_Delete && timelineStackedWidget->currentIndex() == 0
 		&& !(QApplication::mouseButtons() & Qt::LeftButton) ) {
+		// after a click in the effects of the clip or their settings, never a clip
+		if ( !(event->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier)) && fxPage->hasKeys()
+			&& stackedWidget->currentWidget() == fxPage ) {
+			fxPage->deleteSelected();
+			return;
+		}
 		timeline->deleteClips( event->modifiers() & Qt::ShiftModifier,
 			(event->modifiers() & Qt::ShiftModifier) && (event->modifiers() & Qt::ControlModifier) );
 		return;
@@ -836,6 +863,7 @@ void TopWindow::newProject()
 	tempProfile = Profile();
 	showProjectClipsPage();
 	sampler->newProject( tempProfile );
+	fxPage->setHasKeys( false );
 	timeline->setScene( sampler->getCurrentScene() );
 	sourcePage->clearAllSources();
 	updateInOutPoints();

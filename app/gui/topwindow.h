@@ -185,6 +185,8 @@ public slots:
 protected:
 	void closeEvent( QCloseEvent *event );
 	void keyPressEvent( QKeyEvent *event );
+	// follows the clicks, to know whom the Delete key is for
+	bool eventFilter( QObject *object, QEvent *event );
 	void keyReleaseEvent( QKeyEvent *event );
 
 private slots:

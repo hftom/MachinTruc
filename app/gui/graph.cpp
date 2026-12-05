@@ -11,6 +11,7 @@
 
 Graph::Graph( bool audio )
 	: isAudio( audio ),
+	keys( false ),
 	viewHeight( 0 ),
 	currentClip( NULL ),
 	currentThumb( NULL ),
@@ -250,10 +251,7 @@ void Graph::effectRightClick( GraphEffectItem *it )
 		itemDoubleClicked();
 	}
 	else if ( action == del ) {
-		// the graph is rebuilt, the items are gone after this
-		emit filtersDeleted( currentClip->getClip(), filtersAt( marked ) );
-		emit showEffect( -1 );
-		QTimer::singleShot ( 1, this, SLOT(rebuildGraph()) );
+		deleteEffects( marked );
 	}
 	else if ( action == copy ) {
 		emit filterCopy( filtersAt( marked ), isAudio );
@@ -261,6 +259,31 @@ void Graph::effectRightClick( GraphEffectItem *it )
 	else if ( action == copyAll ) {
 		emit filterCopy( filtersAt( all ), isAudio );
 	}
+}
+
+
+
+void Graph::deleteSelected()
+{
+	QList<int> indexes;
+	foreach ( GraphEffectItem *g, effectItems() ) {
+		if ( g->isMarked() )
+			indexes.append( g->index() );
+	}
+	if ( indexes.isEmpty() && selectedItem )
+		indexes.append( selectedItem->index() );
+	if ( currentClip && !indexes.isEmpty() )
+		deleteEffects( indexes );
+}
+
+
+
+void Graph::deleteEffects( const QList<int> &indexes )
+{
+	// the graph is rebuilt, the items are gone after this
+	emit filtersDeleted( currentClip->getClip(), filtersAt( indexes ) );
+	emit showEffect( -1 );
+	QTimer::singleShot ( 1, this, SLOT(rebuildGraph()) );
 }
 
 
