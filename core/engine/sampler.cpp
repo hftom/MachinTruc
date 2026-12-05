@@ -160,14 +160,22 @@ void Sampler::switchMode( bool down )
 		return;
 
 	stopComposer();
-	composerAhead = false;
 
 	if ( down ) {
+		composerAhead = false;
 		currentScene = timelineScene;
 		rewardPTS();
+		// What is left of the preview would move the playhead to its own times,
+		// and keep the frames needed to draw the timeline.
+		metronom->flush();
 		requestSeek( currentPTS() );
 	}
 	else {
+		// the timeline will come back to the picture shown, not to the ones composed ahead
+		Frame *last = metronom->getLastFrame();
+		if ( last && (composerAhead || !metronom->videoFrames.queueEmpty()) )
+			setTimelinePTS( last->pts() + timelineScene->getProfile().getVideoFrameDuration() );
+		composerAhead = false;
 		currentScene = preview;
 		emit modeSwitched();
 	}
