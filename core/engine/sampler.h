@@ -76,6 +76,7 @@ public slots:
 
 private:
 	void flushQueuedFrames();
+	void requestSeek( double p, bool backward = false );
 	void seekAfterShownFrame();
 	void drainScenes();
 	void stopComposer();

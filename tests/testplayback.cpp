@@ -180,3 +180,34 @@ void TestPlayback::stepsOneFrame()
 	}
 	QVERIFY2( steps.count() == 3 && follows( last, steps, false ), qPrintable( text( last, steps ) ) );
 }
+
+
+
+// as the export does: a seek, then playing at once
+void TestPlayback::playsFromWhereItWasJustSent()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+
+	for ( int redrawn = 0; redrawn < 2; ++redrawn ) {
+		// somewhere far from the start, paused after playing
+		p->sampler->slideSeek( 10 * SECONDS );
+		p->waitFrames( 1 );
+		p->play( false );
+		if ( redrawn ) {
+			p->sampler->updateFrame();
+			p->waitFrames( 1 );
+		}
+		p->take();
+		p->sampler->slideSeek( 0 );
+		p->sampler->play( true );
+		p->waitFrames( 6 );
+		p->sampler->play( false );
+		QTest::qWait( 300 );
+		QList<int> shown = p->take();
+		QVERIFY2( shown.count() > 2 && shown.first() == 0 && shown.last() < 100, qPrintable( text( 0, shown ) ) );
+	}
+}
+

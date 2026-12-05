@@ -141,7 +141,7 @@ bool Sampler::setProfile( Profile p )
 			ok = false;
 	}
 
-	composer->seekTo( currentPTS() );
+	requestSeek( currentPTS() );
 	return ok;
 }
 
@@ -165,7 +165,7 @@ void Sampler::switchMode( bool down )
 	if ( down ) {
 		currentScene = timelineScene;
 		rewardPTS();
-		composer->seekTo( currentPTS() );
+		requestSeek( currentPTS() );
 	}
 	else {
 		currentScene = preview;
@@ -192,7 +192,7 @@ void Sampler::setSourceOverrides( Source *source, int forced, const Profile &val
 		}
 	}
 	if ( currentScene != preview )
-		composer->seekTo( currentPTS() );
+		requestSeek( currentPTS() );
 }
 
 
@@ -215,7 +215,7 @@ void Sampler::setSource( Source *source, double pts )
 	preview->setProfile( p );
 	preview->addClip( preview->createClip( source, 0, p.getStreamStartTime(), p.getStreamDuration() ), 0 );
 
-	composer->seekTo( pts );
+	requestSeek( pts );
 }
 
 
@@ -257,6 +257,7 @@ bool Sampler::play( bool b, bool backward )
 		if ( playBackward != backward ) {
 			stopComposer();
 			metronom->flush();
+			composerAhead = false;
 			composer->setPlaybackBuffer( backward );
 			return b;
 		}
@@ -283,15 +284,26 @@ void Sampler::flushQueuedFrames()
 
 
 
+// The composer seeks in its own thread, later: what is asked now must not be
+// overridden by a play() coming before it has done so.
+void Sampler::requestSeek( double p, bool backward )
+{
+	composerAhead = false;
+	composer->seekTo( p, backward );
+}
+
+
+
 // goes on with the frame following the one on screen
 void Sampler::seekAfterShownFrame()
 {
-	composerAhead = false;
 	Frame *last = metronom->getLastFrame();
-	if ( !last )
+	if ( !last ) {
+		composerAhead = false;
 		return;
+	}
 	double step = last->profile.getVideoFrameDuration();
-	composer->seekTo( last->pts() + (playBackward ? -step : step), playBackward );
+	requestSeek( last->pts() + (playBackward ? -step : step), playBackward );
 }
 
 
@@ -301,7 +313,7 @@ void Sampler::slideSeek( double p )
 	bool play = composer->isPlaying();
 	stopComposer();
 	metronom->flush();
-	composer->seekTo( p );
+	requestSeek( p );
 	if (play) {
 		composer->play(true);
 		emit paused(false);
@@ -318,6 +330,7 @@ void Sampler::wheelSeek( int a )
 	if ( a == 1 || a == -1 ) {
 		bool backward = a < 0;
 		if ( playBackward != backward ) {
+			composerAhead = false;
 			composer->frameByFrameSetPlaybackBuffer( backward );
 		}
 		else if ( composerAhead ) {
@@ -328,6 +341,7 @@ void Sampler::wheelSeek( int a )
 		}
 	}
 	else {
+		composerAhead = false;
 		composer->skipBy( a );
 	}
 }

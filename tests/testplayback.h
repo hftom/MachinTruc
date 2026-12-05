@@ -11,6 +11,7 @@ private slots:
 	void goesOnWithTheNextFrame_data();
 	void goesOnWithTheNextFrame();
 	void stepsOneFrame();
+	void playsFromWhereItWasJustSent();
 };
 
 DECLARE_TEST(TestPlayback)
