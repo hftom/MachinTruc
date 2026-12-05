@@ -21,6 +21,60 @@ vec3 PREFIX(despill)( vec3 c ) {
 	return c + 0.3 * excess * (PREFIX(blue) > 0.5 ? 0.0722 : 0.7152);
 }
 
+// Video chroma has half the resolution of luma: close to the screen, it is a mix
+// of both, which removing the screen color turns into olive or orange. Take the
+// color of the subject a bit further inside, where the brightness is alike.
+vec3 PREFIX(innerColor)( vec2 tc, vec3 fg, float alpha ) {
+	const vec3 coefficients = vec3( 0.2126, 0.7152, 0.0722 );
+	// pixels of the source, more on images above 1080 lines
+	vec2 unit = PREFIX(texel) * max( 1.0, 1.0 / (PREFIX(texel).y * 1080.0) );
+
+	// how close the screen is: right at the edge, or a bit further
+	float near = alpha, far = alpha;
+	for ( int i = 0; i < 8; ++i ) {
+		float a = float( i ) * 0.785398;
+		vec2 dir = vec2( cos( a ), sin( a ) ) * unit;
+		near = min( near, INPUT2( tc + 4.0 * dir ).a );
+		far = min( far, min( INPUT2( tc + 9.0 * dir ).a, INPUT2( tc + 18.0 * dir ).a ) );
+	}
+	near = 1.0 - smoothstep( 0.4, 0.9, near );
+	far = 1.0 - smoothstep( 0.4, 0.9, far );
+	if ( far <= 0.0 && near <= 0.0 )
+		return fg;
+
+	float luma = dot( fg, coefficients ) / alpha;
+	vec4 sum = vec4( 0.0 );
+	for ( int i = 0; i < 24; ++i ) {
+		float a = float( i ) * 2.399963;
+		float radius = 4.0 + 28.0 * float( i ) / 23.0;
+		vec2 pos = tc + radius * vec2( cos( a ), sin( a ) ) * unit;
+		float solid = smoothstep( 0.9, 1.0, INPUT2( pos ).a );
+		if ( solid <= 0.0 )
+			continue;
+		vec4 s = INPUT1( pos );
+		vec3 c = PREFIX(despill)( s.rgb / max( s.a, 0.0001 ) );
+		float y = dot( c, coefficients );
+		float difference = (sqrt( y ) - sqrt( luma )) / 0.08;
+		// the deeper inside, the more reliable
+		float deep = INPUT5( pos ).a;
+		float w = solid * (0.05 + deep * deep) * exp( -difference * difference );
+		sum += w * vec4( c / max( y, 0.002 ), 1.0 );
+	}
+	if ( sum.a <= 0.0001 )
+		return fg;
+
+	vec3 chroma = sum.rgb / sum.a;
+	float confidence = PREFIX(edge_color) * smoothstep( 0.02, 0.3, sum.a );
+	vec3 own = fg / max( dot( fg, coefficients ), 0.00001 );
+	// further from the edge, only along the green - magenta axis
+	float excess = (own.g - 0.5 * (own.r + own.b)) - (chroma.g - 0.5 * (chroma.r + chroma.b));
+	vec3 corrected = own;
+	corrected.g -= far * max( excess, 0.0 );
+	corrected = mix( corrected, chroma, near );
+	corrected /= max( dot( corrected, coefficients ), 0.001 );
+	return mix( fg, corrected * dot( fg, coefficients ), confidence );
+}
+
 vec4 FUNCNAME( vec2 tc ) {
 	vec4 src = INPUT1( tc );
 	float alpha = INPUT2( tc ).a;
@@ -72,6 +126,9 @@ vec4 FUNCNAME( vec2 tc ) {
 		float gain = dot( fg, coefficients ) / max( dot( front, coefficients ), 0.001 );
 		fg = mix( fg, front * min( gain, 4.0 ), weight );
 	}
+
+	if ( PREFIX(edge_color) > 0.0 )
+		fg = PREFIX(innerColor)( tc, fg, alpha );
 
 	return vec4( min( fg, vec3( alpha ) ), alpha ) * src.a;
 }
