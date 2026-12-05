@@ -17,6 +17,7 @@ private slots:
 	void everySoundDemonstrationHasItsFiles();
 	void everyTransitionRenders();
 	void renderingKeepsTheSettings();
+	void handDrawingSettings();
 	void cropShowsTheWholePictureOnlyWhileEdited();
 	void cropHandles();
 	void lensBlur();

@@ -38,7 +38,12 @@
     <file>shaders/drop_shadow.frag</file>
     <file>shaders/edge.frag</file>
     <file>shaders/fade_out_in.frag</file>
-    <file>shaders/hand_drawing_edge.frag</file>
+    <file>shaders/hand_gamma.frag</file>
+    <file>shaders/hand_tensor.frag</file>
+    <file>shaders/hand_blur.frag</file>
+    <file>shaders/hand_dog.frag</file>
+    <file>shaders/hand_flow.frag</file>
+    <file>shaders/hand_smooth.frag</file>
     <file>shaders/hand_drawing.frag</file>
     <file>shaders/hard_cut.frag</file>
     <file>shaders/kaleidoscope.frag</file>

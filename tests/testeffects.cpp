@@ -412,6 +412,38 @@ void TestEffects::titlePlaybackEndsOnTheFullTitle()
 
 
 
+void TestEffects::handDrawingSettings()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = picture();
+	for ( int y = 0; y < H; ++y )
+		for ( int x = 0; x < 40; ++x )
+			source.setPixel( x, y, 0 );
+
+	QSharedPointer<Filter> f;
+	foreach ( FilterEntry e, FilterCollection::getGlobalInstance()->videoFilters ) {
+		if ( e.identifier == "GLHandDrawing" )
+			f = e.create();
+	}
+	QVERIFY( f );
+	QImage drawing = renderOnce( f, source );
+	// the transparency of the picture is kept
+	QCOMPARE( qAlpha( drawing.pixel( 10, H / 2 ) ), 0 );
+	QCOMPARE( qAlpha( drawing.pixel( W / 2, H / 2 ) ), 255 );
+	// the drawing does not move on a still picture
+	QCOMPARE( maxDifference( renderOnce( f, source, MICROSECOND ), drawing ), 0 );
+	// every setting changes it
+	foreach ( Parameter *p, f->getParameters() ) {
+		QVariant before = p->value;
+		p->value = p->id == "lineWidth" ? 2.5 : 0.0;
+		QVERIFY2( maxDifference( renderOnce( f, source ), drawing ) > 10, qPrintable( p->id ) );
+		p->value = before;
+	}
+}
+
+
+
 void TestEffects::cropShowsTheWholePictureOnlyWhileEdited()
 {
 	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLCrop" );

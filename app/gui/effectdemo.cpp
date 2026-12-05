@@ -207,8 +207,6 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 		v << with( "fromBottom", 1 );
 	else if ( id == "GLBorder" )
 		v << with( "borderSize", QVariant( 5.0 ) );
-	else if ( id == "GLHandDrawing" )
-		v << with( "size", QVariant( 12 ) );
 	else if ( id == "GLSoftBorder" )
 		v << with( "borderSize", QVariant( 18.0 ) );
 	else if ( id == "GLOpacity" )

@@ -1063,9 +1063,33 @@
 <context>
     <name>GLHandDrawing</name>
     <message>
-        <location filename="core/vfx/glhanddrawing.cpp" line="7"/>
         <source>Size:</source>
-        <translation>Taille :</translation>
+        <translation type="vanished">Taille :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glhanddrawing.cpp" line="51"/>
+        <source>Sketching:</source>
+        <translation>Crayonnage :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glhanddrawing.cpp" line="52"/>
+        <source>Line width:</source>
+        <translation>Épaisseur du trait :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glhanddrawing.cpp" line="53"/>
+        <source>Lines:</source>
+        <translation>Traits :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glhanddrawing.cpp" line="54"/>
+        <source>Color:</source>
+        <translation>Couleur :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glhanddrawing.cpp" line="55"/>
+        <source>Paper:</source>
+        <translation>Papier :</translation>
     </message>
 </context>
 <context>
