@@ -9,6 +9,7 @@ OutputFF::OutputFF( MQueue<Frame*> *vf, MQueue<Frame*> *af )
 	: audioFrames( af ),
 	videoFrames( vf ),
 	running( false ),
+	error( false ),
 	formatCtx( NULL ),
 	videoStream( NULL ),
 	videoCodecCtx( NULL ),
@@ -141,6 +142,13 @@ bool OutputFF::openVideo( Profile &prof, int vrate, int vcodec, QString vcodecNa
 	videoStream->sample_aspect_ratio = videoCodecCtx->sample_aspect_ratio;
 	videoStream->time_base = videoCodecCtx->time_base;
 
+	// players would otherwise have to guess how the colors were converted
+	bool hd = isHighDefinition( videoCodecCtx->width, videoCodecCtx->height );
+	videoCodecCtx->color_range = AVCOL_RANGE_MPEG;
+	videoCodecCtx->colorspace = hd ? AVCOL_SPC_BT709 : AVCOL_SPC_SMPTE170M;
+	videoCodecCtx->color_primaries = AVCOL_PRI_BT709;
+	videoCodecCtx->color_trc = AVCOL_TRC_BT709;
+
 	//if ( codec_id == AV_CODEC_ID_H264 )
 		//av_opt_set( videoCodecCtx->priv_data, "preset", "veryslow", 0 );
 	
@@ -257,6 +265,9 @@ bool OutputFF::openAudio( Profile &prof, int vcodec )
         in_sample_fmt = AV_SAMPLE_FMT_FLT;
     }
 
+    inputSampleFormat = in_sample_fmt;
+    inputChannels = inChannels;
+
     swr_alloc_set_opts2( &swr,
                          &audioCodecCtx->ch_layout, audioCodecCtx->sample_fmt, audioCodecCtx->sample_rate,
                          &in_ch_layout,             in_sample_fmt,             prof.getAudioSampleRate(),
@@ -292,7 +303,7 @@ bool OutputFF::openFormat( QString filename, Profile &prof, int vrate, int vcode
 			container = "mp4";
 		}
 	}
-	avformat_alloc_output_context2( &formatCtx, NULL, container.toLatin1().data(), filename.toLatin1().data() );
+	avformat_alloc_output_context2( &formatCtx, NULL, container.toLatin1().data(), filename.toUtf8().constData() );
 	
 	if ( !formatCtx ) {
 		qDebug() << "Could not open format context.";
@@ -311,7 +322,7 @@ bool OutputFF::openFormat( QString filename, Profile &prof, int vrate, int vcode
 	
 	// open the output file, if needed
 	if ( !( formatCtx->oformat->flags & AVFMT_NOFILE ) ) {
-		ret = avio_open( &formatCtx->pb, filename.toLatin1().data(), AVIO_FLAG_WRITE );
+		ret = avio_open( &formatCtx->pb, filename.toUtf8().constData(), AVIO_FLAG_WRITE );
 		if ( ret < 0 ) {
 			qDebug() << "Could not open" << filename;
 			close();
@@ -349,6 +360,7 @@ bool OutputFF::init( QString filename, Profile &prof, int vrate, int vcodec, QSt
 		return false;	
 
 	endPTS = end;
+	error = false;
 
 	return true;
 }
@@ -415,49 +427,71 @@ void OutputFF::run()
 			qDebug() << "OutputFF::run break";
 			break;
 		}
+		// no use going on
+		if ( error )
+			break;
 		if ( wait ) {
 			//qDebug() << "OutputFF::run sleep";
 			usleep( 1000 );
 		}
 	}
 
-	// Flush Vidéo
-	AVPacket *pkt = av_packet_alloc(); // Allocation unique pour tout le flush
-	avcodec_send_frame(videoCodecCtx, NULL);
-	while (true) {
-		int ret = avcodec_receive_packet(videoCodecCtx, pkt);
-		if (ret == AVERROR_EOF || ret == AVERROR(EAGAIN))
-			break;
-
-		av_packet_rescale_ts(pkt, videoCodecCtx->time_base, videoStream->time_base);
-		pkt->stream_index = videoStream->index;
-		av_interleaved_write_frame(formatCtx, pkt);
-		av_packet_unref(pkt);
+	if ( !error ) {
+		// the last samples, which don't fill a whole block
+		int rest = audioBufferLen / ( av_get_bytes_per_sample( inputSampleFormat ) * inputChannels );
+		if ( rest > 0 )
+			sendAudio( rest );
+		writeFrame( videoCodecCtx, videoStream, NULL );
+		writeFrame( audioCodecCtx, audioStream, NULL );
 	}
-
-	// Flush Audio
-	avcodec_send_frame(audioCodecCtx, NULL);
-	while (true) {
-		int ret = avcodec_receive_packet(audioCodecCtx, pkt);
-		if (ret == AVERROR_EOF || ret == AVERROR(EAGAIN))
-			break;
-
-		av_packet_rescale_ts(pkt, audioCodecCtx->time_base, audioStream->time_base);
-		pkt->stream_index = audioStream->index;
-		av_interleaved_write_frame(formatCtx, pkt);
-		av_packet_unref(pkt);
-	}
-
-	// Libération finale
-	av_packet_free(&pkt);
 
 	/* Write the trailer, if any. The trailer must be written before you
 	* close the CodecContexts open when you wrote the header; otherwise
 	* av_write_trailer() may try to use memory that was freed on
 	* av_codec_close(). */
-	av_write_trailer( formatCtx );
+	if ( av_write_trailer( formatCtx ) < 0 )
+		error = true;
+	// what was still buffered is written now
+	if ( !( formatCtx->oformat->flags & AVFMT_NOFILE ) && formatCtx->pb ) {
+		avio_flush( formatCtx->pb );
+		if ( formatCtx->pb->error < 0 )
+			error = true;
+		if ( avio_closep( &formatCtx->pb ) < 0 )
+			error = true;
+	}
 
 	close();
+}
+
+
+
+bool OutputFF::writeFrame( AVCodecContext *codecCtx, AVStream *stream, AVFrame *frame )
+{
+	int ret = avcodec_send_frame( codecCtx, frame );
+	if ( ret < 0 ) {
+		qDebug() << "Error sending frame to encoder" << ret;
+		error = true;
+		return false;
+	}
+
+	AVPacket *pkt = av_packet_alloc();
+	while ( ( ret = avcodec_receive_packet( codecCtx, pkt ) ) >= 0 ) {
+		// one image, without which the last one would last nothing
+		if ( codecCtx == videoCodecCtx )
+			pkt->duration = 1;
+		av_packet_rescale_ts( pkt, codecCtx->time_base, stream->time_base );
+		pkt->stream_index = stream->index;
+		if ( av_interleaved_write_frame( formatCtx, pkt ) < 0 || ( formatCtx->pb && formatCtx->pb->error < 0 ) ) {
+			qDebug() << "Error while writing the file";
+			error = true;
+		}
+		av_packet_unref( pkt );
+	}
+	av_packet_free( &pkt );
+
+	if ( ret != AVERROR(EAGAIN) && ret != AVERROR_EOF )
+		error = true;
+	return !error;
 }
 
 
@@ -466,13 +500,9 @@ bool OutputFF::encodeVideo( Frame *f, int nFrame )
 {
     if ( !videoStream || !videoCodecCtx || !videoFrame ) return false;
 
-    int ret;
-    AVPacket *pkt = av_packet_alloc();
-    if ( !pkt ) return false;
-
     // 1. Préparation de la frame
     if ( av_frame_make_writable( videoFrame ) < 0 ) {
-        av_packet_free( &pkt );
+        error = true;
         return false;
     }
 
@@ -503,33 +533,7 @@ bool OutputFF::encodeVideo( Frame *f, int nFrame )
     videoFrame->pts = nFrame;
 
     // 4. ENCODAGE
-    ret = avcodec_send_frame( videoCodecCtx, videoFrame );
-    if ( ret < 0 ) {
-        qDebug() << "Error sending video frame to encoder" << nFrame;
-        av_packet_free( &pkt );
-        return false;
-    }
-
-    while ( ret >= 0 ) {
-        ret = avcodec_receive_packet( videoCodecCtx, pkt );
-        if ( ret == AVERROR(EAGAIN) || ret == AVERROR_EOF ) break;
-        if ( ret < 0 ) {
-            av_packet_free( &pkt );
-            return false;
-        }
-
-        // Rescale des timestamps de l'encodeur vers le conteneur
-        av_packet_rescale_ts( pkt, videoCodecCtx->time_base, videoStream->time_base );
-        pkt->stream_index = videoStream->index;
-
-        ret = av_interleaved_write_frame( formatCtx, pkt );
-        av_packet_unref( pkt );
-        
-        if ( ret < 0 ) qDebug() << "Error while writing video frame PTS:" << nFrame;
-    }
-    
-    av_packet_free( &pkt );
-    return true;
+    return writeFrame( videoCodecCtx, videoStream, videoFrame );
 }
 
 
@@ -537,11 +541,6 @@ bool OutputFF::encodeVideo( Frame *f, int nFrame )
 bool OutputFF::encodeAudio( Frame *f, int nFrame )
 {
     if ( !audioStream || !audioCodecCtx || !swr || !audioBuffer ) return false;
-
-    int ret;
-
-    AVPacket *pkt = av_packet_alloc();
-    if ( !pkt ) return false;
 
     // Récupération des données brutes de la frame entrante
     uint8_t *buf = f->data();
@@ -572,77 +571,43 @@ bool OutputFF::encodeAudio( Frame *f, int nFrame )
 
         // Si le buffer est plein (on a 1024 samples), on encode
         if ( audioBufferLen == audioCodecFrameSize * inBytesPerSample ) {
-            
-            // A. CONVERSION (Interleaved -> Planar / S16 -> FLTP)
-            const uint8_t *inData[1];
-            inData[0] = audioBuffer;
-
-            // On s'assure que la frame de sortie est inscriptible
-            ret = av_frame_make_writable( audioFrame );
-            if ( ret < 0 ) {
-                av_packet_free( &pkt );
+            if ( !sendAudio( audioCodecFrameSize ) )
                 return false;
-            }
-
-            // Conversion via SwrContext
-            // Note : swr_convert attend le nombre d'échantillons PAR CANAL, pas les octets.
-            ret = swr_convert( swr, 
-                         audioFrame->data,          audioCodecFrameSize,
-                         (const uint8_t**)inData,   audioCodecFrameSize );
-            
-            if ( ret < 0 ) {
-                 qDebug() << "Error during swr_convert";
-                 av_packet_free( &pkt );
-                 return false;
-            }
-
-            // B. CALCUL DU PTS (Presentation Time Stamp)
-            // Utilise totalSamples pour garantir la continuité temporelle sans trous
-            audioFrame->pts = av_rescale_q( totalSamples,
-                                            (AVRational){1, audioCodecCtx->sample_rate},
-                                            audioCodecCtx->time_base );
-
-            // C. ENCODAGE (Nouvelle API Send/Receive)
-            // Envoi de la frame brute à l'encodeur
-            ret = avcodec_send_frame( audioCodecCtx, audioFrame );
-            if ( ret < 0 ) {
-                qDebug() << "Error sending audio frame to encoder (nFrame:" << nFrame << ") Code:" << ret;
-                // On ne retourne pas false ici, on essaie de continuer au cas où
-            }
-
-            // Récupération des paquets compressés
-            while ( ret >= 0 ) {
-                ret = avcodec_receive_packet( audioCodecCtx, pkt );
-                
-                if ( ret == AVERROR(EAGAIN) || ret == AVERROR_EOF ) {
-                    break; 
-                } else if ( ret < 0 ) {
-                    qDebug() << "Error encoding audio frame (Receive)";
-                    break;
-                }
-
-                // Ajustement des timestamps pour le conteneur (MP4/MKV...)
-                av_packet_rescale_ts( pkt, audioCodecCtx->time_base, audioStream->time_base );
-                pkt->stream_index = audioStream->index;
-                
-                // Écriture dans le fichier
-                int writeRet = av_interleaved_write_frame( formatCtx, pkt );
-                if ( writeRet < 0 ) {
-                    qDebug() << "Error while writing audio packet.";
-                }
-                
-                // Libération du contenu du paquet (mais pas de la structure)
-                av_packet_unref( pkt );
-            }
-
-            // Mise à jour du compteur global et du buffer
-            totalSamples += audioCodecFrameSize;
-            audioBufferLen = 0;
         }
     } while ( buf < end );
 
-    // Libération finale de la structure du paquet
-    av_packet_free( &pkt );
-
     return true;
+}
+
+
+
+// encodes the samples waiting in audioBuffer, a whole block but at the end
+bool OutputFF::sendAudio( int nSamples )
+{
+    // On s'assure que la frame de sortie est inscriptible
+    audioFrame->nb_samples = audioCodecFrameSize;
+    if ( av_frame_make_writable( audioFrame ) < 0 ) {
+        error = true;
+        return false;
+    }
+
+    // Conversion via SwrContext (Interleaved -> Planar / S16 -> FLTP)
+    // Note : swr_convert attend le nombre d'échantillons PAR CANAL, pas les octets.
+    const uint8_t *inData[1];
+    inData[0] = audioBuffer;
+    if ( swr_convert( swr, audioFrame->data, nSamples, (const uint8_t**)inData, nSamples ) < 0 ) {
+        qDebug() << "Error during swr_convert";
+        error = true;
+        return false;
+    }
+    audioFrame->nb_samples = nSamples;
+
+    // Utilise totalSamples pour garantir la continuité temporelle sans trous
+    audioFrame->pts = av_rescale_q( totalSamples,
+                                    (AVRational){1, audioCodecCtx->sample_rate},
+                                    audioCodecCtx->time_base );
+    totalSamples += nSamples;
+    audioBufferLen = 0;
+
+    return writeFrame( audioCodecCtx, audioStream, audioFrame );
 }

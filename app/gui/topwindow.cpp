@@ -699,6 +699,11 @@ void TopWindow::renderDialog()
 								&sampler->getMetronom()->audioFrames,
 								&sampler->getMetronom()->encodeVideoFrames );
 
+	QStringList sources;
+	foreach ( Source *source, sourcePage->getAllSources( false ) )
+		sources << source->getFileName();
+	dlg->setSourceFiles( sources );
+
 	connect( dlg, SIGNAL(renderStarted(double, QSize)), this, SLOT(renderStart(double, QSize)) );
 	connect( dlg, SIGNAL(renderFinished(double)), this, SLOT(renderFinished(double)) );
 	connect( dlg, SIGNAL(showFrame(Frame*)), vw, SLOT(showFrame(Frame*)) );

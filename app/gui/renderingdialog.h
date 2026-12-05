@@ -15,6 +15,9 @@ public:
 	RenderingDialog( QWidget *parent, Profile p, double playhead,
 		double sceneLen, MQueue<Frame*> *af, MQueue<Frame*> *vf );
 	~RenderingDialog();
+	// files which must not be written over
+	void setSourceFiles( const QStringList &files ) { sourceFiles = files; }
+	bool isSourceFile( const QString &file ) const;
 	
 public slots:
 	void timelineReady();
@@ -40,6 +43,7 @@ private:
 	Profile profile;
 	bool encoderRunning;
 	OutputFF *out;
+	QStringList sourceFiles;
 	QElapsedTimer eta;
 	
 signals:

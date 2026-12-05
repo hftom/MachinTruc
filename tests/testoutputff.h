@@ -11,6 +11,10 @@ class TestOutputFF : public QObject
 
 private slots:
 	void encode();
+	void writtenFile();
+	void diskFull();
+	void onlyEncodersWhichWork();
+	void sourcesAreNotWrittenOver();
 
 };
 

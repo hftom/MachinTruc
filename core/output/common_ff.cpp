@@ -11,7 +11,8 @@ static FFmpegCommon globalFFmpeg;
 
 
 FFmpegCommon::FFmpegCommon()
-	: initDone( false )
+	: initDone( false ),
+	probed( false )
 {
 }
 
@@ -58,6 +59,47 @@ bool FFmpegCommon::initFFmpeg()
 	}
 
 	return initDone;
+}
+
+
+
+// whether it opens with the pictures given to it by the export
+static bool encoderOpens( const QString &name )
+{
+	const AVCodec *codec = avcodec_find_encoder_by_name( name.toUtf8().constData() );
+	AVCodecContext *ctx = codec ? avcodec_alloc_context3( codec ) : NULL;
+	if ( !ctx )
+		return false;
+	ctx->width = 1280;
+	ctx->height = 720;
+	ctx->time_base = (AVRational){ 1, 25 };
+	ctx->pix_fmt = AV_PIX_FMT_YUV420P;
+	ctx->bit_rate = 5000000;
+	bool ok = avcodec_open2( ctx, codec, NULL ) >= 0;
+	avcodec_free_context( &ctx );
+	return ok;
+}
+
+
+
+void FFmpegCommon::probeEncoders()
+{
+	if ( probed )
+		return;
+	probed = true;
+	initFFmpeg();
+
+	// the failures are expected
+	int level = av_log_get_level();
+	av_log_set_level( AV_LOG_QUIET );
+	QStringList *lists[] = { &h264CodecNames, &hevcCodecNames };
+	for ( QStringList *list : lists ) {
+		for ( int i = list->count() - 1; i >= 0; --i ) {
+			if ( list->at( i ) != "default" && !encoderOpens( list->at( i ) ) )
+				list->removeAt( i );
+		}
+	}
+	av_log_set_level( level );
 }
 
 

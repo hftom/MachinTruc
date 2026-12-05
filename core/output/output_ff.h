@@ -21,6 +21,8 @@ public:
 	bool init( QString filename, Profile &prof, int vrate, int vcodec, QString vcodecName, double end );
 	void startEncode( bool show = true );
 	bool cancel();
+	// whether something went wrong while encoding or writing
+	bool failed() const { return error; }
 	
 private:
 	void run();
@@ -30,10 +32,14 @@ private:
 	bool openAudio( Profile &prof, int vcodec );
 	bool encodeVideo( Frame *f, int nFrame );
 	bool encodeAudio( Frame *f, int nFrame );
+	bool sendAudio( int nSamples );
+	// encodes the frame, or the end of the stream with NULL, and writes what comes out
+	bool writeFrame( AVCodecContext *codecCtx, AVStream *stream, AVFrame *frame );
 	
 	MQueue<Frame*> *audioFrames;
 	MQueue<Frame*> *videoFrames;
 	bool running;
+	bool error;
 	
 	AVFormatContext *formatCtx;
 	
@@ -50,6 +56,9 @@ private:
 	int audioBufferLen;
 	int totalSamples;
 	int audioCodecFrameSize;
+	// of the samples given to the encoder
+	AVSampleFormat inputSampleFormat;
+	int inputChannels;
 	SwrContext *swr;
 
 	double endPTS;

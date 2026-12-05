@@ -43,6 +43,14 @@ const double CommonFrameRates[NCFR][2] = {
 
 
 
+// the colors of what is exported: BT.709, or BT.601 for standard definition
+inline bool isHighDefinition( int width, int height )
+{
+	return width * height > 1280 * 576;
+}
+
+
+
 class FFmpegCommon
 {
 public:
@@ -50,10 +58,13 @@ public:
 	bool initFFmpeg();
 	static FFmpegCommon* getGlobalInstance();
 	
+	// only the encoders which do work on this machine
 	QStringList getH264Codecs() {
+		probeEncoders();
 		return h264CodecNames;
 	}
 	QStringList getHevcCodecs() {
+		probeEncoders();
 		return hevcCodecNames;
 	}
 	
@@ -61,7 +72,10 @@ public:
 	qint64 convertProfileAudioLayout( int layout );
 	
 private:
+	void probeEncoders();
+
 	bool initDone;
+	bool probed;
 	QStringList hevcCodecNames;
 	QStringList h264CodecNames;
 };

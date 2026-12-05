@@ -69,7 +69,7 @@ void SwsWorker::run()
 				swsCtx = sws_getContext( w, h, AV_PIX_FMT_RGB24,
 										 w, h, AV_PIX_FMT_YUV420P,
 										 0, NULL, NULL, NULL );
-				const int *coefs = sws_getCoefficients( w * h > 1280 * 576 ? SWS_CS_ITU709 : SWS_CS_ITU601 );
+				const int *coefs = sws_getCoefficients( isHighDefinition( w, h ) ? SWS_CS_ITU709 : SWS_CS_ITU601 );
 				sws_setColorspaceDetails( swsCtx, coefs, 1, coefs, 0, 0, 0, 0 );
 			}
 

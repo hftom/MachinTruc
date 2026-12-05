@@ -196,6 +196,12 @@ void RenderingDialog::startRender()
 		filePath += ".mp4";
 	}
 
+	if ( isSourceFile( filePath ) ) {
+		QMessageBox::warning( this, tr("Error"),
+			tr("The file %1 is a source of the project, choose another name.").arg( QFileInfo( filePath ).fileName() ) );
+		return;
+	}
+
 	QFileInfo fi2( filePath );
 	if ( fi2.exists() && QMessageBox::Yes != QMessageBox::question( this, tr("Warning"),
 		tr("The file %1 exists, do you want to overwrite it?").arg(fi2.fileName()), QMessageBox::Yes | QMessageBox::No ) )
@@ -221,6 +227,21 @@ void RenderingDialog::startRender()
 		outputSize = QSize(widthSpin->value(), heightSpin->value());
 	}
 	emit renderStarted( encodeStartPts, outputSize );
+}
+
+
+
+bool RenderingDialog::isSourceFile( const QString &file ) const
+{
+	// empty for a file which doesn't exist, links followed otherwise
+	QString path = QFileInfo( file ).canonicalFilePath();
+	if ( path.isEmpty() )
+		return false;
+	foreach ( const QString &source, sourceFiles ) {
+		if ( QFileInfo( source ).canonicalFilePath() == path )
+			return true;
+	}
+	return false;
 }
 
 
@@ -252,6 +273,8 @@ void RenderingDialog::outputFinished()
 	enableUI( true );
 	encoderRunning = false;
 	etaLab->setText("");
+	if ( out->failed() )
+		QMessageBox::warning( this, tr("Error"), tr("The export failed, the file is incomplete. Check the free space on the disk.") );
 }
 
 
