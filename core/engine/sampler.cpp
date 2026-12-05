@@ -205,23 +205,37 @@ void Sampler::setSource( Source *source, double pts )
 
 
 
-void Sampler::setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters )
+void Sampler::setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters,
+	const QList<PreviewSound> &sounds, double length )
 {
-	loadPreview( source );
+	loadPreview( source, length );
 	Clip *clip = preview->tracks[0]->clipAt( 0 );
 	foreach ( const QSharedPointer<GLFilter> &filter, filters )
 		clip->videoFilters.append( filter );
+	for ( int i = 0; i < sounds.count(); ++i ) {
+		Source *sound = sounds[i].source;
+		// adding a clip locks the scene itself
+		preview->mutex.lock();
+		preview->addTrack( i + 1 );
+		preview->mutex.unlock();
+		Clip *c = preview->createClip( sound, 0, sound->getProfile().getStreamStartTime(), clip->length() );
+		foreach ( const QSharedPointer<AudioFilter> &filter, sounds[i].filters )
+			c->audioFilters.append( filter );
+		preview->addClip( c, i + 1 );
+	}
 	requestSeek( source->getProfile().getStreamStartTime() );
 }
 
 
 
-void Sampler::loadPreview( Source *source )
+void Sampler::loadPreview( Source *source, double length )
 {
 	stopComposer();
 	metronom->flush();
 
 	preview->drain();
+	// the tracks of the sounds of a demonstration
+	while ( preview->tracks.count() > 1 && preview->removeTrack( preview->tracks.count() - 1 ) ) {}
 	Profile p = source->getProfile();
 	p.setAudioSampleRate( DEFAULTSAMPLERATE );
 	p.setAudioChannels( DEFAULTCHANNELS );
@@ -232,7 +246,7 @@ void Sampler::loadPreview( Source *source )
 		p.setVideoFrameDuration( p.getVideoFrameDuration() / 2.0 );
 	}
 	preview->setProfile( p );
-	preview->addClip( preview->createClip( source, 0, p.getStreamStartTime(), p.getStreamDuration() ), 0 );
+	preview->addClip( preview->createClip( source, 0, p.getStreamStartTime(), length > 0 ? length : p.getStreamDuration() ), 0 );
 }
 
 

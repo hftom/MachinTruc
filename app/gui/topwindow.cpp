@@ -18,6 +18,8 @@
 #include "timeline/timelineoverview.h"
 #include "effectdemo.h"
 #include "input/input_image.h"
+#include "input/input_ff.h"
+#include "engine/audioanalysis.h"
 #include <QScrollBar>
 #include <QVBoxLayout>
 #include "renderingdialog.h"
@@ -78,6 +80,7 @@ TopWindow::TopWindow()
 	demoSource = NULL;
 	demo = timelineBeforeDemo = false;
 	demoLoop = NULL;
+	demoLength = DEMOLENGTH;
 	setWindowIcon(QIcon(":/toolbar/icons/umovit.png"));
 
 	qRegisterMetaType<OVDUpdateMessage>();
@@ -252,7 +255,7 @@ TopWindow::TopWindow()
 	demoLoop = new DemoLoop( sampler, this );
 	demoLoop->restarted = [this](){
 		composerPaused( false );
-		vw->showOSDMessage( tr("Demonstration: %1").arg( demoName ), DEMOLENGTH / MICROSECOND );
+		vw->showOSDMessage( tr("Demonstration: %1").arg( demoName ), demoLength / MICROSECOND );
 	};
 	connect( switchButton, SIGNAL(toggled(bool)), sampler, SLOT(switchMode(bool)) );
 	connect( switchButton, &QAbstractButton::toggled, this, [this]( bool timelineShown ){
@@ -989,6 +992,26 @@ void TopWindow::modeSwitched()
 void TopWindow::showDemo( QString identifier, QString name )
 {
 	QList< QSharedPointer<GLFilter> > filters = demoFilters( identifier );
+	QList<PreviewSound> sounds;
+	double length = DEMOLENGTH;
+	SoundDemo sound;
+	if ( soundDemo( identifier, sound ) ) {
+		PreviewSound voice = { demoSound( sound.voice ), QList< QSharedPointer<AudioFilter> >() };
+		if ( voice.source )
+			sounds << voice;
+		if ( !sound.music.isEmpty() ) {
+			PreviewSound music = { demoSound( sound.music ), QList< QSharedPointer<AudioFilter> >() };
+			if ( music.source )
+				sounds << music;
+		}
+		if ( sounds.count() == (sound.music.isEmpty() ? 1 : 2) ) {
+			sounds.last().filters = sound.filters;
+			filters = soundDemoTexts( tr("Without the effect"), tr("With: %1").arg( name ), sound.part );
+			length = 2 * sound.part;
+		}
+		else
+			sounds.clear();
+	}
 	// a still picture saying so for the effects without a demonstration
 	bool still = filters.isEmpty();
 	if ( still )
@@ -1012,7 +1035,9 @@ void TopWindow::showDemo( QString identifier, QString name )
 	}
 	demoName = name;
 	demoLoop->setRunning( false );
-	sampler->setDemo( demoSource, filters );
+	demoLength = length;
+	demoLoop->setLength( length );
+	sampler->setDemo( demoSource, filters, sounds, length );
 	if ( still ) {
 		composerPaused( true );
 		vw->showOSDMessage( "", 0 );
@@ -1023,6 +1048,26 @@ void TopWindow::showDemo( QString identifier, QString name )
 		demoLoop->restarted();
 	}
 	updateInOutPoints();
+}
+
+
+
+Source* TopWindow::demoSound( const QString &name )
+{
+	if ( demoSounds.contains( name ) )
+		return demoSounds.value( name );
+
+	Source *source = NULL;
+	QString path = demoFile( name );
+	InputFF input;
+	Profile profile;
+	if ( !path.isEmpty() && input.probe( path, &profile ) ) {
+		source = new Source( InputBase::FFMPEG, path, profile );
+		// some effects need measures of the whole file: started now
+		AudioAnalysisCache::instance()->get( path );
+	}
+	demoSounds.insert( name, source );
+	return source;
 }
 
 

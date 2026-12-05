@@ -8,6 +8,7 @@
 #include <QSharedPointer>
 #include <QString>
 
+#include "afx/audiofilter.h"
 #include "vfx/glfilter.h"
 
 class Sampler;
@@ -27,6 +28,24 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &identifier );
 // For those without: the picture darkened with this message over it, still.
 QList< QSharedPointer<GLFilter> > noDemoFilters( const QString &message );
 
+// The demonstration of an audio effect: a sentence said twice, without it and
+// then with it.
+struct SoundDemo
+{
+	// names of the files, music empty but for the effects on another sound
+	QString voice, music;
+	// of one of the two parts
+	double part;
+	// on the voice, or on the music if there is one
+	QList< QSharedPointer<AudioFilter> > filters;
+};
+bool soundDemo( const QString &identifier, SoundDemo &demo );
+// what is written over the picture meanwhile
+QList< QSharedPointer<GLFilter> > soundDemoTexts( const QString &without, const QString &with, double part );
+
+// the file of this name among the demonstration ones, copied where it can be read
+QString demoFile( const QString &name );
+
 // Plays the demonstration again each time its end is shown.
 class DemoLoop : public QObject
 {
@@ -35,6 +54,7 @@ public:
 	// not while paused, nor once over
 	void setRunning( bool b ) { running = b; }
 	bool isRunning() const { return running; }
+	void setLength( double l ) { length = l; }
 	// the position of each picture shown
 	void shown( double pts );
 	// called after each new start
@@ -45,6 +65,7 @@ private:
 
 	Sampler *sampler;
 	bool running, pending;
+	double length;
 };
 
 #endif // EFFECTDEMO_H

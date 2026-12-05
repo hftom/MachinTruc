@@ -1,4 +1,7 @@
 #include <QColor>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QPair>
 #include <QTimer>
 #include <QVariant>
@@ -44,6 +47,96 @@ QVariant wheel( double h, double s, double v )
 	return QColor::fromRgbF( h, s, v );
 }
 
+}
+
+
+
+bool soundDemo( const QString &id, SoundDemo &demo )
+{
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createAudioFilter( id );
+	if ( f.isNull() )
+		return false;
+
+	demo.voice = "voice.m4a";
+	demo.music = QString();
+	demo.part = 7.2 * MICROSECOND;
+	Values v;
+	if ( id == "AudioVolume" )
+		v << with( "volume", 0.3 );
+	else if ( id == "AudioCompressor" ) {
+		// the end of the sentence is much softer than its start
+		demo.voice = "voice_uneven.m4a";
+		v << with( "threshold", -30.0 ) << with( "ratio", 8.0 ) << with( "gain", 12.0 );
+	}
+	else if ( id == "AudioEqualizer" )
+		v << with( "lowCut", 300.0 ) << with( "low", -12.0 ) << with( "mid", 9.0 ) << with( "midFreq", 2500.0 ) << with( "high", 8.0 );
+	else if ( id == "AudioNormalize" ) {
+		demo.voice = "voice_quiet.m4a";
+		v << with( "target", -18.0 );
+	}
+	else if ( id == "AudioDenoise" ) {
+		// a second of noise alone before the sentence
+		demo.voice = "voice_noisy.m4a";
+		demo.part = 8.2 * MICROSECOND;
+		v << with( "amount", 30.0 ) << with( "strength", 2.0 );
+	}
+	else if ( id == "AudioDucker" ) {
+		demo.voice = "voice_gaps.m4a";
+		demo.music = "music.m4a";
+		demo.part = 11 * MICROSECOND;
+		v << with( "amount", 18.0 );
+	}
+
+	double from = demo.part, length = demo.part;
+	if ( id == "AudioFadeIn" || id == "AudioFadeOut" ) {
+		length = 3 * MICROSECOND;
+		if ( id == "AudioFadeOut" )
+			from = 2 * demo.part - length;
+	}
+
+	f->setPosition( 0 );
+	f->setPositionOffset( from );
+	f->setLength( length );
+	foreach ( Parameter *p, f->getParameters() ) {
+		for ( int i = 0; i < v.count(); ++i ) {
+			if ( p->id == v[i].first )
+				p->value = v[i].second;
+		}
+	}
+	demo.filters = QList< QSharedPointer<AudioFilter> >() << f.staticCast<AudioFilter>();
+	return true;
+}
+
+
+
+QList< QSharedPointer<GLFilter> > soundDemoTexts( const QString &without, const QString &withIt, double part )
+{
+	const QString format( "Sans,12,-1,5,75,0,0,0,0,0|70|1|0|%1.255|#000000.0|2|6|#000000.255|0|50|50\n%2" );
+	Values first, second;
+	first << with( "editor", format.arg( "#ffffff" ).arg( without ) ) << with( "yOffset", 36.0 );
+	second << with( "editor", format.arg( "#ffd000" ).arg( withIt ) ) << with( "yOffset", 36.0 );
+
+	QList< QSharedPointer<GLFilter> > list;
+	list << make( "GLText", first, 0, part ) << make( "GLText", second, part, part );
+	list.removeAll( QSharedPointer<GLFilter>() );
+	return list;
+}
+
+
+
+QString demoFile( const QString &name )
+{
+	// ffmpeg cannot read the resources
+	QDir dir( QDir::homePath() + "/" + MACHINTRUC_DIR + "/demo" );
+	dir.mkpath( "." );
+	QString resource = ":/images/demo/" + name, path = dir.filePath( name );
+	if ( QFileInfo( path ).size() != QFileInfo( resource ).size() ) {
+		QFile::remove( path );
+		if ( !QFile::copy( resource, path ) )
+			return QString();
+		QFile::setPermissions( path, QFile::ReadOwner | QFile::WriteOwner | QFile::ReadGroup | QFile::ReadOther );
+	}
+	return path;
 }
 
 
@@ -161,7 +254,8 @@ DemoLoop::DemoLoop( Sampler *s, QObject *parent )
 	: QObject( parent ),
 	sampler( s ),
 	running( false ),
-	pending( false )
+	pending( false ),
+	length( DEMOLENGTH )
 {
 }
 
@@ -169,7 +263,7 @@ DemoLoop::DemoLoop( Sampler *s, QObject *parent )
 
 void DemoLoop::shown( double pts )
 {
-	if ( !running || pending || pts < DEMOLENGTH - 2.5 * sampler->previewFrameDuration() )
+	if ( !running || pending || pts < length - 2.5 * sampler->previewFrameDuration() )
 		return;
 	// Later: the position is told while the picture shown is locked, and playing
 	// again needs it.

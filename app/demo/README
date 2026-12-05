@@ -1,0 +1,15 @@
+Files used by the demonstrations of the effects.
+
+photo.jpg
+    Generated with Gemini; may be freely redistributed.
+
+voice*.m4a
+    "Le Corbeau et le Renard", Jean de La Fontaine, read for LibriVox
+    (public domain):
+    https://archive.org/details/fables_de_la_fontaine_01_jl_0809_librivox
+    A sentence of it, said twice: as it is (voice), quieter (voice_quiet),
+    loud then soft (voice_uneven), with pink noise added (voice_noisy) and
+    with silences around (voice_gaps).
+
+music.m4a
+    Synthesized for MachinTruc.

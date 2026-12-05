@@ -15,6 +15,15 @@ class Composer;
 
 
 
+// a sound under what the preview shows, with its effects
+struct PreviewSound
+{
+	Source *source;
+	QList< QSharedPointer<AudioFilter> > filters;
+};
+
+
+
 class Sampler : public QObject
 {
 	Q_OBJECT
@@ -70,8 +79,10 @@ public slots:
 	void setMetronomContext( QGLWidget *shared );
 	void switchMode( bool down );
 	void setSource( Source *source, double pts );
-	// the preview of a source with these effects on it, from its start
-	void setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters );
+	// The preview of a source with these effects on it, from its start. Other
+	// tracks can be heard under it; length 0 for the one of the source.
+	void setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters,
+		const QList<PreviewSound> &sounds = QList<PreviewSound>(), double length = 0 );
 	void wheelSeek( int a );
 	void slideSeek( double p );
 	void updateFrame();
@@ -79,7 +90,7 @@ public slots:
 private:
 	void flushQueuedFrames();
 	// replaces what the preview shows, without seeking
-	void loadPreview( Source *source );
+	void loadPreview( Source *source, double length = 0 );
 	void requestSeek( double p, bool backward = false );
 	void seekAfterShownFrame();
 	void drainScenes();

@@ -9,6 +9,7 @@
 #include "engine/sampler.h"
 #include "engine/metronom.h"
 #include "input/input_image.h"
+#include "input/input_ff.h"
 #include "gui/effectdemo.h"
 
 
@@ -270,6 +271,24 @@ void TestPlayback::demonstrationPlaysAgain()
 	QTest::qWait( 300 );
 	// from the start again
 	QVERIFY2( p->shown.count() > 5 && p->shown.first() < 20 && p->shown.last() < 60, qPrintable( text( 0, p->shown ) ) );
+	// with a sound on another track under the picture
+	SoundDemo sound;
+	QVERIFY( soundDemo( "AudioVolume", sound ) );
+	InputFF input;
+	Profile soundProfile;
+	QVERIFY( input.probe( demoFile( sound.voice ), &soundProfile ) );
+	static Source *voice = new Source( InputBase::FFMPEG, demoFile( sound.voice ), soundProfile );
+	QList<PreviewSound> sounds;
+	sounds << PreviewSound{ voice, sound.filters };
+	p->shown.clear();
+	p->sampler->setDemo( source, soundDemoTexts( "a", "b", sound.part ), sounds, 2 * sound.part );
+	p->waitFrames( 1 );
+	p->sampler->play( true );
+	p->waitFrames( 30 );
+	p->sampler->play( false );
+	QVERIFY2( p->shown.count() > 20 && p->shown.last() > 15, qPrintable( text( 0, p->shown ) ) );
+	QCOMPARE( p->sampler->preview->tracks.count(), 2 );
+
 	p->sampler->switchMode( true );
 	// the threads are never stopped: no picture must be drawn while quitting
 	QTest::qWait( 500 );

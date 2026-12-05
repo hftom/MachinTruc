@@ -122,6 +122,12 @@
   <qresource prefix="images">
     <file>icons/sound.png</file>
     <file>demo/photo.jpg</file>
+    <file>demo/voice.m4a</file>
+    <file>demo/voice_quiet.m4a</file>
+    <file>demo/voice_uneven.m4a</file>
+    <file>demo/voice_noisy.m4a</file>
+    <file>demo/voice_gaps.m4a</file>
+    <file>demo/music.m4a</file>
     <file>icons/fx/AudioCompressor.png</file>
     <file>icons/fx/AudioDenoise.png</file>
     <file>icons/fx/AudioDucker.png</file>

@@ -16,6 +16,7 @@
 #include "gui/xmlizer.h"
 
 #include "gui/effectdemo.h"
+#include "input/input_ff.h"
 
 #include "testeffects.h"
 #include "testutil.h"
@@ -567,6 +568,34 @@ void TestEffects::lensBlur()
 	QVERIFY( maxDifference( selected, photo ) > 20 );
 }
 
+
+
+
+// every audio effect has its demonstration, on files which can be read
+void TestEffects::everySoundDemonstrationHasItsFiles()
+{
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	foreach ( const FilterEntry &entry, fc->audioFilters ) {
+		SoundDemo demo;
+		QVERIFY2( soundDemo( entry.identifier, demo ), qPrintable( entry.identifier ) );
+		QCOMPARE( demo.filters.count(), 1 );
+		const QSharedPointer<AudioFilter> &f = demo.filters.first();
+		// in the second part only, the first one being without it
+		QVERIFY( f->getPositionOffset() >= demo.part && f->getPositionOffset() + f->getLength() <= 2 * demo.part );
+		foreach ( const QString &name, QStringList() << demo.voice << demo.music ) {
+			if ( name.isEmpty() )
+				continue;
+			InputFF input;
+			Profile profile;
+			QVERIFY2( input.probe( demoFile( name ), &profile ), qPrintable( name ) );
+			QVERIFY( profile.hasAudio() && !profile.hasVideo() );
+			// both parts are there
+			QVERIFY2( qAbs( profile.getStreamDuration() - 2 * demo.part ) < 100000, qPrintable( name ) );
+		}
+	}
+	SoundDemo demo;
+	QVERIFY( !soundDemo( "GLBlur", demo ) );
+}
 
 
 

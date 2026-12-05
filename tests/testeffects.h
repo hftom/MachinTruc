@@ -14,6 +14,7 @@ private slots:
 	void init();
 	void everyVideoFilterRenders();
 	void everyDemonstrationShowsSomething();
+	void everySoundDemonstrationHasItsFiles();
 	void everyTransitionRenders();
 	void renderingKeepsTheSettings();
 	void cropShowsTheWholePictureOnlyWhileEdited();

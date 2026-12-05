@@ -313,6 +313,10 @@ private:
 	void leaveDemo( bool restore = true );
 
 	Source *demoSource;
+	// the sounds of the demonstrations, never released, NULL if unreadable
+	Source* demoSound( const QString &name );
+	QHash< QString, Source* > demoSounds;
+	double demoLength;
 	// of an effect in the player, looping unless paused
 	bool demo, timelineBeforeDemo;
 	DemoLoop *demoLoop;

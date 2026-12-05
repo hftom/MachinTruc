@@ -6,6 +6,7 @@
 #include <QMouseEvent>
 #include <QTest>
 #include <QScrollArea>
+#include <QFileInfo>
 #include <QListView>
 #include <QPainter>
 #include <QTextDocument>
@@ -366,9 +367,34 @@ void TestInterface::demonstrationInThePlayer()
 	QVERIFY( w->demo && !w->demoLoop->isRunning() );
 	QCOMPARE( played(), QString( "Contrast,Text" ) );
 	QVERIFY( param( *w->sampler->preview->tracks[0]->clipAt( 0 )->videoFilters.at( 1 ), "editor" )->value.toString().contains( "Stabilize" ) );
+	// the audio ones are heard: the sound on a track under the picture, without
+	// then with the effect, the music on another one for the ducking
 	QListView *audio = page->findChild<QListView*>( "audioEffectsListView" );
-	emit audio->clicked( audio->model()->index( 0, 0 ) );
-	QCOMPARE( played(), QString( "Contrast,Text" ) );
+	auto heard = [&]( const QString &id ) {
+		int i = 0;
+		while ( fc->audioFilters.at( i ).identifier != id )
+			++i;
+		emit audio->clicked( audio->model()->index( i, 0 ) );
+		QStringList tracks;
+		Scene *preview = w->sampler->preview;
+		for ( int t = 1; t < preview->tracks.count(); ++t ) {
+			Clip *c = preview->tracks[t]->clipAt( 0 );
+			QString name = QFileInfo( c->sourcePath() ).fileName();
+			for ( int k = 0; k < c->audioFilters.count(); ++k )
+				name += " " + c->audioFilters.at( k )->getIdentifier();
+			tracks << name;
+		}
+		return tracks.join( ", " );
+	};
+	QCOMPARE( heard( "AudioDenoise" ), QString( "voice_noisy.m4a AudioDenoise" ) );
+	QCOMPARE( played(), QString( "Text,Text" ) );
+	QCOMPARE( w->demoLength, 16.4 * SECONDS );
+	QCOMPARE( heard( "AudioDucker" ), QString( "voice_gaps.m4a, music.m4a AudioDucker" ) );
+	QCOMPARE( heard( "AudioVolume" ), QString( "voice.m4a AudioVolume" ) );
+	// a video one has no sound left under it
+	emit list->clicked( index( "GLBlur" ) );
+	QCOMPARE( w->sampler->preview->tracks.count(), 1 );
+	QCOMPARE( w->demoLength, 5 * SECONDS );
 	QTest::mouseClick( w->timelineView->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint( 5, 5 ) );
 	QVERIFY( !w->demo && w->switchButton->isChecked() );
 
