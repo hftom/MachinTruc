@@ -178,6 +178,21 @@ void TestProject::animationIsSavedAndReadBack()
 
 
 
+void TestProject::disabledEffectIsSavedAndReadBack()
+{
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	bool readError = false;
+	for ( int audio = 0; audio < 2; ++audio ) {
+		QSharedPointer<Filter> f = audio ? fc->createAudioFilter( "AudioVolume" ) : fc->createVideoFilter( "GLSaturation" );
+		QVERIFY( !reload( f, audio, false, readError )->isBypassed() );
+		f->setBypassed( true );
+		QVERIFY( reload( f, audio, false, readError )->isBypassed() );
+		QVERIFY( !readError );
+	}
+}
+
+
+
 void TestProject::unknownAndMissingParameters()
 {
 	// a project from another version: unknown ones are ignored, missing ones keep their default

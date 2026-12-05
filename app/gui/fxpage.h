@@ -50,6 +50,7 @@ signals:
 	void filtersDeleted( Clip*, QList< QSharedPointer<Filter> > );
 	void filterAdded( ClipViewItem*, QString, int );
 	void filterReordered( Clip *c, bool video, int index, int newIndex );
+	void filtersBypassed( Clip*, QList< QSharedPointer<Filter> >, bool bypass );
 	void filterCopy(QList< QSharedPointer<Filter> >, bool isAudio);
 	void editAnimation( FilterWidget*, ParameterWidget*, Parameter* );
 	void updateFrame();

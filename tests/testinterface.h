@@ -12,6 +12,7 @@ private slots:
 	void copyAndPasteSeveralEffects();
 	void deleteSeveralEffects();
 	void deleteKeyForTheEffects();
+	void effectsCanBeDisabled();
 	void doubleClickAddsAnEffect();
 	void statusBarOverTheTimeline();
 	void statusBarElsewhere();

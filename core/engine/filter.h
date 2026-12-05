@@ -72,6 +72,9 @@ public:
 	static void setFrameDuration( double d ) { frameDuration = d; }
 	static double getFrameDuration() { return frameDuration; }
 	bool ovdEnabled() { return showOVD; }
+	// a disabled effect stays on its clip, changing neither the picture nor the sound
+	void setBypassed( bool b ) { bypassed = b; }
+	bool isBypassed() const { return bypassed; }
 
 protected:
 	QSizeF ovdReference;
@@ -92,6 +95,7 @@ private:
 	double posOffset;
 	int snap;
 	bool showOVD;
+	bool bypassed;
 };
 
 

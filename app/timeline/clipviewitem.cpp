@@ -260,7 +260,7 @@ void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
 	QList<bool> ofSource;
 	for ( int i = 0; i < filters.count(); ++i ) {
 		AudioVolume *v = dynamic_cast<AudioVolume*>( filters[i].data() );
-		if ( v ) {
+		if ( v && !v->isBypassed() ) {
 			volumes << v;
 			ofSource << (i < source->audioFilters.count());
 		}

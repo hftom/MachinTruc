@@ -31,6 +31,8 @@ public:
 	void hiddenEffect();
 	// the effects marked, or else the selected one
 	void deleteSelected();
+	// disables this effect, or enables it again
+	void toggleBypass( GraphEffectItem *it );
 	// whether the Delete key is for the effects: shown on the selected one
 	void setHasKeys( bool b ) { keys = b; update(); }
 	bool hasKeys() const { return keys; }
@@ -57,6 +59,7 @@ private:
 	QList<GraphEffectItem*> effectItems();
 	QList< QSharedPointer<Filter> > filtersAt( const QList<int> &indexes );
 	void deleteEffects( const QList<int> &indexes );
+	void bypassEffects( const QList< QSharedPointer<Filter> > &filters, bool bypass );
 
 	bool isAudio;
 	bool keys;
@@ -72,6 +75,7 @@ signals:
 	void filtersDeleted( Clip*, QList< QSharedPointer<Filter> > );
 	void filterAdded( ClipViewItem*, QString, int );
 	void filterReordered( Clip *c, bool video, int index, int newIndex );
+	void filtersBypassed( Clip*, QList< QSharedPointer<Filter> >, bool bypass );
 	void showVerticalScrollBar( bool );
 	void showEffect( int index );
 	void filterCopy(QList< QSharedPointer<Filter> >, bool isAudio);

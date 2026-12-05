@@ -172,6 +172,7 @@ QList<HintBar::Hint> HintBar::hints() const
 			break;
 		case GRAPH:
 			list << Hint( none, tr("Drag"), tr("reorder") )
+				<< Hint( none, tr("Click the dot"), tr("disable or enable") )
 				<< Hint( none, tr("Double-click"), tr("show in the timeline") )
 				<< Hint( ctrl, tr("Ctrl+click"), tr("select several effects") )
 				<< Hint( none, tr("Del"), tr("delete") )

@@ -19,6 +19,7 @@
 #include "undoeffectmove.h"
 #include "undoeffectresize.h"
 #include "undoeffectreorder.h"
+#include "undoeffectbypass.h"
 #include "undoeffectparam.h"
 #include "undoeffectanim.h"
 #include "undotransitionchanged.h"
@@ -2180,6 +2181,23 @@ void Timeline::filtersDeleted( Clip *c, QList< QSharedPointer<Filter> > filters 
 
 
 
+void Timeline::filtersBypassed( Clip *c, QList< QSharedPointer<Filter> > filters, bool bypass )
+{
+	QList< QSharedPointer<Filter> > changed;
+	foreach ( QSharedPointer<Filter> f, filters ) {
+		if ( f->isBypassed() != bypass )
+			changed.append( f );
+	}
+	if ( changed.isEmpty() )
+		return;
+	UndoEffectBypass *u = new UndoEffectBypass( this, c, changed, bypass );
+	if ( changed.count() > 1 )
+		u->setText( bypass ? tr("Disable effects") : tr("Enable effects") );
+	undoStack->push( u );
+}
+
+
+
 void Timeline::filterReordered( Clip *c, bool video, int index, int newIndex )
 {
 	ClipViewItem *cv = getSelectedClip();
@@ -2861,6 +2879,22 @@ void Timeline::commandEffectResize(Clip *c, bool resizeStart, double offset, dou
 		effectItem->setGeometry(position + offset, length);
 	}
 
+	updateAfterEdit(true, false);
+}
+
+
+
+void Timeline::commandEffectBypass(Clip *c, const QList< QSharedPointer<Filter> > &filters, bool bypass)
+{
+	foreach ( QSharedPointer<Filter> f, filters )
+		f->setBypassed( bypass );
+
+	ClipViewItem *cv = getClipViewItem( c, -1 );
+	if ( cv ) {
+		// the waveform follows the volume
+		cv->update();
+		itemSelected( cv );
+	}
 	updateAfterEdit(true, false);
 }
 

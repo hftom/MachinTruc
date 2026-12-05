@@ -268,6 +268,9 @@ QSharedPointer<Filter> XMLizer::readFilter( QDomElement &element, bool audio, bo
 		else if ( e.tagName() == "SnapMode" ) {
 			filter->setSnap( e.text().toInt() );
 		}
+		else if ( e.tagName() == "Bypassed" ) {
+			filter->setBypassed( e.text().toInt() );
+		}
 		else if ( e.tagName() == "Parameter" ) {
 			readParameter( e, filter );
 		}
@@ -529,6 +532,8 @@ void XMLizer::writeFilter( QDomDocument &document, QDomNode &parent, bool audio,
 		createDouble( document, n1, "PosOffset", f->getPositionOffset() );
 	createDouble( document, n1, "Length", f->getLength() );
 	createInt( document, n1, "SnapMode", f->getSnap() );
+	if ( f->isBypassed() )
+		createInt( document, n1, "Bypassed", 1 );
 	
 	QList<Parameter*> params = f->getParameters();
 	for ( int i = 0; i < params.count(); ++i ) {

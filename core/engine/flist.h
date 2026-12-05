@@ -79,6 +79,9 @@ public:
 		QList<T> cur;
 		for ( int i = 0; i < list.count(); ++i ) {
 			T f = list.at( i );
+			// what is rendered: not the disabled ones
+			if ( f->isBypassed() )
+				continue;
 			if ( f->getPosition() + f->getPositionOffset() <= pts + (frameDuration / 4 )
 				&& f->getPosition() + f->getPositionOffset() + f->getLength() - frameDuration >= pts - (frameDuration / 4) )
 				cur.append( f );

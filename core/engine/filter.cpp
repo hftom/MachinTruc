@@ -13,7 +13,8 @@ Filter::Filter( QString id, QString name )
 	length( 0 ),
 	posOffset( 0 ),
 	snap( SNAPALL ),
-	showOVD( false )
+	showOVD( false ),
+	bypassed( false )
 {
 }
 
@@ -127,6 +128,7 @@ QVariant Filter::getParamValue( Parameter *p, double pts )
 // The animations of an effect cut in two at posPts (from its start): each part goes from its first to its last frame.
 void Filter::splitParameters( Filter *second, double posPts )
 {
+	second->setBypassed( bypassed );
 	QList<Parameter*> p_second = second->getParameters();
 	QList<Parameter*> params = getParameters();
 
@@ -215,6 +217,7 @@ void Filter::duplicateFilter( QSharedPointer<Filter> f )
 	f->setPosition( getPosition() );
 	f->setLength( getLength() );
 	f->setPositionOffset( getPositionOffset() );
+	f->setBypassed( bypassed );
 	QList<Parameter*> params = getParameters();
 	QList<Parameter*> pf = f->getParameters();
 	for ( int i = 0; i < params.count(); ++i ) {

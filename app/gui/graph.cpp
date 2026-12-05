@@ -76,6 +76,7 @@ void Graph::setCurrentClip( ClipViewItem *c )
 				}
 			}
 			GraphEffectItem *g = new GraphEffectItem( name, icon, i );
+			g->setBypassed( currentClip->getClip()->audioFilters.at( i )->isBypassed() );
 			if ( i == index )
 				it = g;
 			addItem( g );
@@ -96,6 +97,7 @@ void Graph::setCurrentClip( ClipViewItem *c )
 				}
 			}
 			GraphEffectItem *g = new GraphEffectItem( name, icon, i );
+			g->setBypassed( currentClip->getClip()->videoFilters.at( i )->isBypassed() );
 			if ( i == index )
 				it = g;
 			addItem( g );
@@ -240,6 +242,13 @@ void Graph::effectRightClick( GraphEffectItem *it )
 
 	QMenu menu;
 	QAction *show = menu.addAction( tr("Show in timeline") );
+	// disables them all, unless they are already
+	bool disable = false;
+	foreach ( const QSharedPointer<Filter> &f, filtersAt( marked ) )
+		disable |= !f->isBypassed();
+	QAction *bypass = menu.addAction( marked.count() > 1
+		? (disable ? tr("Disable %1 effects") : tr("Enable %1 effects")).arg( marked.count() )
+		: (disable ? tr("Disable") : tr("Enable")) );
 	QAction *copy = menu.addAction( marked.count() > 1 ? tr("Copy %1 effects").arg( marked.count() ) : tr("Copy") );
 	QAction *copyAll = all.count() > 1 ? menu.addAction( tr("Copy all effects") ) : NULL;
 	QAction *del = menu.addAction( marked.count() > 1 ? tr("Delete %1 effects").arg( marked.count() ) : tr("Delete") );
@@ -250,6 +259,9 @@ void Graph::effectRightClick( GraphEffectItem *it )
 		itemSelected( it );
 		itemDoubleClicked();
 	}
+	else if ( action == bypass ) {
+		bypassEffects( filtersAt( marked ), disable );
+	}
 	else if ( action == del ) {
 		deleteEffects( marked );
 	}
@@ -259,6 +271,25 @@ void Graph::effectRightClick( GraphEffectItem *it )
 	else if ( action == copyAll ) {
 		emit filterCopy( filtersAt( all ), isAudio );
 	}
+}
+
+
+
+void Graph::toggleBypass( GraphEffectItem *it )
+{
+	QList< QSharedPointer<Filter> > filters = filtersAt( QList<int>() << it->index() );
+	bypassEffects( filters, !filters.first()->isBypassed() );
+}
+
+
+
+void Graph::bypassEffects( const QList< QSharedPointer<Filter> > &filters, bool bypass )
+{
+	if ( !currentClip )
+		return;
+	// later: the graph is rebuilt, and this is asked by one of its items
+	Clip *clip = currentClip->getClip();
+	QTimer::singleShot( 0, this, [this, clip, filters, bypass](){ emit filtersBypassed( clip, filters, bypass ); } );
 }
 
 

@@ -14,6 +14,7 @@ GraphEffectItem::GraphEffectItem( QString name, QString icon, int id, bool isSou
 	mouseOffset( 0 ),
 	moveStart( 0 ),
 	marked( false ),
+	bypassed( false ),
 	marking( false )
 {
 	isSourceEffect = isSource;
@@ -44,8 +45,17 @@ void GraphEffectItem::paint( QPainter *painter, const QStyleOptionGraphicsItem*,
 	else
 		painter->setBrush( backBrush );
 	painter->drawRect( inside );
-	painter->setPen( textPen );
+	if ( bypassed )
+		painter->fillRect( inside, QColor( 70, 70, 70, 190 ) );
+	painter->setPen( bypassed ? QPen( QColor( 150, 150, 150 ) ) : textPen );
 	painter->drawText( inside, Qt::AlignCenter | Qt::TextWordWrap, text );
+	// full when the effect is enabled, empty when it is not
+	painter->save();
+	painter->setRenderHint( QPainter::Antialiasing );
+	painter->setPen( QPen( bypassed ? QColor( 170, 170, 170 ) : QColor( 0, 0, 0 ), 1.5 ) );
+	painter->setBrush( bypassed ? QBrush( Qt::NoBrush ) : QBrush( QColor( 90, 220, 90 ) ) );
+	painter->drawEllipse( dotRect().adjusted( 3, 3, -3, -3 ) );
+	painter->restore();
 	if ( selected && scene() && ((Graph*)scene())->hasKeys() ) {
 		painter->setPen( QPen( QColor( 255, 80, 80 ), 2 ) );
 		painter->setBrush( Qt::NoBrush );
@@ -77,6 +87,13 @@ void GraphEffectItem::setSelected( bool b )
 void GraphEffectItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 {
 	Graph *g = (Graph*)scene();
+
+	// the dot only disables or enables: neither a selection nor a drag
+	if ( event->button() == Qt::LeftButton && dotRect().contains( event->pos() ) ) {
+		marking = true;
+		g->toggleBypass( this );
+		return;
+	}
 
 	marking = (event->buttons() & Qt::LeftButton) && (event->modifiers() & Qt::ControlModifier);
 	if ( marking ) {

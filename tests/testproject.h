@@ -8,6 +8,7 @@ class TestProject : public QObject
 private slots:
 	void everyFilterIsSavedAndReadBack();
 	void animationIsSavedAndReadBack();
+	void disabledEffectIsSavedAndReadBack();
 	void unknownAndMissingParameters();
 	void oldShapeAndSelectionColor();
 	void unknownFilterIsReported();

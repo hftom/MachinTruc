@@ -167,6 +167,8 @@ TopWindow::TopWindow()
 			 animEditor, SLOT(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
 	connect( fxPage, SIGNAL(filterAdded(ClipViewItem*,QString,int)), timeline, SLOT(addFilter(ClipViewItem*,QString,int)) );
 	connect( fxPage, SIGNAL(filterReordered(Clip*,bool,int,int)), timeline, SLOT(filterReordered(Clip*,bool,int,int)) );
+	connect( fxPage, SIGNAL(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)),
+		timeline, SLOT(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)) );
 	connect( fxPage, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)),
 			 timeline, SLOT(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)) );
 	connect( fxPage, SIGNAL(updateFrame()), sampler, SLOT(updateFrame()) );

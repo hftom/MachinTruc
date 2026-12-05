@@ -76,6 +76,10 @@ public:
 	// marked with Ctrl+click, to be copied together
 	void setMarked( bool b ) { marked = b; update(); }
 	bool isMarked() { return marked; }
+	void setBypassed( bool b ) { bypassed = b; update(); }
+	bool isBypassed() { return bypassed; }
+	// the dot which disables and enables the effect
+	static QRectF dotRect() { return QRectF( 3, 3, 14, 14 ); }
 	
 protected:
 	void mousePressEvent( QGraphicsSceneMouseEvent *event );
@@ -94,6 +98,7 @@ private:
 	
 	bool isSourceEffect;
 	bool marked;
+	bool bypassed;
 	// the press has marked the item: no drag
 	bool marking;
 };

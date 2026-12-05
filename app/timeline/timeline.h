@@ -172,6 +172,7 @@ public:
 	void commandTrackAddRemove(int index, bool remove, bool noparent = false);
 	void commandEffectMove(Clip *c, double newPos, bool isVideo, int index);
 	void commandEffectResize(Clip *c, bool resizeStart, double offset, double position, double length, bool video, int effectIndex);
+	void commandEffectBypass(Clip *c, const QList< QSharedPointer<Filter> > &filters, bool bypass);
 	void commandEffectReorder(Clip *c, int track, int oldIndex, int newIndex, bool isVideo);
 	void commandEffectParam(QSharedPointer<Filter> filter, Parameter *param, QVariant value);
 	void refreshSelection() { itemSelected( getSelectedClip() ); }
@@ -197,6 +198,8 @@ public slots:
 	
 	void filtersDeleted( Clip *c, QList< QSharedPointer<Filter> > filters );
 	void filterReordered( Clip *c, bool video, int index, int newIndex );
+	// disables or enables effects of a clip
+	void filtersBypassed( Clip *c, QList< QSharedPointer<Filter> > filters, bool bypass );
 	void paramUndoCommand(QSharedPointer<Filter> f, Parameter *p, QVariant oldValue, QVariant newValue);
 	void animUndoCommand(QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable);
 	

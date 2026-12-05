@@ -223,6 +223,73 @@ void TestInterface::deleteKeyForTheEffects()
 
 
 
+void TestInterface::effectsCanBeDisabled()
+{
+	Graphed g;
+	Clip *clip = g.clips[0];
+	auto rendered = [&]() {
+		QStringList list;
+		foreach ( QSharedPointer<GLFilter> f, clip->videoFilters.getCurrentFilters( clip->position(), 40000 ) )
+			list << f->getIdentifier().mid( 2 );
+		return list.join( "," );
+	};
+	// with the pointer on the dot of the effect
+	auto dot = [&]( int effect ) {
+		GraphEffectItem *item = g.graph->effectItems()[effect];
+		QGraphicsSceneMouseEvent press( QEvent::GraphicsSceneMousePress );
+		press.setButtons( Qt::LeftButton );
+		press.setButton( Qt::LeftButton );
+		press.setPos( GraphEffectItem::dotRect().center() );
+		item->mousePressEvent( &press );
+		QGraphicsSceneMouseEvent release( QEvent::GraphicsSceneMouseRelease );
+		release.setButton( Qt::LeftButton );
+		item->mouseReleaseEvent( &release );
+		QTest::qWait( 20 );
+	};
+	g.click( 2 );
+	QCOMPARE( rendered(), QString( "Saturation,Blur,Vignette" ) );
+
+	// disabled: still there, not rendered, and the selection stays
+	dot( 1 );
+	QCOMPARE( effects( clip ), QString( "Saturation,Blur,Vignette" ) );
+	QCOMPARE( rendered(), QString( "Saturation,Vignette" ) );
+	QVERIFY( g.graph->effectItems()[1]->isBypassed() );
+	QCOMPARE( clip->videoFilters.currentIndex(), 2 );
+	QVERIFY( g.graph->effectItems()[2]->isSelected() );
+	get()->undoStack.undo();
+	QCOMPARE( rendered(), QString( "Saturation,Blur,Vignette" ) );
+	QVERIFY( !g.graph->effectItems()[1]->isBypassed() );
+	get()->undoStack.redo();
+	QCOMPARE( rendered(), QString( "Saturation,Vignette" ) );
+
+	// kept by a copy, a split and the project
+	emit g.graph->filterCopy( g.graph->filtersAt( QList<int>() << 1 ), false );
+	select( g.clips[1] );
+	get()->timeline->editPaste( get()->clipboard );
+	QVERIFY( g.clips[1]->videoFilters.at( 0 )->isBypassed() );
+	Clip *copy = get()->sampler->getCurrentScene()->duplicateClip( clip );
+	QVERIFY( copy->videoFilters.at( 1 )->isBypassed() && !copy->videoFilters.at( 0 )->isBypassed() );
+	delete copy;
+	select( clip );
+	get()->timeline->setCursorPos( 5 * SECONDS, false );
+	get()->timeline->splitCurrentClip();
+	Clip *second = get()->sampler->getCurrentScene()->tracks.at( 0 )->clipAt( 1 );
+	QVERIFY( second->position() == 5 * SECONDS && second->videoFilters.at( 1 )->isBypassed() );
+	get()->undoStack.undo();
+
+	// and enabled again by the dot
+	select( clip );
+	dot( 1 );
+	QCOMPARE( rendered(), QString( "Saturation,Blur,Vignette" ) );
+
+	HintBar *bar = get()->hintBar;
+	QEvent enter( QEvent::Enter );
+	QApplication::sendEvent( get()->fxPage->findChild<QWidget*>( "videoGraphView" ), &enter );
+	QVERIFY( plainText( bar ).contains( "disable or enable" ) );
+}
+
+
+
 void TestInterface::doubleClickAddsAnEffect()
 {
 	Graphed g;

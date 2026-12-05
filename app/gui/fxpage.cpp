@@ -27,6 +27,7 @@ FxPage::FxPage()
 	connect( videoGraph, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)), this, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
 	connect( videoGraph, SIGNAL(filterAdded(ClipViewItem*,QString,int)), this, SIGNAL(filterAdded(ClipViewItem*,QString,int)) );
 	connect( videoGraph, SIGNAL(filterReordered(Clip*,bool,int,int)), this, SIGNAL(filterReordered(Clip*,bool,int,int)) );
+	connect( videoGraph, SIGNAL(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)), this, SIGNAL(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)) );
 	connect( videoGraph, SIGNAL(showEffect(int)), this, SLOT(showVideoEffect(int)) );
 	connect( videoGraph, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)), this, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)) );
 	
@@ -39,6 +40,7 @@ FxPage::FxPage()
 	connect( audioGraph, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)), this, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
 	connect( audioGraph, SIGNAL(filterAdded(ClipViewItem*,QString,int)), this, SIGNAL(filterAdded(ClipViewItem*,QString,int)) );
 	connect( audioGraph, SIGNAL(filterReordered(Clip*,bool,int,int)), this, SIGNAL(filterReordered(Clip*,bool,int,int)) );
+	connect( audioGraph, SIGNAL(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)), this, SIGNAL(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)) );
 	connect( audioGraph, SIGNAL(showEffect(int)), this, SLOT(showAudioEffect(int)) );
 	connect( audioGraph, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)), this, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)) );
 
