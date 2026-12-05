@@ -185,6 +185,9 @@ void TestInterface::statusBarOverTheTimeline()
 	QVERIFY( plainText( bar ).contains( "rectangle" ) );
 	get()->timeline->ruler->hoverMoveEvent( &over );
 	QVERIFY( plainText( bar ).contains( "I / O" ) );
+	QEvent enter( QEvent::Enter );
+	QApplication::sendEvent( get()->timelineView->trackMargin(), &enter );
+	QVERIFY( plainText( bar ).contains( "active track" ) );
 }
 
 

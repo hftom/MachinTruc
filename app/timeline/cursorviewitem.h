@@ -6,15 +6,22 @@
 
 
 
+// The playhead: a line at its exact position, with a handle on the ruler. It
+// also holds the active track.
 class CursorViewItem : public QGraphicsRectItem
 {
 public:
 	CursorViewItem();
 
 	virtual void paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget );
+	virtual QRectF boundingRect() const;
 	void setActiveTrack( int t );
 	int getActiveTrack() { return activeTrack; }
 	void setHeight( double h );
+	// pixels taken by the picture shown, tinted when wide enough
+	void setFrameWidth( double w );
+	// where the handle is: the top of the ruler
+	void setHandleTop( double y );
 	bool cursorIsMoving() { return isMoving;}
 	
 protected:
@@ -25,9 +32,9 @@ protected:
 	
 private:
 	double startMoveOffset;
-	QPixmap trackMarker;
 	int activeTrack;
-	double markerYPos;
+	double frameWidth;
+	double handleTop;
 	bool isMoving;
 };
 

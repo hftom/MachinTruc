@@ -5,6 +5,8 @@
 #include <QResizeEvent>
 #include <QDebug>
 
+#include "trackmargin.h"
+
 
 
 class TimelineGraphicsView : public QGraphicsView
@@ -13,17 +15,28 @@ class TimelineGraphicsView : public QGraphicsView
 public:
 	TimelineGraphicsView( QWidget *parent ) : QGraphicsView( parent ) {
 		setMouseTracking( true );
+		// the tracks start after the margin: nothing of them is hidden
+		setViewportMargins( TRACKMARGINWIDTH, 0, 0, 0 );
+		margin = new TrackMargin( this );
 	}
+
+	TrackMargin* trackMargin() { return margin; }
+
+public slots:
+	void updateMargin() { margin->update(); }
 
 protected:
 	void resizeEvent( QResizeEvent *e ) {
 		QGraphicsView::resizeEvent( e );
+		QRect r = viewport()->geometry();
+		margin->setGeometry( r.left() - TRACKMARGINWIDTH, r.top(), TRACKMARGINWIDTH, r.height() );
 		emit sizeChanged( e->size() ); 
 	}
 	
 	virtual void scrollContentsBy( int dx, int dy ) {
 		QGraphicsView::scrollContentsBy( dx, dy );
 		emit scrolled( mapToScene( 0, 0 ).y() );
+		margin->update();
 	}
 
 	virtual void mouseMoveEvent( QMouseEvent *event ) {
@@ -41,6 +54,9 @@ signals:
 	void viewMouseMove( QPointF pos );
 	void viewMouseLeave();
 	void scrolled( qreal top );
+
+private:
+	TrackMargin *margin;
 };
 
 #endif //TIMELINEGRAPHICSVIEW_H

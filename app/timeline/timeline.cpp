@@ -110,6 +110,19 @@ void Timeline::viewMouseLeave()
 void Timeline::viewScrolled( qreal top )
 {
 	ruler->setY( qMax( 0.0, top ) );
+	cursor->setHandleTop( ruler->y() );
+}
+
+
+
+void Timeline::chooseTrack( QPointF p )
+{
+	// not on the ruler, which can be over a track
+	if ( p.y() < ruler->y() + RULERHEIGHT )
+		return;
+	int track = getTrack( p );
+	if ( track >= 0 )
+		cursor->setActiveTrack( track );
 }
 
 
@@ -1048,7 +1061,7 @@ void Timeline::snapResize( AbstractViewItem *item, int way, double &poslen, doub
 			}
 		}
 		else if ( it->data( DATAITEMTYPE ).toInt() == TYPECURSOR ) {
-			QRectF dst = cursor->mapRectToScene( cursor->rect() );
+			QRectF dst( cursor->x(), 0, 0, 0 );
 			if ( way == 2 ) {
 				if ( (dst.left() > src.right() - SNAPWIDTH) && (dst.left() < src.right() + SNAPWIDTH) ) {
 					poslen = (dst.left() * zoom) - item->getPosition() + (scene->getProfile().getVideoFrameDuration() / 4.0);
@@ -1106,7 +1119,7 @@ void Timeline::snapMove( AbstractViewItem *item, double &pos, double mouseX, dou
 			}
 		}
 		else if ( it->data( DATAITEMTYPE ).toInt() == TYPECURSOR ) {
-			QRectF dst = cursor->mapRectToScene( cursor->rect() );
+			QRectF dst( cursor->x(), 0, 0, 0 );
 			if ( (dst.left() > src.left() - SNAPWIDTH) && (dst.left() < src.left() + SNAPWIDTH) ) {
 				pos = (dst.left() * zoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
 				return;
@@ -1262,6 +1275,8 @@ void Timeline::updateZone()
 	double left = zone ? start / currentZoom : 0, right = zone ? end / currentZoom : 0;
 	bool startSet = zone && scene->getZoneIn() >= 0, endSet = zone && scene->getZoneOut() >= 0;
 	ruler->setZone( left, right, startSet, endSet );
+	// the zoom and the frame rate change the width of a picture, too
+	cursor->setFrameWidth( scene->getProfile().getVideoFrameDuration() / currentZoom );
 	emit zoneChanged();
 }
 
@@ -1447,7 +1462,7 @@ void Timeline::editPaste(ClipBoard *clipboard)
 			cursorPos = mouseScenePosition.x() ;
 		}
 		else {
-			cursorPos = cursor->mapRectToScene( cursor->rect() ).left();
+			cursorPos = cursor->x();
 		}
 		cursorPos = (cursorPos * zoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
 		double offset = cursorPos - oldPos;
@@ -1533,7 +1548,7 @@ void Timeline::addSelectionToTimeline()
 	double transitionLength = settings.transition != "none" ? MICROSECOND * settings.transitionDuration / 1000.0 : 0;
 	
 	int activeTrack = cursor->getActiveTrack();
-	double clipPos = cursor->mapRectToScene( cursor->rect() ).left();
+	double clipPos = cursor->x();
 	clipPos = (clipPos * zoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
 	
 	FilterCollection *fc = FilterCollection::getGlobalInstance();
@@ -1974,7 +1989,7 @@ void Timeline::splitCurrentClip()
 {
 	ClipViewItem *cv = getSelectedClip();
 	if ( cv )
-		splitClip( cv, cursor->mapRectToScene( cursor->rect() ).left() * zoom );
+		splitClip( cv, cursor->x() * zoom );
 }
 
 

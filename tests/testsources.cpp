@@ -15,6 +15,7 @@
 #include "videoout/videowidget.h"
 
 #include <QScrollBar>
+#include <QTest>
 #include <QSignalSpy>
 
 #include "testsources.h"
@@ -234,6 +235,73 @@ void TestSources::rulerOfTheTimeline()
 	QCOMPARE( ruler->y(), 0.0 );
 	// the last track can be seen entirely
 	QVERIFY( timeline->sceneRect().bottom() >= timeline->tracks[0]->sceneBoundingRect().bottom() - 1 );
+}
+
+
+
+void TestSources::playheadAndActiveTrack()
+{
+	TopWindow *w = get();
+	Timeline *timeline = w->timeline;
+	Source *source = addSource( "pointed", 20 );
+	addClip( source, 0, 0, 10 );
+	Clip *above = addClip( source, 1, 2, 4 );
+	timeline->updateAfterEdit( false, true );
+	QApplication::sendPostedEvents();
+	CursorViewItem *cursor = timeline->cursor;
+	QGraphicsView *view = w->timelineView;
+
+	// grabbed on both sides of its position, where the line is
+	timeline->setCursorPos( 3 * SECONDS, false );
+	const double x = cursor->x();
+	QCOMPARE( x, 3 * SECONDS / timeline->zoom );
+	QVERIFY( cursor->contains( QPointF( -4, 30 ) ) && cursor->contains( QPointF( 4, 30 ) ) );
+	QVERIFY( !cursor->contains( QPointF( -8, 30 ) ) && !cursor->contains( QPointF( 8, 30 ) ) );
+	QSignalSpy seeks( timeline, SIGNAL(seekTo(double)) );
+	QGraphicsSceneMouseEvent press( QEvent::GraphicsSceneMousePress ), move( QEvent::GraphicsSceneMouseMove );
+	press.setButtons( Qt::LeftButton );
+	press.setScenePos( QPointF( x - 4, 30 ) );
+	cursor->mousePressEvent( &press );
+	move.setButtons( Qt::LeftButton );
+	move.setScenePos( QPointF( x - 4 + 2 * SECONDS / timeline->zoom, 30 ) );
+	cursor->mouseMoveEvent( &move );
+	cursor->mouseReleaseEvent( &move );
+	// moved by what the mouse has, wherever it was grabbed
+	QCOMPARE( seeks.last()[0].toDouble(), 5 * SECONDS );
+
+	// a click in a track, on a clip or not, leaves the active one
+	auto middle = [&]( int track ) { return timeline->tracks[track]->sceneBoundingRect().center().y(); };
+	QCOMPARE( cursor->getActiveTrack(), 0 );
+	for ( double seconds : { 8.0, 3.0 } ) {
+		QTest::mouseClick( view->viewport(), Qt::LeftButton, Qt::NoModifier,
+			view->mapFromScene( QPointF( seconds * SECONDS / timeline->zoom, middle( 1 ) ) ) );
+	}
+	QCOMPARE( cursor->getActiveTrack(), 0 );
+
+	// the margin at the left of the tracks chooses it, and hides nothing of them
+	TrackMargin *margin = w->timelineView->trackMargin();
+	// never shown: the pending resizes are delivered by drawing it
+	view->grab();
+	QCOMPARE( margin->geometry().right() + 1, view->viewport()->geometry().left() );
+	QCOMPARE( margin->height(), view->viewport()->height() );
+	auto click = [&]( int track ) {
+		QTest::mouseClick( margin, Qt::LeftButton, Qt::NoModifier, QPoint( 5, view->mapFromScene( 0, middle( track ) ).y() ) );
+	};
+	click( 1 );
+	QCOMPARE( cursor->getActiveTrack(), 1 );
+	click( 2 );
+	QCOMPARE( cursor->getActiveTrack(), 2 );
+	// not on the ruler
+	QTest::mouseClick( margin, Qt::LeftButton, Qt::NoModifier, QPoint( 5, 5 ) );
+	QCOMPARE( cursor->getActiveTrack(), 2 );
+	// with the tracks scrolled
+	while ( timeline->tracks.count() < 20 )
+		timeline->addTrack( timeline->tracks.count(), true );
+	QApplication::sendPostedEvents();
+	QTRY_VERIFY( view->verticalScrollBar()->maximum() > 100 );
+	view->verticalScrollBar()->setValue( view->verticalScrollBar()->maximum() );
+	click( 0 );
+	QCOMPARE( cursor->getActiveTrack(), 0 );
 }
 
 

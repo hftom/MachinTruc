@@ -160,6 +160,9 @@ QList<HintBar::Hint> HintBar::hints() const
 				<< Hint( none, "I / O", tr("mark a zone") )
 				<< Hint( ctrl, tr("Ctrl+wheel"), tr("zoom") );
 			break;
+		case TRACKMARGIN:
+			list << Hint( none, tr("Click"), tr("choose the active track") );
+			break;
 		case GRAPH:
 			list << Hint( none, tr("Drag"), tr("reorder") )
 				<< Hint( ctrl, tr("Ctrl+click"), tr("select several effects") )

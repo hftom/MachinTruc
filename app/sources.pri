@@ -45,6 +45,7 @@ SOURCES += \
 	$$PWD/timeline/cursorviewitem.cpp \
 	$$PWD/timeline/trackviewitem.cpp \
 	$$PWD/timeline/rulerviewitem.cpp \
+	$$PWD/timeline/trackmargin.cpp \
 	$$PWD/timeline/selectwindowitem.cpp \
 	$$PWD/animation/animeditor.cpp \
 	$$PWD/animation/animscene.cpp \
@@ -104,6 +105,7 @@ HEADERS += \
 	$$PWD/timeline/cursorviewitem.h \
 	$$PWD/timeline/trackviewitem.h \
 	$$PWD/timeline/rulerviewitem.h \
+	$$PWD/timeline/trackmargin.h \
 	$$PWD/timeline/selectwindowitem.h \
 	$$PWD/timeline/undoclipadd.h \
 	$$PWD/timeline/undoclipmove.h \

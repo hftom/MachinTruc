@@ -8,17 +8,34 @@
 
 
 
-CursorViewItem::CursorViewItem() : isMoving(false)
+// pixels on each side of the position where the playhead can be grabbed
+#define GRAB 5.0
+#define HANDLEWIDTH 6.0
+#define HANDLEHEIGHT 9.0
+// narrower pictures are not tinted
+#define MINFRAMEWIDTH 4.0
+
+
+
+CursorViewItem::CursorViewItem()
+	: activeTrack( 0 ),
+	frameWidth( 0 ),
+	handleTop( 0 ),
+	isMoving( false )
 {
 	setData( DATAITEMTYPE, TYPECURSOR );
-	setRect( 0, 0, 10, trackHeight() - 2 );
+	// the part which can be grabbed, the position being at 0
+	setRect( -GRAB, 0, 2 * GRAB + 1, trackHeight() - 2 );
+	setPen( Qt::NoPen );
 	setAcceptHoverEvents(true);
-	
-	setPen( QColor(0, 255, 0, 100) );
-	setBrush( QColor(0, 255, 0, 100) );
-	
-	trackMarker = QPixmap(":/images/icons/point.png");
-	setActiveTrack( 0 );
+}
+
+
+
+QRectF CursorViewItem::boundingRect() const
+{
+	// with the handle and the tint of the picture
+	return rect().adjusted( GRAB - HANDLEWIDTH - 1, 0, qMax( 0.0, qMax( frameWidth, HANDLEWIDTH + 1 ) - GRAB - 1 ), 0 );
 }
 
 
@@ -26,8 +43,8 @@ CursorViewItem::CursorViewItem() : isMoving(false)
 void CursorViewItem::setActiveTrack( int t )
 {
 	activeTrack = qMax(t, 0);
-	markerYPos = rect().height() - 4 - (trackHeight() / 2) - (activeTrack * trackHeight());
-	update();
+	if ( scene() )
+		emit ((Timeline*)scene())->tracksShownChanged();
 }
 
 
@@ -42,14 +59,43 @@ void CursorViewItem::setHeight( double h )
 
 
 
+void CursorViewItem::setFrameWidth( double w )
+{
+	if ( w == frameWidth )
+		return;
+	prepareGeometryChange();
+	frameWidth = w;
+	update();
+}
+
+
+
+void CursorViewItem::setHandleTop( double y )
+{
+	handleTop = y;
+	update();
+}
+
+
+
 void CursorViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget )
 {
-	QGraphicsRectItem::paint( painter, option, widget );
-	
-	QRectF r = rect();
-	painter->drawPixmap(QPointF(r.left() + 1.0, markerYPos), trackMarker);
-	painter->setPen( QColor(0,0,0) );
-	painter->drawLine( r.topLeft(), r.bottomLeft() );
+	Q_UNUSED( option );
+	Q_UNUSED( widget );
+
+	const QColor red( 255, 45, 45 );
+	double h = rect().height();
+	painter->save();
+	if ( frameWidth >= MINFRAMEWIDTH )
+		painter->fillRect( QRectF( 0, 0, frameWidth, h ), QColor( 255, 45, 45, 45 ) );
+	painter->fillRect( QRectF( -1, 0, 2, h ), red );
+
+	painter->setRenderHint( QPainter::Antialiasing );
+	painter->setPen( Qt::NoPen );
+	painter->setBrush( red );
+	painter->drawPolygon( QPolygonF() << QPointF( -HANDLEWIDTH, handleTop ) << QPointF( HANDLEWIDTH, handleTop )
+		<< QPointF( 0, handleTop + HANDLEHEIGHT ) );
+	painter->restore();
 }
 
 
@@ -57,10 +103,10 @@ void CursorViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *o
 void CursorViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 {
 	if ( event->buttons() & Qt::RightButton ) {
-		setActiveTrack((rect().height() - event->pos().y() - 5 - RULERHEIGHT) / trackHeight());
+		((Timeline*)scene())->chooseTrack( event->scenePos() );
 		return;
 	}
-	startMoveOffset = event->scenePos().x() - mapToScene( rect().topLeft() ).x();
+	startMoveOffset = event->scenePos().x() - x();
 }
 
 

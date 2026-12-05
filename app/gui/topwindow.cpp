@@ -113,6 +113,7 @@ TopWindow::TopWindow()
 	connect( timelineView, SIGNAL(sizeChanged(const QSize&)), timeline, SLOT(viewSizeChanged(const QSize&)) );
 	connect( timelineView, SIGNAL(viewMouseMove(QPointF)), timeline, SLOT(viewMouseMove(QPointF)) );
 	connect( timelineView, SIGNAL(viewMouseLeave()), timeline, SLOT(viewMouseLeave()) );
+	connect( timeline, SIGNAL(tracksShownChanged()), timelineView, SLOT(updateMargin()) );
 	connect( timelineView, SIGNAL(scrolled(qreal)), timeline, SLOT(viewScrolled(qreal)) );
 	hintBar = new HintBar();
 	statusBar()->addWidget( hintBar, 1 );

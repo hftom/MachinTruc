@@ -119,6 +119,12 @@ public:
 	void clipRightClick( ClipViewItem *cv );
 	
 	void trackPressed( QPointF p );
+	// the track under this point becomes the active one
+	void chooseTrack( QPointF p );
+	// as shown by the margin at the left of the view
+	int trackCount() const { return tracks.count(); }
+	QRectF trackRect( int index ) const { return tracks.at( index )->sceneBoundingRect().adjusted( 0, 0.5, 0, -0.5 ); }
+	int activeTrack() const { return qBound( 0, cursor->getActiveTrack(), qMax( 0, tracks.count() - 1 ) ); }
 	void trackPressedRightBtn( TrackViewItem *t, QPoint p );
 	void trackSelectWindow( QPointF p );
 	void trackSelectWindowMove( QPointF p );
@@ -277,6 +283,8 @@ private:
 	
 signals:
 	void zoneChanged();
+	// the tracks or the active one have changed
+	void tracksShownChanged();
 	void ensureVisible( const QGraphicsItem* );
 	void centerOn( const QGraphicsItem* );
 	void seekTo( double );
