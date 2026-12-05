@@ -15,6 +15,7 @@ private slots:
 	void rippleTrimLimits();
 	void rollMovesTheCut();
 	void slipShowsAnotherPart();
+	void jumpsStopAtTheZone();
 };
 
 DECLARE_TEST(TestTimeline)

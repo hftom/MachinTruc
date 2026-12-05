@@ -1096,6 +1096,22 @@ bool Scene::updateCurrentPosition( double begin, double end )
 
 
 
+// The frames of the marked zone where jumping from edge to edge stops: its
+// first and last ones, the ones at the playhead when they were marked. Only the
+// bounds which are set, and not after the end of the timeline.
+QList<double> Scene::zoneStops()
+{
+	QList<double> stops;
+	double d = profile.getVideoFrameDuration(), last = getDuration() - d * 3.0 / 4.0;
+	if ( zoneIn >= 0 && zoneIn <= last )
+		stops << zoneIn;
+	if ( zoneOut >= 0 && zoneOut - d <= last )
+		stops << zoneOut - d;
+	return stops;
+}
+
+
+
 double Scene::nextEdge(double pts)
 {
 	double margin = profile.getVideoFrameDuration() / 4.0;
@@ -1129,7 +1145,12 @@ double Scene::nextEdge(double pts)
 		}
 	}
 	
-	return (qAbs(npts - max) < 1) ? max - profile.getVideoFrameDuration() : npts;
+	npts = (qAbs(npts - max) < 1) ? max - profile.getVideoFrameDuration() : npts;
+	foreach ( double stop, zoneStops() ) {
+		if ( stop > pts + margin && stop < npts )
+			npts = stop;
+	}
+	return npts;
 }
 
 
@@ -1154,6 +1175,11 @@ double Scene::previousEdge(double pts)
 				}
 			}
 		}
+	}
+	
+	foreach ( double stop, zoneStops() ) {
+		if ( stop < pts - margin && stop > npts )
+			npts = stop;
 	}
 	
 	return npts;

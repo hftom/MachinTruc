@@ -258,3 +258,49 @@ void TestTimeline::slipShowsAnotherPart()
 	QCOMPARE( t.scene->slipStart( t.a, 4 * SECOND ), 10 * SECOND );
 }
 
+
+
+
+void TestTimeline::jumpsStopAtTheZone()
+{
+	Timeline3 t;
+	const double frame = SECOND / 25, margin = frame / 4;
+	// the stops of the clips, from the start to the end
+	auto stops = [&]() {
+		QStringList list;
+		double pts = 0;
+		for ( int i = 0; i < 40; ++i ) {
+			double next = t.scene->nextEdge( pts );
+			if ( next <= pts + margin )
+				break;
+			pts = next;
+			list << QString::number( pts / SECOND, 'f', 2 );
+		}
+		return list.join( " " );
+	};
+	auto back = [&]() {
+		QStringList list;
+		double pts = t.scene->getDuration() - frame;
+		for ( int i = 0; i < 40 && pts > margin; ++i ) {
+			pts = t.scene->previousEdge( pts );
+			// the picture shown there: the jumps back aim a quarter of it further
+			list << QString::number( qRound( (pts - margin) / frame ) * frame / SECOND, 'f', 2 );
+		}
+		return list.join( " " );
+	};
+	QCOMPARE( stops(), QString( "1.00 2.00 3.00 4.00 5.00 6.00 7.00 8.00 8.96" ) );
+
+	// I at 2.52 s and O pressed on the picture at 7.48 s
+	t.scene->setZoneIn( 2.52 * SECOND );
+	t.scene->setZoneOut( 7.48 * SECOND + frame );
+	QCOMPARE( stops(), QString( "1.00 2.00 2.52 3.00 4.00 5.00 6.00 7.00 7.48 8.00 8.96" ) );
+	QCOMPARE( back(), QString( "8.00 7.48 7.00 6.00 5.00 4.00 3.00 2.52 2.00 1.00 0.00" ) );
+
+	// only the bounds which are set, and nothing after the end
+	t.scene->clearZone();
+	t.scene->setZoneIn( 2.52 * SECOND );
+	QCOMPARE( stops(), QString( "1.00 2.00 2.52 3.00 4.00 5.00 6.00 7.00 8.00 8.96" ) );
+	t.scene->clearZone();
+	t.scene->setZoneIn( 20 * SECOND );
+	QCOMPARE( stops(), QString( "1.00 2.00 3.00 4.00 5.00 6.00 7.00 8.00 8.96" ) );
+}

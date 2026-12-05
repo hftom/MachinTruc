@@ -112,6 +112,8 @@ private:
 	bool collidesWith( double margin, double cpos, double pos, double len );
 	bool updateCurrentPosition( double begin, double end );
 	
+	QList<double> zoneStops();
+	
 	Profile profile;
 	double zoneIn, zoneOut;
 };
