@@ -20,6 +20,7 @@ private slots:
 	void choicesAreRemembered();
 	void endOfAnExport();
 	void exportOfTheMarkedZone();
+	void exportFromThePlayhead();
 	void sourcesAreNotWrittenOver();
 
 };

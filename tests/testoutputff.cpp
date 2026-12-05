@@ -289,6 +289,45 @@ void TestOutputFF::exportOfTheMarkedZone()
 
 
 
+void TestOutputFF::exportFromThePlayhead()
+{
+	// two seconds of timeline, the playhead on the sixth picture
+	Export e( 50 );
+	RenderingDialog dialog( NULL, e.profile, 5 * 40000, 50 * 40000, &e.audio, &e.video );
+	disconnect( dialog.out, 0, &dialog, 0 );
+	dialog.h264RadBtn->setChecked( true );
+	dialog.h264CodecCb->setCurrentIndex( 0 );
+	dialog.heightSpin->setValue( 720 );
+	e.first = 5;
+	e.count = 45;
+	auto pictures = [&]( const QString &name ) {
+		QFile::remove( name + ".mp4" );
+		dialog.filenameLE->setText( QDir::currentPath() + "/" + name );
+		dialog.startRender();
+		e.feed();
+		dialog.timelineReady();
+		if ( !dialog.out->wait( 30000 ) || !dialog.conclude() )
+			return -1;
+		// what has not been taken
+		while ( !e.video.queueEmpty() )
+			delete e.video.dequeue();
+		while ( !e.audio.queueEmpty() )
+			delete e.audio.dequeue();
+		return packetCount( name + ".mp4", 0 );
+	};
+
+	dialog.playheadRadBtn->setChecked( true );
+	dialog.durationSpin->setValue( 1 );
+	QCOMPARE( pictures( "second" ), 25 );
+	// longer than what is left
+	dialog.durationSpin->setValue( 10 );
+	QCOMPARE( pictures( "longer" ), 45 );
+	dialog.playheadToEndRadBtn->setChecked( true );
+	QCOMPARE( pictures( "toend" ), 45 );
+}
+
+
+
 void TestOutputFF::sourcesAreNotWrittenOver()
 {
 	QVERIFY( QFile::copy( "test.mp4", "source.mp4" ) );

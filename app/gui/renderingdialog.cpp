@@ -260,13 +260,15 @@ void RenderingDialog::openFile()
 void RenderingDialog::startRender()
 {	
 	bool zone = zoneRadBtn->isChecked();
-	double endPts = (zone ? zoneEnd : timelineLength) - profile.getVideoFrameDuration();
+	// where what is exported ends, after its last picture
+	double end = zone ? zoneEnd : timelineLength;
 	if ( playheadRadBtn->isChecked() ) {
-		double end = playheadPts + (double)durationSpin->value() * MICROSECOND;
-		if ( end < endPts )
-			endPts = end;
+		// a whole number of pictures
+		double frames = qRound64( (double)durationSpin->value() * MICROSECOND / profile.getVideoFrameDuration() );
+		end = qMin( end, playheadPts + frames * profile.getVideoFrameDuration() );
 	}
-	endPts -= profile.getVideoFrameDuration() / 2.0;
+	// the encoder stops after the first picture past this: the last one
+	double endPts = end - profile.getVideoFrameDuration() * 3.0 / 2.0;
 	
 	encodeLength = timelineLength;
 	encodeStartPts = 0;
