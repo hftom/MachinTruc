@@ -29,6 +29,7 @@ Composer::Composer( Sampler *samp, PlaybackBuffer *pb )
 	: playBackward( false ),
 	running( false ),
 	playing( false ),
+	stopQueued( false ),
 	oneShot( false ),
 	skipFrame( 0 ),
 	hiddenContext( NULL ),
@@ -112,8 +113,11 @@ void Composer::play( bool b, bool backward )
 	else {
 		itcMutex.lock();
 		itcMsgList.append( ItcMsg( ItcMsg::RENDERSTOP ) );
+		stopQueued = true;
 		itcMutex.unlock();
-		while ( playing || lastMsg.msgType != ItcMsg::RENDERSTOP )
+		// Also until the message is taken: reaching the end stops the playback too,
+		// and a message left behind would stop the next one.
+		while ( isRunning() && (playing || stopQueued) )
 			usleep( 1000 );
 	}
 }
@@ -216,8 +220,11 @@ void Composer::run()
 
 	while ( running ) {
 		itcMutex.lock();
-		if ( !itcMsgList.isEmpty() )
+		if ( !itcMsgList.isEmpty() ) {
 			lastMsg = itcMsgList.takeFirst();
+			if ( lastMsg.msgType == ItcMsg::RENDERSTOP )
+				stopQueued = false;
+		}
 		itcMutex.unlock();
 
 		switch ( lastMsg.msgType ) {

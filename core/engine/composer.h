@@ -93,6 +93,8 @@ private:
 
 	bool playBackward;
 	bool running, playing;
+	// a stop has been asked and not yet taken into account
+	bool stopQueued;
 	bool oneShot;
 	int skipFrame;
 	ItcMsg lastMsg;
