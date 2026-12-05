@@ -67,6 +67,8 @@ public:
 	double previewFrameDuration() { return preview->getProfile().getVideoFrameDuration(); }
 	void setSceneList( QList<Scene*> list );
 	bool previewMode() { return currentScene == preview; }
+	// a demonstration is shown on a checkerboard; read by the composer thread
+	bool checkerShown() { return demoShown && previewMode(); }
 	
 	// called from composer thread
 	void fromComposerSeekTo( double p, bool backward = false, bool seek = true );
@@ -109,6 +111,8 @@ private:
 	QList<InputBase*> inputs;
 
 	bool playBackward;
+	// the preview holds a demonstration
+	bool demoShown;
 	PlaybackBuffer playbackBuffer;
 	double bufferedPlaybackPts;
 	// the position of the composer is not the one following the shown frame

@@ -12,6 +12,9 @@ private slots:
 	void goesOnWithTheNextFrame();
 	void stepsOneFrame();
 	void playsFromWhereItWasJustSent();
+	void timelineKeepsItsPlayhead_data();
+	void timelineKeepsItsPlayhead();
+	void checkerboardBehindADemonstration();
 	void demonstrationPlaysAgain();
 };
 

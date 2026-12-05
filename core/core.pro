@@ -45,6 +45,7 @@ SOURCES = \
 	audioout/ao_sdl.cpp \
 	\
 	vfx/movitbackground.cpp \
+	vfx/glchecker.cpp \
 	vfx/gltest.cpp \
 	vfx/glfilter.cpp \
 	vfx/glmix.cpp \
@@ -160,6 +161,7 @@ HEADERS = \
 	afx/audiohardcut.h \
 	\
 	vfx/movitbackground.h \
+	vfx/glchecker.h \
 	vfx/gltest.h \
 	vfx/glfilter.h \
 	vfx/glmix.h \

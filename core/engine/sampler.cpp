@@ -8,7 +8,8 @@
 Sampler::Sampler()
 	: playBackward( false ),
 	bufferedPlaybackPts( -1 ),
-	composerAhead( false )
+	composerAhead( false ),
+	demoShown( false )
 {
 	metronom = new Metronom( &playbackBuffer );
 	composer = new Composer( this, &playbackBuffer );
@@ -217,6 +218,7 @@ void Sampler::setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &
 	const QList<PreviewSound> &sounds, double length )
 {
 	loadPreview( source, length );
+	demoShown = true;
 	Clip *clip = preview->tracks[0]->clipAt( 0 );
 	foreach ( const QSharedPointer<GLFilter> &filter, filters )
 		clip->videoFilters.append( filter );
@@ -242,6 +244,7 @@ void Sampler::loadPreview( Source *source, double length )
 	metronom->flush();
 
 	preview->drain();
+	demoShown = false;
 	// the tracks of the sounds of a demonstration
 	while ( preview->tracks.count() > 1 && preview->removeTrack( preview->tracks.count() - 1 ) ) {}
 	Profile p = source->getProfile();

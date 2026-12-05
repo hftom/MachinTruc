@@ -4,6 +4,7 @@
 #include <movit/util.h>
 #include "movitchain.h"
 #include "vfx/movitbackground.h"
+#include "vfx/glchecker.h"
 #include "filtercollection.h"
 #include "afx/audiolimiter.h"
 #include "afx/audioducker.h"
@@ -113,6 +114,8 @@ private:
 	GLPadding paddingFilter;
 
 	MovitBackground movitBackground;
+	// instead of it, to see what is transparent
+	GLChecker checkerBackground;
 	MovitChain movitChain;
 	AudioLimiter limiter;
 	ResourcePool *movitPool;

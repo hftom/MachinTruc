@@ -27,6 +27,7 @@
   </qresource>
   <qresource prefix="my_shaders">
     <file>shaders/background_color.frag</file>
+    <file>shaders/checker.frag</file>
     <file>shaders/blank_input.frag</file>
     <file>shaders/border.frag</file>
     <file>shaders/clouds_input.frag</file>

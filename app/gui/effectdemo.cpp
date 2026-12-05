@@ -203,7 +203,8 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 		v << with( "editor", QVariant( QString( "Sans,12,-1,5,75,0,0,0,0,0|%1|1|0|#ffffff.255|#000000.0|1|%2|#000000.255|0|50|50\n%3" )
 			.arg( id == "GLText" ? 200 : 420 ).arg( id == "GLText" ? 10 : 0 ).arg( id == "GLText" ? "Text" : "VIDEO" ) ) );
 	else if ( id == "GLFlames" )
-		v << with( "height", QVariant( 40.0 ) ) << with( "intensity", QVariant( 2.0 ) ) << with( "fromBottom", QVariant( 1 ) );
+		// the default settings, but from the bottom: nothing else has an outline
+		v << with( "fromBottom", 1 );
 	else if ( id == "GLBorder" )
 		v << with( "borderSize", QVariant( 5.0 ) );
 	else if ( id == "GLHandDrawing" )
@@ -232,10 +233,7 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 		Values shadow;
 		shadow << with( "xOffset", QVariant( 4.0 ) ) << with( "yOffset", QVariant( 6.0 ) )
 			<< with( "opacity", QVariant( 0.9 ) ) << with( "blur", QVariant( 1.5 ) );
-		// a shadow of black would not be seen on black
-		Values back;
-		back << with( "color", QVariant( QColor( 200, 200, 200 ) ) );
-		list << make( "GLSize", smaller, 0, DEMOLENGTH ) << make( id, shadow ) << make( "GLBackgroundColor", back, 0, DEMOLENGTH );
+		list << make( "GLSize", smaller, 0, DEMOLENGTH ) << make( id, shadow );
 	}
 	else if ( id == "GLBackgroundColor" ) {
 		v << with( "color", QVariant( QColor( 40, 110, 235 ) ) );

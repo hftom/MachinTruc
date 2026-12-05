@@ -527,8 +527,12 @@ void Composer::movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPoi
 		desc.append( prefix + orientationFilter.getDescriptor( pts, f, projectProfile ) );
 	}
 	
+	// A source is shown as it is. The timeline, and the demonstrations which show
+	// what an effect does there, fill the picture of the project.
+	bool asProject = !sampler->previewMode() || sampler->checkerShown();
+
 	// normalize SAR
-	if ( !sampler->previewMode() ) {
+	if ( asProject ) {
 		if ( fabs( 1.0 - f->glSAR ) > 1e-3 ) {
 			desc.append( prefix + GLNormalizeSAR().getDescriptor( pts, f, projectProfile ) );
 			f->sarAuto = true;
@@ -540,7 +544,7 @@ void Composer::movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPoi
 	}
 
 	// resize to match destination aspect ratio and/or output size
-	if ( !sampler->previewMode() ) {
+	if ( asProject ) {
 		if ( fabs( projectProfile->getVideoSAR() - f->glSAR ) > 1e-3
 			|| f->glWidth > projectProfile->getVideoWidth()
 			|| f->glHeight > projectProfile->getVideoHeight()
@@ -553,7 +557,7 @@ void Composer::movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPoi
 	}
 
 	// padding
-	if ( !sampler->previewMode() ) {
+	if ( asProject ) {
 		if ( f->glWidth != projectProfile->getVideoWidth() || f->glHeight != projectProfile->getVideoHeight() ) {
 			desc.append( prefix + paddingFilter.getDescriptor( pts, f, projectProfile ) );
 			f->paddingAuto = true;
@@ -667,7 +671,8 @@ void Composer::movitRender( Frame *dst, bool update )
 		oh = f->glHeight;
 	}
 	// background
-	currentDescriptor.append( movitBackground.getDescriptor( pts, NULL, &projectProfile ) );
+	GLFilter *background = sampler->checkerShown() ? (GLFilter*)&checkerBackground : (GLFilter*)&movitBackground;
+	currentDescriptor.append( background->getDescriptor( pts, NULL, &projectProfile ) );
 	// output
 	if (outputResize.width() > 0) {
 		currentDescriptor.append( QString("Resized output %1 %2").arg( outputResize.width() ).arg( outputResize.height() ) );
@@ -723,7 +728,7 @@ void Composer::movitRender( Frame *dst, bool update )
 			}
 		}
 		// background
-		QList<Effect*> el = movitBackground.getMovitEffects();
+		QList<Effect*> el = background->getMovitEffects();
 		movitChain.chain->add_effect( el[0] );
 		// output resizer
 		if (outputResize.width() > 0) {

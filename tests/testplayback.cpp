@@ -2,6 +2,7 @@
 #include <epoxy/gl.h>
 
 #include <QGLWidget>
+#include <QGLContext>
 #include <QImage>
 
 #include "testplayback.h"
@@ -29,11 +30,24 @@ public:
 
 		// as the video widget does with what it displays
 		auto show = [this]( Frame *f ) {
-			shown << qRound( f->pts() / f->profile.getVideoFrameDuration() );
+			lastShown = qRound( f->pts() / f->profile.getVideoFrameDuration() );
+			shown << lastShown;
 			if ( f->sample && !f->sample->frames.isEmpty() )
 				effects << f->sample->frames[0]->videoFilters.count();
+			// before giving it back: a corner of the composed picture
+			if ( readCorner && f->fbo() ) {
+				reader->makeCurrent();
+				QVector<uchar> pixels( f->fbo()->width() * f->fbo()->height() * 4 );
+				glBindTexture( GL_TEXTURE_2D, f->fbo()->texture() );
+				glGetTexImage( GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data() );
+				glBindTexture( GL_TEXTURE_2D, 0 );
+				reader->doneCurrent();
+				corner = qRgb( pixels[0], pixels[1], pixels[2] );
+			}
 			sampler->getMetronom()->setLastFrame( f );
 		};
+		root->setObjectName( "root" );
+		reader = root;
 		connect( sampler->getMetronom(), &Metronom::newFrame, this, show );
 		connect( sampler, &Sampler::newFrame, this, show );
 
@@ -79,6 +93,10 @@ public:
 
 	Sampler *sampler;
 	QList<int> shown;
+	int lastShown = -1;
+	bool readCorner = false;
+	QRgb corner = 0;
+	QGLWidget *reader;
 	// the number of effects of the first track of each picture shown
 	QList<int> effects;
 	bool ok;
@@ -221,6 +239,96 @@ void TestPlayback::playsFromWhereItWasJustSent()
 
 
 // as the player does for the demonstration of an effect
+// the preview left while it plays, as a click on the timeline does during a
+// demonstration
+void TestPlayback::timelineKeepsItsPlayhead_data()
+{
+	QTest::addColumn<bool>( "played" );
+	QTest::newRow( "seeked" ) << false;
+	QTest::newRow( "played then paused" ) << true;
+}
+
+
+
+void TestPlayback::timelineKeepsItsPlayhead()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	QFETCH( bool, played );
+	Player *p = player();
+	QVERIFY( p->ok );
+	p->sampler->switchMode( true );
+	p->sampler->slideSeek( 20 * SECONDS );
+	p->waitFrames( 1 );
+	if ( played )
+		p->play( false );
+	p->take();
+	// what the playhead shows
+	const int playhead = p->lastShown;
+
+	InputImage probe;
+	Profile profile;
+	QVERIFY( probe.probe( "playback.png", &profile ) );
+	static Source *other = new Source( InputBase::IMAGE, "playback.png", profile );
+	p->sampler->switchMode( false );
+	p->sampler->setSource( other, 0 );
+	p->waitFrames( 1 );
+	p->sampler->play( true );
+	p->waitFrames( 25 );
+	p->shown.clear();
+	p->sampler->switchMode( true );
+	QTest::qWait( 500 );
+	QList<int> after = p->take();
+	QVERIFY( !after.isEmpty() );
+	// maybe what was left of the preview, but the timeline picture at the end
+	QVERIFY2( p->lastShown == playhead, qPrintable( text( playhead, after ) ) );
+}
+
+
+
+// what a demonstration leaves transparent shows a checkerboard, a source black
+void TestPlayback::checkerboardBehindADemonstration()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+
+	InputImage probe;
+	Profile profile;
+	QVERIFY( probe.probe( DEMOPICTURE, &profile ) );
+	profile.setStreamDuration( DEMOLENGTH );
+	static Source *source = new Source( InputBase::IMAGE, DEMOPICTURE, profile );
+	p->sampler->switchMode( false );
+	p->readCorner = true;
+	// a smaller picture, nothing around it
+	for ( const char *id : { "GLSize", "GLCrop" } ) {
+		p->corner = 0;
+		p->shown.clear();
+		p->sampler->setDemo( source, demoFilters( id ) );
+		p->waitFrames( 1 );
+		// the effect comes after the first second
+		p->sampler->slideSeek( 2 * SECONDS );
+		p->waitFrames( 1 );
+		QVERIFY2( qRed( p->corner ) > 60 && qRed( p->corner ) == qBlue( p->corner ),
+			qPrintable( QString( "%1: %2" ).arg( id ).arg( QColor( p->corner ).name() ) ) );
+	}
+	// the same filters out of a demonstration: black around
+	p->shown.clear();
+	p->sampler->setSource( source, 0 );
+	p->sampler->preview->tracks[0]->clipAt( 0 )->videoFilters.append( demoFilters( "GLSize" ).first() );
+	p->sampler->preview->tracks[0]->clipAt( 0 )->videoFilters.at( 0 )->setPositionOffset( 0 );
+	p->sampler->updateFrame();
+	p->sampler->slideSeek( 0 );
+	p->waitFrames( 2 );
+	QVERIFY2( qRed( p->corner ) < 20, qPrintable( QColor( p->corner ).name() ) );
+	p->readCorner = false;
+	p->sampler->switchMode( true );
+	QTest::qWait( 500 );
+}
+
+
+
 void TestPlayback::demonstrationPlaysAgain()
 {
 	if ( !TestWindow::available() )
