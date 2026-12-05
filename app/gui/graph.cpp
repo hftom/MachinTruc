@@ -5,7 +5,7 @@
 #include "gui/mimetypes.h"
 #include "grapheffectitem.h"
 
-#define ITEMSPACING 10.0
+#define ITEMSPACING 15.0
 
 
 
@@ -17,10 +17,34 @@ Graph::Graph( bool audio )
 	currentThumb( NULL ),
 	selectedItem( NULL )
 {
-	if ( isAudio )
-		setBackgroundBrush( QBrush( QColor(192,255,255) ) );
-	else
-		setBackgroundBrush( QBrush( QColor(255,220,166) ) );
+	setBackgroundBrush( QBrush( QColor( "#2a2a2a" ) ) );
+}
+
+
+
+// the arrows of the chain, from the clip down to its last effect
+void Graph::drawBackground( QPainter *painter, const QRectF &rect )
+{
+	QGraphicsScene::drawBackground( painter, rect );
+	if ( !currentClip )
+		return;
+
+	int count = isAudio ? currentClip->getClip()->audioFilters.count() : currentClip->getClip()->videoFilters.count();
+	painter->save();
+	painter->setRenderHint( QPainter::Antialiasing );
+	const QColor color( "#8a8a8a" );
+	double x = ICONSIZEWIDTH / 2;
+	for ( int i = 0; i < count; ++i ) {
+		double top = ITEMSPACING / 2 + ICONSIZEHEIGHT + i * (ICONSIZEHEIGHT + ITEMSPACING);
+		double bottom = top + ITEMSPACING;
+		painter->setPen( QPen( color, 1.5 ) );
+		painter->drawLine( QPointF( x, top + 1 ), QPointF( x, bottom - 4 ) );
+		painter->setPen( Qt::NoPen );
+		painter->setBrush( color );
+		painter->drawPolygon( QPolygonF() << QPointF( x - 4, bottom - 6 ) << QPointF( x + 4, bottom - 6 )
+			<< QPointF( x, bottom - 1 ) );
+	}
+	painter->restore();
 }
 
 
@@ -51,6 +75,8 @@ void Graph::setCurrentClip( ClipViewItem *c )
 	selectedItem = NULL;
 	currentThumb = NULL;
 	currentClip = c;
+	// the arrows of the background, which may be fewer
+	update();
 	if ( !currentClip ) {
 		emit filterSelected( NULL, 0 );
 		return;

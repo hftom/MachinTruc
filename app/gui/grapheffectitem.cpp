@@ -19,17 +19,17 @@ GraphEffectItem::GraphEffectItem( QString name, QString icon, int id, bool isSou
 {
 	isSourceEffect = isSource;
 	image = QImage( QString(":/images/icons/%1.png").arg( icon ) );
+	// for a disabled effect
+	greyImage = image.convertToFormat( QImage::Format_ARGB32 );
+	for ( int y = 0; y < greyImage.height(); ++y ) {
+		QRgb *line = (QRgb*)greyImage.scanLine( y );
+		for ( int x = 0; x < greyImage.width(); ++x ) {
+			int g = qGray( line[x] );
+			line[x] = qRgba( g, g, g, qAlpha( line[x] ) );
+		}
+	}
 	text = name;
 	filterIndex = id;
-	textPen.setColor( "white" );
-	backPen.setColor( QColor(0,0,0,0) );
-	if (isSourceEffect) {
-		backBrush = QBrush( QColor(0,0,128,180) );
-	}
-	else {
-		backBrush = QBrush( QColor(0,0,0,180) );
-	}
-	selectedBrush = QBrush( QColor(128,0,0,180) );
 	setRect( 0, 0, ICONSIZEWIDTH, ICONSIZEHEIGHT );
 }
 
@@ -38,34 +38,63 @@ GraphEffectItem::GraphEffectItem( QString name, QString icon, int id, bool isSou
 void GraphEffectItem::paint( QPainter *painter, const QStyleOptionGraphicsItem*, QWidget* )
 {
 	QRectF inside = rect();
-	painter->drawImage( inside, image );
-	painter->setPen( backPen );
-	if ( selected )
-		painter->setBrush( selectedBrush );
-	else
-		painter->setBrush( backBrush );
-	painter->drawRect( inside );
-	if ( bypassed )
-		painter->fillRect( inside, QColor( 70, 70, 70, 190 ) );
-	painter->setPen( bypassed ? QPen( QColor( 150, 150, 150 ) ) : textPen );
-	painter->drawText( inside, Qt::AlignCenter | Qt::TextWordWrap, text );
-	// full when the effect is enabled, empty when it is not
 	painter->save();
-	painter->setRenderHint( QPainter::Antialiasing );
-	painter->setPen( QPen( bypassed ? QColor( 170, 170, 170 ) : QColor( 0, 0, 0 ), 1.5 ) );
-	painter->setBrush( bypassed ? QBrush( Qt::NoBrush ) : QBrush( QColor( 90, 220, 90 ) ) );
-	painter->drawEllipse( dotRect().adjusted( 3, 3, -3, -3 ) );
+	painter->setRenderHints( QPainter::Antialiasing | QPainter::SmoothPixmapTransform );
+
+	QPainterPath shape;
+	shape.addRoundedRect( inside, 4, 4 );
+	painter->save();
+	painter->setClipPath( shape );
+	if ( bypassed ) {
+		painter->fillRect( inside, QColor( "#202020" ) );
+		painter->setOpacity( 0.3 );
+		painter->drawImage( inside, greyImage );
+		painter->setOpacity( 1 );
+	}
+	else
+		painter->drawImage( inside, image );
+
+	// the name on a band at the bottom, the picture staying visible above
+	QFont font = painter->font();
+	font.setPixelSize( 11 );
+	painter->setFont( font );
+	const int flags = Qt::AlignHCenter | Qt::TextWordWrap;
+	double band = qMin( painter->boundingRect( inside.adjusted( 3, 0, -3, 0 ), flags, text ).height() + 3, inside.height() );
+	QRectF label( inside.left(), inside.bottom() - band, inside.width(), band );
+	QColor back = isSourceEffect ? QColor( 0, 0, 128 ) : QColor( 0, 0, 0 );
+	back.setAlpha( bypassed ? 110 : 175 );
+	painter->fillRect( label, back );
+	painter->setPen( bypassed ? QColor( "#8a8a8a" ) : QColor( "#f0f0f0" ) );
+	painter->drawText( label.adjusted( 3, 1, -3, 0 ), flags, text );
 	painter->restore();
-	if ( selected && scene() && ((Graph*)scene())->hasKeys() ) {
-		painter->setPen( QPen( QColor( 255, 80, 80 ), 2 ) );
+
+	// Orange: marked. Red: selected and aimed by the Delete key. Blue: selected.
+	QPen frame( QColor( "#555555" ), 1 );
+	if ( marked )
+		frame = QPen( QColor( 255, 170, 0 ), 2 );
+	else if ( selected && scene() && ((Graph*)scene())->hasKeys() )
+		frame = QPen( QColor( 255, 70, 70 ), 2 );
+	else if ( selected )
+		frame = QPen( QColor( 60, 150, 240 ), 2 );
+	double inset = frame.widthF() / 2;
+	painter->setPen( frame );
+	painter->setBrush( Qt::NoBrush );
+	painter->drawRoundedRect( inside.adjusted( inset, inset, -inset, -inset ), 4, 4 );
+
+	// full when the effect is enabled, empty when it is not, on a disc which
+	// keeps it readable on any picture
+	QPointF dot = dotRect().center();
+	painter->setPen( Qt::NoPen );
+	painter->setBrush( QColor( 0, 0, 0, 160 ) );
+	painter->drawEllipse( dot, 6.5, 6.5 );
+	if ( bypassed ) {
+		painter->setPen( QPen( QColor( "#b0b0b0" ), 1.5 ) );
 		painter->setBrush( Qt::NoBrush );
-		painter->drawRect( inside.adjusted( 1, 1, -1, -1 ) );
 	}
-	if ( marked ) {
-		painter->setPen( QPen( QColor( 255, 170, 0 ), 3 ) );
-		painter->setBrush( Qt::NoBrush );
-		painter->drawRect( inside.adjusted( 1.5, 1.5, -1.5, -1.5 ) );
-	}
+	else
+		painter->setBrush( QColor( 90, 220, 90 ) );
+	painter->drawEllipse( dot, 3.5, 3.5 );
+	painter->restore();
 }
 
 

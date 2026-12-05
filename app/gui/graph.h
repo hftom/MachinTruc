@@ -44,6 +44,7 @@ public slots:
 	void reloadCurrentFilter();
 	
 protected:
+	void drawBackground( QPainter *painter, const QRectF &rect );
 	void dragEnterEvent( QGraphicsSceneDragDropEvent *event );
 	void dragMoveEvent( QGraphicsSceneDragDropEvent *event );
 	void dragLeaveEvent( QGraphicsSceneDragDropEvent *event );

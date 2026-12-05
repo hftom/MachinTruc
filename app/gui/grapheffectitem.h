@@ -36,12 +36,20 @@ public:
 	}
 	void paint( QPainter *painter, const QStyleOptionGraphicsItem*, QWidget* ) {
 		QRectF inside = rect();
+		painter->save();
+		painter->setRenderHints( QPainter::Antialiasing | QPainter::SmoothPixmapTransform );
+		QPainterPath shape;
+		shape.addRoundedRect( inside, 4, 4 );
+		painter->save();
+		painter->setClipPath( shape );
 		painter->drawImage( inside, thumb );
-		if ( selected )
-			painter->setPen( QPen( QBrush(QColor("red")), 2 ) );
-		else
-			painter->setPen( QPen( QBrush(QColor("black")), 1 ) );
-		painter->drawRect( inside );
+		painter->restore();
+		// yellow while an effect is shown in the timeline
+		double width = selected ? 2 : 1;
+		painter->setPen( QPen( selected ? QColor( 255, 220, 0 ) : QColor( "#777777" ), width ) );
+		painter->setBrush( Qt::NoBrush );
+		painter->drawRoundedRect( inside.adjusted( width / 2, width / 2, -width / 2, -width / 2 ), 4, 4 );
+		painter->restore();
 	}
 	void setSelected( bool b ) {
 		selected = b;
@@ -79,7 +87,7 @@ public:
 	void setBypassed( bool b ) { bypassed = b; update(); }
 	bool isBypassed() { return bypassed; }
 	// the dot which disables and enables the effect
-	static QRectF dotRect() { return QRectF( 3, 3, 14, 14 ); }
+	static QRectF dotRect() { return QRectF( 2, 2, 14, 14 ); }
 	
 protected:
 	void mousePressEvent( QGraphicsSceneMouseEvent *event );
@@ -87,11 +95,9 @@ protected:
 	void mouseReleaseEvent( QGraphicsSceneMouseEvent *event );
 	
 private:
-	QImage image;
+	QImage image, greyImage;
 	QString text;
 	int filterIndex;
-	QPen textPen, backPen;
-	QBrush backBrush, selectedBrush;
 	
 	double mouseOffset, moveStart;
 	bool mouseFirstMove;
