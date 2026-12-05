@@ -9,7 +9,26 @@
 
 
 
-GraphEffectItem::GraphEffectItem( QString name, QString icon, int id, bool isSource )
+// of the names under the pictures
+static const int NAMEFLAGS = Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap;
+
+static QFont nameFont( QFont font = QFont() )
+{
+	font.setPixelSize( 11 );
+	return font;
+}
+
+
+
+double GraphEffectItem::heightFor( const QString &name )
+{
+	QRect r = QFontMetrics( nameFont() ).boundingRect( QRect( 0, 0, ICONSIZEWIDTH, 1000 ), NAMEFLAGS, name );
+	return ICONSIZEHEIGHT + r.height() + 2;
+}
+
+
+
+GraphEffectItem::GraphEffectItem( QString name, QString icon, int id, double height )
 	: GraphItem( true ),
 	mouseOffset( 0 ),
 	moveStart( 0 ),
@@ -17,7 +36,6 @@ GraphEffectItem::GraphEffectItem( QString name, QString icon, int id, bool isSou
 	bypassed( false ),
 	marking( false )
 {
-	isSourceEffect = isSource;
 	image = QImage( QString(":/images/icons/%1.png").arg( icon ) );
 	// for a disabled effect
 	greyImage = image.convertToFormat( QImage::Format_ARGB32 );
@@ -30,14 +48,14 @@ GraphEffectItem::GraphEffectItem( QString name, QString icon, int id, bool isSou
 	}
 	text = name;
 	filterIndex = id;
-	setRect( 0, 0, ICONSIZEWIDTH, ICONSIZEHEIGHT );
+	setRect( 0, 0, ICONSIZEWIDTH, height );
 }
 
 
 
 void GraphEffectItem::paint( QPainter *painter, const QStyleOptionGraphicsItem*, QWidget* )
 {
-	QRectF inside = rect();
+	QRectF inside( 0, 0, ICONSIZEWIDTH, ICONSIZEHEIGHT );
 	painter->save();
 	painter->setRenderHints( QPainter::Antialiasing | QPainter::SmoothPixmapTransform );
 
@@ -49,24 +67,14 @@ void GraphEffectItem::paint( QPainter *painter, const QStyleOptionGraphicsItem*,
 		painter->fillRect( inside, QColor( "#202020" ) );
 		painter->setOpacity( 0.3 );
 		painter->drawImage( inside, greyImage );
-		painter->setOpacity( 1 );
 	}
 	else
 		painter->drawImage( inside, image );
-
-	// the name on a band at the bottom, the picture staying visible above
-	QFont font = painter->font();
-	font.setPixelSize( 11 );
-	painter->setFont( font );
-	const int flags = Qt::AlignHCenter | Qt::TextWordWrap;
-	double band = qMin( painter->boundingRect( inside.adjusted( 3, 0, -3, 0 ), flags, text ).height() + 3, inside.height() );
-	QRectF label( inside.left(), inside.bottom() - band, inside.width(), band );
-	QColor back = isSourceEffect ? QColor( 0, 0, 128 ) : QColor( 0, 0, 0 );
-	back.setAlpha( bypassed ? 110 : 175 );
-	painter->fillRect( label, back );
-	painter->setPen( bypassed ? QColor( "#8a8a8a" ) : QColor( "#f0f0f0" ) );
-	painter->drawText( label.adjusted( 3, 1, -3, 0 ), flags, text );
 	painter->restore();
+
+	painter->setFont( nameFont( painter->font() ) );
+	painter->setPen( bypassed ? QColor( "#808080" ) : QColor( "#e8e8e8" ) );
+	painter->drawText( QRectF( 0, inside.bottom() + 1, inside.width(), rect().height() - inside.height() ), NAMEFLAGS, text );
 
 	// Orange: marked. Red: selected and aimed by the Delete key. Blue: selected.
 	QPen frame( QColor( "#555555" ), 1 );

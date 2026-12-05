@@ -121,6 +121,51 @@
   </qresource>
   <qresource prefix="images">
     <file>icons/sound.png</file>
+    <file>icons/fx/AudioCompressor.png</file>
+    <file>icons/fx/AudioDenoise.png</file>
+    <file>icons/fx/AudioDucker.png</file>
+    <file>icons/fx/AudioEqualizer.png</file>
+    <file>icons/fx/AudioFadeIn.png</file>
+    <file>icons/fx/AudioFadeOut.png</file>
+    <file>icons/fx/AudioNormalize.png</file>
+    <file>icons/fx/AudioVolume.png</file>
+    <file>icons/fx/GLBackgroundColor.png</file>
+    <file>icons/fx/GLBlur.png</file>
+    <file>icons/fx/GLBorder.png</file>
+    <file>icons/fx/GLChromaKey.png</file>
+    <file>icons/fx/GLContrast.png</file>
+    <file>icons/fx/GLCrop.png</file>
+    <file>icons/fx/GLCurves.png</file>
+    <file>icons/fx/GLCustom.png</file>
+    <file>icons/fx/GLCut.png</file>
+    <file>icons/fx/GLDefish.png</file>
+    <file>icons/fx/GLDiffusion.png</file>
+    <file>icons/fx/GLDistort.png</file>
+    <file>icons/fx/GLDropShadow.png</file>
+    <file>icons/fx/GLFadeIn.png</file>
+    <file>icons/fx/GLFadeOut.png</file>
+    <file>icons/fx/GLFlames.png</file>
+    <file>icons/fx/GLGlow.png</file>
+    <file>icons/fx/GLHandDrawing.png</file>
+    <file>icons/fx/GLKaleidoscope.png</file>
+    <file>icons/fx/GLLensBlur.png</file>
+    <file>icons/fx/GLLiftGammaGain.png</file>
+    <file>icons/fx/GLLut.png</file>
+    <file>icons/fx/GLMirror.png</file>
+    <file>icons/fx/GLOpacity.png</file>
+    <file>icons/fx/GLPanZoom.png</file>
+    <file>icons/fx/GLPixelize.png</file>
+    <file>icons/fx/GLSaturation.png</file>
+    <file>icons/fx/GLSharpen.png</file>
+    <file>icons/fx/GLSize.png</file>
+    <file>icons/fx/GLSoftBorder.png</file>
+    <file>icons/fx/GLStabilize.png</file>
+    <file>icons/fx/GLText.png</file>
+    <file>icons/fx/GLTitle.png</file>
+    <file>icons/fx/GLVideoText.png</file>
+    <file>icons/fx/GLVignette.png</file>
+    <file>icons/fx/GLWater.png</file>
+    <file>icons/fx/GLWhiteBalance.png</file>
     <file>icons/colors.png</file>
     <file>icons/draw.png</file>
     <file>icons/alpha.png</file>

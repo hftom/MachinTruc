@@ -60,9 +60,14 @@ private:
 	QList<GraphEffectItem*> effectItems();
 	QList< QSharedPointer<Filter> > filtersAt( const QList<int> &indexes );
 	void deleteEffects( const QList<int> &indexes );
+	// where the effect of this rank is, from the top of its picture
+	double slotTop( int rank ) const;
+	double slotHeight() const;
 	void bypassEffects( const QList< QSharedPointer<Filter> > &filters, bool bypass );
 
 	bool isAudio;
+	// of an effect with its name, the same for all of the clip
+	double itemHeight;
 	bool keys;
 	int viewHeight;
 	ClipViewItem *currentClip;

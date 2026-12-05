@@ -77,7 +77,10 @@ private:
 class GraphEffectItem : public GraphItem
 {
 public:
-	GraphEffectItem( QString name, QString icon, int id, bool isSource = false );
+	// the picture of the effect with its name under it
+	GraphEffectItem( QString name, QString icon, int id, double height );
+	// what this name needs, with the picture
+	static double heightFor( const QString &name );
 	void paint( QPainter *painter, const QStyleOptionGraphicsItem*, QWidget* );
 	void setSelected( bool b );
 	int index() { return filterIndex; }
@@ -102,7 +105,6 @@ private:
 	double mouseOffset, moveStart;
 	bool mouseFirstMove;
 	
-	bool isSourceEffect;
 	bool marked;
 	bool bypassed;
 	// the press has marked the item: no drag
