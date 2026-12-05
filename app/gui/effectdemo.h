@@ -17,7 +17,7 @@ class Sampler;
 #define DEMOPICTURE ":/images/demo/photo.jpg"
 // what is looped: the picture alone, then with the effect
 #define DEMOLENGTH (5 * MICROSECOND)
-#define DEMOBEFORE (1 * MICROSECOND)
+#define DEMOBEFORE (2 * MICROSECOND)
 
 
 
