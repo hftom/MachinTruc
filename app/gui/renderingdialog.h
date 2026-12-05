@@ -39,6 +39,13 @@ private:
 	// the choices of the last export
 	void saveChoices();
 	void restoreChoices();
+	// stops the encoder
+	void abortRender();
+	// after the encoder has stopped: tells the result, or removes what is left
+	// of the file. False if the export failed.
+	bool conclude();
+	// only a file, never a device
+	void removeOutput();
 
 	double playheadPts;
 	double encodeStartPts;
@@ -46,6 +53,8 @@ private:
 	double timelineLength;
 	Profile profile;
 	bool encoderRunning;
+	bool cancelled;
+	QString outputFile;
 	OutputFF *out;
 	QStringList sourceFiles;
 	QElapsedTimer eta;

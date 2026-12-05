@@ -4,6 +4,7 @@
 #include <QFileDialog>
 #include <QFileIconProvider>
 #include <QFileSystemModel>
+#include <QLocale>
 #include <QMessageBox>
 #include <QStyle>
 
@@ -55,10 +56,12 @@ RenderingDialog::RenderingDialog( QWidget *parent, Profile prof, double playhead
 	encodeLength( sceneLen ),
 	timelineLength( sceneLen ),
 	profile( prof ),
-	encoderRunning( false )
+	encoderRunning( false ),
+	cancelled( false )
 {
 	setupUi( this );
 	cancelBtn->hide();
+	etaLab->setWordWrap( true );
 	
 	widthSpin->setRange( 64, MAXPROJECTWIDTH );
 	widthSpin->setSingleStep( 2 );
@@ -300,7 +303,10 @@ void RenderingDialog::startRender()
 	}
 	
 	saveChoices();
+	outputFile = filePath;
+	cancelled = false;
 	encoderRunning = true;
+	etaLab->setText( "" );
 	enableUI( false );
 	eta.start();
 	QSize outputSize = QSize(0, 0);
@@ -350,12 +356,45 @@ void RenderingDialog::timelineReady()
 
 void RenderingDialog::outputFinished()
 {
+	if ( !conclude() )
+		QMessageBox::warning( this, tr("Error"), tr("The export failed, the incomplete file has been removed. Check the free space on the disk.") );
+}
+
+
+
+bool RenderingDialog::conclude()
+{
 	emit renderFinished( playheadPts );
 	enableUI( true );
 	encoderRunning = false;
-	etaLab->setText("");
-	if ( out->failed() )
-		QMessageBox::warning( this, tr("Error"), tr("The export failed, the file is incomplete. Check the free space on the disk.") );
+
+	if ( out->failed() ) {
+		removeOutput();
+		etaLab->setText( "" );
+		return false;
+	}
+	if ( cancelled ) {
+		removeOutput();
+		etaLab->setText( tr("Export cancelled.") );
+		return true;
+	}
+
+	progressBar->setValue( progressBar->maximum() );
+	QFileInfo file( outputFile );
+	etaLab->setText( tr("Export finished: %1, %2, in %3.").arg( file.fileName() )
+		.arg( QLocale().formattedDataSize( file.size() ) )
+		.arg( QTime( 0, 0, 0 ).addMSecs( eta.elapsed() ).toString( "hh:mm:ss" ) ) );
+	// in case the user is looking at something else
+	QApplication::alert( this );
+	return true;
+}
+
+
+
+void RenderingDialog::removeOutput()
+{
+	if ( QFileInfo( outputFile ).isFile() )
+		QFile::remove( outputFile );
 }
 
 
@@ -370,10 +409,17 @@ void RenderingDialog::canceled()
 
 	if ( !encoderRunning )
 		done( QDialog::Rejected );
-	else {
-		out->cancel();
-		encoderRunning = false;
-	}
+	else
+		abortRender();
+}
+
+
+
+void RenderingDialog::abortRender()
+{
+	cancelled = true;
+	out->cancel();
+	encoderRunning = false;
 }
 
 

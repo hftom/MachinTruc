@@ -98,6 +98,13 @@ public:
 	bool run( const QString &file ) {
 		if ( !out->init( file, profile, 5, vcodec, encoder, (count - 1.5) * 40000, settings ) )
 			return false;
+		feed();
+		out->startEncode( false );
+		return out->wait( 30000 );
+	}
+
+	// queues the pictures and the sound to be encoded
+	void feed() {
 		qsrand( 1 );
 		for ( int i = 0; i < count; ++i ) {
 			Frame *v = new Frame( &pool ), *a = new Frame( &pool );
@@ -117,8 +124,6 @@ public:
 			video.enqueue( v );
 			audio.enqueue( a );
 		}
-		out->startEncode( false );
-		return out->wait( 30000 );
 	}
 
 	// the encoded frames come back here
@@ -349,4 +354,62 @@ void TestOutputFF::choicesAreRemembered()
 	QCOMPARE( other.heightSpin->value(), 1080 );
 	QVERIFY( other.videoRateSpin->value() != 7 );
 	QCOMPARE( other.qualityCombo->currentIndex(), 3 );
+}
+
+
+
+// what the dialog does when the encoder stops, without any message box
+void TestOutputFF::endOfAnExport()
+{
+	Export e( 25 );
+	e.noisy = true;
+	RenderingDialog dialog( NULL, e.profile, 0, 25 * 40000, &e.audio, &e.video );
+	// the dialog would show a message box after a failure
+	disconnect( dialog.out, 0, &dialog, 0 );
+	dialog.h264RadBtn->setChecked( true );
+	dialog.h264CodecCb->setCurrentIndex( 0 );
+	dialog.rateModeCombo->setCurrentIndex( 0 );
+	dialog.heightSpin->setValue( 720 );
+
+	auto start = [&]( const QString &name ) {
+		QFile::remove( name + ".mp4" );
+		dialog.filenameLE->setText( QDir::currentPath() + "/" + name );
+		dialog.startRender();
+		e.feed();
+		dialog.timelineReady();
+	};
+
+	start( "finished" );
+	QVERIFY( dialog.out->wait( 30000 ) );
+	QVERIFY( dialog.conclude() );
+	QVERIFY( QFile::exists( "finished.mp4" ) );
+	QVERIFY2( dialog.etaLab->text().contains( "finished.mp4" ), qPrintable( dialog.etaLab->text() ) );
+	QCOMPARE( dialog.progressBar->value(), 100 );
+
+	// stopped while there is more to encode
+	e.count = 5;
+	start( "cancelled" );
+	QTRY_VERIFY( e.video.queueEmpty() );
+	QVERIFY( QFile::exists( "cancelled.mp4" ) );
+	dialog.abortRender();
+	QVERIFY( dialog.conclude() );
+	QVERIFY( !QFile::exists( "cancelled.mp4" ) );
+	QVERIFY( !dialog.etaLab->text().isEmpty() );
+
+#ifdef Q_OS_UNIX
+	struct rlimit old, small;
+	getrlimit( RLIMIT_FSIZE, &old );
+	small = old;
+	small.rlim_cur = 300000;
+	signal( SIGXFSZ, SIG_IGN );
+	setrlimit( RLIMIT_FSIZE, &small );
+	e.count = 25;
+	start( "full" );
+	bool stopped = dialog.out->wait( 30000 );
+	setrlimit( RLIMIT_FSIZE, &old );
+	signal( SIGXFSZ, SIG_DFL );
+	QVERIFY( stopped );
+	QVERIFY( !dialog.conclude() );
+	QVERIFY( !QFile::exists( "full.mp4" ) );
+#endif
 }

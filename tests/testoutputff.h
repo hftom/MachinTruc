@@ -18,6 +18,7 @@ private slots:
 	void qualityLevels();
 	void audioBitRate();
 	void choicesAreRemembered();
+	void endOfAnExport();
 	void sourcesAreNotWrittenOver();
 
 };
