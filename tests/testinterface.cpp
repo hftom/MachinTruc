@@ -15,6 +15,7 @@
 #include "animation/keyitem.h"
 #include "engine/filtercollection.h"
 #include "gui/clipboard.h"
+#include "gui/effectdemo.h"
 #include "gui/fxpage.h"
 #include "gui/graph.h"
 #include "gui/grapheffectitem.h"
@@ -310,6 +311,85 @@ void TestInterface::doubleClickAddsAnEffect()
 	QEvent enter( QEvent::Enter );
 	QApplication::sendEvent( list, &enter );
 	QVERIFY( plainText( bar ).contains( "after the others" ) );
+}
+
+
+
+void TestInterface::demonstrationInThePlayer()
+{
+	Graphed g;
+	TopWindow *w = get();
+	FxPage *page = w->fxPage;
+	w->stackedWidget->setCurrentWidget( page );
+	QListView *list = page->findChild<QListView*>( "videoEffectsListView" );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	auto index = [&]( const QString &id ) {
+		int i = 0;
+		while ( fc->videoFilters.at( i ).identifier != id )
+			++i;
+		return list->model()->index( i, 0 );
+	};
+	// what the preview plays
+	auto played = [&]() {
+		QStringList names;
+		Clip *clip = w->sampler->preview->tracks[0]->clipAt( 0 );
+		for ( int i = 0; clip && i < clip->videoFilters.count(); ++i )
+			names << clip->videoFilters.at( i )->getIdentifier().mid( 2 );
+		return names.join( "," );
+	};
+	QVERIFY( w->switchButton->isChecked() );
+
+	emit list->clicked( index( "GLBlur" ) );
+	QVERIFY( w->demo && w->sampler->previewMode() && !w->switchButton->isChecked() );
+	QCOMPARE( played(), QString( "Blur" ) );
+	QVERIFY( !w->inButton->isEnabled() );
+	// the picture alone first, the effect then
+	Clip *clip = w->sampler->preview->tracks[0]->clipAt( 0 );
+	QVERIFY( clip->videoFilters.getCurrentFilters( 0.5 * SECONDS, 40000 ).isEmpty() );
+	QCOMPARE( clip->videoFilters.getCurrentFilters( 3 * SECONDS, 40000 ).count(), 1 );
+	// the clip of the timeline has not got it
+	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Blur,Vignette" ) );
+	// another one
+	emit list->clicked( index( "GLBackgroundColor" ) );
+	QCOMPARE( played(), QString( "Size,BackgroundColor" ) );
+
+	// a click on the timeline gives it back
+	QTest::mouseClick( w->timelineView->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint( 5, 5 ) );
+	QVERIFY( !w->demo && w->switchButton->isChecked() && !w->sampler->previewMode() );
+	// as does adding the effect
+	emit list->clicked( index( "GLVignette" ) );
+	emit list->doubleClicked( index( "GLVignette" ) );
+	QVERIFY( !w->demo && w->switchButton->isChecked() );
+	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Blur,Vignette,Vignette" ) );
+	// a still picture saying that there is nothing to show of these ones
+	emit list->clicked( index( "GLStabilize" ) );
+	QVERIFY( w->demo && !w->demoLoop->isRunning() );
+	QCOMPARE( played(), QString( "Contrast,Text" ) );
+	QVERIFY( param( *w->sampler->preview->tracks[0]->clipAt( 0 )->videoFilters.at( 1 ), "editor" )->value.toString().contains( "Stabilize" ) );
+	QListView *audio = page->findChild<QListView*>( "audioEffectsListView" );
+	emit audio->clicked( audio->model()->index( 0, 0 ) );
+	QCOMPARE( played(), QString( "Contrast,Text" ) );
+	QTest::mouseClick( w->timelineView->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint( 5, 5 ) );
+	QVERIFY( !w->demo && w->switchButton->isChecked() );
+
+	// from the preview of a source, back to it
+	Source *source = addSource( "behind", 12 );
+	selectSource( source );
+	w->stackedWidget->setCurrentWidget( page );
+	const double pts = w->sourcePage->currentPtsActiveSource();
+	emit list->clicked( index( "GLBlur" ) );
+	QVERIFY( w->demo );
+	// what the demonstration shows does not move the source
+	w->currentFramePts( 3 * SECONDS );
+	QCOMPARE( w->sourcePage->currentPtsActiveSource(), pts );
+	QTest::mouseClick( page->findChild<QWidget*>( "videoGraphView" ), Qt::LeftButton );
+	QVERIFY( !w->demo && !w->switchButton->isChecked() );
+	QCOMPARE( w->sampler->preview->tracks[0]->clipAt( 0 )->getSource(), source );
+
+	// a new project ends it
+	emit list->clicked( index( "GLBlur" ) );
+	reset();
+	QVERIFY( !w->demo && w->switchButton->isChecked() );
 }
 
 

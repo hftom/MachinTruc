@@ -52,6 +52,7 @@ public:
 	static void readData( Frame **data, double time, void *userdata );
 
 	void setSharedContext( QGLWidget *shared );
+	bool hasContext() const { return fencesContext != NULL; }
 
 	MQueue<Frame*> videoFrames;
 	MQueue<Frame*> encodeVideoFrames;

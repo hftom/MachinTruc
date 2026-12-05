@@ -9,6 +9,7 @@
 #include "engine/sampler.h"
 #include "engine/metronom.h"
 #include "input/input_image.h"
+#include "gui/effectdemo.h"
 
 
 
@@ -28,6 +29,8 @@ public:
 		// as the video widget does with what it displays
 		auto show = [this]( Frame *f ) {
 			shown << qRound( f->pts() / f->profile.getVideoFrameDuration() );
+			if ( f->sample && !f->sample->frames.isEmpty() )
+				effects << f->sample->frames[0]->videoFilters.count();
 			sampler->getMetronom()->setLastFrame( f );
 		};
 		connect( sampler->getMetronom(), &Metronom::newFrame, this, show );
@@ -75,6 +78,8 @@ public:
 
 	Sampler *sampler;
 	QList<int> shown;
+	// the number of effects of the first track of each picture shown
+	QList<int> effects;
 	bool ok;
 
 private:
@@ -211,3 +216,61 @@ void TestPlayback::playsFromWhereItWasJustSent()
 	}
 }
 
+
+
+
+// as the player does for the demonstration of an effect
+void TestPlayback::demonstrationPlaysAgain()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+
+	InputImage probe;
+	Profile profile;
+	QVERIFY( probe.probe( DEMOPICTURE, &profile ) );
+	QCOMPARE( profile.getVideoWidth(), 1280 );
+	profile.setStreamDuration( DEMOLENGTH );
+	static Source *source = new Source( InputBase::IMAGE, DEMOPICTURE, profile );
+	const int last = DEMOLENGTH / profile.getVideoFrameDuration() - 1;
+
+	p->sampler->switchMode( false );
+	p->shown.clear();
+	p->effects.clear();
+	p->sampler->setDemo( source, demoFilters( "GLBlur" ) );
+	QVERIFY( p->sampler->play( true ) || p->sampler->getMetronom()->isPlaying() );
+	for ( int i = 0; i < 1200 && (p->shown.isEmpty() || p->shown.last() < last - 2); ++i )
+		QTest::qWait( 10 );
+	QVERIFY2( p->shown.last() >= last - 2, qPrintable( text( 0, p->shown ) ) );
+	// the picture alone first, then with the effect
+	QCOMPARE( p->effects.first(), 0 );
+	QCOMPARE( p->effects.last(), 1 );
+
+	p->sampler->play( false );
+	QTest::qWait( 300 );
+
+	// then again and again, restarted from the positions told while showing,
+	// as in the window
+	DemoLoop loop( p->sampler );
+	int restarts = 0;
+	loop.restarted = [&](){ ++restarts; };
+	QObject::connect( p->sampler->getMetronom(), &Metronom::currentFramePts, &loop, [&]( double d ){ loop.shown( d ); } );
+	p->shown.clear();
+	p->sampler->slideSeek( 0 );
+	p->sampler->play( true );
+	loop.setRunning( true );
+	for ( int i = 0; i < 1800 && restarts < 2; ++i )
+		QTest::qWait( 10 );
+	QCOMPARE( restarts, 2 );
+	p->shown.clear();
+	p->waitFrames( 10 );
+	loop.setRunning( false );
+	p->sampler->play( false );
+	QTest::qWait( 300 );
+	// from the start again
+	QVERIFY2( p->shown.count() > 5 && p->shown.first() < 20 && p->shown.last() < 60, qPrintable( text( 0, p->shown ) ) );
+	p->sampler->switchMode( true );
+	// the threads are never stopped: no picture must be drawn while quitting
+	QTest::qWait( 500 );
+}

@@ -17,6 +17,7 @@ SOURCES += \
 	$$PWD/gui/fxpage.cpp \
 	$$PWD/gui/fxsettingspage.cpp \
 	$$PWD/gui/filtersdialog.cpp \
+	$$PWD/gui/effectdemo.cpp \
 	$$PWD/gui/graph.cpp \
 	$$PWD/gui/grapheffectitem.cpp \
 	$$PWD/gui/addclipsdialog.cpp \
@@ -75,6 +76,7 @@ HEADERS += \
 	$$PWD/gui/filtersdialog.h \
 	$$PWD/gui/sourcelistwidget.h \
 	$$PWD/gui/effectlistview.h \
+	$$PWD/gui/effectdemo.h \
 	$$PWD/gui/graph.h \
 	$$PWD/gui/grapheffectitem.h \
 	$$PWD/gui/addclipsdialog.h \

@@ -15,6 +15,8 @@
 #include "engine/util.h"
 #include "gui/xmlizer.h"
 
+#include "gui/effectdemo.h"
+
 #include "testeffects.h"
 #include "testutil.h"
 
@@ -565,3 +567,37 @@ void TestEffects::lensBlur()
 	QVERIFY( maxDifference( selected, photo ) > 20 );
 }
 
+
+
+
+// the settings of the demonstrations do something to the picture they are made on
+void TestEffects::everyDemonstrationShowsSomething()
+{
+	QImage photo = QImage( DEMOPICTURE ).scaled( W, H ).convertToFormat( QImage::Format_ARGB32 );
+	QVERIFY( !photo.isNull() );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	int shown = 0;
+	foreach ( const FilterEntry &entry, fc->videoFilters ) {
+		QList< QSharedPointer<GLFilter> > filters = demoFilters( entry.identifier );
+		if ( filters.isEmpty() )
+			continue;
+		++shown;
+		foreach ( const QSharedPointer<GLFilter> &f, filters )
+			QVERIFY( f->getPositionOffset() + f->getLength() <= DEMOLENGTH );
+		// those which change the size of the picture, or need several
+		if ( filters.count() > 1 || entry.identifier == "GLCrop" )
+			continue;
+		const QSharedPointer<GLFilter> &f = filters.first();
+		// once, while it acts: fades are halfway
+		double pts = f->getPositionOffset() + f->getLength() / 2;
+		// over black, as the player does: transparency is seen too
+		QImage result( W, H, QImage::Format_ARGB32 );
+		result.fill( Qt::black );
+		QPainter painter( &result );
+		painter.drawImage( 0, 0, renderOnce( f, photo, pts ) );
+		painter.end();
+		QVERIFY2( maxDifference( photo, result ) > 8, qPrintable( entry.identifier ) );
+	}
+	// all but the stabilization, the custom shader and the chroma key
+	QCOMPARE( shown, fc->videoFilters.count() - 3 );
+}

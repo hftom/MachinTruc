@@ -16,6 +16,8 @@
 #include "engine/util.h"
 #include "gui/topwindow.h"
 #include "timeline/timelineoverview.h"
+#include "effectdemo.h"
+#include "input/input_image.h"
 #include <QScrollBar>
 #include <QVBoxLayout>
 #include "renderingdialog.h"
@@ -73,6 +75,9 @@ TopWindow::TopWindow()
 	setupUi( this );
 	// used by updateInOutPoints, called before the menus are filled
 	clearZoneAction = new QAction( tr("Clear the zone"), this );
+	demoSource = NULL;
+	demo = timelineBeforeDemo = false;
+	demoLoop = NULL;
 	setWindowIcon(QIcon(":/toolbar/icons/umovit.png"));
 
 	qRegisterMetaType<OVDUpdateMessage>();
@@ -165,6 +170,8 @@ TopWindow::TopWindow()
 			 timeline, SLOT(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
 	connect( fxPage, SIGNAL(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)),
 			 animEditor, SLOT(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
+	connect( fxPage, &FxPage::filterAdded, this, [this](){ leaveDemo(); } );
+	connect( fxPage, SIGNAL(demoRequested(QString,QString)), this, SLOT(showDemo(QString,QString)) );
 	connect( fxPage, SIGNAL(filterAdded(ClipViewItem*,QString,int)), timeline, SLOT(addFilter(ClipViewItem*,QString,int)) );
 	connect( fxPage, SIGNAL(filterReordered(Clip*,bool,int,int)), timeline, SLOT(filterReordered(Clip*,bool,int,int)) );
 	connect( fxPage, SIGNAL(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)),
@@ -193,7 +200,7 @@ TopWindow::TopWindow()
 	stackedWidget->addWidget( fxPage );
 	stackedWidget->addWidget( fxSettingsPage );
 	qApp->installEventFilter( this );
-	connect( stackedWidget, &QStackedWidget::currentChanged, [this](){ fxPage->setHasKeys( false ); } );
+	connect( stackedWidget, &QStackedWidget::currentChanged, [this](){ fxPage->setHasKeys( false ); leaveDemo(); } );
 	connect( stackedWidget, SIGNAL(currentChanged(int)), this, SLOT(hideAnimEditor(int)) );
 
 	QHBoxLayout *layout = new QHBoxLayout;
@@ -242,7 +249,18 @@ TopWindow::TopWindow()
 	connect( sourcePage, SIGNAL(inOutPointsCleared()), this, SLOT(updateInOutPoints()) );
 	connect( sourcePage, SIGNAL(sourcePropertiesChanged(Source*)), this, SLOT(sourcePropertiesChanged(Source*)) );
 
+	demoLoop = new DemoLoop( sampler, this );
+	demoLoop->restarted = [this](){
+		composerPaused( false );
+		vw->showOSDMessage( tr("Demonstration: %1").arg( demoName ), DEMOLENGTH / MICROSECOND );
+	};
 	connect( switchButton, SIGNAL(toggled(bool)), sampler, SLOT(switchMode(bool)) );
+	connect( switchButton, &QAbstractButton::toggled, this, [this]( bool timelineShown ){
+		if ( timelineShown ) {
+			demo = false;
+			demoLoop->setRunning( false );
+		}
+	} );
 	hintBar->watch( vw );
 	QWidget *sources = sourcePage->findChild<QWidget*>( "sourceListWidget" );
 	sources->setProperty( "hintContext", HintBar::SOURCES );
@@ -657,10 +675,14 @@ bool TopWindow::eventFilter( QObject *object, QEvent *event )
 {
 	if ( event->type() == QEvent::MouseButtonPress && object->isWidgetType() ) {
 		QWidget *widget = static_cast<QWidget*>(object);
-		if ( fxPage->isEffectsArea( widget ) )
+		if ( fxPage->isEffectsArea( widget ) ) {
 			fxPage->setHasKeys( true );
-		else if ( timelineStackedWidget == widget || timelineStackedWidget->isAncestorOf( widget ) )
+			leaveDemo();
+		}
+		else if ( timelineStackedWidget == widget || timelineStackedWidget->isAncestorOf( widget ) ) {
 			fxPage->setHasKeys( false );
+			leaveDemo();
+		}
 	}
 	return QMainWindow::eventFilter( object, event );
 }
@@ -851,6 +873,7 @@ void TopWindow::clipAddedToTimeline( Profile prof )
 
 void TopWindow::newProject()
 {
+	leaveDemo( false );
 	if ( openSourcesCounter != 0 ) {
 		QMessageBox msgBox;
 		msgBox.setText( tr("Files are being loaded.\nWait until the operation has completed.") );
@@ -963,6 +986,67 @@ void TopWindow::modeSwitched()
 
 
 
+void TopWindow::showDemo( QString identifier, QString name )
+{
+	QList< QSharedPointer<GLFilter> > filters = demoFilters( identifier );
+	// a still picture saying so for the effects without a demonstration
+	bool still = filters.isEmpty();
+	if ( still )
+		filters = noDemoFilters( tr("No demonstration\nfor %1").arg( name ) );
+
+	if ( !demoSource ) {
+		InputImage input;
+		Profile profile;
+		if ( !input.probe( DEMOPICTURE, &profile ) )
+			return;
+		profile.setStreamDuration( DEMOLENGTH );
+		// never released: kept for the next demonstrations
+		demoSource = new Source( InputBase::IMAGE, DEMOPICTURE, profile );
+	}
+
+	if ( !demo ) {
+		timelineBeforeDemo = switchButton->isChecked();
+		// to the preview, which then gets the picture
+		switchButton->setChecked( false );
+		demo = true;
+	}
+	demoName = name;
+	demoLoop->setRunning( false );
+	sampler->setDemo( demoSource, filters );
+	if ( still ) {
+		composerPaused( true );
+		vw->showOSDMessage( "", 0 );
+	}
+	else {
+		sampler->play( true );
+		demoLoop->setRunning( true );
+		demoLoop->restarted();
+	}
+	updateInOutPoints();
+}
+
+
+
+void TopWindow::leaveDemo( bool restore )
+{
+	if ( !demo )
+		return;
+	demo = false;
+	demoLoop->setRunning( false );
+	sampler->play( false );
+	composerPaused( true );
+	if ( !restore )
+		return;
+	vw->showOSDMessage( "", 0 );
+	if ( !timelineBeforeDemo && sourcePage->hasActiveSource() )
+		sampler->setSource( sourcePage->sourceActiveSource(), sourcePage->currentPtsActiveSource() );
+	else
+		switchButton->setChecked( true );
+	updateInOutPoints();
+}
+
+
+
 void TopWindow::setInPoint()
 {
 	// I and O mark the zone of the timeline when the player shows it
@@ -970,7 +1054,7 @@ void TopWindow::setInPoint()
 		markZoneStart();
 		return;
 	}
-	if ( !sourcePage->hasActiveSource() )
+	if ( demo || !sourcePage->hasActiveSource() )
 		return;
 	// times of the preview start at 0, as the in and out points
 	sourcePage->sourceActiveSource()->setInPoint( sourcePage->currentPtsActiveSource() );
@@ -985,7 +1069,7 @@ void TopWindow::setOutPoint()
 		markZoneEnd();
 		return;
 	}
-	if ( !sourcePage->hasActiveSource() )
+	if ( demo || !sourcePage->hasActiveSource() )
 		return;
 	// the frame shown is the last one used
 	double frame = sampler->previewFrameDuration();
@@ -1068,15 +1152,16 @@ void TopWindow::dragFromPreview()
 // the buttons and the marks of the seek bar
 void TopWindow::updateInOutPoints()
 {
-	vw->setDraggable( !switchButton->isChecked() && sourcePage->hasActiveSource() );
+	// the demonstration of an effect is not a source
+	bool sourceShown = !switchButton->isChecked() && !demo && sourcePage->hasActiveSource();
+	vw->setDraggable( sourceShown );
 
 	// only while previewing a media file: a picture lasts as long as wanted
-	bool preview = !switchButton->isChecked() && sourcePage->hasActiveSource()
-		&& sourcePage->sourceActiveSource()->getType() == InputBase::FFMPEG;
+	bool preview = sourceShown && sourcePage->sourceActiveSource()->getType() == InputBase::FFMPEG;
 	inButton->setEnabled( preview || switchButton->isChecked() );
 	outButton->setEnabled( preview || switchButton->isChecked() );
 	int context = HintBar::NONE;
-	if ( !switchButton->isChecked() && sourcePage->hasActiveSource() )
+	if ( sourceShown )
 		context = preview ? HintBar::PREVIEW : HintBar::PICTURE;
 	vw->setProperty( "hintContext", context );
 
@@ -1160,6 +1245,14 @@ void TopWindow::centerOn( const QGraphicsItem *it )
 // back from the timeline to the source: the player shows it again, where it was
 void TopWindow::showActiveSource()
 {
+	if ( demo ) {
+		leaveDemo( false );
+		if ( sourcePage->hasActiveSource() ) {
+			sampler->setSource( sourcePage->sourceActiveSource(), sourcePage->currentPtsActiveSource() );
+			updateInOutPoints();
+			return;
+		}
+	}
 	if ( switchButton->isChecked() && sourcePage->hasActiveSource() )
 		switchButton->toggle();
 }
@@ -1168,6 +1261,14 @@ void TopWindow::showActiveSource()
 
 void TopWindow::sourceActivated()
 {
+	if ( demo ) {
+		leaveDemo( false );
+		if ( sourcePage->hasActiveSource() ) {
+			sampler->setSource( sourcePage->sourceActiveSource(), sourcePage->currentPtsActiveSource() );
+			updateInOutPoints();
+			return;
+		}
+	}
 	if ( sourcePage->hasActiveSource() ) {
 		if ( switchButton->isChecked() )
 			switchButton->toggle();
@@ -1197,7 +1298,10 @@ void TopWindow::showFxSettingsPage()
 
 void TopWindow::currentFramePts( double d )
 {
-	if ( !switchButton->isChecked() ) {
+	if ( demo ) {
+		demoLoop->shown( d );
+	}
+	else if ( !switchButton->isChecked() ) {
 		if ( !sourcePage->hasActiveSource() )
 			return;
 		sourcePage->activeSourceSetCurrentPts( d );
@@ -1223,7 +1327,7 @@ void TopWindow::composerPaused( bool b )
 	playToolButton->setChecked( !b );
 	playToolButton->blockSignals( false );
 	// an effect being edited shows its handles only in a picture drawn while paused
-	if ( b && stackedWidget->currentIndex() == 1 )
+	if ( b && !demo && stackedWidget->currentIndex() == 1 )
 		sampler->updateFrame();
 }
 
@@ -1231,6 +1335,8 @@ void TopWindow::composerPaused( bool b )
 
 void TopWindow::playPause( bool playing )
 {
+	if ( demo )
+		demoLoop->setRunning( playing );
 	sampler->play( playing );
 }
 
@@ -1608,6 +1714,7 @@ void TopWindow::openProject()
 
 void TopWindow::openProjectFile( const QString &file )
 {
+	leaveDemo( false );
 	showProjectClipsPage();
 	sampler->clearAll();
 	timeline->setScene( sampler->getCurrentScene() );
@@ -1682,6 +1789,7 @@ void TopWindow::fillRecentMenu()
 
 bool TopWindow::loadProject(QString filename, QString &backupFilename)
 {
+	leaveDemo( false );
 	bool ret = false;
 
 	showProjectClipsPage();

@@ -13,6 +13,7 @@ private slots:
 	void initTestCase();
 	void init();
 	void everyVideoFilterRenders();
+	void everyDemonstrationShowsSomething();
 	void everyTransitionRenders();
 	void renderingKeepsTheSettings();
 	void cropShowsTheWholePictureOnlyWhileEdited();

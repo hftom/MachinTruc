@@ -157,6 +157,7 @@ class Thumbnailer;
 
 class ScopePanel;
 class TimelineOverview;
+class DemoLoop;
 
 
 
@@ -228,6 +229,8 @@ private slots:
 	void showActiveSource();
 	void currentFramePts( double d );
 	void modeSwitched();
+	// the player shows what this effect does on a picture of its own
+	void showDemo( QString identifier, QString name );
 
 	void setInPoint();
 	void setOutPoint();
@@ -306,6 +309,14 @@ private:
 	Sampler *sampler;
 
 	QAction *clearZoneAction;
+	// back to what the player showed before the demonstration, with restore
+	void leaveDemo( bool restore = true );
+
+	Source *demoSource;
+	// of an effect in the player, looping unless paused
+	bool demo, timelineBeforeDemo;
+	DemoLoop *demoLoop;
+	QString demoName;
 	SeekSlider *seekSlider;	
 	
 	QString openSourcesCurrentDir, openProjectCurrentDir, currentProjectFile;

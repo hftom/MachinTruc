@@ -56,6 +56,8 @@ signals:
 	void updateFrame();
 	void showEffect( bool isVideo, int index );
 	void currentFilterChanged( int );
+	// an effect of the lists has been clicked
+	void demoRequested( QString identifier, QString name );
 	void compileShaderRequest( ThumbRequest );
 	void paramUndoCommand(QSharedPointer<Filter>, Parameter*, QVariant, QVariant);
 	

@@ -168,6 +168,7 @@
   </qresource>
   <qresource prefix="images">
     <file>icons/sound.png</file>
+    <file>demo/photo.jpg</file>
     <file>icons/fx/AudioCompressor.png</file>
     <file>icons/fx/AudioDenoise.png</file>
     <file>icons/fx/AudioDucker.png</file>

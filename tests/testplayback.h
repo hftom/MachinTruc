@@ -12,6 +12,7 @@ private slots:
 	void goesOnWithTheNextFrame();
 	void stepsOneFrame();
 	void playsFromWhereItWasJustSent();
+	void demonstrationPlaysAgain();
 };
 
 DECLARE_TEST(TestPlayback)

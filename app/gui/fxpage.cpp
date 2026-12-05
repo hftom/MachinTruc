@@ -44,6 +44,14 @@ FxPage::FxPage()
 	connect( audioGraph, SIGNAL(showEffect(int)), this, SLOT(showAudioEffect(int)) );
 	connect( audioGraph, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)), this, SIGNAL(filterCopy(QList< QSharedPointer<Filter> >,bool)) );
 
+	// a click shows what the effect does
+	connect( videoEffectsListView, &QAbstractItemView::clicked, [this, fc]( const QModelIndex &index ) {
+		emit demoRequested( fc->videoFilters.at( index.row() ).identifier, fc->videoFilters.at( index.row() ).name );
+	} );
+	connect( audioEffectsListView, &QAbstractItemView::clicked, [this, fc]( const QModelIndex &index ) {
+		emit demoRequested( fc->audioFilters.at( index.row() ).identifier, fc->audioFilters.at( index.row() ).name );
+	} );
+
 	// a double click adds the effect at the end, as a drop does
 	connect( videoEffectsListView, &QAbstractItemView::doubleClicked, [this, fc]( const QModelIndex &index ) {
 		if ( videoGraph->getClip() )

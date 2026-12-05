@@ -70,12 +70,16 @@ public slots:
 	void setMetronomContext( QGLWidget *shared );
 	void switchMode( bool down );
 	void setSource( Source *source, double pts );
+	// the preview of a source with these effects on it, from its start
+	void setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters );
 	void wheelSeek( int a );
 	void slideSeek( double p );
 	void updateFrame();
 
 private:
 	void flushQueuedFrames();
+	// replaces what the preview shows, without seeking
+	void loadPreview( Source *source );
 	void requestSeek( double p, bool backward = false );
 	void seekAfterShownFrame();
 	void drainScenes();

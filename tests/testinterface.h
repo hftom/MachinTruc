@@ -14,6 +14,7 @@ private slots:
 	void deleteKeyForTheEffects();
 	void effectsCanBeDisabled();
 	void doubleClickAddsAnEffect();
+	void demonstrationInThePlayer();
 	void statusBarOverTheTimeline();
 	void statusBarElsewhere();
 	void cropHandlesOnTheVideo();

@@ -199,6 +199,25 @@ void Sampler::setSourceOverrides( Source *source, int forced, const Profile &val
 
 void Sampler::setSource( Source *source, double pts )
 {
+	loadPreview( source );
+	requestSeek( pts );
+}
+
+
+
+void Sampler::setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters )
+{
+	loadPreview( source );
+	Clip *clip = preview->tracks[0]->clipAt( 0 );
+	foreach ( const QSharedPointer<GLFilter> &filter, filters )
+		clip->videoFilters.append( filter );
+	requestSeek( source->getProfile().getStreamStartTime() );
+}
+
+
+
+void Sampler::loadPreview( Source *source )
+{
 	stopComposer();
 	metronom->flush();
 
@@ -214,8 +233,6 @@ void Sampler::setSource( Source *source, double pts )
 	}
 	preview->setProfile( p );
 	preview->addClip( preview->createClip( source, 0, p.getStreamStartTime(), p.getStreamDuration() ), 0 );
-
-	requestSeek( pts );
 }
 
 
@@ -253,6 +270,10 @@ void Sampler::setMetronomContext( QGLWidget *shared )
 
 bool Sampler::play( bool b, bool backward )
 {
+	// not before the video widgets are ready
+	if ( b && !metronom->hasContext() )
+		return false;
+
 	if ( b ) {
 		if ( playBackward != backward ) {
 			stopComposer();

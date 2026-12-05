@@ -179,7 +179,8 @@ QList<HintBar::Hint> HintBar::hints() const
 				<< Hint( none, tr("Right click"), tr("copy, delete") );
 			break;
 		case EFFECTLIST:
-			list << Hint( none, tr("Drag"), tr("put it on the clip") )
+			list << Hint( none, tr("Click"), tr("demonstration in the player") )
+				<< Hint( none, tr("Drag"), tr("put it on the clip") )
 				<< Hint( none, tr("Double-click"), tr("add after the others") );
 			break;
 		case PREVIEW:
