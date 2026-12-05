@@ -35,6 +35,9 @@ protected:
 	
 	virtual void scrollContentsBy( int dx, int dy ) {
 		QGraphicsView::scrollContentsBy( dx, dy );
+		// the ruler stays on top: what is moved with the rest must be drawn again
+		if ( dy )
+			viewport()->update();
 		emit scrolled( mapToScene( 0, 0 ).y() );
 		margin->update();
 	}

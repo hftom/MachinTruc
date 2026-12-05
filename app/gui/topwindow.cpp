@@ -1102,14 +1102,27 @@ QList<Source*> TopWindow:: getSelectedSources()
 
 
 
+// Both are asked for the playhead, as high as all the tracks: only the view
+// along the time moves. QGraphicsView's own functions would also scroll up and
+// down, one way then the other at each picture.
 void TopWindow::ensureVisible( const QGraphicsItem *it )
 {
-	//if ( playToolButton->isChecked() )
-		timelineView->ensureVisible( it, 100, 100 );
+	const int margin = 100;
+	QRect item = timelineView->mapFromScene( it->sceneBoundingRect() ).boundingRect();
+	int width = timelineView->viewport()->width();
+	QScrollBar *bar = timelineView->horizontalScrollBar();
+	if ( item.left() < margin )
+		bar->setValue( bar->value() + item.left() - margin );
+	else if ( item.right() > width - margin )
+		bar->setValue( bar->value() + item.right() - (width - margin) );
 }
+
+
+
 void TopWindow::centerOn( const QGraphicsItem *it )
 {
-	timelineView->centerOn( it );
+	QScrollBar *bar = timelineView->horizontalScrollBar();
+	bar->setValue( qRound( it->sceneBoundingRect().center().x() - timelineView->viewport()->width() / 2.0 ) );
 }
 
 

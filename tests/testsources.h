@@ -14,6 +14,7 @@ private slots:
 	void rulerOfTheTimeline();
 	void playheadAndActiveTrack();
 	void overviewOfTheTimeline();
+	void followingThePlayhead();
 	void dragFromThePlayer();
 	void clickTheSourceToSeeItAgain();
 	void outPointAtTheFrameRateOfTheSource();

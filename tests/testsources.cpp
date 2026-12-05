@@ -385,6 +385,43 @@ void TestSources::overviewOfTheTimeline()
 
 
 
+void TestSources::followingThePlayhead()
+{
+	TopWindow *w = get();
+	Timeline *timeline = w->timeline;
+	QGraphicsView *view = w->timelineView;
+	Source *source = addSource( "followed", 700 );
+	addClip( source, 0, 0, 600 );
+	// a few pixels more than what the view can show
+	view->resize( 800, 200 );
+	view->grab();
+	while ( timeline->sceneRect().height() <= view->viewport()->height() )
+		timeline->addTrack( timeline->tracks.count(), true );
+	timeline->updateAfterEdit( false, true );
+	QApplication::sendPostedEvents();
+	QScrollBar *vertical = view->verticalScrollBar();
+	QTRY_VERIFY( vertical->maximum() > 0 );
+
+	// the playback scrolls along the time, never up or down
+	for ( int top : { 0, vertical->maximum() } ) {
+		vertical->setValue( top );
+		view->horizontalScrollBar()->setValue( 0 );
+		QSignalSpy scrolls( vertical, SIGNAL(valueChanged(int)) );
+		for ( int i = 0; i < 100; ++i )
+			timeline->setCursorPos( i * 2 * SECONDS, true );
+		QVERIFY( view->horizontalScrollBar()->value() > 0 );
+		QCOMPARE( vertical->value(), top );
+		for ( int i = 0; i < scrolls.count(); ++i )
+			QCOMPARE( scrolls[i][0].toInt(), top );
+		timeline->zoomInOut( true );
+		QTRY_COMPARE( timeline->shownZoom(), timeline->zoom );
+		QCOMPARE( vertical->value(), top );
+		timeline->setZoomShowing( timeline->zoom * 2 * view->viewport()->width(), view->viewport()->width() );
+	}
+}
+
+
+
 void TestSources::dragFromThePlayer()
 {
 	TopWindow *w = get();
