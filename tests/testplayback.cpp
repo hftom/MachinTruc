@@ -918,7 +918,7 @@ void TestPlayback::soundOfATimelineInsideAnother()
 		QVERIFY2( dd < ee * 0.0004, qPrintable( QString( "round %1: the difference is %2 of the sound" ).arg( round ).arg( sqrt( dd / ee ) ) ) );
 	}
 
-	// played through, forward and backward, with its sound, and at another speed (which has none)
+	// played through, forward and backward, with its sound
 	if ( sampler->getCurrentScene() != outer )
 		QVERIFY( sampler->selectTimeline( sampler->getSceneList().indexOf( outer ), 0 ) );
 	for ( int way = 0; way < 2; ++way ) {
@@ -931,15 +931,6 @@ void TestPlayback::soundOfATimelineInsideAnother()
 		QTest::qWait( 300 );
 		QVERIFY( p->shown.count() > 20 );
 	}
-	outer->tracks[2]->clipAt( 0 )->setSpeed( 2 );
-	sampler->slideSeek( 1 * SECONDS, false );
-	QTest::qWait( 300 );
-	p->shown.clear();
-	sampler->play( true );
-	p->waitFrames( 30 );
-	sampler->play( false );
-	QTest::qWait( 300 );
-	QVERIFY( p->shown.count() > 15 );
 
 	QVERIFY( sampler->selectTimeline( 0, 0 ) );
 	while ( sampler->getSceneList().count() > 1 )

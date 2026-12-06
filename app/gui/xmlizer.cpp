@@ -72,7 +72,8 @@ Clip* XMLizer::readClip( QDomElement &element, QList<Source*> *sourcesList, QLis
 		return clip;
 	}
 	
-	clip->setSpeed( speed );
+	// a timeline is not shown at another speed
+	clip->setSpeed( clip->getSource()->getType() == InputBase::TIMELINE ? 1.0 : speed );
 	
 	for ( int i = 0; i < nodes.count(); ++i ) {
 		QDomElement e = nodes.at( i ).toElement();

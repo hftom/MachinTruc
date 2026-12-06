@@ -660,6 +660,8 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 
 	QMenu menu;
 	QAction *speedAction = menu.addAction( tr("Clip speed") );
+	// the files of a timeline would go by at their own speed: it is shown as it is
+	speedAction->setEnabled( cv->getClip()->getType() != InputBase::TIMELINE );
 	menu.addSeparator();
 	QAction *del = menu.addAction( tr("Delete") + "\t" + tr("Del") );
 	menu.addAction( tr("Delete and close the gap") + "\t" + tr("Shift+Del") );

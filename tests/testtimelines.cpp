@@ -461,6 +461,8 @@ void TestTimelines::nestedTimelinesAreSavedAndReadBack()
 	w->insertTimeline( 0 );
 	QString id = sampler()->getSceneList().at( 0 )->id();
 	QVERIFY( !id.isEmpty() );
+	// a speed, which a project written by hand could give, is not kept
+	sampler()->getCurrentScene()->tracks[0]->clipAt( 0 )->setSpeed( 3 );
 
 	QString file = QDir::currentPath() + "/nested.mct";
 	QVERIFY( w->writeProject( file ) );
@@ -474,6 +476,7 @@ void TestTimelines::nestedTimelinesAreSavedAndReadBack()
 	Clip *nested = sampler()->getSceneList().at( 1 )->tracks[0]->clipAt( 0 );
 	QVERIFY( nested->getSource()->getTimeline() == sampler()->getSceneList().at( 0 ) );
 	QCOMPARE( nested->getSource()->getDisplayName(), QString( "Titles" ) );
+	QCOMPARE( nested->getSpeed(), 1.0 );
 	// not in the list of the sources of the project
 	QVERIFY( !w->sourcePage->getAllSources( false ).contains( nested->getSource() ) );
 	// the one shown is the first, and showing the second draws the clip
