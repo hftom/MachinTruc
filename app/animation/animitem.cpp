@@ -14,6 +14,7 @@
 #include <QtMath>
 #include <QDebug>
 
+#include "../selectionrect.h"
 #include "gui/hintbar.h"
 #include "engine/util.h"
 
@@ -671,10 +672,11 @@ void AnimItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 		return;
 	}
 
-	// Ctrl and a drag on the background: a rectangle selects the keys (Shift: added to the selection)
-	if ( event->button() == Qt::LeftButton && currentParam && ( event->modifiers() & Qt::ControlModifier ) ) {
+	// Shift and a drag on the background, as on the timeline: a rectangle selects the keys
+	// (Ctrl too: added to the selection)
+	if ( event->button() == Qt::LeftButton && currentParam && ( event->modifiers() & Qt::ShiftModifier ) ) {
 		rubberBanding = true;
-		rubberAdd = event->modifiers() & Qt::ShiftModifier;
+		rubberAdd = event->modifiers() & Qt::ControlModifier;
 		rubberBase = rubberAdd ? marked : QSet<int>();
 		rubberStart = event->scenePos();
 		rubberRect = QRectF( rubberStart, rubberStart );
@@ -1757,8 +1759,8 @@ void AnimItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option,
 	}
 
 	if ( rubberBanding ) {
-		painter->setPen( QPen( QColor(255, 140, 0), 1, Qt::DashLine ) );
-		painter->setBrush( QColor(255, 170, 0, 40) );
+		painter->setPen( selectionRectPen() );
+		painter->setBrush( selectionRectBrush() );
 		painter->drawRect( rubberRect );
 	}
 

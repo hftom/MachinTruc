@@ -110,6 +110,7 @@ HEADERS += \
 	$$PWD/timeline/rulerviewitem.h \
 	$$PWD/timeline/trackmargin.h \
 	$$PWD/timeline/timelineoverview.h \
+	$$PWD/selectionrect.h \
 	$$PWD/timeline/selectwindowitem.h \
 	$$PWD/timeline/undoclipadd.h \
 	$$PWD/timeline/undoclipmove.h \

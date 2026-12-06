@@ -1,6 +1,7 @@
 #include <QPainter>
 #include <QDebug>
 
+#include "../selectionrect.h"
 #include "typeitem.h"
 #include "selectwindowitem.h"
 
@@ -14,8 +15,8 @@ SelectWindowItem::SelectWindowItem( QPointF start )
 	startY = start.y();
 	setRect( startX, startY, 0, 0 );
 
-	setPen( QColor(132,0,66,128) );
-	setBrush( QBrush( QColor(132,0,66,128) ) );
+	setPen( selectionRectPen() );
+	setBrush( selectionRectBrush() );
 }
 
 

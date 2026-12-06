@@ -118,7 +118,7 @@ QList<HintBar::Hint> HintBar::hints() const
 		case ANIMGRAPH:
 			list << Hint( none, tr("Click"), tr("move the cursor") )
 				<< Hint( none, tr("Double-click"), tr("add a key") )
-				<< Hint( ctrl, tr("Ctrl+drag"), tr("select keys") )
+				<< Hint( shift, tr("Shift+drag"), tr("select keys") )
 				<< Hint( ctrl | shift, tr("Ctrl+Shift+drag"), tr("add to the selection") )
 				<< Hint( ctrl, tr("Ctrl+wheel"), tr("zoom") )
 				<< Hint( none, tr("Wheel"), tr("scroll") )

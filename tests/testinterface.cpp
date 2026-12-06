@@ -516,6 +516,56 @@ void TestInterface::animationEditorIsDrawn()
 
 
 
+// as on the timeline: Shift and a drag draw the rectangle, Ctrl and Shift add to the selection
+void TestInterface::animationEditorSelectsWithARectangle()
+{
+	AnimItem *item = get()->animEditor->animItem;
+	Parameter param;
+	item->currentParam = &param;
+	KeyItem a( item ), b( item ), c( item );
+	a.setPos( 20, 20 );
+	b.setPos( 60, 20 );
+	c.setPos( 100, 20 );
+	item->keys << &a << &b << &c;
+
+	auto drag = [&]( Qt::KeyboardModifiers modifiers, QPointF from, QPointF to ) {
+		QGraphicsSceneMouseEvent press( QEvent::GraphicsSceneMousePress ), move( QEvent::GraphicsSceneMouseMove ), release( QEvent::GraphicsSceneMouseRelease );
+		foreach ( QGraphicsSceneMouseEvent *e, QList<QGraphicsSceneMouseEvent*>() << &press << &move << &release ) {
+			e->setButton( Qt::LeftButton );
+			e->setButtons( Qt::LeftButton );
+			e->setModifiers( modifiers );
+		}
+		press.setScenePos( from );
+		move.setScenePos( to );
+		release.setScenePos( to );
+		item->mousePressEvent( &press );
+		item->mouseMoveEvent( &move );
+		item->mouseReleaseEvent( &release );
+	};
+
+	// Shift: the keys of the rectangle
+	drag( Qt::ShiftModifier, QPointF( 10, 10 ), QPointF( 70, 40 ) );
+	QCOMPARE( item->marked, QSet<int>() << 0 << 1 );
+	// a new rectangle replaces the selection
+	drag( Qt::ShiftModifier, QPointF( 90, 10 ), QPointF( 120, 40 ) );
+	QCOMPARE( item->marked, QSet<int>() << 2 );
+	// Ctrl and Shift: added to it
+	drag( Qt::ControlModifier | Qt::ShiftModifier, QPointF( 10, 10 ), QPointF( 30, 40 ) );
+	QCOMPARE( item->marked, QSet<int>() << 0 << 2 );
+	// Ctrl alone is no rectangle any more
+	item->clearMarks();
+	drag( Qt::ControlModifier, QPointF( 10, 10 ), QPointF( 120, 40 ) );
+	QVERIFY( item->marked.isEmpty() );
+
+	item->keys.clear();
+	a.setParentItem( NULL );
+	b.setParentItem( NULL );
+	c.setParentItem( NULL );
+	item->currentParam = NULL;
+}
+
+
+
 void TestInterface::cropHandlesOnTheVideo()
 {
 	// the video widget, given the frame the composer would

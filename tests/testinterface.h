@@ -19,6 +19,7 @@ private slots:
 	void statusBarElsewhere();
 	void cropHandlesOnTheVideo();
 	void animationEditorIsDrawn();
+	void animationEditorSelectsWithARectangle();
 };
 
 DECLARE_TEST(TestInterface)
