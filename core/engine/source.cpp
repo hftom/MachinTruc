@@ -35,6 +35,14 @@ Source::Source( QString path )
 
 
 
+void Source::setStreamDuration( double duration )
+{
+	profile.setStreamDuration( duration );
+	detected.setStreamDuration( duration );
+}
+
+
+
 void Source::use()
 {
 	++refcount;

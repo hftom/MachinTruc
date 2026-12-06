@@ -27,10 +27,17 @@ public:
 	// replaces the properties of the mask (Profile::Forced) with the given ones
 	void setOverrides( int forced, const Profile &values );
 	InputBase::InputType getType() const;
+	// whether it lasts a given time, a file or a timeline: pictures and generators last as long as wanted
+	bool isTimed() const { return getType() == InputBase::FFMPEG || getType() == InputBase::TIMELINE; }
 	// The timeline of a source which is one, shown inside another (NULL for a file). It is the
 	// project which holds it.
 	Scene* getTimeline() const { return timeline; }
 	void setTimeline( Scene *scene ) { timeline = scene; }
+	// of a timeline, which are not those of a file
+	void setDisplayName( const QString &name ) { displayName = name; }
+	void setStreamDuration( double duration );
+	// the properties of the timeline, which follow the project
+	void setTimelineProfile( const Profile &p ) { profile = detected = p; }
 
 	FList< QSharedPointer<GLFilter> > videoFilters;
 	FList< QSharedPointer<AudioFilter> > audioFilters;

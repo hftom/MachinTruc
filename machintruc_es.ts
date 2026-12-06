@@ -3718,6 +3718,14 @@ Do you want to overwrite?</source>
         <source>No room to paste the clips here.</source>
         <translation>No hay sitio para pegar los clips aquí.</translation>
     </message>
+    <message>
+        <source>A timeline can not be used inside itself.</source>
+        <translation>Una línea de tiempo no puede usarse dentro de sí misma.</translation>
+    </message>
+    <message>
+        <source>No room to put the timeline here.</source>
+        <translation>No hay sitio para poner la línea de tiempo aquí.</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -4232,6 +4240,22 @@ Los archivos se conservan.</translation>
     <message>
         <source>Rename...</source>
         <translation>Renombrar...</translation>
+    </message>
+    <message>
+        <source>Insert a timeline</source>
+        <translation>Insertar una línea de tiempo</translation>
+    </message>
+    <message>
+        <source>Open the timeline of the clip</source>
+        <translation>Abrir la línea de tiempo del clip</translation>
+    </message>
+    <message>
+        <source>Insert in the timeline shown</source>
+        <translation>Insertar en la línea de tiempo mostrada</translation>
+    </message>
+    <message>
+        <source>This timeline is used in &quot;%1&quot;.</source>
+        <translation>Esta línea de tiempo se usa en «%1».</translation>
     </message>
 </context>
 <context>

@@ -373,6 +373,23 @@ TopWindow::TopWindow()
 	menuTimeline->insertAction( next, duplicateTimelineAction );
 	menuTimeline->insertAction( next, renameTimelineAction );
 	menuTimeline->insertAction( next, deleteTimelineAction );
+	insertTimelineMenu = new QMenu( tr("Insert a timeline"), this );
+	connect( insertTimelineMenu, &QMenu::aboutToShow, this, [this](){
+		insertTimelineMenu->clear();
+		for ( int i = 0; i < sampler->getSceneList().count(); ++i ) {
+			if ( i == sampler->timelineIndex() )
+				continue;
+			insertTimelineMenu->addAction( timelineName( i ), this, [this, i](){ insertTimeline( i ); } );
+		}
+	} );
+	menuTimeline->insertMenu( next, insertTimelineMenu );
+	openClipTimelineAction = new QAction( tr("Open the timeline of the clip"), this );
+	openClipTimelineAction->setEnabled( false );
+	connect( openClipTimelineAction, &QAction::triggered, this, &TopWindow::openClipTimeline );
+	connect( timeline, &Timeline::clipSelected, this, [this]( ClipViewItem *cv ){
+		openClipTimelineAction->setEnabled( cv && cv->getClip()->getSource()->getTimeline() );
+	} );
+	menuTimeline->insertAction( next, openClipTimelineAction );
 	menuTimeline->insertSeparator( next );
 	menuTimeline->insertAction( next, taller );
 	menuTimeline->insertAction( next, lower );
@@ -899,7 +916,11 @@ QList<Source*> TopWindow::getAllSources()
 
 QList<Source*> TopWindow::getBuiltinSources()
 {
-	return sourcePage->getBuiltinSources();
+	// with the ones showing the timelines, which the clips name as the others
+	QList<Source*> list = sourcePage->getBuiltinSources();
+	foreach ( Scene *scene, sampler->getSceneList() )
+		list.append( scene->source() );
+	return list;
 }
 
 
@@ -1646,6 +1667,32 @@ void TopWindow::duplicateTimeline( int index )
 
 
 
+void TopWindow::insertTimeline( int index )
+{
+	if ( index < 0 || index >= sampler->getSceneList().count() )
+		return;
+	Scene *other = sampler->getSceneList().at( index );
+	// what the clip shows is named as the tab
+	if ( other->name().isEmpty() )
+		other->setName( timelineName( index ) );
+	if ( timeline->insertTimeline( other ) )
+		updateTimelineTabs();
+}
+
+
+
+void TopWindow::openClipTimeline()
+{
+	ClipViewItem *cv = timeline->selectedClip();
+	if ( !cv )
+		return;
+	int index = sampler->getSceneList().indexOf( cv->getClip()->getSource()->getTimeline() );
+	if ( index >= 0 )
+		switchTimeline( index );
+}
+
+
+
 void TopWindow::renameTimeline( int index )
 {
 	if ( index < 0 )
@@ -1655,7 +1702,9 @@ void TopWindow::renameTimeline( int index )
 	if ( !ok )
 		return;
 	sampler->getSceneList().at( index )->setName( name );
+	sampler->getSceneList().at( index )->refreshSource();
 	updateTimelineTabs();
+	timeline->update();
 }
 
 
@@ -1667,6 +1716,13 @@ void TopWindow::deleteTimeline( int index )
 	if ( sampler->getSceneList().count() < 2 )
 		return;
 	Scene *scene = sampler->getSceneList().at( index );
+	// clips of the others show it
+	QList<Scene*> users = sampler->timelinesShowing( scene );
+	if ( !users.isEmpty() ) {
+		showStatus( tr("This timeline is used in \"%1\".").arg( timelineName( sampler->getSceneList().indexOf( users.first() ) ) ) );
+		updateTimelineTabs();
+		return;
+	}
 	bool empty = true;
 	foreach ( Track *t, scene->tracks )
 		empty = empty && t->clipCount() == 0;
@@ -1705,6 +1761,8 @@ void TopWindow::timelineTabMenu( const QPoint &pos )
 		return;
 	QMenu menu;
 	menu.addAction( newTimelineAction );
+	if ( i != sampler->timelineIndex() )
+		menu.addAction( tr("Insert in the timeline shown"), this, [this, i](){ insertTimeline( i ); } );
 	menu.addAction( tr("Duplicate"), this, [this, i](){ duplicateTimeline( i ); } );
 	menu.addAction( tr("Rename..."), this, [this, i](){ renameTimeline( i ); } );
 	menu.addAction( tr("Delete"), this, [this, i](){ deleteTimeline( i ); } )->setEnabled( sampler->getSceneList().count() > 1 );

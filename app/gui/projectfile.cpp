@@ -90,16 +90,24 @@ bool ProjectFile::loadProject( QString filename, QList<Source*> builtin )
 	
 	builtinSources = builtin;
 	
-	// get all "Scene"
+	// get all "Scene", all of them made before their clips are read: the clips of one can show another
+	QList<QDomElement> sceneElements;
 	for ( int i = 0; i < nodes.count(); ++i ) {
 		QDomElement e = nodes.at( i ).toElement();
 		if ( e.isNull() )
 			continue;
 		
 		if ( e.tagName() == "Scene" ) {
-			readScene( e );
-			pumpUiEvents();
+			sceneElements.append( e );
+			createScene( e );
 		}
+	}
+	// the sources to show them, which the clips name
+	foreach ( Scene *scene, sceneList )
+		builtinSources.append( scene->source() );
+	for ( int i = 0; i < sceneElements.count(); ++i ) {
+		readScene( sceneElements[i], sceneList[i] );
+		pumpUiEvents();
 	}
 	
 	if ( !sceneList.count() ) {
@@ -327,16 +335,23 @@ void ProjectFile::readSource( QDomElement &element )
 
 
 
-void ProjectFile::readScene( QDomElement &element )
+void ProjectFile::createScene( QDomElement &element )
 {
 	Scene *scene = new Scene( projectProfile );
 	sceneList.append( scene );
 	scene->setName( element.attribute( "name" ) );
+	if ( element.hasAttribute( "id" ) )
+		scene->setId( element.attribute( "id" ) );
 	if ( element.hasAttribute( "zoneIn" ) )
 		scene->setZoneIn( element.attribute( "zoneIn" ).toDouble() );
 	if ( element.hasAttribute( "zoneOut" ) )
 		scene->setZoneOut( element.attribute( "zoneOut" ).toDouble() );
+}
 
+
+
+void ProjectFile::readScene( QDomElement &element, Scene *scene )
+{
 	QDomNodeList nodes = element.childNodes();
 	
 	for ( int i = 0; i < nodes.count(); ++i ) {
@@ -510,6 +525,9 @@ void ProjectFile::writeTracks( QDomNode &parent, Sampler *sampler )
 		Scene *scene = list[j];
 		if ( !scene->name().isEmpty() )
 			n.setAttribute( "name", scene->name() );
+		// what the clips showing it name; made now if it has none
+		scene->source();
+		n.setAttribute( "id", scene->id() );
 		if ( scene->getZoneIn() >= 0 )
 			n.setAttribute( "zoneIn", QString::number( scene->getZoneIn(), 'e', 17 ) );
 		if ( scene->getZoneOut() >= 0 )

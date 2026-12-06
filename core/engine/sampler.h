@@ -88,6 +88,8 @@ public:
 	Scene* addTimeline( int copyOf = -1 );
 	// Not the last one. If it is the one shown, the one before is shown at its position.
 	bool removeTimeline( int index );
+	// the timelines having a clip which shows this one
+	QList<Scene*> timelinesShowing( Scene *scene );
 	bool previewMode() { return currentScene == preview; }
 	// a demonstration is shown on a checkerboard; read by the composer thread
 	bool checkerShown() { return demoShown && previewMode(); }

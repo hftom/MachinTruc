@@ -313,3 +313,170 @@ void TestTimelines::refusedPasteIsSaid()
 	QCOMPARE( layoutOf( 0, 2 ), QString( "4+5 34+5" ) );
 	QVERIFY( w->statusBar()->currentMessage().isEmpty() );
 }
+
+
+
+void TestTimelines::aTimelineIsAClipOfAnother()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	addClip( source, 1, 2, 5 );
+	w->newTimeline();
+	// the second, with a clip of its own, gets the first as a clip at the playhead
+	addClip( source, 1, 30, 4 );
+	w->timeline->moveCursor( 12 * SECONDS );
+	w->timeline->cursor->setActiveTrack( 0 );
+	w->insertTimeline( 0 );
+	QCOMPARE( layoutOf( 1, 0 ), QString( "12+10" ) );
+	QCOMPARE( layoutOf( 1, 1 ), QString( "30+4" ) );
+	QVERIFY( viewsAgree() );
+	Clip *nested = sampler()->getCurrentScene()->tracks[0]->clipAt( 0 );
+	QCOMPARE( nested->getType(), InputBase::TIMELINE );
+	QVERIFY( nested->getSource()->getTimeline() == sampler()->getSceneList().at( 0 ) );
+	// the tab gave it a name
+	QVERIFY( !sampler()->getSceneList().at( 0 )->name().isEmpty() );
+	QCOMPARE( nested->getSource()->getDisplayName(), sampler()->getSceneList().at( 0 )->name() );
+
+	// undone as any clip
+	undo();
+	QCOMPARE( layoutOf( 1, 0 ), QString() );
+	QVERIFY( viewsAgree() );
+	get()->undoGroup.activeStack()->redo();
+	QCOMPARE( layoutOf( 1, 0 ), QString( "12+10" ) );
+
+	// copied, and pasted in a third timeline
+	select( nested );
+	w->timeline->editCopy( w->clipboard );
+	w->newTimeline();
+	w->timeline->moveCursor( 3 * SECONDS );
+	w->timeline->editPaste( w->clipboard );
+	QCOMPARE( layoutOf( 2, 0 ), QString( "3+10" ) );
+	QVERIFY( sampler()->getCurrentScene()->tracks[0]->clipAt( 0 )->getSource()->getTimeline() == sampler()->getSceneList().at( 0 ) );
+	QVERIFY( viewsAgree() );
+}
+
+
+
+// as a file is, it has the length it has: a clip of it can not show more
+void TestTimelines::aTimelineIsNotLongerThanItIs()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	w->newTimeline();
+	w->timeline->moveCursor( 12 * SECONDS );
+	w->timeline->cursor->setActiveTrack( 0 );
+	w->insertTimeline( 0 );
+	Clip *nested = sampler()->getCurrentScene()->tracks[0]->clipAt( 0 );
+	QCOMPARE( layout( 0 ), QString( "12+10(0)" ) );
+	// away from the clip: the edges are drawn to the playhead
+	w->timeline->moveCursor( 60 * SECONDS );
+
+	// not longer at the end, nor at the start
+	drag( nested, 2, 20 );
+	QCOMPARE( layout( 0 ), QString( "12+10(0)" ) );
+	drag( nested, 1, -5 );
+	QCOMPARE( layout( 0 ), QString( "12+10(0)" ) );
+	QVERIFY( viewsAgree() );
+
+	// shortened at the start, it shows what follows: the start of what is shown moves
+	drag( nested, 1, 3 );
+	QCOMPARE( layout( 0 ), QString( "15+7(3)" ) );
+	// and given back what was cut, no more (the steps of the mouse are of 0.4 s: the last one inside the limit is kept)
+	drag( nested, 1, -3 );
+	QCOMPARE( layout( 0 ), QString( "12+10(0)" ) );
+	drag( nested, 2, -4 );
+	QCOMPARE( layout( 0 ), QString( "12+6(0)" ) );
+	drag( nested, 2, 4 );
+	QCOMPARE( layout( 0 ), QString( "12+10(0)" ) );
+}
+
+
+
+void TestTimelines::aTimelineIsNotUsedInsideItself()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	w->newTimeline();
+	// itself
+	w->statusBar()->clearMessage();
+	w->insertTimeline( 1 );
+	QCOMPARE( layoutOf( 1, 0 ), QString() );
+	QVERIFY( !w->statusBar()->currentMessage().isEmpty() );
+	// the first one in the second, then the second in the first
+	w->insertTimeline( 0 );
+	QCOMPARE( layoutOf( 1, 0 ), QString( "0+10" ) );
+	w->switchTimeline( 0 );
+	w->statusBar()->clearMessage();
+	w->insertTimeline( 1 );
+	QCOMPARE( layoutOf( 0, 0 ), QString( "0+10" ) );
+	QVERIFY( !w->statusBar()->currentMessage().isEmpty() );
+	QCOMPARE( sampler()->getSceneList().at( 0 )->tracks[1]->clipCount(), 0 );
+	QVERIFY( sampler()->getSceneList().at( 1 )->shows( sampler()->getSceneList().at( 0 ) ) );
+	QVERIFY( !sampler()->getSceneList().at( 0 )->shows( sampler()->getSceneList().at( 1 ) ) );
+
+	// pasting it would do the same
+	w->switchTimeline( 1 );
+	select( sampler()->getCurrentScene()->tracks[0]->clipAt( 0 ) );
+	w->timeline->editCopy( w->clipboard );
+	w->switchTimeline( 0 );
+	w->statusBar()->clearMessage();
+	w->timeline->moveCursor( 20 * SECONDS );
+	w->timeline->editPaste( w->clipboard );
+	QCOMPARE( layoutOf( 0, 0 ), QString( "0+10" ) );
+	QVERIFY( !w->statusBar()->currentMessage().isEmpty() );
+}
+
+
+
+void TestTimelines::aTimelineUsedElsewhereIsNotDeleted()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	w->newTimeline();
+	w->insertTimeline( 0 );
+	QCOMPARE( count(), 2 );
+	w->statusBar()->clearMessage();
+	w->deleteTimeline( 0 );
+	QCOMPARE( count(), 2 );
+	QVERIFY( !w->statusBar()->currentMessage().isEmpty() );
+	QCOMPARE( sampler()->timelinesShowing( sampler()->getSceneList().at( 0 ) ).count(), 1 );
+}
+
+
+
+void TestTimelines::nestedTimelinesAreSavedAndReadBack()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	sampler()->getCurrentScene()->setName( "Titles" );
+	w->newTimeline();
+	addClip( source, 1, 30, 4 );
+	w->timeline->moveCursor( 12 * SECONDS );
+	w->timeline->cursor->setActiveTrack( 0 );
+	w->insertTimeline( 0 );
+	QString id = sampler()->getSceneList().at( 0 )->id();
+	QVERIFY( !id.isEmpty() );
+
+	QString file = QDir::currentPath() + "/nested.mct";
+	QVERIFY( w->writeProject( file ) );
+	w->savedState = w->projectState();
+	reset();
+	QVERIFY( load( file ) );
+	QCOMPARE( count(), 2 );
+	QVERIFY( !w->isProjectModified() );
+	QCOMPARE( sampler()->getSceneList().at( 0 )->id(), id );
+	QCOMPARE( layoutOf( 1, 0 ), QString( "12+10" ) );
+	Clip *nested = sampler()->getSceneList().at( 1 )->tracks[0]->clipAt( 0 );
+	QVERIFY( nested->getSource()->getTimeline() == sampler()->getSceneList().at( 0 ) );
+	QCOMPARE( nested->getSource()->getDisplayName(), QString( "Titles" ) );
+	// not in the list of the sources of the project
+	QVERIFY( !w->sourcePage->getAllSources( false ).contains( nested->getSource() ) );
+	// the one shown is the first, and showing the second draws the clip
+	w->switchTimeline( 1 );
+	QVERIFY( viewsAgree() );
+}

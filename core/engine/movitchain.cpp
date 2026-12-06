@@ -129,6 +129,9 @@ bool MovitInput::process( Frame *src, double pts, GLResource *gl)
 		}
 		case Frame::GLTEXTURE: {
 			// the picture of a timeline, in the texture of its composition
+			// (a copy of a picture has no texture)
+			if ( !src->fbo() )
+				return false;
 			FlatInput *flat = (FlatInput*)input;
 			flat->set_texture_num( src->fbo()->texture() );
 			return true;

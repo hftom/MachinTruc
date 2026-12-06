@@ -176,6 +176,7 @@ public:
 	void commandEffectReorder(Clip *c, int track, int oldIndex, int newIndex, bool isVideo);
 	void commandEffectParam(QSharedPointer<Filter> filter, Parameter *param, QVariant value);
 	void refreshSelection() { itemSelected( getSelectedClip() ); }
+	ClipViewItem* selectedClip() { return getSelectedClip(); }
 	void commandEffectAnim(QSharedPointer<Filter> filter, const QList<AnimationChange> &changes, bool useNewKeys);
 	void commandTransitionChanged(Clip *clip, QSharedPointer<Filter> oldFilter, QString newFilter, bool isVideo, bool undo);
 	
@@ -212,6 +213,8 @@ public slots:
 	void showEffect( bool isVideo, int index );
 	
 	void addSelectionToTimeline();
+	// a clip of another timeline, at the playhead; false if it is refused, which is said
+	bool insertTimeline( Scene *other );
 	
 protected:
 	/*void mousePressEvent ( QGraphicsSceneMouseEvent *e );
@@ -228,6 +231,7 @@ private slots:
 	void slotUpdateAfterEdit();
 	
 private:
+	void clipsAdded( const QList<Clip*> &added, int activeTrack, bool empty );
 	void updateAfterEdit(bool doFrame, bool doLength);
 	void updateLength();
 	void startZoom( bool in );

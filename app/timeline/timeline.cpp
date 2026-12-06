@@ -1504,6 +1504,18 @@ void Timeline::editPaste(ClipBoard *clipboard)
 			return;
 		}
 		
+		// a timeline is not to be used inside itself
+		for ( int i = 0; i < list->count(); ++i ) {
+			foreach ( Clip *c, *list->at( i ) ) {
+				Scene *inside = c->getSource()->getTimeline();
+				if ( inside && (inside == scene || inside->shows( scene )) ) {
+					clipboard->deleteClips(list);
+					topParent->showStatus( tr("A timeline can not be used inside itself.") );
+					return;
+				}
+			}
+		}
+
 		double oldPos = -1;
 		for (int i = 0; i < list->count(); ++i) {
 			if (list->at(i)->count()) {
@@ -1639,6 +1651,14 @@ void Timeline::addSelectionToTimeline()
 		}
 	}
 	
+	clipsAdded( added, activeTrack, empty );
+}
+
+
+
+// the clips put in the scene: their views, and the undo
+void Timeline::clipsAdded( const QList<Clip*> &added, int activeTrack, bool empty )
+{
 	int n = 0;
 	for (int j = 0; j < added.count(); ++j) {
 		Clip *clip = added.at(j);
@@ -1666,6 +1686,32 @@ void Timeline::addSelectionToTimeline()
 	if ( empty ) {
 		emit clipAddedToTimeline(added.first()->getProfile());
 	}
+}
+
+
+
+bool Timeline::insertTimeline( Scene *other )
+{
+	// not itself, nor one which shows this one
+	if ( other == scene || other->shows( scene ) ) {
+		topParent->showStatus( tr("A timeline can not be used inside itself.") );
+		return false;
+	}
+
+	bool empty = topParent->getSampler()->isProjectEmpty();
+	int activeTrack = cursor->getActiveTrack();
+	double clipPos = (cursor->x() * zoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
+	Source *source = other->source();
+	Clip *c = scene->createClip( source, clipPos, source->getTrimStart(), source->getTrimLength() );
+	if ( !scene->canMove( c, c->length(), clipPos, activeTrack ) ) {
+		delete c;
+		topParent->showStatus( tr("No room to put the timeline here.") );
+		return false;
+	}
+	c->setPosition( clipPos );
+	scene->addClip( c, activeTrack );
+	clipsAdded( QList<Clip*>() << c, activeTrack, empty );
+	return true;
 }
 
 
@@ -1982,7 +2028,7 @@ void Timeline::commandRoll( Clip *left, Clip *right, int track, double delta )
 void Timeline::clipItemSlip( ClipViewItem *clip, QPointF mouse, QPointF clipStartMouse )
 {
 	Clip *c = clip->getClip();
-	if ( c->getSource()->getType() != InputBase::FFMPEG )
+	if ( !c->getSource()->isTimed() )
 		return;
 	if ( slipping != c ) {
 		slipping = c;
@@ -2504,6 +2550,9 @@ void Timeline::dropGroupDrag()
 void Timeline::clipThumbRequest( ClipViewItem *it, bool start )
 {
 	Clip *c = it->getClip();
+	// not a file
+	if ( c->getType() == InputBase::TIMELINE )
+		return;
 	double pts = c->start();
 	bool neg = c->getSpeed() < 0;
 	if ( (neg && start) || (!neg && !start) ) {

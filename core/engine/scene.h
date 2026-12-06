@@ -20,6 +20,14 @@ public:
 	// what the tabs show; empty if it has none
 	QString name() const { return sceneName; }
 	void setName( const QString &n ) { sceneName = n; }
+	// what tells it from the others, kept in the project file: the clips showing it name it so
+	QString id() const { return sceneId; }
+	void setId( const QString &i ) { sceneId = i; }
+	// The source to make a clip of it in another timeline, made when needed and deleted with the scene. Its
+	// duration and name are those of the timeline now.
+	Source* source();
+	// brings the source up to date, if one was made
+	void refreshSource() { if ( asSource ) source(); }
 	bool setProfile( Profile &p );
 	// What a change of the frame rate does to the keys of the animations (nothing is changed): the keys moved to another frame
 	// and the ones merged with another key.
@@ -128,7 +136,8 @@ private:
 	
 	QList<ScenePlayer*> players;
 	Profile profile;
-	QString sceneName;
+	QString sceneName, sceneId;
+	Source *asSource;
 	double zoneIn, zoneOut;
 };
 

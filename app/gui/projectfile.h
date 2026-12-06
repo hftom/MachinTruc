@@ -24,7 +24,8 @@ public:
 	
 private:
 	void readSource( QDomElement &element );
-	void readScene( QDomElement &element );
+	void createScene( QDomElement &element );
+	void readScene( QDomElement &element, Scene *scene );
 	void readTrack( QDomElement &element, Scene *scene, int index );
 	void readClip( QDomElement &element, Scene *scene, int trackIndex );
 	void readTransition( QDomElement &element, Clip *clip );

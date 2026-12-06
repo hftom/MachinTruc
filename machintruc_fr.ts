@@ -3718,6 +3718,14 @@ Voulez-vous le remplacer ?</translation>
         <source>No room to paste the clips here.</source>
         <translation>Pas de place pour coller les clips ici.</translation>
     </message>
+    <message>
+        <source>A timeline can not be used inside itself.</source>
+        <translation>Une timeline ne peut pas être utilisée dans elle-même.</translation>
+    </message>
+    <message>
+        <source>No room to put the timeline here.</source>
+        <translation>Pas de place pour mettre la timeline ici.</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -4232,6 +4240,22 @@ Les fichiers sont conservés.</translation>
     <message>
         <source>Rename...</source>
         <translation>Renommer...</translation>
+    </message>
+    <message>
+        <source>Insert a timeline</source>
+        <translation>Insérer une timeline</translation>
+    </message>
+    <message>
+        <source>Open the timeline of the clip</source>
+        <translation>Ouvrir la timeline du clip</translation>
+    </message>
+    <message>
+        <source>Insert in the timeline shown</source>
+        <translation>Insérer dans la timeline affichée</translation>
+    </message>
+    <message>
+        <source>This timeline is used in &quot;%1&quot;.</source>
+        <translation>Cette timeline est utilisée dans « %1 ».</translation>
     </message>
 </context>
 <context>

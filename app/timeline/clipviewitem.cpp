@@ -344,6 +344,11 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 	inside.setWidth( inside.width() - 2 );
 	inside.setHeight( inside.height() - 2 );
 	QString label = QFileInfo(filename).fileName();
+	if ( clip->getSource()->getType() == InputBase::TIMELINE ) {
+		// another timeline: named as its tab, over a tint
+		label = clip->getSource()->getDisplayName();
+		painter->fillRect( inside, QColor( 0, 170, 150, 70 ) );
+	}
 	if ( clip->getSource()->getType() == InputBase::GLSL ) {
 		for ( int i = 0; i < clip->videoFilters.count(); ++i ) {
 			GLTitle *title = dynamic_cast<GLTitle*>( clip->videoFilters.at( i ).data() );

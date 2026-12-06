@@ -791,6 +791,56 @@ void TestPlayback::timelineInsideAnotherShowsAsItsPictures()
 	}
 	p->readCorner = false;
 
+	// played, forward and backward, stepped, and drawn again as an effect page does
+	for ( int round = 0; round < 3; ++round ) {
+		sampler->slideSeek( 5 * SECONDS, false );
+		QTest::qWait( 200 );
+		sampler->play( true );
+		p->waitFrames( 20 );
+		sampler->play( false );
+		QTest::qWait( 200 );
+		sampler->updateFrame();
+		QTest::qWait( 200 );
+		sampler->wheelSeek( 3 );
+		QTest::qWait( 200 );
+		sampler->wheelSeek( -4 );
+		QTest::qWait( 200 );
+		sampler->updateFrame();
+		sampler->play( true, true );
+		p->waitFrames( 20 );
+		sampler->play( false );
+		QTest::qWait( 300 );
+	}
+	QVERIFY( !p->shown.isEmpty() );
+
+	// as the second of a transition, drawn again where the transition is
+	Scene *joined = sampler->addTimeline();
+	joined->addClip( joined->createClip( image, 0, 0, 10 * SECONDS ), 0 );
+	joined->addClip( joined->createClip( nested, 8 * SECONDS, 0, 10 * SECONDS ), 0 );
+	QVERIFY( joined->tracks[0]->clipAt( 1 )->getTransition() );
+	QVERIFY( sampler->selectTimeline( sampler->getSceneList().indexOf( joined ), 0 ) );
+	for ( int round = 0; round < 3; ++round ) {
+		sampler->slideSeek( 9 * SECONDS, false );
+		QTest::qWait( 300 );
+		sampler->updateFrame();
+		QTest::qWait( 300 );
+	}
+	QVERIFY( !p->shown.isEmpty() );
+
+	// and played through, forward then backward
+	for ( int way = 0; way < 2; ++way ) {
+		sampler->slideSeek( (way ? 11.5 : 7.0) * SECONDS, false );
+		QTest::qWait( 300 );
+		p->shown.clear();
+		sampler->play( true, way );
+		p->waitFrames( 70 );
+		sampler->play( false );
+		QTest::qWait( 300 );
+		QVERIFY( p->shown.count() > 40 );
+		// into the transition, from before it or from after it
+		QVERIFY2( way ? p->shown.last() < 10 * 25 : p->shown.last() > 9 * 25, qPrintable( QString( "way %1, ended at %2" ).arg( way ).arg( p->shown.last() ) ) );
+	}
+
 	// the one showing is not to show itself
 	QVERIFY( outer->shows( inner ) && !inner->shows( outer ) && !outer->shows( outer ) );
 

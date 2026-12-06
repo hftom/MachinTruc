@@ -19,6 +19,11 @@ private slots:
 	void severalClipsOfATrackAreCopiedToAnother();
 	void clipsOfSeveralTracksAreCopiedToAnother();
 	void refusedPasteIsSaid();
+	void aTimelineIsAClipOfAnother();
+	void aTimelineIsNotLongerThanItIs();
+	void aTimelineIsNotUsedInsideItself();
+	void aTimelineUsedElsewhereIsNotDeleted();
+	void nestedTimelinesAreSavedAndReadBack();
 };
 
 DECLARE_TEST(TestTimelines)

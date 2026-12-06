@@ -130,6 +130,8 @@ bool Sampler::selectTimeline( int index, double leavingPts )
 		metronom->flush();
 
 	Scene *leaving = timelineScene;
+	// what shows it has its length
+	leaving->refreshSource();
 	ScenePlayer *left = playerOf( leaving );
 	{
 		QMutexLocker ml( &leaving->mutex );
@@ -175,6 +177,22 @@ Scene* Sampler::addTimeline( int copyOf )
 	}
 	sceneList.append( s );
 	return s;
+}
+
+
+
+QList<Scene*> Sampler::timelinesShowing( Scene *scene )
+{
+	QList<Scene*> list;
+	foreach ( Scene *s, sceneList ) {
+		foreach ( Track *t, s->tracks ) {
+			for ( int i = 0; i < t->clipCount(); ++i ) {
+				if ( t->clipAt( i )->getSource()->getTimeline() == scene && !list.contains( s ) )
+					list.append( s );
+			}
+		}
+	}
+	return list;
 }
 
 
@@ -274,6 +292,8 @@ bool Sampler::setProfile( Profile p )
 		bool b = sceneList[i]->setProfile( p );
 		if ( !b )
 			ok = false;
+		// what shows it follows the project
+		sceneList[i]->refreshSource();
 	}
 
 	requestSeek( currentPTS() );
@@ -979,7 +999,8 @@ int Sampler::updateVideoFrame( Frame *dst )
 		return 0;
 	// A timeline shown inside is a texture which is not kept in the copy of the sample: it is made again.
 	foreach ( FrameSample *fs, dst->sample->frames ) {
-		if ( fs->frame && fs->frame->type() == Frame::GLTEXTURE )
+		if ( (fs->frame && fs->frame->type() == Frame::GLTEXTURE)
+			|| (fs->transitionFrame.frame && fs->transitionFrame.frame->type() == Frame::GLTEXTURE) )
 			return 0;
 	}
 

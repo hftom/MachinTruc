@@ -1,3 +1,4 @@
+#include <QUuid>
 #include <QDebug>
 
 #include "engine/util.h"
@@ -8,6 +9,7 @@
 
 Scene::Scene( Profile p )
 	: profile( p ),
+	asSource( NULL ),
 	zoneIn( -1 ),
 	zoneOut( -1 )
 {
@@ -18,6 +20,8 @@ Scene::Scene( Profile p )
 Scene::~Scene()
 {
 	drain();
+	if ( asSource )
+		asSource->release();
 	foreach ( ScenePlayer *p, players )
 		p->pScene = NULL;
 	while ( tracks.count() )
@@ -451,11 +455,11 @@ bool Scene::canResizeStart( Clip *clip, double &newPos, double endPos, int track
 	if ( newLength < profile.getVideoFrameDuration() )
 		return false;
 	if ( clip->getSpeed() < 0 ) {
-		if ( clip->getSource()->getType() == InputBase::FFMPEG && clip->start() + (newLength * qAbs(clip->getSpeed())) > end )
+		if ( clip->getSource()->isTimed() && clip->start() + (newLength * qAbs(clip->getSpeed())) > end )
 			return false;
 	}
 	else {
-		if ( clip->getSource()->getType() == InputBase::FFMPEG && clip->start() + ((newPos - clip->position()) * qAbs(clip->getSpeed())) < start )
+		if ( clip->getSource()->isTimed() && clip->start() + ((newPos - clip->position()) * qAbs(clip->getSpeed())) < start )
 			return false;
 	}
 	
@@ -492,7 +496,7 @@ void Scene::resizeStart( Clip *clip, double newPos, double newLength, int track 
 	removeTransitions( clip, track, track, insert, newPos, newLength, margin );
 	t->removeClip( clip );
 	t->insertClipAt( clip, insert );
-	if ( clip->getSource()->getType() == InputBase::FFMPEG && clip->getSpeed() >= 0 )
+	if ( clip->getSource()->isTimed() && clip->getSpeed() >= 0 )
 		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
 	clip->setLength( newLength );
 	clip->setPosition( newPos );
@@ -606,7 +610,7 @@ double Scene::minLength( Clip *clip, int track )
 double Scene::maxLength( Clip *clip, bool atStart )
 {
 	// pictures and generators last as long as wanted
-	if ( clip->getSource()->getType() != InputBase::FFMPEG )
+	if ( !clip->getSource()->isTimed() )
 		return 1e15;
 	double frame = profile.getVideoFrameDuration();
 	double speed = qAbs( clip->getSpeed() );
@@ -659,7 +663,7 @@ void Scene::roll( Clip *left, Clip *right, double delta )
 
 double Scene::slipStart( Clip *clip, double delta )
 {
-	if ( clip->getSource()->getType() != InputBase::FFMPEG )
+	if ( !clip->getSource()->isTimed() )
 		return clip->start();
 	double speed = clip->getSpeed();
 	double used = clip->length() * qAbs( speed );
@@ -702,7 +706,7 @@ bool Scene::canTrim( Clip *clip, int track, bool atStart, double &newLength, boo
 void Scene::trimClip( Clip *clip, bool atStart, double newLength )
 {
 	QMutexLocker ml( &mutex );
-	if ( clip->getSource()->getType() == InputBase::FFMPEG && atStart == (clip->getSpeed() >= 0) )
+	if ( clip->getSource()->isTimed() && atStart == (clip->getSpeed() >= 0) )
 		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
 	clip->setLength( newLength );
 	forgetInput( clip );
@@ -721,13 +725,13 @@ bool Scene::canResize( Clip *clip, double &newLength, int track )
 		return false;
 	}
 	if ( clip->getSpeed() < 0 ) {
-		if ( clip->getSource()->getType() == InputBase::FFMPEG && clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) < start ) {
+		if ( clip->getSource()->isTimed() && clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) < start ) {
 			qDebug() << "canResize: clip start would be before stream start";
 			return false;
 		}
 	}
 	else {
-		if ( clip->getSource()->getType() == InputBase::FFMPEG && clip->start() + (newLength * qAbs(clip->getSpeed())) > end + margin ) {
+		if ( clip->getSource()->isTimed() && clip->start() + (newLength * qAbs(clip->getSpeed())) > end + margin ) {
 			qDebug() << "clip->start" << clip->start();
 			qDebug() << "newLength" << newLength;
 			qDebug() << "clip->getSpeed()" << clip->getSpeed();
@@ -753,7 +757,7 @@ void Scene::resize( Clip *clip, double newLength, int track )
 	double margin = profile.getVideoFrameDuration() / 4.0;
 	removeTransitions( clip, track, track, tracks[track]->indexOf( clip ), clip->position(), newLength, margin );
 	double old = clip->position() + clip->length();
-	if ( clip->getSource()->getType() == InputBase::FFMPEG && clip->getSpeed() < 0 )
+	if ( clip->getSource()->isTimed() && clip->getSpeed() < 0 )
 		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
 	clip->setLength( newLength );
 	updateTransitions( clip, track, margin );
@@ -1099,6 +1103,26 @@ void Scene::changed( double begin, double end )
 {
 	foreach ( ScenePlayer *p, players )
 		p->update = p->pts > begin - FORWARDLOOKUP && p->pts < end + FORWARDLOOKUP;
+}
+
+
+
+Source* Scene::source()
+{
+	if ( sceneId.isEmpty() )
+		sceneId = QUuid::createUuid().toString().mid( 1, 36 );
+	Profile p = profile;
+	p.setStreamStartTime( 0 );
+	p.setStreamDuration( qMax( getDuration(), profile.getVideoFrameDuration() ) );
+	p.setHasVideo( true );
+	p.setHasAudio( false );
+	if ( !asSource ) {
+		asSource = new Source( InputBase::TIMELINE, "timeline:" + sceneId, p );
+		asSource->setTimeline( this );
+	}
+	asSource->setTimelineProfile( p );
+	asSource->setDisplayName( sceneName );
+	return asSource;
 }
 
 

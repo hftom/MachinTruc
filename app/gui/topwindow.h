@@ -267,6 +267,9 @@ private slots:
 	void renameTimeline( int index = -1 );
 	void deleteTimeline( int index = -1 );
 	void timelineTabMenu( const QPoint &pos );
+	// a clip of the timeline, in the one shown
+	void insertTimeline( int index );
+	void openClipTimeline();
 	void animEditorSeek( double pts );
 	void animGraphRestored( QList<Parameter*> params );
 	
@@ -365,6 +368,8 @@ private:
 	QString timelineName( int index );
 	QTabBar *timelineTabs;
 	QAction *newTimelineAction, *duplicateTimelineAction, *renameTimelineAction, *deleteTimelineAction;
+	QAction *openClipTimelineAction;
+	QMenu *insertTimelineMenu;
 	
 signals:
 	void startOSDTimer( bool );
