@@ -4,3 +4,6 @@ TODO
 - nested timeline
 - multicam
 - project audio params (samplerate, layout)
+- memory grows while dragging the playhead (about 1.2 to 1.7 GB in 2 minutes on a 5 tracks timeline): not a leak,
+  the heap of glibc is fragmented by its arenas (one per thread); with MALLOC_ARENA_MAX=1 it stays at about 1 GB.
+  To try: mallopt( M_ARENA_MAX, n ) at the start on Linux, measuring 1, 2 and 4 arenas and the speed of decoding
