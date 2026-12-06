@@ -16,6 +16,7 @@
 #include "gui/xmlizer.h"
 
 #include "gui/effectdemo.h"
+#include "vfx/glstabilize.h"
 #include "input/input_ff.h"
 
 #include "testeffects.h"
@@ -503,6 +504,100 @@ void TestEffects::cropHandles()
 	f->ovdUpdate( "translate", QPointF( W, 0 ) );
 	QVERIFY( qAbs( param( *f, "left" )->value.toDouble() - 30 ) < 0.01 );
 	QVERIFY( qAbs( param( *f, "right" )->value.toDouble() ) < 0.01 );
+}
+
+
+
+// the picture moved by a fraction of a pixel and zoomed keeps its fine detail
+void TestEffects::stabilizeKeepsTheDetail()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	// fine detail: one pixel noise, in grey levels the transfer curve does not bend much
+	QImage source( W, H, QImage::Format_ARGB32 );
+	unsigned seed = 12345;
+	for ( int y = 0; y < H; ++y ) {
+		for ( int x = 0; x < W; ++x ) {
+			seed = seed * 1664525u + 1013904223u;
+			int v = 90 + ( ( seed >> 16 ) % 80 );
+			source.setPixel( x, y, qRgb( v, v, v ) );
+		}
+	}
+
+	const float shiftX = 0.37f, shiftY = -0.61f, zoomPercent = 3.0f;
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLStabilize" );
+	GLStabilize *stab = static_cast<GLStabilize*>( f.data() );
+	QList<StabilizeTransform> *list = new QList<StabilizeTransform>();
+	list->append( StabilizeTransform( 0, shiftX, shiftY, 0, zoomPercent ) );
+	list->append( StabilizeTransform( MICROSECOND / 25, shiftX, shiftY, 0, zoomPercent ) );
+	stab->transforms = list;
+	QImage out = renderOnce( f, source );
+	stab->transforms = NULL;
+	delete list;
+
+	// the position in the input of each pixel, as the shader computes it
+	auto grey = [&]( int x, int y ) { return qGray( source.pixel( qBound( 0, x, W - 1 ), qBound( 0, y, H - 1 ) ) ) / 255.0; };
+	auto linear = []( double v ) { return v < 0.081 ? v / 4.5 : pow( ( v + 0.099 ) / 1.099, 1 / 0.45 ); };
+	auto encode = []( double l ) { return l < 0.018 ? l * 4.5 : 1.099 * pow( l, 0.45 ) - 0.099; };
+	auto catmull = []( double f, double w[4] ) {
+		w[0] = -0.5 * f * f * f + f * f - 0.5 * f;
+		w[1] = 1.5 * f * f * f - 2.5 * f * f + 1;
+		w[2] = -1.5 * f * f * f + 2 * f * f + 0.5 * f;
+		w[3] = 0.5 * f * f * f - 0.5 * f * f;
+	};
+	const double zoom = 1.0 - zoomPercent / 100.0;
+	QImage bicubic( W, H, QImage::Format_ARGB32 ), bilinear( W, H, QImage::Format_ARGB32 );
+	for ( int y = 0; y < H; ++y ) {
+		for ( int x = 0; x < W; ++x ) {
+			double px = ( ( ( x + 0.5 ) / W - 0.5 ) * zoom - shiftX / W + 0.5 ) * W - 0.5;
+			double py = ( ( ( y + 0.5 ) / H - 0.5 ) * zoom - shiftY / H + 0.5 ) * H - 0.5;
+			int bx = floor( px ), by = floor( py );
+			double fx = px - bx, fy = py - by, wx[4], wy[4], sum = 0;
+			catmull( fx, wx );
+			catmull( fy, wy );
+			for ( int j = 0; j < 4; ++j )
+				for ( int i = 0; i < 4; ++i )
+					sum += wy[j] * wx[i] * linear( grey( bx - 1 + i, by - 1 + j ) );
+			int v = qBound( 0, qRound( encode( qBound( 0.0, sum, 1.0 ) ) * 255 ), 255 );
+			bicubic.setPixel( x, y, qRgb( v, v, v ) );
+			// what the bilinear texture would give
+			double lin = ( linear( grey( bx, by ) ) * ( 1 - fx ) + linear( grey( bx + 1, by ) ) * fx ) * ( 1 - fy )
+				+ ( linear( grey( bx, by + 1 ) ) * ( 1 - fx ) + linear( grey( bx + 1, by + 1 ) ) * fx ) * fy;
+			v = qBound( 0, qRound( encode( lin ) * 255 ), 255 );
+			bilinear.setPixel( x, y, qRgb( v, v, v ) );
+		}
+	}
+
+	// the same as the reference, but at the borders where the clamping differs
+	double worst = 0, sumDiff = 0;
+	int n = 0;
+	for ( int y = 4; y < H - 4; ++y ) {
+		for ( int x = 4; x < W - 4; ++x ) {
+			double d = qAbs( qGray( out.pixel( x, y ) ) - qGray( bicubic.pixel( x, y ) ) );
+			worst = qMax( worst, d );
+			sumDiff += d;
+			++n;
+		}
+	}
+	QVERIFY2( sumDiff / n < 1.0 && worst < 6, qPrintable( QString( "mean %1 worst %2" ).arg( sumDiff / n ).arg( worst ) ) );
+
+	// detail kept: the variance of the laplacian
+	auto detail = []( const QImage &image ) {
+		double s = 0, s2 = 0;
+		int count = 0;
+		for ( int y = 4; y < H - 4; ++y ) {
+			for ( int x = 4; x < W - 4; ++x ) {
+				double l = -4 * qGray( image.pixel( x, y ) ) + qGray( image.pixel( x - 1, y ) ) + qGray( image.pixel( x + 1, y ) )
+					+ qGray( image.pixel( x, y - 1 ) ) + qGray( image.pixel( x, y + 1 ) );
+				s += l;
+				s2 += l * l;
+				++count;
+			}
+		}
+		return s2 / count - ( s / count ) * ( s / count );
+	};
+	double kept = detail( out ), bilinearKept = detail( bilinear );
+	QVERIFY2( kept > bilinearKept * 1.3, qPrintable( QString( "%1 against %2" ).arg( kept ).arg( bilinearKept ) ) );
 }
 
 

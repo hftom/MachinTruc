@@ -46,6 +46,9 @@ public:
 		
 		float cosSin[2] = { zoom * (float)cos( angle ),  zoom * (float)sin( angle ) };
 		set_uniform_vec2( glsl_program_num, prefix, "cosSin", cosSin );
+
+		float size[2] = { iwidth, iheight };
+		set_uniform_vec2( glsl_program_num, prefix, "size", size );
 	}
 
 private:
