@@ -1,5 +1,7 @@
 #include "testwindow.h"
 #include "timeline/timelineoverview.h"
+#include "timeline/timelinegraphicsview.h"
+#include "timeline/trackmargin.h"
 
 #include <QGraphicsSceneHoverEvent>
 #include <QGraphicsSceneMouseEvent>
@@ -9,6 +11,7 @@
 #include <QFileInfo>
 #include <QListView>
 #include <QPainter>
+#include <QPixmap>
 #include <QTextDocument>
 
 #include "animation/animeditor.h"
@@ -492,6 +495,23 @@ void TestInterface::statusBarElsewhere()
 	last.setParentItem( NULL );
 	get()->quitEditor();
 	QVERIFY( plainText( bar ).isEmpty() );
+}
+
+
+
+// the view of the animation editor is the one of the timeline, without its margin
+// for the active track, which takes a timeline for its scene
+void TestInterface::animationEditorIsDrawn()
+{
+	AnimEditor *editor = get()->animEditor;
+	QVERIFY( editor->graphicsView->viewportMargins() == QMargins() );
+	QVERIFY( !editor->graphicsView->trackMargin() );
+	editor->resize( 600, 300 );
+	QPixmap picture = editor->grab();
+	QVERIFY( !picture.isNull() );
+	// the timeline has its margin
+	QVERIFY( get()->timelineView->viewportMargins().left() == TRACKMARGINWIDTH );
+	QVERIFY( get()->timelineView->trackMargin() );
 }
 
 

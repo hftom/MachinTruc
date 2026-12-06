@@ -107,6 +107,7 @@ TopWindow::TopWindow()
 	timeline = new Timeline( this, &undoStack );
 
 	timelineView = new TimelineGraphicsView( 0 );
+	timelineView->addTrackMargin();
 	timelineView->setFocusPolicy( Qt::NoFocus );
 	timelineView->setAlignment( Qt::AlignLeft | Qt::AlignTop );
 	timelineView->setScene( timeline );

@@ -13,23 +13,30 @@ class TimelineGraphicsView : public QGraphicsView
 {
 	Q_OBJECT
 public:
-	TimelineGraphicsView( QWidget *parent ) : QGraphicsView( parent ) {
+	TimelineGraphicsView( QWidget *parent ) : QGraphicsView( parent ), margin( NULL ) {
 		setMouseTracking( true );
+	}
+
+	// Only for the view of a timeline: the margin takes a timeline for the scene,
+	// and the animation editor uses this class too.
+	void addTrackMargin() {
+		if ( margin )
+			return;
 		// the tracks start after the margin: nothing of them is hidden
 		setViewportMargins( TRACKMARGINWIDTH, 0, 0, 0 );
 		margin = new TrackMargin( this );
+		placeMargin();
 	}
 
 	TrackMargin* trackMargin() { return margin; }
 
 public slots:
-	void updateMargin() { margin->update(); }
+	void updateMargin() { if ( margin ) margin->update(); }
 
 protected:
 	void resizeEvent( QResizeEvent *e ) {
 		QGraphicsView::resizeEvent( e );
-		QRect r = viewport()->geometry();
-		margin->setGeometry( r.left() - TRACKMARGINWIDTH, r.top(), TRACKMARGINWIDTH, r.height() );
+		placeMargin();
 		emit sizeChanged( e->size() ); 
 	}
 	
@@ -39,7 +46,7 @@ protected:
 		if ( dy )
 			viewport()->update();
 		emit scrolled( mapToScene( 0, 0 ).y() );
-		margin->update();
+		updateMargin();
 	}
 
 	virtual void mouseMoveEvent( QMouseEvent *event ) {
@@ -59,6 +66,13 @@ signals:
 	void scrolled( qreal top );
 
 private:
+	void placeMargin() {
+		if ( !margin )
+			return;
+		QRect r = viewport()->geometry();
+		margin->setGeometry( r.left() - TRACKMARGINWIDTH, r.top(), TRACKMARGINWIDTH, r.height() );
+	}
+
 	TrackMargin *margin;
 };
 

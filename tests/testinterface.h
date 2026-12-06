@@ -18,6 +18,7 @@ private slots:
 	void statusBarOverTheTimeline();
 	void statusBarElsewhere();
 	void cropHandlesOnTheVideo();
+	void animationEditorIsDrawn();
 };
 
 DECLARE_TEST(TestInterface)
