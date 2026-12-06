@@ -9,8 +9,16 @@ Sampler::Sampler()
 	: playBackward( false ),
 	bufferedPlaybackPts( -1 ),
 	composerAhead( false ),
+	sliding( false ),
+	slideAsked( false ),
+	slideSound( false ),
+	slidePts( 0 ),
+	slideResume( false ),
 	demoShown( false )
 {
+	slideResumeTimer.setSingleShot( true );
+	slideResumeTimer.setInterval( 150 );
+	connect( &slideResumeTimer, SIGNAL(timeout()), this, SLOT(resumeAfterSlide()) );
 	metronom = new Metronom( &playbackBuffer );
 	composer = new Composer( this, &playbackBuffer );
 	connect( composer, SIGNAL(newFrame(Frame*)), this, SIGNAL(newFrame(Frame*)) );
@@ -264,6 +272,8 @@ void Sampler::loadPreview( Source *source, double length )
 
 void Sampler::stopComposer()
 {
+	slideResume = false;
+	slideResumeTimer.stop();
 	if ( composer->isPlaying() ) {
 		composer->play( false );
 		emit paused( true );
@@ -295,6 +305,8 @@ void Sampler::setMetronomContext( QGLWidget *shared )
 
 bool Sampler::play( bool b, bool backward )
 {
+	slideResume = false;
+	slideResumeTimer.stop();
 	// not before the video widgets are ready
 	if ( b && !metronom->hasContext() )
 		return false;
@@ -332,16 +344,16 @@ void Sampler::flushQueuedFrames()
 
 // The composer seeks in its own thread, later: what is asked now must not be
 // overridden by a play() coming before it has done so.
-void Sampler::requestSeek( double p, bool backward )
+void Sampler::requestSeek( double p, bool backward, bool sound )
 {
 	composerAhead = false;
-	composer->seekTo( p, backward );
+	composer->seekTo( p, backward, true, sound );
 }
 
 
 
 // goes on with the frame following the one on screen
-void Sampler::seekAfterShownFrame()
+void Sampler::seekAfterShownFrame( bool sound )
 {
 	Frame *last = metronom->getLastFrame();
 	if ( !last ) {
@@ -349,21 +361,50 @@ void Sampler::seekAfterShownFrame()
 		return;
 	}
 	double step = last->profile.getVideoFrameDuration();
-	requestSeek( last->pts() + (playBackward ? -step : step), playBackward );
+	requestSeek( last->pts() + (playBackward ? -step : step), playBackward, sound );
 }
 
 
 
-void Sampler::slideSeek( double p )
+void Sampler::slideSeek( double p, bool sound )
 {
-	bool play = composer->isPlaying();
-	stopComposer();
-	metronom->flush();
-	requestSeek( p );
-	if (play) {
-		composer->play(true);
-		emit paused(false);
+	// Stopping lets the events in: the moves of the mouse which were waiting are
+	// taken in the middle of this one. The last position asked is the one to go to,
+	// not the one of the call which comes back last.
+	slideAsked = true;
+	slidePts = p;
+	slideSound = sound;
+	if ( sliding )
+		return;
+
+	sliding = true;
+	bool play = composer->isPlaying() || slideResume;
+	while ( slideAsked ) {
+		slideAsked = false;
+		stopComposer();
+		metronom->flush();
+		if ( slideAsked )
+			continue;
+		requestSeek( slidePts, false, slideSound );
 	}
+	sliding = false;
+	// While the playhead moves, it is heard as when stopped. The playback goes on
+	// when it stops moving.
+	if ( play ) {
+		slideResume = true;
+		slideResumeTimer.start();
+	}
+}
+
+
+
+void Sampler::resumeAfterSlide()
+{
+	if ( !slideResume )
+		return;
+	slideResume = false;
+	composer->play( true );
+	emit paused( false );
 }
 
 
@@ -380,7 +421,7 @@ void Sampler::wheelSeek( int a )
 			composer->frameByFrameSetPlaybackBuffer( backward );
 		}
 		else if ( composerAhead ) {
-			seekAfterShownFrame();
+			seekAfterShownFrame( true );
 		}
 		else {
 			composer->frameByFrame();

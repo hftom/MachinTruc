@@ -205,6 +205,16 @@ void Metronom::unlockLastFrame()
 
 
 
+void Metronom::scrubSound( const QByteArray &sound, const Profile &profile )
+{
+	if ( renderMode )
+		return;
+	ao.scrub( (const uint8_t*)sound.constData(), sound.size(),
+		profile.getAudioFormat() == Profile::SAMPLE_FMT_32F, profile.getAudioChannels() );
+}
+
+
+
 void Metronom::flush()
 {
 	Frame *f;

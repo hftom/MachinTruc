@@ -12,7 +12,9 @@ AudioOutSDL::AudioOutSDL()
 	bufferOffset( 0 ),
 	readData( NULL ),
 	readUserData( NULL ),
-	running( false )
+	running( false ),
+	scrubOffset( 0 ),
+	scrubEnabled( true )
 {
 	buffer = (uint8_t*)malloc( bufferSize );
 	Profile p;
@@ -54,7 +56,10 @@ void AudioOutSDL::setPlaybackBuffer( PlaybackBuffer *pb )
 void AudioOutSDL::go()
 {
 	meter.reset();
+	mutex.lock();
+	clearScrub();
 	running = true;
+	mutex.unlock();
 	SDL_PauseAudio( 0 );
 }
 
@@ -70,7 +75,62 @@ void AudioOutSDL::stop()
 	
 	mutex.lock();
 	bufferLen = bufferOffset = 0;
+	clearScrub();
 	mutex.unlock();
+}
+
+
+
+void AudioOutSDL::clearScrub()
+{
+	scrubData.clear();
+	scrubOffset = 0;
+}
+
+
+
+void AudioOutSDL::setScrubEnabled( bool b )
+{
+	QMutexLocker ml( &mutex );
+	scrubEnabled = b;
+	if ( !b )
+		clearScrub();
+}
+
+
+
+// Short fades at both ends, or each piece would start and end with a click.
+template <class T> static void fadeEnds( T *data, int samples, int channels )
+{
+	// 2 ms
+	int fade = qMin( DEFAULTSAMPLERATE / 500, samples / 2 );
+	for ( int i = 0; i < fade; ++i ) {
+		float gain = (float)i / fade;
+		for ( int c = 0; c < channels; ++c ) {
+			data[i * channels + c] *= gain;
+			data[(samples - 1 - i) * channels + c] *= gain;
+		}
+	}
+}
+
+
+
+void AudioOutSDL::scrub( const uint8_t *data, int bytes, bool floats, int channels )
+{
+	{
+		QMutexLocker ml( &mutex );
+		if ( running || !scrubEnabled || bytes <= 0 || channels <= 0 )
+			return;
+		scrubData = QByteArray( (const char*)data, bytes );
+		scrubOffset = 0;
+		if ( floats )
+			fadeEnds( (float*)scrubData.data(), bytes / (channels * (int)sizeof(float)), channels );
+		else
+			fadeEnds( (int16_t*)scrubData.data(), bytes / (channels * (int)sizeof(int16_t)), channels );
+	}
+	// not with the mutex held: the callback takes it while holding the device.
+	// The device then keeps playing silence until the next play or stop.
+	SDL_PauseAudio( 0 );
 }
 
 
@@ -90,6 +150,17 @@ void AudioOutSDL::streamRequestCallback( void *userdata, uint8_t *stream, int le
 
 	if ( !ao->readData ) {
 		return;
+	}
+	{
+		// not playing: only the piece of sound asked while the playhead moves
+		QMutexLocker ml( &ao->mutex );
+		if ( !ao->running ) {
+			int n = qMin( len, ao->scrubData.size() - ao->scrubOffset );
+			memcpy( stream, ao->scrubData.constData() + ao->scrubOffset, n );
+			memset( stream + n, 0, len - n );
+			ao->scrubOffset += n;
+			return;
+		}
 	}
 	struct timeval tv;
 	gettimeofday( &tv, NULL );

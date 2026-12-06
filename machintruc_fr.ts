@@ -3757,7 +3757,7 @@ Merci d&apos;avoir regardé</translation>
     <message>
         <location filename="app/gui/topwindow.cpp" line="327"/>
         <location filename="app/gui/topwindow.cpp" line="335"/>
-        <location filename="app/gui/topwindow.cpp" line="502"/>
+        <location filename="app/gui/topwindow.cpp" line="508"/>
         <source>Advice</source>
         <translation>Astuce</translation>
     </message>
@@ -3766,7 +3766,7 @@ Merci d&apos;avoir regardé</translation>
         <translation type="vanished">Maintenez la touche MAJ avant de déplacer un clip pour déplacer aussi tous les clips à sa droite.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="503"/>
+        <location filename="app/gui/topwindow.cpp" line="509"/>
         <source>Hold down the SHIFT key before dragging a clip to also move all the clips on its right side.
 Hold down CTRL and SHIFT to do it on all tracks.
 Hold down CTRL alone to move without snapping.</source>
@@ -3775,179 +3775,179 @@ Maintenez CTRL et MAJ pour le faire sur toutes les pistes.
 Maintenez CTRL seule pour déplacer sans aimantation.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="534"/>
+        <location filename="app/gui/topwindow.cpp" line="540"/>
         <source>Unsaved changes</source>
         <translation>Modifications non enregistrées</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="535"/>
+        <location filename="app/gui/topwindow.cpp" line="541"/>
         <source>This project has been modified.
 Do you want to save your changes?</source>
         <translation>Ce projet a été modifié.
 Voulez-vous enregistrer les modifications ?</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="566"/>
+        <location filename="app/gui/topwindow.cpp" line="572"/>
         <source>Auto Recovery found and loaded.</source>
         <translation>Auto-récupération effectuée.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="571"/>
+        <location filename="app/gui/topwindow.cpp" line="577"/>
         <source>Auto Recovery failed.
 The file seems corrupted.</source>
         <translation>Échec de la récupération.
 Le fichier semble corrompu.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="617"/>
-        <location filename="app/gui/topwindow.cpp" line="765"/>
+        <location filename="app/gui/topwindow.cpp" line="623"/>
+        <location filename="app/gui/topwindow.cpp" line="772"/>
         <source>Running jobs</source>
         <translation>Tâches en cours</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="618"/>
+        <location filename="app/gui/topwindow.cpp" line="624"/>
         <source>Some clips may not be stabilized yet.
 Continue anyway?</source>
         <translation>Des clips peuvent ne pas être encore stabilisés.
 Continuer malgré tout ?</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="755"/>
+        <location filename="app/gui/topwindow.cpp" line="762"/>
         <source>Sorry</source>
         <translation>Désolé</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="755"/>
+        <location filename="app/gui/topwindow.cpp" line="762"/>
         <source>The timeline is empty.</source>
         <translation>La table de montage est vide.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="830"/>
-        <location filename="app/gui/topwindow.cpp" line="838"/>
-        <location filename="app/gui/topwindow.cpp" line="949"/>
-        <location filename="app/gui/topwindow.cpp" line="1708"/>
+        <location filename="app/gui/topwindow.cpp" line="837"/>
+        <location filename="app/gui/topwindow.cpp" line="845"/>
+        <location filename="app/gui/topwindow.cpp" line="956"/>
+        <location filename="app/gui/topwindow.cpp" line="1715"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="830"/>
+        <location filename="app/gui/topwindow.cpp" line="837"/>
         <source>Only empty track can be deleted.</source>
         <translation>Seule une piste vide peut être supprimée.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="838"/>
+        <location filename="app/gui/topwindow.cpp" line="845"/>
         <source>Track could not be added.</source>
         <translation>La piste n&apos;a pas pu être ajoutée.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="882"/>
+        <location filename="app/gui/topwindow.cpp" line="889"/>
         <source>Files are being loaded.
 Wait until the operation has completed.</source>
         <translation>Des fichiers sont en cours de chargement.
 Patientez jusqu&apos;à la fin de l&apos;opération.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="929"/>
+        <location filename="app/gui/topwindow.cpp" line="936"/>
         <source>The new frame rate moves %1 animation key(s) to the nearest frame.</source>
         <translation>La nouvelle fréquence d&apos;images déplace %1 clé(s) d&apos;animation sur l&apos;image la plus proche.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="931"/>
+        <location filename="app/gui/topwindow.cpp" line="938"/>
         <source>%1 key(s) fall on the same frame as another one and are merged with it.</source>
         <translation>%1 clé(s) tombent sur la même image qu&apos;une autre et sont fusionnées avec elle.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="932"/>
+        <location filename="app/gui/topwindow.cpp" line="939"/>
         <source>Continue?</source>
         <translation>Continuer ?</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="933"/>
+        <location filename="app/gui/topwindow.cpp" line="940"/>
         <source>Animations</source>
         <translation>Animations</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="949"/>
+        <location filename="app/gui/topwindow.cpp" line="956"/>
         <source>Somme errors occured while changing profile.
 Check clips alignment.</source>
         <translation>Des erreurs se sont produites lors du changement de profil.
 Vérifiez l&apos;alignement des clips.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1143"/>
+        <location filename="app/gui/topwindow.cpp" line="1150"/>
         <source>Select a source first.</source>
         <translation>Sélectionnez d&apos;abord une source.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1500"/>
+        <location filename="app/gui/topwindow.cpp" line="1507"/>
         <source>OpenGL error</source>
         <translation>Erreur OpenGL</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1500"/>
+        <location filename="app/gui/topwindow.cpp" line="1507"/>
         <source>Sorry, we require OpenGL 3.0 or higher.</source>
         <translation>Désolé, OpenGL 3.0 ou supérieur nécessaire au fonctionnement.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1523"/>
+        <location filename="app/gui/topwindow.cpp" line="1530"/>
         <source>Open files</source>
         <translation>Ouvrir les fichiers</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1552"/>
+        <location filename="app/gui/topwindow.cpp" line="1559"/>
         <source>Some files are unsupported or already part of the project.</source>
         <translation>Certains fichiers sont non supportés ou font déjà partie du projet.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1655"/>
+        <location filename="app/gui/topwindow.cpp" line="1662"/>
         <source>Some errors occured while reading the project file.
 Check the timeline.</source>
         <translation>Des erreurs se sont produites lors du chargement du projet.
 Contrôlez votre montage.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1660"/>
+        <location filename="app/gui/topwindow.cpp" line="1667"/>
         <source>Some sources are unsupported or missing.
 Corresponding clips have been removed.</source>
         <translation>Des médias sont manquants ou non supportés.
 Les clips correspondants ont été retirés.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1684"/>
+        <location filename="app/gui/topwindow.cpp" line="1691"/>
         <source>Save project</source>
         <translation>Enregistrer le projet</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1708"/>
+        <location filename="app/gui/topwindow.cpp" line="1715"/>
         <source>The project could not be saved to %1</source>
         <translation>Le projet n&apos;a pas pu être enregistré dans %1</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1712"/>
+        <location filename="app/gui/topwindow.cpp" line="1719"/>
         <source>Saved: %1</source>
         <translation>Enregistré : %1</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1730"/>
+        <location filename="app/gui/topwindow.cpp" line="1737"/>
         <source>You can&apos;t load a project while files are being loaded.
 Wait until the operation has completed.</source>
         <translation>Vous ne pouvez pas charger un projet tandis que des fichiers sont en cours de chargement.
 Patientez jusqu&apos;à la fin de l&apos;opération.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1745"/>
+        <location filename="app/gui/topwindow.cpp" line="1752"/>
         <source>Open project</source>
         <translation>Ouvrir le projet</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1782"/>
+        <location filename="app/gui/topwindow.cpp" line="1789"/>
         <source>Project loading failed.
 The file seems corrupted.</source>
         <translation>Échec de chargement du projet.
 Le fichier semble corrompu.</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="766"/>
+        <location filename="app/gui/topwindow.cpp" line="773"/>
         <source>The sound of some clips is still being analyzed.
 Continue anyway?</source>
         <translation>Le son de certains clips est encore en cours d&apos;analyse.
@@ -4138,34 +4138,39 @@ Maintenez la touche ALT et faites glisser un clip pour montrer un autre passage 
         <translation>Oscilloscopes</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="413"/>
+        <location filename="app/gui/topwindow.cpp" line="392"/>
+        <source>Sound while moving the playhead</source>
+        <translation>Son au déplacement de la tête de lecture</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="418"/>
         <source>Audio waveforms</source>
         <translation>Formes d&apos;onde audio</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1009"/>
+        <location filename="app/gui/topwindow.cpp" line="1016"/>
         <source>Without the effect</source>
         <translation>Sans l&apos;effet</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1009"/>
+        <location filename="app/gui/topwindow.cpp" line="1016"/>
         <source>With: %1</source>
         <translation>Avec : %1</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1018"/>
+        <location filename="app/gui/topwindow.cpp" line="1025"/>
         <source>No demonstration
 for %1</source>
         <translation>Pas de démonstration
 pour %1</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="1826"/>
+        <location filename="app/gui/topwindow.cpp" line="1833"/>
         <source>Clear the list</source>
         <translation>Effacer la liste</translation>
     </message>
     <message>
-        <location filename="app/gui/topwindow.cpp" line="408"/>
+        <location filename="app/gui/topwindow.cpp" line="413"/>
         <source>Thumbnails along the clips</source>
         <translation>Vignettes sur toute la longueur</translation>
     </message>

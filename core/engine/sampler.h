@@ -1,6 +1,8 @@
 #ifndef SAMPLER_H
 #define SAMPLER_H
 
+#include <QTimer>
+
 #include "input/input_ff.h"
 #include "input/input_image.h"
 #include "input/input_glsl.h"
@@ -54,6 +56,7 @@ public:
 	void animationKeysToAlign( Profile p, int &moved, int &merged );
 	Profile getProfile();
 	Metronom* getMetronom() { return metronom; }
+	bool isPlayingBackward() const { return playBackward; }
 	bool play( bool b, bool backward = false );
 	
 	bool trackRequest( bool rm, int index );
@@ -86,15 +89,18 @@ public slots:
 	void setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters,
 		const QList<PreviewSound> &sounds = QList<PreviewSound>(), double length = 0 );
 	void wheelSeek( int a );
-	void slideSeek( double p );
+	// sound: to be heard, unless this is no move of the user
+	void slideSeek( double p, bool sound = true );
 	void updateFrame();
+
+	void resumeAfterSlide();
 
 private:
 	void flushQueuedFrames();
 	// replaces what the preview shows, without seeking
 	void loadPreview( Source *source, double length = 0 );
-	void requestSeek( double p, bool backward = false );
-	void seekAfterShownFrame();
+	void requestSeek( double p, bool backward = false, bool sound = false );
+	void seekAfterShownFrame( bool sound = false );
 	void drainScenes();
 	void stopComposer();
 	Clip* searchCurrentClip( int &i, Track *t, int clipIndex, double pts, double margin );
@@ -117,6 +123,12 @@ private:
 	double bufferedPlaybackPts;
 	// the position of the composer is not the one following the shown frame
 	bool composerAhead;
+	// a seek of the user is being done, and the last position asked while it was
+	bool sliding, slideAsked, slideSound;
+	double slidePts;
+	// the playback stopped by a move of the playhead goes on when the moves stop
+	bool slideResume;
+	QTimer slideResumeTimer;
 	
 	Metronom *metronom;
 	Composer *composer;

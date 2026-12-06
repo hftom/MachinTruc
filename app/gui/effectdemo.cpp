@@ -272,7 +272,7 @@ void DemoLoop::shown( double pts )
 void DemoLoop::restart()
 {
 	if ( running ) {
-		sampler->slideSeek( 0 );
+		sampler->slideSeek( 0, false );
 		// the seek lets events in, which may have stopped the demonstration
 		if ( running ) {
 			sampler->play( true );

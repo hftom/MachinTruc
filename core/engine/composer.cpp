@@ -31,6 +31,8 @@ Composer::Composer( Sampler *samp, PlaybackBuffer *pb )
 	playing( false ),
 	stopQueued( false ),
 	oneShot( false ),
+	oneShotSound( false ),
+	soundAhead( false ),
 	skipFrame( 0 ),
 	hiddenContext( NULL ),
 	composerFence( NULL ),
@@ -133,7 +135,7 @@ void Composer::setPlaybackBuffer( bool backward )
 
 
 
-void Composer::seekTo( double p, bool backward, bool seek )
+void Composer::seekTo( double p, bool backward, bool seek, bool sound )
 {
 	itcMutex.lock();
 	// remove previously queued RENDERSEEK msg ...
@@ -143,7 +145,7 @@ void Composer::seekTo( double p, bool backward, bool seek )
 		itcMsgList.takeLast();
 	}
 	// ... and add this one
-	itcMsgList.append( ItcMsg( p, backward, seek ) );
+	itcMsgList.append( ItcMsg( p, backward, seek, sound ) );
 	itcMutex.unlock();
 }
 
@@ -205,6 +207,9 @@ void Composer::updateFrame()
 }
 
 
+// of the sound heard where the playhead is moved to
+#define SCRUBLENGTH (MICROSECOND / 5)
+
 #define PROCESSWAITINPUT 0
 #define PROCESSCONTINUE 1
 #define PROCESSEND 2
@@ -224,8 +229,15 @@ void Composer::run()
 			lastMsg = itcMsgList.takeFirst();
 			if ( lastMsg.msgType == ItcMsg::RENDERSTOP )
 				stopQueued = false;
+			itcMutex.unlock();
+			// going on from the frame shown: the inputs have to come back to it
+			if ( soundAhead && (lastMsg.msgType == ItcMsg::RENDERPLAY || lastMsg.msgType == ItcMsg::RENDERFRAMEBYFRAME) ) {
+				sampler->fromComposerSeekTo( sampler->currentPTS(), sampler->isPlayingBackward() );
+				soundAhead = false;
+			}
 		}
-		itcMutex.unlock();
+		else
+			itcMutex.unlock();
 
 		switch ( lastMsg.msgType ) {
 			case ItcMsg::RENDERPLAY: {
@@ -244,6 +256,7 @@ void Composer::run()
 			case ItcMsg::RENDERSETPLAYBACKBUFFER: {
 				double pts = sampler->fromComposerSetPlaybackBuffer( lastMsg.backward );
 				sampler->fromComposerSeekTo( pts, lastMsg.backward, false );
+				soundAhead = false;
 				sampler->getMetronom()->play( true, lastMsg.backward );
 				playing = true;
 				skipFrame = 0;
@@ -254,7 +267,7 @@ void Composer::run()
 			case ItcMsg::RENDERFRAMEBYFRAMESETPLAYBACKBUFFER: {
 				double pts = sampler->fromComposerSetPlaybackBuffer( lastMsg.backward );
 				sampler->fromComposerSeekTo( pts, lastMsg.backward, false );
-				runOneShot( f );
+				runOneShot( f, true, false );
 				lastMsg.msgType = ItcMsg::RENDERSTOP;
 				break;
 			}
@@ -273,7 +286,7 @@ void Composer::run()
 					} while ( !m->videoFrames.isEmpty() && !shown );
 				}
 				if ( !shown ) {
-					runOneShot( f );
+					runOneShot( f, true );
 				}
 				lastMsg.msgType = ItcMsg::RENDERSTOP;
 				break;
@@ -282,14 +295,14 @@ void Composer::run()
 				f = sampler->getMetronom()->getLastFrame();
 				if ( f ) {
 					sampler->fromComposerSeekTo( f->pts() + (f->profile.getVideoFrameDuration() * lastMsg.step) );
-					runOneShot( f );
+					runOneShot( f, true );
 				}
 				lastMsg.msgType = ItcMsg::RENDERSTOP;
 				break;
 			}
 			case ItcMsg::RENDERSEEK: {
 				sampler->fromComposerSeekTo( lastMsg.pts, lastMsg.backward, lastMsg.seek );
-				runOneShot( f );
+				runOneShot( f, lastMsg.sound );
 				lastMsg.msgType = ItcMsg::RENDERSTOP;
 				break;
 			}
@@ -343,15 +356,54 @@ void Composer::run()
 
 
 
-void Composer::runOneShot( Frame *f )
+void Composer::runOneShot( Frame *f, bool sound, bool more )
 {
 	oneShot = true;
+	oneShotSound = sound;
+	oneShotAudio.clear();
+	soundAhead = false;
 	int ret = process( &f );
 	oneShot = false;
 	if ( (ret == PROCESSONESHOTVIDEO) && f ) {
 		if ( f->fence() )
 			glClientWaitSync( f->fence()->fence(), 0, GL_TIMEOUT_IGNORED );
 		emit newFrame( f );
+	}
+	// after the picture, which must not wait for it
+	if ( !oneShotAudio.isEmpty() ) {
+		if ( more )
+			composeMoreSound();
+		sampler->getMetronom()->scrubSound( oneShotAudio, sampler->getProfile() );
+	}
+}
+
+
+
+// What follows the frame shown, a single frame being too short to be recognized
+void Composer::composeMoreSound()
+{
+	Profile profile = sampler->getProfile();
+	double duration = profile.getVideoFrameDuration();
+	int bps = profile.getAudioChannels() * profile.bytesPerChannel( &profile );
+	int nSamples = qRound( profile.getAudioSampleRate() * duration / MICROSECOND );
+
+	for ( int i = qRound( SCRUBLENGTH / duration ); i > 1; --i ) {
+		double pts = sampler->currentPTSAudio();
+		if ( pts < 0 || sampler->currentSceneDuration() - pts < duration / 2.0 )
+			break;
+		sampler->prepareInputs();
+		Frame *dsta = sampler->getMetronom()->freeAudioFrames.dequeue();
+		if ( !dsta )
+			break;
+		if ( !renderAudioFrame( dsta, nSamples ) ) {
+			dsta->release();
+			break;
+		}
+		oneShotAudio.append( (const char*)dsta->data(), dsta->audioSamples() * bps );
+		// not kept in the history of what was shown
+		dsta->release();
+		sampler->shiftCurrentPTSAudio();
+		soundAhead = true;
 	}
 }
 
@@ -397,8 +449,13 @@ int Composer::process( Frame **frame )
 			dsta = NULL;
 		}
 		else {
-			if ( oneShot )
+			if ( oneShot ) {
+				if ( oneShotSound ) {
+					oneShotAudio.append( (const char*)dsta->data(), dsta->audioSamples()
+						* projectProfile.getAudioChannels() * projectProfile.bytesPerChannel( &projectProfile ) );
+				}
 				playbackBuffer->releasedAudioFrame( dsta );
+			}
 			else {
 				dsta->setPts( sampler->currentPTSAudio() );
 				sampler->getMetronom()->audioFrames.enqueue( dsta );

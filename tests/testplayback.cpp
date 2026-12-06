@@ -4,11 +4,13 @@
 #include <QGLWidget>
 #include <QGLContext>
 #include <QImage>
+#include <QTimer>
 
 #include "testplayback.h"
 #include "testwindow.h"
 #include "engine/sampler.h"
 #include "engine/metronom.h"
+#include "audioout/ao_sdl.h"
 #include "input/input_image.h"
 #include "input/input_ff.h"
 #include "gui/effectdemo.h"
@@ -325,6 +327,201 @@ void TestPlayback::checkerboardBehindADemonstration()
 	p->readCorner = false;
 	p->sampler->switchMode( true );
 	QTest::qWait( 500 );
+}
+
+
+
+void TestPlayback::movingThePlayheadIsHeard()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	AudioOutSDL &ao = sampler->getMetronom()->ao;
+	sampler->switchMode( true );
+	QTest::qWait( 300 );
+
+	// what is given to the sound card since the last call
+	auto heard = [&]() -> QByteArray {
+		QTest::qWait( 300 );
+		ao.mutex.lock();
+		QByteArray data = ao.scrubData, played;
+		int offset = ao.scrubOffset;
+		ao.mutex.unlock();
+		// The sound card is only given to the first output opened by the tests:
+		// when this one is another, ask for the sound in its place.
+		if ( offset == 0 && !data.isEmpty() ) {
+			QByteArray stream( data.size() + 100, 'x' );
+			AudioOutSDL::streamRequestCallback( &ao, (uint8_t*)stream.data(), stream.size() );
+			// the sound, then silence
+			if ( stream != data + QByteArray( 100, 0 ) )
+				return QByteArray( "not played" );
+		}
+		ao.mutex.lock();
+		ao.scrubData.clear();
+		ao.scrubOffset = 0;
+		ao.mutex.unlock();
+		return data;
+	};
+	heard();
+
+	// a fifth of a second of sound, in whole frames of stereo floats
+	Profile profile = sampler->getProfile();
+	int frame = profile.getAudioSampleRate() / profile.getVideoFrameRate() * 2 * sizeof(float);
+	int piece = qRound( profile.getVideoFrameRate() / 5.0 ) * frame;
+	sampler->slideSeek( 12 * SECONDS );
+	QCOMPARE( heard().size(), piece );
+	sampler->wheelSeek( 1 );
+	QCOMPARE( heard().size(), piece );
+	// going backward starts from the frames already shown: only one at first
+	sampler->wheelSeek( -1 );
+	QVERIFY( heard().size() >= frame );
+	sampler->wheelSeek( -1 );
+	QVERIFY( heard().size() >= frame );
+	sampler->wheelSeek( 10 );
+	QVERIFY( heard().size() >= frame );
+
+	// the picture follows the steps although the sound went further
+	sampler->slideSeek( 12 * SECONDS );
+	heard();
+	p->shown.clear();
+	const int at = qRound( 12 * SECONDS / profile.getVideoFrameDuration() );
+	sampler->wheelSeek( 1 );
+	heard();
+	sampler->wheelSeek( 1 );
+	heard();
+	QCOMPARE( p->shown, QList<int>() << at + 1 << at + 2 );
+	p->shown.clear();
+	sampler->play( true );
+	p->waitFrames( 6 );
+	sampler->play( false );
+	QTest::qWait( 300 );
+	QCOMPARE( p->shown.first(), at + 3 );
+
+	// nothing when the playhead is not moved by the user
+	sampler->updateFrame();
+	QCOMPARE( heard().size(), 0 );
+	sampler->slideSeek( 5 * SECONDS, false );
+	QCOMPARE( heard().size(), 0 );
+	// Moved while playing: heard as when stopped, the playback going on once the
+	// moves stop.
+	for ( int i = 0; i < 3; ++i ) {
+		sampler->play( true );
+		QTest::qWait( 200 );
+		QVERIFY( sampler->getMetronom()->isPlaying() );
+		for ( int move = 0; move < 4; ++move ) {
+			sampler->slideSeek( (8 + move) * SECONDS );
+			// in less than the delay before the playback goes on
+			bool sound = false;
+			for ( int k = 0; k < 14 && !sound; ++k ) {
+				QTest::qWait( 10 );
+				QMutexLocker ml( &ao.mutex );
+				sound = ao.scrubData.size() == piece;
+			}
+			QVERIFY2( sound, qPrintable( QString::number( move ) ) );
+			QVERIFY( !sampler->getMetronom()->isPlaying() );
+		}
+		p->shown.clear();
+		for ( int k = 0; k < 100 && !sampler->getMetronom()->isPlaying(); ++k )
+			QTest::qWait( 10 );
+		QVERIFY( sampler->getMetronom()->isPlaying() );
+		// from where the playhead was left
+		p->waitFrames( 3 );
+		const int resumed = qRound( 11 * SECONDS / profile.getVideoFrameDuration() );
+		QVERIFY2( p->shown.first() == resumed || p->shown.first() == resumed + 1, qPrintable( QString::number( p->shown.first() ) ) );
+		sampler->play( false );
+		QTest::qWait( 300 );
+		heard();
+	}
+	// a stop asked meanwhile is not undone
+	sampler->play( true );
+	QTest::qWait( 200 );
+	sampler->slideSeek( 8 * SECONDS );
+	sampler->play( false );
+	QTest::qWait( 400 );
+	QVERIFY( !sampler->getMetronom()->isPlaying() );
+	heard();
+
+	// nor when it is not wanted
+	sampler->getMetronom()->setScrubSound( false );
+	sampler->slideSeek( 12 * SECONDS );
+	QCOMPARE( heard().size(), 0 );
+	sampler->getMetronom()->setScrubSound( true );
+
+	// the sound of the file, not only silence
+	QFile::remove( "scrub_voice.m4a" );
+	QVERIFY( QFile::copy( ":/images/demo/voice.m4a", "scrub_voice.m4a" ) );
+	InputFF probe;
+	Profile voice;
+	QVERIFY( probe.probe( "scrub_voice.m4a", &voice ) );
+	static Source *source = new Source( InputBase::FFMPEG, "scrub_voice.m4a", voice );
+	sampler->switchMode( false );
+	sampler->loadPreview( source );
+	heard();
+	float loudest = 0;
+	for ( int i = 1; i <= 8; ++i ) {
+		sampler->slideSeek( i * 0.5 * SECONDS );
+		QByteArray data = heard();
+		const float *samples = (const float*)data.constData();
+		for ( int k = 0; k < data.size() / (int)sizeof(float); ++k )
+			loudest = qMax( loudest, qAbs( samples[k] ) );
+		// faded at both ends
+		if ( !data.isEmpty() )
+			QCOMPARE( samples[0], 0.0f );
+	}
+	QVERIFY2( loudest > 0.05f, qPrintable( QString::number( loudest ) ) );
+
+	// A step gives the same sound from one frame further: what was heard before
+	// did not shift the sound against the picture.
+	profile = sampler->getProfile();
+	frame = profile.getAudioSampleRate() / profile.getVideoFrameRate() * 2 * sizeof(float);
+	sampler->slideSeek( 1 * SECONDS );
+	QByteArray first = heard();
+	sampler->wheelSeek( 1 );
+	QByteArray second = heard();
+	QVERIFY( first.size() > 3 * frame && second.size() > 3 * frame );
+	// apart from the fades and the first samples after a seek
+	const float *a = (const float*)(first.constData() + 2 * frame);
+	const float *b = (const float*)(second.constData() + frame);
+	float difference = 0, level = 0;
+	for ( int k = 0; k < frame / (int)sizeof(float); ++k ) {
+		difference = qMax( difference, qAbs( a[k] - b[k] ) );
+		level = qMax( level, qAbs( a[k] ) );
+	}
+	QVERIFY2( level > 0.01f && difference < level / 4, qPrintable( QString( "%1 %2" ).arg( difference ).arg( level ) ) );
+	sampler->switchMode( true );
+}
+
+
+
+// Seeking lets the events in: the moves of the mouse waiting meanwhile are taken
+// in the middle of it, and must not be overridden by the older one.
+void TestPlayback::theLastPositionAskedWins()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	sampler->switchMode( true );
+	const double frame = sampler->getProfile().getVideoFrameDuration();
+
+	for ( int round = 0; round < 3; ++round ) {
+		sampler->slideSeek( 5 * SECONDS );
+		p->waitFrames( 1 );
+		QTest::qWait( 200 );
+		p->shown.clear();
+		// two moves are waiting when the first one is taken
+		QTimer::singleShot( 0, p, [sampler](){ sampler->slideSeek( 30 * SECONDS ); } );
+		QTimer::singleShot( 0, p, [sampler](){ sampler->slideSeek( 20 * SECONDS ); } );
+		sampler->slideSeek( 10 * SECONDS );
+		for ( int i = 0; i < 300 && p->shown.isEmpty(); ++i )
+			QTest::qWait( 10 );
+		QTest::qWait( 300 );
+		QVERIFY( !p->shown.isEmpty() );
+		QCOMPARE( p->shown.last(), qRound( 20 * SECONDS / frame ) );
+	}
 }
 
 

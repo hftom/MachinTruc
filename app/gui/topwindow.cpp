@@ -389,6 +389,11 @@ TopWindow::TopWindow()
 	connect( scopeAction, SIGNAL(toggled(bool)), scopePanel, SLOT(setVisible(bool)) );
 	menuPlayer->addAction( scopeAction );
 	addAction( scopeAction );
+	scrubAction = new QAction( tr("Sound while moving the playhead"), this );
+	scrubAction->setCheckable( true );
+	scrubAction->setChecked( true );
+	connect( scrubAction, &QAction::toggled, [this]( bool b ){ sampler->getMetronom()->setScrubSound( b ); } );
+	menuPlayer->addAction( scrubAction );
 	connect( actionRenderToFile, SIGNAL(triggered()), this, SLOT(renderDialog()) );
 
 	clipboard = new ClipBoard(actionCopy, actionCut, actionPaste);
@@ -425,6 +430,7 @@ TopWindow::TopWindow()
 	restoreGeometry( appConfig.value("mainWindow").toByteArray() );
 	scopePanel->setType( appConfig.value("scopeType").toInt() );
 	scopeAction->setChecked( appConfig.value("scopesVisible").toBool() );
+	scrubAction->setChecked( appConfig.value("scrubSound", true).toBool() );
 	waveformAction->setChecked( appConfig.value("waveforms", true).toBool() );
 	filmstripAction->setChecked( appConfig.value("filmstrip", true).toBool() );
 	timeline->setTrackHeight( appConfig.value("trackHeight", TRACKHEIGHTDEFAULT).toInt() );
@@ -653,6 +659,7 @@ void TopWindow::closeEvent( QCloseEvent *event )
 	appConfig.setValue( "mainWindow", saveGeometry() );
 	appConfig.setValue( "scopeType", scopePanel->type() );
 	appConfig.setValue( "scopesVisible", scopeAction->isChecked() );
+	appConfig.setValue( "scrubSound", scrubAction->isChecked() );
 	appConfig.setValue( "waveforms", waveformAction->isChecked() );
 	appConfig.setValue( "filmstrip", filmstripAction->isChecked() );
 	appConfig.setValue( "trackHeight", trackHeight() );

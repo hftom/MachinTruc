@@ -41,6 +41,9 @@ public:
 	~Metronom();
 	void setRenderMode( bool b );
 	AudioMeter* getAudioMeter() { return ao.getMeter(); }
+	// the sound where the playhead was moved to, in the format of the project
+	void scrubSound( const QByteArray &sound, const Profile &profile );
+	void setScrubSound( bool b ) { ao.setScrubEnabled( b ); }
 	void play( bool b, bool backward = false );
 	bool isPlaying() { return isRunning(); }
 	void changeSpeed( int s );

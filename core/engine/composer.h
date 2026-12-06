@@ -28,8 +28,8 @@ public:
 		: msgType( RENDERSTOP ) {}
 	ItcMsg( int type )
 		: msgType( type ) {}
-	ItcMsg( double p, bool b, bool s )
-		: msgType( RENDERSEEK ), pts( p ), backward( b ), seek( s ) {}
+	ItcMsg( double p, bool b, bool s, bool snd )
+		: msgType( RENDERSEEK ), pts( p ), backward( b ), seek( s ), sound( snd ) {}
 	ItcMsg( bool bw )
 		: msgType( RENDERSETPLAYBACKBUFFER ), backward( bw ) {}
 	ItcMsg( int type, int s )
@@ -40,6 +40,8 @@ public:
 	int msgType;
 	double pts;
 	bool backward, seek;
+	// of a RENDERSEEK: the user moved the playhead, to be heard
+	bool sound;
 	int step;
 };
 
@@ -63,7 +65,7 @@ public:
 
 	void play( bool b, bool backward = false );
 	void setPlaybackBuffer( bool backward );
-	void seekTo( double p, bool backward = false, bool seek = true );
+	void seekTo( double p, bool backward = false, bool seek = true, bool sound = false );
 	void frameByFrame();
 	void frameByFrameSetPlaybackBuffer( bool backward );
 	void skipBy( int step );
@@ -78,7 +80,9 @@ public slots:
 
 private:
 	void run();
-	void runOneShot( Frame *f );
+	// more: the sound may go further than the frame shown
+	void runOneShot( Frame *f, bool sound = false, bool more = true );
+	void composeMoreSound();
 
 	int process( Frame **frame );
 	Frame* getNextFrame( Frame *dst, int &track );
@@ -97,6 +101,11 @@ private:
 	// a stop has been asked and not yet taken into account
 	bool stopQueued;
 	bool oneShot;
+	// the frame composed alone is to be heard
+	bool oneShotSound;
+	QByteArray oneShotAudio;
+	// the inputs gave sound beyond the frame shown: to be sought again before going on
+	bool soundAhead;
 	int skipFrame;
 	ItcMsg lastMsg;
 	QList<ItcMsg> itcMsgList;

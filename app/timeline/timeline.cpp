@@ -446,11 +446,14 @@ void Timeline::playheadMoved( double p )
 	qint64 i = pts / d;
 	pts = i;
 	pts *= d;
-	emit seekTo( pts );
-	
+	double seek = pts;
+
 	i = ( pts + ( d / 2.0 ) ) / d;
 	pts = i * d;
+	// before the seek, which lets the events in: a later move may come meanwhile,
+	// and its position must not be overridden by this one
 	cursor->setX( qBound(0.0, pts / zoom, scene->getDuration() / zoom) );
+	emit seekTo( seek );
 	emit overviewChanged();
 }
 

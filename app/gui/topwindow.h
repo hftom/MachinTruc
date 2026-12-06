@@ -304,6 +304,7 @@ private:
 	VideoWidget *vw;
 	ScopePanel *scopePanel;
 	QAction *scopeAction;
+	QAction *scrubAction;
 	QAction *waveformAction;
 	QAction *filmstripAction;
 	Sampler *sampler;
