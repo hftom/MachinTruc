@@ -13,6 +13,7 @@ private slots:
 	void rawMotionIsSavedAndRead();
 	void damagedFilesAreNotTrusted();
 	void analysisOfAVideo();
+	void settingIsAppliedWhileShowing();
 };
 
 DECLARE_TEST(TestStabilize)

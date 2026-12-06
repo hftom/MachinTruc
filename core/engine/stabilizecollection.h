@@ -1,3 +1,6 @@
+#ifndef STABILIZECOLLECTION_H
+#define STABILIZECOLLECTION_H
+
 #include <QThread>
 #include <QVector>
 #include <QDir>
@@ -128,3 +131,5 @@ private:
 	QList<StabMotionDetect*> stabDetect;
 	static StabilizeCollection globalInstance;
 };
+
+#endif // STABILIZECOLLECTION_H

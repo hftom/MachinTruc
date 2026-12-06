@@ -9,7 +9,9 @@ extern "C" {
 #include <QTemporaryDir>
 
 #include "engine/stabilizecollection.h"
+#include "engine/filtercollection.h"
 #include "engine/source.h"
+#include "vfx/glstabilize.h"
 #include "engine/util.h"
 #include "input/input_ff.h"
 
@@ -257,4 +259,47 @@ void TestStabilize::analysisOfAVideo()
 	QCOMPARE( raw->count(), frames );
 	collection->releaseRaw( raw );
 	QVERIFY( collection->hasTransforms( video ) );
+}
+
+
+
+// The filter smooths what the analysis found when it is shown, and again when the setting changes.
+void TestStabilize::settingIsAppliedWhileShowing()
+{
+	StabilizeRaw raw = sway( 25, 20, 3 );
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLStabilize" );
+	GLStabilize *stab = static_cast<GLStabilize*>( f.data() );
+	Parameter *smoothing = NULL;
+	foreach ( Parameter *p, f->getParameters() ) {
+		if ( p->id == "smoothing" )
+			smoothing = p;
+	}
+	QVERIFY( smoothing );
+	// as it was: half a second
+	QCOMPARE( smoothing->value.toDouble(), 0.5 );
+
+	QList<Effect*> effects = stab->getMovitEffects();
+	Frame frame;
+	frame.setPts( raw.pts.at( 200 ) );
+	Profile profile;
+	stab->raw = &raw;
+	QVERIFY( stab->process( effects, 0, &frame, &profile ) );
+	QCOMPARE( stab->smoothedWith, 0.5 );
+	QCOMPARE( stab->transforms.count(), raw.count() );
+	float first = stab->transforms.at( 200 ).x;
+	QCOMPARE( first, StabilizeCollection::smooth( raw, 0.5 ).at( 200 ).x );
+
+	smoothing->value = 2.0;
+	QVERIFY( stab->process( effects, 0, &frame, &profile ) );
+	QCOMPARE( stab->smoothedWith, 2.0 );
+	QVERIFY( stab->transforms.at( 200 ).x != first );
+	QCOMPARE( stab->transforms.at( 200 ).x, StabilizeCollection::smooth( raw, 2.0 ).at( 200 ).x );
+
+	// not smoothed again for nothing
+	stab->transforms[200].x = 123;
+	QVERIFY( stab->process( effects, 0, &frame, &profile ) );
+	QCOMPARE( stab->transforms.at( 200 ).x, 123.0f );
+
+	stab->raw = NULL;
+	qDeleteAll( effects );
 }
