@@ -6,9 +6,13 @@
 
 GLStabilize::GLStabilize( QString id, QString name ) : GLFilter( id, name ),
 	source( NULL ),
-	transforms( NULL )
+	raw( NULL ),
+	smoothedWith( -1 )
 {
 	strength = addParameter( "strength", tr("Strength:"), Parameter::PDOUBLE, 1.0, 0.0, 1.0, true );
+	// the time over which the path of the camera is averaged, on each side: what is slower is kept as the
+	// intended motion of the camera, what is faster is taken for shake
+	smoothing = addParameter( "smoothing", tr("Smoothing:"), Parameter::PDOUBLE, 0.5, 0.1, 4.0, false, " s" );
 	stabStatus = addParameter( "status", tr("Stabilization:"), Parameter::PSTATUS, tr("update..."), "", "", false );
 
 	connect( &checkStabTimer, SIGNAL(timeout()), this, SLOT(checkStabData()) );
@@ -33,10 +37,12 @@ void GLStabilize::filterRemoved()
 	}
 
 	QMutexLocker ml(&transformsMutex);
-	if ( transforms ) {
-		StabilizeCollection::getGlobalInstance()->releaseTransforms( transforms );
-		transforms = NULL;
+	if ( raw ) {
+		StabilizeCollection::getGlobalInstance()->releaseRaw( raw );
+		raw = NULL;
 	}
+	transforms.clear();
+	smoothedWith = -1;
 }
 
 
@@ -51,8 +57,15 @@ void GLStabilize::setSource( Source *aSource )
 	int progress;
 
 	transformsMutex.lock();
-	transforms = StabilizeCollection::getGlobalInstance()->getTransforms( source, status, progress );
-	if ( !transforms ) {
+	// a former result is given back first
+	if ( raw ) {
+		StabilizeCollection::getGlobalInstance()->releaseRaw( raw );
+		raw = NULL;
+	}
+	transforms.clear();
+	smoothedWith = -1;
+	raw = StabilizeCollection::getGlobalInstance()->getRaw( source, status, progress );
+	if ( !raw ) {
 		if ( status != StabilizeTransform::STABERROR )
 			checkStabTimer.start( 5000 );
 		switch ( status ) {
@@ -82,8 +95,14 @@ void GLStabilize::checkStabData()
 	int progress;
 	
 	transformsMutex.lock();
-	transforms = StabilizeCollection::getGlobalInstance()->getTransforms( source, status, progress );
-	if ( !transforms ) {
+	if ( !raw ) {
+		raw = StabilizeCollection::getGlobalInstance()->getRaw( source, status, progress );
+		smoothedWith = -1;
+	}
+	else {
+		status = StabilizeTransform::STABREADY;
+	}
+	if ( !raw ) {
 		switch ( status ) {
 			case StabilizeTransform::STABENQUEUED:
 				stabStatus->value = tr("enqueued...");
@@ -115,19 +134,27 @@ bool GLStabilize::process( const QList<Effect*> &el, double pts, Frame *src, Pro
 	Effect *e = el[0];
 	
 	QMutexLocker ml(&transformsMutex);
-	if ( transforms && transforms->size() > 1 ) {
+	if ( raw ) {
+		// again when the setting has changed
+		double window = getParamValue( smoothing ).toDouble();
+		if ( window != smoothedWith ) {
+			transforms = StabilizeCollection::smooth( *raw, window );
+			smoothedWith = window;
+		}
+	}
+	if ( transforms.size() > 1 ) {
 		double srcpts = src->pts();
-		double d =  transforms->at( 1 ).pts - transforms->first().pts;
-		int nframe = ((srcpts - transforms->first().pts) / d) + 0.5;
-		nframe = qMax( qMin( nframe, transforms->count() - 1 ), 0 );
+		double d =  transforms.at( 1 ).pts - transforms.first().pts;
+		int nframe = ((srcpts - transforms.first().pts) / d) + 0.5;
+		nframe = qMax( qMin( nframe, transforms.count() - 1 ), 0 );
 
 		d /= 4.0;
-		while ( (transforms->at( nframe ).pts - srcpts) > d && nframe > 0 )
+		while ( (transforms.at( nframe ).pts - srcpts) > d && nframe > 0 )
 			--nframe;
-		while ( (srcpts - transforms->at( nframe ).pts) > d && nframe < transforms->count() - 1 )
+		while ( (srcpts - transforms.at( nframe ).pts) > d && nframe < transforms.count() - 1 )
 			++nframe;
 
-		StabilizeTransform ts = transforms->at( nframe );
+		StabilizeTransform ts = transforms.at( nframe );
 		double st = getParamValue( strength, pts ).toDouble();
 		double rad = ts.alpha * st;
 		double zoom = 1.0 - ((ts.zoom * st) / 100.0);

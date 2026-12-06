@@ -11,7 +11,10 @@ extern "C" {
 #include "stabilizecollection.h"
 
 #define STABILIZE_DIR "stab"
-#define STABILIZE_EXTENSION ".vidstab"
+// the motion of the camera, as found by the analysis; this extension is no longer the
+// one of the transforms already smoothed, which are not used any more
+#define STABILIZE_EXTENSION ".stab"
+#define STABILIZE_MAGIC 0x4d545331   // MTS1
 
 #ifdef Q_OS_UNIX
 #include <sys/resource.h>
@@ -86,8 +89,8 @@ void StabilizeCollection::checkDetectionThreads()
 		else if ( stab->getStarted() ) {
 			if ( !stab->isRunning() ) {
 				if ( stab->getFinishedSuccess() ) {
-					QList<StabilizeTransform> *list = stab->getTransformsOwnership();
-					stabItems.append( new StabilizeItem( stab->getFileName(), list ) );
+					StabilizeRaw *raw = stab->getRawOwnership();
+					stabItems.append( new StabilizeItem( stab->getFileName(), raw ) );
 				}
 				else {
 					stabItems.append( new StabilizeItem( stab->getFileName(), NULL ) );
@@ -129,14 +132,14 @@ bool StabilizeCollection::hasTransforms( QString fileName )
 
 
 
-QList<StabilizeTransform>* StabilizeCollection::getTransforms( Source *source, int &status, int &progress )
+StabilizeRaw* StabilizeCollection::getRaw( Source *source, int &status, int &progress )
 {
 	foreach( StabilizeItem *it, stabItems ) {
 		if ( it->getSourceName() == source->getFileName() ) {
-			if ( it->getTransforms() ) {
+			if ( it->getRaw() ) {
 				it->use();
 				status = StabilizeTransform::STABREADY;
-				return it->getTransforms();
+				return it->getRaw();
 			}
 			else {
 				status = StabilizeTransform::STABERROR;
@@ -151,38 +154,19 @@ QList<StabilizeTransform>* StabilizeCollection::getTransforms( Source *source, i
 		return NULL;
 	}
 	
-	QFile f( dir.filePath( pathToFileName( source->getFileName() ) + STABILIZE_EXTENSION ) );
-	if ( f.exists() && f.open( QIODevice::ReadOnly ) ) {
-		QList<StabilizeTransform> *list = new QList<StabilizeTransform>();
-		QDataStream data( &f );
-		while ( !data.atEnd() ) {
-			double pts;
-			data >> pts;
-			float x;
-			data >> x;
-			float y;
-			data >> y;
-			float alpha;
-			data >> alpha;
-			float zoom;
-			data >> zoom;
-			list->append( StabilizeTransform( pts, x, y, alpha, zoom ) );
-		}
-		f.close();
-		
-		if ( list->count() < 2 ) {
-			list->clear();
-			delete list;
+	QString path = dir.filePath( pathToFileName( source->getFileName() ) + STABILIZE_EXTENSION );
+	if ( QFile::exists( path ) ) {
+		StabilizeRaw *raw = new StabilizeRaw();
+		if ( !loadRaw( path, *raw ) || raw->count() < 2 ) {
+			delete raw;
 			status = StabilizeTransform::STABERROR;
 			return NULL;
 		}
-		else {
-			StabilizeItem *stab = new StabilizeItem( source->getFileName(), list );
-			stabItems.append( stab );
-			stab->use();
-			status = StabilizeTransform::STABREADY;
-			return stab->getTransforms();
-		}
+		StabilizeItem *stab = new StabilizeItem( source->getFileName(), raw );
+		stabItems.append( stab );
+		stab->use();
+		status = StabilizeTransform::STABREADY;
+		return stab->getRaw();
 	}
 	
 	for ( int i = 0; i < stabDetect.count(); ++i ) {
@@ -210,11 +194,11 @@ QList<StabilizeTransform>* StabilizeCollection::getTransforms( Source *source, i
 
 
 
-void StabilizeCollection::releaseTransforms( QList<StabilizeTransform> *list )
+void StabilizeCollection::releaseRaw( StabilizeRaw *raw )
 {
 	for( int i = 0; i < stabItems.count(); ++i ) {
 		StabilizeItem *it = stabItems.at( i );
-		if ( it->getTransforms() == list ) {
+		if ( it->getRaw() == raw ) {
 			if ( it->release() )
 				delete stabItems.takeAt( i );
 			break;
@@ -229,7 +213,7 @@ StabMotionDetect::StabMotionDetect( Source *aSource )
 	started( false ),
 	finishedSuccess( false ),
 	source( aSource ),
-	transforms( NULL )
+	raw( NULL )
 {
 	lastQuery = QDateTime::currentDateTime();
 }
@@ -243,10 +227,10 @@ StabMotionDetect::~StabMotionDetect()
 
 
 
-QList<StabilizeTransform>* StabMotionDetect::getTransformsOwnership()
+StabilizeRaw* StabMotionDetect::getRawOwnership()
 {
-	QList<StabilizeTransform>* ret = transforms;
-	transforms = NULL;
+	StabilizeRaw *ret = raw;
+	raw = NULL;
 	return ret;
 }
 
@@ -256,7 +240,7 @@ void StabMotionDetect::go()
 {
 	if ( isRunning() )
 		return;
-	transforms = new QList<StabilizeTransform>();
+	raw = new StabilizeRaw();
 	running = true;
 	start( QThread::LowestPriority );
 	started = true;
@@ -268,11 +252,8 @@ void StabMotionDetect::stop()
 {
 	running = false;
 	wait();
-	if ( transforms ) {
-		transforms->clear();
-		delete transforms;
-		transforms = NULL;
-	}
+	delete raw;
+	raw = NULL;
 }
 	
 
@@ -319,16 +300,11 @@ void StabMotionDetect::run()
 	
 	VSTransformData data;
 	VSTransformConfig config;
-	VSTransformations trans;
 	config = vsTransformGetDefaultConfig( "stabilize" );
-	config.smoothing = outProfile.getVideoFrameRate() / 2;
-	config.optZoom = 2;
-	config.zoomSpeed = 6.0 / outProfile.getVideoFrameRate();
 	VSFrameInfo fi_src, fi_dst;
 	vsFrameInfoInit( &fi_src, sourceProfile.getVideoWidth(), sourceProfile.getVideoHeight(), format );
 	vsFrameInfoInit( &fi_dst, sourceProfile.getVideoWidth(), sourceProfile.getVideoHeight(), format );
 	vsTransformDataInit( &data, &config, &fi_src, &fi_dst );
-	vsTransformationsInit( &trans );
 	
 	int nSamples = sourceProfile.getAudioSampleRate() * outProfile.getVideoFrameDuration() / MICROSECOND;
 	double startPts = sourceProfile.getStreamStartTime();
@@ -370,39 +346,113 @@ void StabMotionDetect::run()
 	delete input;
 	
 	if ( finishedSuccess ) {
-		trans.ts = (VSTransform*)vs_malloc( sizeof(VSTransform) * transList.count() );
-		trans.len = transList.count();
-		for ( int i = 0; i < transList.count(); ++i )
-			trans.ts[i] = transList.at(i);
-		vsPreprocessTransforms( &data, &trans );
-		
-		if ( trans.len < 2 )
+		if ( transList.count() < 2 ) {
 			finishedSuccess = false;
+		}
 		else {
-			for ( int i = 0; i < trans.len; ++i )
-				transforms->append( StabilizeTransform( ptsList[i], trans.ts[i].x, trans.ts[i].y, trans.ts[i].alpha, trans.ts[i].zoom ) );
-			
-			QDir dir;
-			// save to file
-			if ( StabilizeCollection::cdStabilizeDir( dir ) ) {
-				QFile f( dir.filePath( StabilizeCollection::pathToFileName( source->getFileName() ) + STABILIZE_EXTENSION ) );
-				if ( f.open( QIODevice::WriteOnly | QIODevice::Truncate ) ) {
-					QDataStream data( &f );
-					for ( int i = 0; i < transforms->count(); ++i ) {
-						StabilizeTransform t = transforms->at( i );
-						data << t.pts;
-						data << t.x;
-						data << t.y;
-						data << t.alpha;
-						data << t.zoom;
-					}
-					f.close();
-				}
+			raw->width = sourceProfile.getVideoWidth();
+			raw->height = sourceProfile.getVideoHeight();
+			for ( int i = 0; i < transList.count(); ++i ) {
+				raw->pts.append( ptsList[i] );
+				raw->x.append( transList[i].x );
+				raw->y.append( transList[i].y );
+				raw->alpha.append( transList[i].alpha );
 			}
+
+			QDir dir;
+			if ( StabilizeCollection::cdStabilizeDir( dir ) )
+				StabilizeCollection::saveRaw( dir.filePath( StabilizeCollection::pathToFileName( source->getFileName() ) + STABILIZE_EXTENSION ), *raw );
 		}
 	}
 	
 	vsTransformDataCleanup( &data );
-	vsTransformationsCleanup( &trans );
 	vsMotionDetectionCleanup( &md );
+}
+
+
+
+QList<StabilizeTransform> StabilizeCollection::smooth( const StabilizeRaw &raw, double halfWindow )
+{
+	QList<StabilizeTransform> list;
+	int n = raw.count();
+	if ( n < 2 )
+		return list;
+
+	// the rate the motion was measured at
+	double fps = MICROSECOND * (n - 1) / qMax( raw.pts.last() - raw.pts.first(), 1.0 );
+	VSTransformConfig config = vsTransformGetDefaultConfig( "stabilize" );
+	config.smoothing = qMax( 1, (int)( halfWindow * fps + 1e-3 ) );
+	config.optZoom = 2;
+	config.zoomSpeed = 6.0 / fps;
+
+	VSFrameInfo fi;
+	vsFrameInfoInit( &fi, raw.width, raw.height, PF_YUV420P );
+	VSTransformData data;
+	vsTransformDataInit( &data, &config, &fi, &fi );
+	VSTransformations trans;
+	vsTransformationsInit( &trans );
+	trans.ts = (VSTransform*)vs_zalloc( sizeof(VSTransform) * n );
+	trans.len = n;
+	for ( int i = 0; i < n; ++i ) {
+		trans.ts[i].x = raw.x[i];
+		trans.ts[i].y = raw.y[i];
+		trans.ts[i].alpha = raw.alpha[i];
+	}
+	vsPreprocessTransforms( &data, &trans );
+	for ( int i = 0; i < trans.len; ++i )
+		list.append( StabilizeTransform( raw.pts[i], trans.ts[i].x, trans.ts[i].y, trans.ts[i].alpha, trans.ts[i].zoom ) );
+
+	vsTransformDataCleanup( &data );
+	vsTransformationsCleanup( &trans );
+	return list;
+}
+
+
+
+bool StabilizeCollection::saveRaw( const QString &path, const StabilizeRaw &raw )
+{
+	QFile f( path );
+	if ( !f.open( QIODevice::WriteOnly | QIODevice::Truncate ) )
+		return false;
+	QDataStream data( &f );
+	data.setVersion( QDataStream::Qt_5_0 );
+	data << (quint32)STABILIZE_MAGIC << (qint32)raw.width << (qint32)raw.height << (qint32)raw.count();
+	for ( int i = 0; i < raw.count(); ++i )
+		data << raw.pts[i] << raw.x[i] << raw.y[i] << raw.alpha[i];
+	f.close();
+	return data.status() == QDataStream::Ok;
+}
+
+
+
+bool StabilizeCollection::loadRaw( const QString &path, StabilizeRaw &raw )
+{
+	QFile f( path );
+	if ( !f.open( QIODevice::ReadOnly ) )
+		return false;
+	QDataStream data( &f );
+	data.setVersion( QDataStream::Qt_5_0 );
+	quint32 magic;
+	qint32 w, h, n;
+	data >> magic >> w >> h >> n;
+	// a file cut short or of something else is not trusted
+	if ( data.status() != QDataStream::Ok || magic != STABILIZE_MAGIC || w < 1 || h < 1 || n < 0 || n > 50000000 )
+		return false;
+	raw = StabilizeRaw();
+	raw.width = w;
+	raw.height = h;
+	for ( int i = 0; i < n; ++i ) {
+		double pts;
+		float x, y, alpha;
+		data >> pts >> x >> y >> alpha;
+		if ( data.status() != QDataStream::Ok ) {
+			raw = StabilizeRaw();
+			return false;
+		}
+		raw.pts.append( pts );
+		raw.x.append( x );
+		raw.y.append( y );
+		raw.alpha.append( alpha );
+	}
+	return true;
 }

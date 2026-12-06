@@ -79,9 +79,12 @@ private slots:
 		
 private:
 	Source *source;
-	QList<StabilizeTransform> *transforms;
+	// what the analysis found, and the transforms smoothed with the setting of smoothedWith
+	StabilizeRaw *raw;
+	QList<StabilizeTransform> transforms;
+	double smoothedWith;
 	QTimer checkStabTimer;
-	Parameter *stabStatus, *strength;
+	Parameter *stabStatus, *strength, *smoothing;
 	
 	QMutex transformsMutex;
 	

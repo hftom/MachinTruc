@@ -1465,41 +1465,46 @@
 <context>
     <name>GLStabilize</name>
     <message>
-        <location filename="core/vfx/glstabilize.cpp" line="11"/>
+        <location filename="core/vfx/glstabilize.cpp" line="12"/>
         <source>Strength:</source>
         <translation>Fuerza:</translation>
     </message>
     <message>
-        <location filename="core/vfx/glstabilize.cpp" line="12"/>
+        <location filename="core/vfx/glstabilize.cpp" line="15"/>
+        <source>Smoothing:</source>
+        <translation>Suavizado:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glstabilize.cpp" line="16"/>
         <source>Stabilization:</source>
         <translation>Estabilización:</translation>
     </message>
     <message>
-        <location filename="core/vfx/glstabilize.cpp" line="12"/>
+        <location filename="core/vfx/glstabilize.cpp" line="16"/>
         <source>update...</source>
         <translation>actualizando...</translation>
     </message>
     <message>
-        <location filename="core/vfx/glstabilize.cpp" line="60"/>
-        <location filename="core/vfx/glstabilize.cpp" line="89"/>
+        <location filename="core/vfx/glstabilize.cpp" line="73"/>
+        <location filename="core/vfx/glstabilize.cpp" line="108"/>
         <source>enqueued...</source>
         <translation>en cola...</translation>
     </message>
     <message>
-        <location filename="core/vfx/glstabilize.cpp" line="63"/>
-        <location filename="core/vfx/glstabilize.cpp" line="92"/>
+        <location filename="core/vfx/glstabilize.cpp" line="76"/>
+        <location filename="core/vfx/glstabilize.cpp" line="111"/>
         <source>in progress... %1%</source>
         <translation>en curso... %1%</translation>
     </message>
     <message>
-        <location filename="core/vfx/glstabilize.cpp" line="66"/>
-        <location filename="core/vfx/glstabilize.cpp" line="95"/>
+        <location filename="core/vfx/glstabilize.cpp" line="79"/>
+        <location filename="core/vfx/glstabilize.cpp" line="114"/>
         <source>an error occured.</source>
         <translation>se ha producido un error.</translation>
     </message>
     <message>
-        <location filename="core/vfx/glstabilize.cpp" line="70"/>
-        <location filename="core/vfx/glstabilize.cpp" line="100"/>
+        <location filename="core/vfx/glstabilize.cpp" line="83"/>
+        <location filename="core/vfx/glstabilize.cpp" line="119"/>
         <source>done.</source>
         <translation>hecho.</translation>
     </message>

@@ -1,4 +1,5 @@
 #include <QThread>
+#include <QVector>
 #include <QDir>
 #include <QList>
 #include <QTimer>
@@ -26,6 +27,21 @@ public:
 
 
 
+// What the analysis of a source finds: the motion of the camera between each frame and the
+// previous one, which does not depend on the way it is smoothed afterwards
+class StabilizeRaw
+{
+public:
+	StabilizeRaw() : width( 0 ), height( 0 ) {}
+	int count() const { return pts.count(); }
+
+	int width, height;
+	QVector<double> pts;
+	QVector<float> x, y, alpha;
+};
+
+
+
 class StabMotionDetect : public QThread
 {
 public:
@@ -33,8 +49,8 @@ public:
 	~StabMotionDetect();
 	void go();
 	void stop();
-	// gives list ownership to the caller
-	QList<StabilizeTransform>* getTransformsOwnership();
+	// gives the ownership to the caller
+	StabilizeRaw* getRawOwnership();
 	bool getFinishedSuccess() { return finishedSuccess; }
 	bool getStarted() { return started; }
 	int getProgress() { return progress; }
@@ -51,7 +67,7 @@ private:
 	bool finishedSuccess;
 	bool running;
 	Source *source;
-	QList<StabilizeTransform> *transforms;
+	StabilizeRaw *raw;
 	QDateTime lastQuery;
 };
 
@@ -60,26 +76,23 @@ private:
 class StabilizeItem
 {
 public:
-	StabilizeItem( QString fileName, QList<StabilizeTransform> *list )
+	StabilizeItem( QString fileName, StabilizeRaw *aRaw )
 		: sourceName( fileName ),
-		transforms( list ), // NULL if detection error
+		raw( aRaw ), // NULL if detection error
 		refcount(0)
 	{}
 	~StabilizeItem() {
-		if ( transforms ) {
-			transforms->clear();
-			delete transforms;
-		}
+		delete raw;
 	}
 	
 	QString getSourceName() const { return sourceName; }
-	QList<StabilizeTransform>* getTransforms() { return transforms; }
+	StabilizeRaw* getRaw() { return raw; }
 	void use() { ++refcount; }
 	bool release() { return --refcount == 0; }
 	
 private:
 	QString sourceName;
-	QList<StabilizeTransform> *transforms;
+	StabilizeRaw *raw;
 	int refcount;
 };
 
@@ -91,8 +104,13 @@ class StabilizeCollection : public QObject
 public:
 	static StabilizeCollection* getGlobalInstance();
 	
-	QList<StabilizeTransform>* getTransforms( Source *source, int &status, int &progress );
-	void releaseTransforms( QList<StabilizeTransform> *list );
+	StabilizeRaw* getRaw( Source *source, int &status, int &progress );
+	void releaseRaw( StabilizeRaw *raw );
+	// The transforms to apply for a camera path smoothed over about halfWindow seconds on each
+	// side, with the zoom needed to hide the borders.
+	static QList<StabilizeTransform> smooth( const StabilizeRaw &raw, double halfWindow );
+	static bool saveRaw( const QString &path, const StabilizeRaw &raw );
+	static bool loadRaw( const QString &path, StabilizeRaw &raw );
 	bool hasTransforms( QString fileName );
 	bool hasRunningJobs() { return stabDetect.count() > 0; }
 	static bool cdStabilizeDir( QDir &dir );

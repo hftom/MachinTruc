@@ -17,6 +17,7 @@ SOURCES = main.cpp \
 	testproject.cpp \
 	testtimeline.cpp \
 	testeffects.cpp \
+	teststabilize.cpp \
 	testapplication.cpp \
 	testwindow.cpp \
 	testediting.cpp \
@@ -34,6 +35,7 @@ HEADERS = AutoTest.h \
 	testproject.h \
 	testtimeline.h \
 	testeffects.h \
+	teststabilize.h \
 	testapplication.h \
 	testwindow.h \
 	testediting.h \

@@ -527,13 +527,9 @@ void TestEffects::stabilizeKeepsTheDetail()
 	const float shiftX = 0.37f, shiftY = -0.61f, zoomPercent = 3.0f;
 	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLStabilize" );
 	GLStabilize *stab = static_cast<GLStabilize*>( f.data() );
-	QList<StabilizeTransform> *list = new QList<StabilizeTransform>();
-	list->append( StabilizeTransform( 0, shiftX, shiftY, 0, zoomPercent ) );
-	list->append( StabilizeTransform( MICROSECOND / 25, shiftX, shiftY, 0, zoomPercent ) );
-	stab->transforms = list;
+	stab->transforms << StabilizeTransform( 0, shiftX, shiftY, 0, zoomPercent )
+		<< StabilizeTransform( MICROSECOND / 25, shiftX, shiftY, 0, zoomPercent );
 	QImage out = renderOnce( f, source );
-	stab->transforms = NULL;
-	delete list;
 
 	// the position in the input of each pixel, as the shader computes it
 	auto grey = [&]( int x, int y ) { return qGray( source.pixel( qBound( 0, x, W - 1 ), qBound( 0, y, H - 1 ) ) ) / 255.0; };
