@@ -16,6 +16,8 @@ public:
 	virtual ~TimelineRenderer() {}
 	// A picture of the timeline at pts, read by the player, to be deleted by the caller. NULL if it can't be made.
 	virtual Frame* renderTimeline( Scene *scene, ScenePlayer *player, MovitChain &chain, double pts, bool backward ) = 0;
+	// The sound of nSamples of the timeline from pts, read by the player.
+	virtual Frame* renderTimelineAudio( Scene *scene, ScenePlayer *player, int nSamples, double pts, bool backward ) = 0;
 };
 
 
@@ -39,14 +41,15 @@ public:
 	double seekTo( double p );
 	void play( bool ) {}
 	Frame *getVideoFrame();
-	Frame *getAudioFrame( int ) { return NULL; }
+	Frame *getAudioFrame( int nSamples );
 
 private:
 	Scene *scene;
 	ScenePlayer *player;
 	TimelineRenderer *renderer;
 	MovitChain chain;
-	double currentVideoPTS;
+	// the sound and the pictures are read apart, the sound going further when it is heard alone
+	double currentVideoPTS, currentAudioPTS;
 	bool backward;
 };
 

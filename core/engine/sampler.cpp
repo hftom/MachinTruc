@@ -1080,6 +1080,9 @@ int Sampler::requestAudioAnalyses()
 			Track *t = sceneList[i]->tracks[j];
 			for ( int k = 0; k < t->clipCount(); ++k ) {
 				Clip *c = t->clipAt( k );
+				// not a file
+				if ( c->getType() == InputBase::TIMELINE )
+					continue;
 				QList< QSharedPointer<AudioFilter> > filters = c->audioFilters.copy();
 				for ( int l = 0; l < filters.count(); ++l ) {
 					if ( dynamic_cast<AudioAnalyzedFilter*>( filters[l].data() )
@@ -1096,64 +1099,71 @@ int Sampler::requestAudioAnalyses()
 
 void Sampler::getAudioTracks( Frame *dst, int nSamples )
 {
+	getAudioTracks( dst, nSamples, currentScene, reading, playBackward, true );
+}
+
+
+
+void Sampler::getAudioTracks( Frame *dst, int nSamples, Scene *scene, ScenePlayer *player, bool playBackward, bool buffered )
+{
 	int i, j;
 	Frame *f;
 	Clip *c = NULL;
 	InputBase *in = NULL;
-	double margin = currentScene->getProfile().getVideoFrameDuration() / 4.0;
+	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
 
-	ProjectSample *ps = playbackBuffer.getAudioSample( reading->ptsAudio );
+	ProjectSample *ps = buffered ? playbackBuffer.getAudioSample( player->ptsAudio ) : NULL;
 	if ( ps ) {
 		dst->sample = ps;
-		dst->setPts( reading->ptsAudio );
+		dst->setPts( player->ptsAudio );
 		updateAudioFrame( dst );
 		return;
 	}
 
-	QMutexLocker ml( &currentScene->mutex );
+	QMutexLocker ml( &scene->mutex );
 
 	if ( dst->sample )
 		delete dst->sample;
 	dst->sample = new ProjectSample();
-	dst->sample->scene = currentScene;
+	dst->sample->scene = scene;
 
-	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
+	for ( j = 0; j < scene->tracks.count(); ++j ) {
 		c = NULL;
-		Track *t = currentScene->tracks[j];
-		if ( reading->update )
-			reading->resetIndexes( t, playBackward );
-		// find the clip at reading->ptsAudio
-		c = searchCurrentClip( i, t, reading->clipIndexAudio( t ), reading->ptsAudio, margin );
+		Track *t = scene->tracks[j];
+		if ( player->update )
+			player->resetIndexes( t, playBackward );
+		// find the clip at player->ptsAudio
+		c = searchCurrentClip( i, t, player->clipIndexAudio( t ), player->ptsAudio, margin, playBackward );
 		FrameSample *fs = new FrameSample();
 		dst->sample->frames.append( fs );
 		if ( c ) {
-			reading->setClipIndexAudio( t, i );
-			if ( !(in = reading->input( c )) )
-				in = getClipInput( c, reading->ptsAudio );
+			player->setClipIndexAudio( t, i );
+			if ( !(in = player->input( c )) )
+				in = getClipInput( c, player->ptsAudio, scene, player, playBackward );
 			f = in->getAudioFrame( nSamples );
 			if ( f ) {
-				f->setPts( reading->ptsAudio );
+				f->setPts( player->ptsAudio );
 				fs->frame = f;
 				fs->audioFilters = c->getSource()->audioFilters.copy();
-				fs->audioFilters.append( c->audioFilters.getCurrentFilters( reading->ptsAudio, margin * 4 ) );
+				fs->audioFilters.append( c->audioFilters.getCurrentFilters( player->ptsAudio, margin * 4 ) );
 				setAnalysisClip( fs->audioFilters, c );
 			}
 			// Check for transition
 			if ( playBackward ? i > 0 : i < t->clipCount() - 1 ) {
 				Clip *ct = playBackward ? t->clipAt( i - 1 ) : t->clipAt( i + 1 );
 				Transition *trans = playBackward ? c->getTransition() : ct->getTransition();
-				if ( trans && (ct->position() - margin) <= reading->ptsAudio && (ct->position() + ct->length() - margin) > reading->ptsAudio ) {
-					if ( !(in = reading->input( ct )) )
-						in = getClipInput( ct, reading->ptsAudio );
+				if ( trans && (ct->position() - margin) <= player->ptsAudio && (ct->position() + ct->length() - margin) > player->ptsAudio ) {
+					if ( !(in = player->input( ct )) )
+						in = getClipInput( ct, player->ptsAudio, scene, player, playBackward );
 					f = in->getAudioFrame( nSamples );
 					if ( f )
-						f->setPts( reading->ptsAudio );
+						f->setPts( player->ptsAudio );
 					if ( !playBackward ) {
 						fs->transitionFrame.frame = f;
 						fs->transitionFrame.audioFilters = ct->getSource()->audioFilters.copy();
-						fs->transitionFrame.audioFilters.append( ct->audioFilters.getCurrentFilters( reading->ptsAudio, margin * 4 ) );
+						fs->transitionFrame.audioFilters.append( ct->audioFilters.getCurrentFilters( player->ptsAudio, margin * 4 ) );
 						setAnalysisClip( fs->transitionFrame.audioFilters, ct );
-						if ( ct->position() + trans->length() + margin > reading->ptsAudio )
+						if ( ct->position() + trans->length() + margin > player->ptsAudio )
 							fs->transitionFrame.audioTransitionFilter = trans->getAudioFilter();
 					}
 					else {
@@ -1161,9 +1171,9 @@ void Sampler::getAudioTracks( Frame *dst, int nSamples )
 						fs->frame = f;
 						fs->transitionFrame.audioFilters = fs->audioFilters;
 						fs->audioFilters = ct->getSource()->audioFilters.copy();
-						fs->audioFilters.append( ct->audioFilters.getCurrentFilters( reading->ptsAudio, margin * 4 ) );
+						fs->audioFilters.append( ct->audioFilters.getCurrentFilters( player->ptsAudio, margin * 4 ) );
 						setAnalysisClip( fs->audioFilters, ct );
-						if ( c->position() + trans->length() + margin > reading->ptsAudio )
+						if ( c->position() + trans->length() + margin > player->ptsAudio )
 							fs->transitionFrame.audioTransitionFilter = trans->getAudioFilter();
 					}
 				}
@@ -1171,7 +1181,7 @@ void Sampler::getAudioTracks( Frame *dst, int nSamples )
 		}
 	}
 
-	reading->update = false;
+	player->update = false;
 }
 
 

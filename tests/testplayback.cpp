@@ -848,3 +848,100 @@ void TestPlayback::timelineInsideAnotherShowsAsItsPictures()
 	while ( sampler->getSceneList().count() > 1 )
 		sampler->removeTimeline( 1 );
 }
+
+
+
+// the sound of the clips of a timeline, heard through a clip of another one, is the sound of those clips in it
+void TestPlayback::soundOfATimelineInsideAnother()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	AudioOutSDL &ao = sampler->getMetronom()->ao;
+	sampler->switchMode( true );
+	QTest::qWait( 300 );
+
+	SoundDemo sound;
+	QVERIFY( soundDemo( "AudioVolume", sound ) );
+	InputFF input;
+	Profile voiceProfile;
+	QVERIFY( input.probe( demoFile( sound.voice ), &voiceProfile ) );
+	Source *voice = new Source( InputBase::FFMPEG, demoFile( sound.voice ), voiceProfile );
+	QVERIFY( voiceProfile.hasAudio() );
+	const double length = qMin( voiceProfile.getStreamDuration(), 6 * SECONDS );
+
+	Scene *inner = sampler->addTimeline();
+	inner->addClip( inner->createClip( voice, 0, voice->getTrimStart(), length ), 1 );
+	Scene *direct = sampler->addTimeline();
+	direct->addClip( direct->createClip( voice, 0, voice->getTrimStart(), length ), 1 );
+	Scene *outer = sampler->addTimeline();
+	outer->addClip( outer->createClip( inner->source(), 0, 0, length ), 2 );
+	QVERIFY( inner->source()->getProfile().hasAudio() );
+
+	// the 0.2 s heard where the playhead is put
+	auto heard = [&]( Scene *scene, double at ) -> QVector<float> {
+		if ( !sampler->selectTimeline( sampler->getSceneList().indexOf( scene ), 0 ) )
+			return QVector<float>();
+		ao.mutex.lock();
+		ao.scrubData.clear();
+		ao.scrubOffset = 0;
+		ao.mutex.unlock();
+		sampler->slideSeek( at );
+		QTest::qWait( 700 );
+		ao.mutex.lock();
+		QByteArray data = ao.scrubData;
+		ao.mutex.unlock();
+		QVector<float> samples( data.size() / sizeof( float ) );
+		memcpy( samples.data(), data.constData(), samples.size() * sizeof( float ) );
+		return samples;
+	};
+
+	for ( int round = 0; round < 3; ++round ) {
+		double at = (0.5 + 0.5 * round) * SECONDS;
+		QVector<float> expected = heard( direct, at );
+		QVector<float> got = heard( outer, at );
+		QVERIFY( !expected.isEmpty() );
+		// there is a sound, not a silence
+		float peak = 0;
+		foreach ( float v, expected )
+			peak = qMax( peak, qAbs( v ) );
+		QVERIFY2( peak > 0.01f, qPrintable( QString( "round %1: silence in the timeline of reference" ).arg( round ) ) );
+		QCOMPARE( got.size(), expected.size() );
+		// the same sound: the limiter of the output having a history, the first samples can differ a little
+		double ee = 0, dd = 0;
+		for ( int i = 0; i < got.size(); ++i ) {
+			ee += expected[i] * expected[i];
+			dd += (got[i] - expected[i]) * (got[i] - expected[i]);
+		}
+		QVERIFY2( dd < ee * 0.0004, qPrintable( QString( "round %1: the difference is %2 of the sound" ).arg( round ).arg( sqrt( dd / ee ) ) ) );
+	}
+
+	// played through, forward and backward, with its sound, and at another speed (which has none)
+	if ( sampler->getCurrentScene() != outer )
+		QVERIFY( sampler->selectTimeline( sampler->getSceneList().indexOf( outer ), 0 ) );
+	for ( int way = 0; way < 2; ++way ) {
+		sampler->slideSeek( (way ? 4.0 : 1.0) * SECONDS, false );
+		QTest::qWait( 300 );
+		p->shown.clear();
+		sampler->play( true, way );
+		p->waitFrames( 40 );
+		sampler->play( false );
+		QTest::qWait( 300 );
+		QVERIFY( p->shown.count() > 20 );
+	}
+	outer->tracks[2]->clipAt( 0 )->setSpeed( 2 );
+	sampler->slideSeek( 1 * SECONDS, false );
+	QTest::qWait( 300 );
+	p->shown.clear();
+	sampler->play( true );
+	p->waitFrames( 30 );
+	sampler->play( false );
+	QTest::qWait( 300 );
+	QVERIFY( p->shown.count() > 15 );
+
+	QVERIFY( sampler->selectTimeline( 0, 0 ) );
+	while ( sampler->getSceneList().count() > 1 )
+		sampler->removeTimeline( 1 );
+}

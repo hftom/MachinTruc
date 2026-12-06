@@ -608,6 +608,32 @@ Frame* Composer::renderTimeline( Scene *scene, ScenePlayer *player, MovitChain &
 
 
 
+Frame* Composer::renderTimelineAudio( Scene *scene, ScenePlayer *player, int nSamples, double pts, bool backward )
+{
+	AudioContext ac;
+	ac.scene = scene;
+	ac.player = player;
+	ac.profile = scene->getProfile();
+	ac.pts = pts;
+	ac.backward = backward;
+	ac.nested = true;
+	player->ptsAudio = pts;
+
+	Frame *dst = new Frame();
+	if ( !renderAudioFrame( dst, nSamples, ac ) ) {
+		delete dst;
+		return NULL;
+	}
+	// the sounds of its clips are not needed any more
+	delete dst->sample;
+	dst->sample = NULL;
+	// what comes from the inputs going backward is turned already
+	dst->audioReversed = backward;
+	return dst;
+}
+
+
+
 void Composer::movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPointer<GLFilter> > *filters, QStringList &desc, Profile *projectProfile, const RenderContext &rc )
 {
 	double pts = rc.pts;
@@ -960,7 +986,7 @@ Buffer* Composer::processAudioFrame( FrameSample *sample, int nsamples, int bits
 
 
 template <class T>
-void Composer::duckTracks( QList<T> &tracks, int nSamples, Profile *profile )
+void Composer::duckTracks( QList<T> &tracks, int nSamples, Profile *profile, double pts )
 {
 	bool needed = false;
 	for ( int i = 0; i < tracks.count(); ++i )
@@ -980,7 +1006,7 @@ void Composer::duckTracks( QList<T> &tracks, int nSamples, Profile *profile )
 	}
 	for ( int i = 0; i < tracks.count(); ++i ) {
 		if ( tracks[i].ducker )
-			tracks[i].ducker->duck( (float*)tracks[i].buffer->data(), key.data(), nSamples, channels, profile->getAudioSampleRate(), sampler->currentPTSAudio() );
+			tracks[i].ducker->duck( (float*)tracks[i].buffer->data(), key.data(), nSamples, channels, profile->getAudioSampleRate(), pts );
 	}
 }
 
@@ -988,16 +1014,33 @@ void Composer::duckTracks( QList<T> &tracks, int nSamples, Profile *profile )
 
 bool Composer::renderAudioFrame( Frame *dst, int nSamples )
 {
+	AudioContext ac;
+	ac.scene = NULL;
+	ac.player = NULL;
+	ac.profile = sampler->getProfile();
+	ac.pts = sampler->currentPTSAudio();
+	ac.backward = false;
+	ac.nested = false;
+	return renderAudioFrame( dst, nSamples, ac );
+}
+
+
+
+bool Composer::renderAudioFrame( Frame *dst, int nSamples, const AudioContext &ac )
+{
 	int i = 0;
 	FrameSample *sample;
 
-	Profile profile = sampler->getProfile();
+	Profile profile = ac.profile;
 	int bps = profile.getAudioChannels() * profile.bytesPerChannel( &profile );
 
-	sampler->getAudioTracks( dst, nSamples );
+	if ( ac.nested )
+		sampler->getAudioTracks( dst, nSamples, ac.scene, ac.player, ac.backward, false );
+	else
+		sampler->getAudioTracks( dst, nSamples );
 	if ( !getNextAudioFrame( dst, i ) ) {
 		// make silence
-		dst->setAudioFrame( profile.getAudioChannels(), profile.getAudioSampleRate(), profile.bytesPerChannel( &profile ), nSamples, sampler->currentPTSAudio() );
+		dst->setAudioFrame( profile.getAudioChannels(), profile.getAudioSampleRate(), profile.bytesPerChannel( &profile ), nSamples, ac.pts );
 		memset( dst->data(), 0, nSamples * bps );
 		return true;
 	}
@@ -1026,13 +1069,13 @@ bool Composer::renderAudioFrame( Frame *dst, int nSamples )
 		tracks.append( t );
 	}
 	if ( tracks.isEmpty() ) {
-		dst->setAudioFrame( profile.getAudioChannels(), profile.getAudioSampleRate(), profile.bytesPerChannel( &profile ), nSamples, sampler->currentPTSAudio() );
+		dst->setAudioFrame( profile.getAudioChannels(), profile.getAudioSampleRate(), profile.bytesPerChannel( &profile ), nSamples, ac.pts );
 		memset( dst->data(), 0, nSamples * bps );
 		return true;
 	}
 
 	if ( profile.getAudioFormat() == Profile::SAMPLE_FMT_32F )
-		duckTracks( tracks, nSamples, &profile );
+		duckTracks( tracks, nSamples, &profile, ac.pts );
 
 	// mix
 	Frame *f = tracks[0].frame;
@@ -1044,8 +1087,9 @@ bool Composer::renderAudioFrame( Frame *dst, int nSamples )
 	for ( int k = 0; k < tracks.count(); ++k )
 		BufferPool::globalInstance()->releaseBuffer( tracks[k].buffer );
 
-	if ( profile.getAudioFormat() == Profile::SAMPLE_FMT_32F )
-		limiter.process( (float*)dst->data(), nSamples, profile.getAudioChannels(), profile.getAudioSampleRate(), sampler->currentPTSAudio() );
+	// the limiter is the one of the output
+	if ( !ac.nested && profile.getAudioFormat() == Profile::SAMPLE_FMT_32F )
+		limiter.process( (float*)dst->data(), nSamples, profile.getAudioChannels(), profile.getAudioSampleRate(), ac.pts );
 
 	return true;
 }

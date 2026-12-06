@@ -1115,7 +1115,7 @@ Source* Scene::source()
 	p.setStreamStartTime( 0 );
 	p.setStreamDuration( qMax( getDuration(), profile.getVideoFrameDuration() ) );
 	p.setHasVideo( true );
-	p.setHasAudio( false );
+	p.setHasAudio( true );
 	if ( !asSource ) {
 		asSource = new Source( InputBase::TIMELINE, "timeline:" + sceneId, p );
 		asSource->setTimeline( this );

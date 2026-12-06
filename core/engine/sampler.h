@@ -39,6 +39,8 @@ public:
 	// Only the one shown is buffered.
 	void getVideoTracks( Frame *dst, Scene *scene, ScenePlayer *player, bool playBackward, bool buffered );
 	void getAudioTracks( Frame *dst, int nSamples );
+	// the sound of a scene at the position of a player: for a timeline inside another
+	void getAudioTracks( Frame *dst, int nSamples, Scene *scene, ScenePlayer *player, bool playBackward, bool buffered );
 	// starts the missing analyses of the files, returns how many clips still wait for one
 	int requestAudioAnalyses();
 	void prepareInputs();

@@ -77,6 +77,7 @@ public:
 
 	// for the clips showing a timeline: called from this thread
 	Frame* renderTimeline( Scene *scene, ScenePlayer *player, MovitChain &chain, double pts, bool backward );
+	Frame* renderTimelineAudio( Scene *scene, ScenePlayer *player, int nSamples, double pts, bool backward );
 
 public slots:
 	bool setSharedContext( QGLWidget *shared );
@@ -112,8 +113,17 @@ private:
 	void movitRender( Frame *dst, bool update, const RenderContext &rc );
 	bool getNextAudioFrame( Frame *dst, int &track );
 	Buffer* processAudioFrame( FrameSample *sample, int nsamples, int bitsPerSample, Profile *profile );
-	template <class T> void duckTracks( QList<T> &tracks, int nSamples, Profile *profile );
+	template <class T> void duckTracks( QList<T> &tracks, int nSamples, Profile *profile, double pts );
+	// where a sound is mixed: the project, or a timeline shown inside another
+	struct AudioContext {
+		Scene *scene;
+		ScenePlayer *player;
+		Profile profile;
+		double pts;
+		bool backward, nested;
+	};
 	bool renderAudioFrame( Frame *dst, int nSamples );
+	bool renderAudioFrame( Frame *dst, int nSamples, const AudioContext &ac );
 
 	bool playBackward;
 	bool running, playing;

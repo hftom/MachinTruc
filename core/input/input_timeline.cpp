@@ -10,10 +10,12 @@ InputTimeline::InputTimeline()
 	player( NULL ),
 	renderer( NULL ),
 	currentVideoPTS( 0 ),
+	currentAudioPTS( 0 ),
 	backward( false )
 {
 	inputType = TIMELINE;
 	haveVideo = true;
+	haveAudio = true;
 }
 
 
@@ -60,7 +62,7 @@ void InputTimeline::openSeekPlay( QString fn, double p, bool back )
 double InputTimeline::seekTo( double p )
 {
 	mmiSeek();
-	currentVideoPTS = p;
+	currentVideoPTS = currentAudioPTS = p;
 	if ( scene && player ) {
 		QMutexLocker ml( &scene->mutex );
 		player->releaseInputs();
@@ -68,6 +70,24 @@ double InputTimeline::seekTo( double p )
 		player->update = true;
 	}
 	return currentVideoPTS;
+}
+
+
+
+Frame* InputTimeline::getAudioFrame( int nSamples )
+{
+	if ( !scene || !player || !renderer )
+		return NULL;
+
+	double d = outProfile.getVideoFrameDuration();
+	// a speed other than 1 would make another sound of it: none
+	if ( speed != 1 ) {
+		currentAudioPTS += backward ? -d : d;
+		return NULL;
+	}
+	Frame *f = renderer->renderTimelineAudio( scene, player, nSamples, currentAudioPTS, backward );
+	currentAudioPTS += backward ? -d : d;
+	return f;
 }
 
 
