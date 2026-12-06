@@ -1,0 +1,315 @@
+#include "testwindow.h"
+
+#include <QApplication>
+#include <QStatusBar>
+
+#include "testtimelines.h"
+
+using namespace TestWindow;
+
+
+
+namespace {
+
+Sampler* sampler() { return get()->sampler; }
+int shown() { return sampler()->timelineIndex(); }
+int count() { return sampler()->getSceneList().count(); }
+void undo() { get()->undoGroup.activeStack()->undo(); }
+QString layoutOf( int scene, int track )
+{
+	QStringList list;
+	Track *t = sampler()->getSceneList().at( scene )->tracks.at( track );
+	for ( int i = 0; i < t->clipCount(); ++i )
+		list << QString::number( t->clipAt( i )->position() / SECONDS ) + "+" + QString::number( t->clipAt( i )->length() / SECONDS );
+	return list.join( " " );
+}
+
+}
+
+
+
+void TestTimelines::cleanup()
+{
+	if ( available() )
+		QCOMPARE( unexpectedWindows().join( ", " ), QString() );
+}
+
+
+
+void TestTimelines::init()
+{
+	if ( !available() )
+		QSKIP( "no OpenGL display" );
+	reset();
+}
+
+
+
+void TestTimelines::newTimelineIsEmptyAndShown()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	QCOMPARE( count(), 1 );
+	QVERIFY( w->timelineTabs->isHidden() );
+
+	w->newTimeline();
+	QCOMPARE( count(), 2 );
+	QCOMPARE( shown(), 1 );
+	QCOMPARE( layout( 0 ), QString() );
+	QVERIFY( viewsAgree() );
+	QVERIFY( !w->timelineTabs->isHidden() );
+	QCOMPARE( w->timelineTabs->count(), 2 );
+	QCOMPARE( w->timelineTabs->currentIndex(), 1 );
+	QCOMPARE( sampler()->getCurrentScene()->tracks.count(), 3 );
+}
+
+
+
+void TestTimelines::eachTimelineKeepsItsClips()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	addClip( source, 1, 5, 20 );
+	QString first0 = layout( 0 ), first1 = layout( 1 );
+	w->timeline->moveCursor( 4 * SECONDS );
+
+	w->newTimeline();
+	addClip( source, 0, 30, 7 );
+	QCOMPARE( layout( 0 ), QString( "30+7(0)" ) );
+	QVERIFY( viewsAgree() );
+
+	// back to the first, at the place where it was left
+	w->switchTimeline( 0 );
+	QCOMPARE( shown(), 0 );
+	QCOMPARE( layout( 0 ), first0 );
+	QCOMPARE( layout( 1 ), first1 );
+	QVERIFY( viewsAgree() );
+	QCOMPARE( sampler()->getCurrentScene()->currentPTS, 4 * SECONDS );
+	QCOMPARE( w->timeline->playheadFrame(), 4 * SECONDS );
+
+	w->switchTimeline( 1 );
+	QCOMPARE( layout( 0 ), QString( "30+7(0)" ) );
+	QCOMPARE( layout( 1 ), QString() );
+	QVERIFY( viewsAgree() );
+	// what is left holds no decoder
+	foreach ( Track *t, sampler()->getSceneList().at( 0 )->tracks ) {
+		for ( int i = 0; i < t->clipCount(); ++i )
+			QVERIFY( !t->clipAt( i )->getInput() );
+	}
+}
+
+
+
+void TestTimelines::undoStaysInItsTimeline()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	Clip *a = addClip( source, 0, 0, 10 );
+	QString before = layout( 0 );
+	drag( a, 0, 15 );
+	QString moved = layout( 0 );
+	QVERIFY( moved != before );
+
+	w->newTimeline();
+	addClip( source, 0, 0, 5 );
+	// the move of the clip of the other timeline is not to be undone here
+	int index = w->undoGroup.activeStack()->index();
+	undo();
+	undo();
+	undo();
+	QCOMPARE( layoutOf( 1, 0 ), QString( "0+5" ) );
+	QCOMPARE( layoutOf( 0, 0 ), QString( "15+10" ) );
+	Q_UNUSED( index );
+
+	w->switchTimeline( 0 );
+	QVERIFY( w->undoGroup.activeStack()->canUndo() );
+	undo();
+	QCOMPARE( layout( 0 ), before );
+	QVERIFY( viewsAgree() );
+	// and the other one was not touched
+}
+
+
+
+void TestTimelines::duplicateIsIndependent()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	addClip( source, 0, 12, 5 );
+	addClip( source, 1, 3, 8 );
+	QString first0 = layout( 0 ), first1 = layout( 1 );
+	sampler()->getCurrentScene()->setName( "Long" );
+
+	w->duplicateTimeline();
+	QCOMPARE( count(), 2 );
+	QCOMPARE( shown(), 1 );
+	QCOMPARE( layout( 0 ), first0 );
+	QCOMPARE( layout( 1 ), first1 );
+	QVERIFY( viewsAgree() );
+	QVERIFY( sampler()->getCurrentScene()->name() != "Long" );
+	QVERIFY( sampler()->getCurrentScene()->name().contains( "Long" ) );
+
+	// deleting a clip of the copy leaves the original
+	select( sampler()->getCurrentScene()->tracks[0]->clipAt( 0 ) );
+	pressDelete();
+	QVERIFY( layout( 0 ) != first0 );
+	QCOMPARE( layoutOf( 0, 0 ), QString( "0+10 12+5" ) );
+	w->switchTimeline( 0 );
+	QCOMPARE( layout( 0 ), first0 );
+	QVERIFY( viewsAgree() );
+}
+
+
+
+void TestTimelines::deleteTheShownOne()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	QString first = layout( 0 );
+	w->newTimeline();
+	w->newTimeline();
+	QCOMPARE( count(), 3 );
+	QCOMPARE( shown(), 2 );
+
+	// empty ones are deleted without a question
+	w->deleteTimeline();
+	QCOMPARE( count(), 2 );
+	QCOMPARE( shown(), 1 );
+	w->deleteTimeline( 0 + 1 );
+	QCOMPARE( count(), 1 );
+	QCOMPARE( shown(), 0 );
+	QCOMPARE( layout( 0 ), first );
+	QVERIFY( viewsAgree() );
+	QVERIFY( w->timelineTabs->isHidden() );
+	// the last one stays
+	w->deleteTimeline();
+	QCOMPARE( count(), 1 );
+	// the stacks of the ones deleted are gone
+	QCOMPARE( w->undoStacks.count(), 1 );
+}
+
+
+
+void TestTimelines::savedAndReadBack()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	sampler()->getCurrentScene()->setName( QString::fromUtf8( "Version longue" ) );
+	w->newTimeline();
+	addClip( source, 1, 6, 4 );
+	addClip( source, 0, 2, 3 );
+	QVERIFY( w->isProjectModified() );
+
+	QString file = QDir::currentPath() + "/timelines.mct";
+	QVERIFY( w->writeProject( file ) );
+	w->savedState = w->projectState();
+	reset();
+	QCOMPARE( count(), 1 );
+	QVERIFY( load( file ) );
+	QCOMPARE( count(), 2 );
+	QVERIFY( !w->isProjectModified() );
+	QCOMPARE( sampler()->getSceneList().at( 0 )->name(), QString::fromUtf8( "Version longue" ) );
+	QCOMPARE( sampler()->getSceneList().at( 1 )->name(), QString() );
+	QCOMPARE( layoutOf( 0, 0 ), QString( "0+10" ) );
+	QCOMPARE( layoutOf( 1, 0 ), QString( "2+3" ) );
+	QCOMPARE( layoutOf( 1, 1 ), QString( "6+4" ) );
+	// the first is shown, with its tabs
+	QCOMPARE( shown(), 0 );
+	QCOMPARE( w->timelineTabs->count(), 2 );
+	QCOMPARE( w->timelineTabs->tabText( 0 ), QString::fromUtf8( "Version longue" ) );
+	QVERIFY( viewsAgree() );
+}
+
+
+
+// the export, and what is played, are the ones of the timeline shown
+void TestTimelines::exportsTheShownOne()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	w->newTimeline();
+	addClip( source, 0, 0, 3 );
+	QCOMPARE( sampler()->currentTimelineSceneDuration(), 3 * SECONDS );
+	w->switchTimeline( 0 );
+	QCOMPARE( sampler()->currentTimelineSceneDuration(), 10 * SECONDS );
+}
+
+
+
+void TestTimelines::severalClipsOfATrackAreCopiedToAnother()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	Clip *a = addClip( source, 0, 0, 10 );
+	Clip *b = addClip( source, 0, 12, 5 );
+	select( a );
+	select( b, true );
+	w->timeline->editCopy( w->clipboard );
+
+	w->newTimeline();
+	w->timeline->moveCursor( 20 * SECONDS );
+	w->timeline->editPaste( w->clipboard );
+	QCOMPARE( layoutOf( 1, 0 ), QString( "20+10 32+5" ) );
+	QVERIFY( viewsAgree() );
+}
+
+
+
+void TestTimelines::clipsOfSeveralTracksAreCopiedToAnother()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	Clip *a = addClip( source, 0, 0, 10 );
+	Clip *b = addClip( source, 1, 4, 5 );
+	select( a );
+	select( b, true );
+	w->timeline->editCopy( w->clipboard );
+
+	w->newTimeline();
+	w->timeline->moveCursor( 20 * SECONDS );
+	w->timeline->editPaste( w->clipboard );
+	QCOMPARE( layoutOf( 1, 0 ), QString( "20+10" ) );
+	QCOMPARE( layoutOf( 1, 1 ), QString( "24+5" ) );
+	QVERIFY( viewsAgree() );
+}
+
+
+
+void TestTimelines::refusedPasteIsSaid()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	select( addClip( source, 0, 0, 10 ) );
+	select( addClip( source, 2, 4, 5 ), true );
+	w->timeline->editCopy( w->clipboard );
+
+	// a timeline with two tracks only
+	Scene *small = sampler()->addTimeline();
+	QVERIFY( small->removeTrack( 2 ) );
+	w->switchTimeline( 1 );
+	w->statusBar()->clearMessage();
+	w->timeline->editPaste( w->clipboard );
+	QCOMPARE( layoutOf( 1, 0 ), QString() );
+	QVERIFY( !w->statusBar()->currentMessage().isEmpty() );
+	// in the color of the alerts, the usual one again when the message is gone
+	QColor usual = Qt::white;
+	QVERIFY( w->statusBar()->palette().color( QPalette::WindowText ) != usual );
+	w->statusBar()->clearMessage();
+	QCOMPARE( w->statusBar()->palette().color( QPalette::WindowText ), usual );
+
+	// and where it fits there is nothing said
+	w->switchTimeline( 0 );
+	w->statusBar()->clearMessage();
+	w->timeline->moveCursor( 30 * SECONDS );
+	w->timeline->cursor->setActiveTrack( 2 );
+	w->timeline->editPaste( w->clipboard );
+	QCOMPARE( layoutOf( 0, 0 ), QString( "0+10 30+10" ) );
+	QCOMPARE( layoutOf( 0, 2 ), QString( "4+5 34+5" ) );
+	QVERIFY( w->statusBar()->currentMessage().isEmpty() );
+}

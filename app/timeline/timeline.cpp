@@ -1496,8 +1496,11 @@ void Timeline::editPaste(ClipBoard *clipboard)
 		if (mouseScenePosition.y() >= 0 && mouseScenePosition.x() >= 0) {
 			activeTrack = mouseScenePosition.y();
 		}
-		if ((activeTrack + 1 - list->count() < 0)) {
+		// the last track of the clips goes to the active one; with no room above it, they start at the first track
+		int trackBase = qMax( 0, activeTrack - list->count() + 1 );
+		if ( trackBase + list->count() > tracks.count() ) {
 			clipboard->deleteClips(list);
+			topParent->showStatus( tr("Not enough tracks to paste these clips.") );
 			return;
 		}
 		
@@ -1511,7 +1514,6 @@ void Timeline::editPaste(ClipBoard *clipboard)
 			}
 		}
 		
-		int trackBase = activeTrack - list->count() + 1;
 		double cursorPos = 0;
 		if (mouseScenePosition.y() >= 0 && mouseScenePosition.x() >= 0) {
 			cursorPos = mouseScenePosition.x() ;
@@ -1537,6 +1539,7 @@ void Timeline::editPaste(ClipBoard *clipboard)
 						scene->removeClip(added.takeFirst());
 					}
 					clipboard->deleteClips(list);
+					topParent->showStatus( tr("No room to paste the clips here.") );
 					return;
 				}
 			}

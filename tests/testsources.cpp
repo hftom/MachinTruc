@@ -493,7 +493,7 @@ void TestSources::activeTrackStays()
 	TrackViewItem *above = timeline->tracks[2];
 	remove( 1 );
 	QCOMPARE( active(), above );
-	get()->undoStack.undo();
+	get()->undoGroup.activeStack()->undo();
 	QCOMPARE( active(), above );
 	// the top one removed
 	timeline->cursor->setActiveTrack( timeline->tracks.count() - 1 );
@@ -643,7 +643,7 @@ void TestSources::unsavedChanges()
 	profile.setVideoFrameRate( 50 );
 	profile.setVideoFrameDuration( 20000 );
 	w->sampler->setProfile( profile );
-	w->undoStack.clear();
+	w->undoGroup.activeStack()->clear();
 	QVERIFY( w->isProjectModified() );
 	QVERIFY( w->writeProject( file ) );
 

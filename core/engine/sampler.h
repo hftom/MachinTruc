@@ -69,6 +69,16 @@ public:
 	void setTimelinePTS( double pts ) { timelineScene->currentPTS = timelineScene->currentPTSAudio = pts; }
 	double previewFrameDuration() { return preview->getProfile().getVideoFrameDuration(); }
 	void setSceneList( QList<Scene*> list );
+	// The timelines of the project: one is shown, and edited, at a time. Each keeps its own
+	// position. The others are not read, nor do they hold inputs.
+	int timelineIndex() { return sceneList.indexOf( timelineScene ); }
+	// Shows another one, at the position it had. The one left is given the position where it stays.
+	bool selectTimeline( int index, double leavingPts );
+	// A new timeline after the others, empty with the tracks of a new project, or a copy of one
+	// (the index of the timeline to copy). Not shown.
+	Scene* addTimeline( int copyOf = -1 );
+	// Not the last one. If it is the one shown, the one before is shown at its position.
+	bool removeTimeline( int index );
 	bool previewMode() { return currentScene == preview; }
 	// a demonstration is shown on a checkerboard; read by the composer thread
 	bool checkerShown() { return demoShown && previewMode(); }
@@ -77,6 +87,8 @@ public:
 	void fromComposerSeekTo( double p, bool backward = false, bool seek = true );
 	double fromComposerSetPlaybackBuffer( bool backward );
 	bool fromComposerUpdateFrame( Frame *f );
+	// a picture made from another timeline than the one read: it is not to be drawn again
+	bool fromComposerIsOtherScene( Frame *f ) { return f->sample && f->sample->scene && f->sample->scene != currentScene; }
 	void fromComposerReleaseVideoFrame( Frame *f );
 
 public slots:

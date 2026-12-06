@@ -309,7 +309,9 @@ void Composer::run()
 			case ItcMsg::RENDERUPDATE: {
 				f = sampler->getMetronom()->getAndLockLastFrame();
 				Frame *dst = sampler->getMetronom()->freeVideoFrames.dequeue();
-				if ( f && dst ) {
+				// What is shown may come from the timeline left, not yet replaced by the picture of the new one:
+				// drawing it again would go back to its position.
+				if ( f && dst && !sampler->fromComposerIsOtherScene( f ) ) {
 					dst->sample = new ProjectSample();
 					dst->sample->copyVideoSample( f->sample );
 					dst->setPts( f->pts() );

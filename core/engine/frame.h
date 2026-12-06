@@ -186,10 +186,13 @@ public:
 class ProjectSample
 {
 public:
-	ProjectSample() {}
+	ProjectSample() : scene( NULL ) {}
+	// of what the sample was composed from, only to be compared: the timeline or the preview
+	const void *scene;
 	// for video only
 	void copyVideoSample( ProjectSample *src ) {
 		clear();
+		scene = src->scene;
 		for ( int i = 0; i < src->frames.count(); ++i ) {
 			FrameSample *sfs = src->frames.at(i);
 			FrameSample *fs = new FrameSample();

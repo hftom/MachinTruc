@@ -5,6 +5,8 @@
 #include <QFileIconProvider>
 #include <QFileSystemModel>
 #include <QMessageBox>
+#include <QInputDialog>
+#include <QMenu>
 #include <QShortcut>
 #include <QStyle>
 
@@ -23,6 +25,8 @@
 #include <QScrollBar>
 #include <QVBoxLayout>
 #include "renderingdialog.h"
+
+static void setStatusAlert( QStatusBar *bar, bool alert );
 #include "projectprofiledialog.h"
 
 namespace {
@@ -103,8 +107,7 @@ TopWindow::TopWindow()
 	sampler = new Sampler();
 	// audio levels, on the right of the video
 	gridLayout_3->addWidget( new VuMeter( sampler->getMetronom()->getAudioMeter(), baseVideoWidget ), 0, 1 );
-	undoStack.setUndoLimit(100);
-	timeline = new Timeline( this, &undoStack );
+	timeline = new Timeline( this, undoStackOf( sampler->getCurrentScene() ) );
 
 	timelineView = new TimelineGraphicsView( 0 );
 	timelineView->addTrackMargin();
@@ -119,6 +122,18 @@ TopWindow::TopWindow()
 	QVBoxLayout *timelineLayout = new QVBoxLayout( timelinePage );
 	timelineLayout->setContentsMargins( 0, 0, 0, 0 );
 	timelineLayout->setSpacing( 1 );
+	// shown when the project has several timelines
+	timelineTabs = new QTabBar();
+	timelineTabs->setDrawBase( false );
+	timelineTabs->setExpanding( false );
+	timelineTabs->setTabsClosable( true );
+	timelineTabs->setFocusPolicy( Qt::NoFocus );
+	timelineTabs->setContextMenuPolicy( Qt::CustomContextMenu );
+	timelineTabs->hide();
+	connect( timelineTabs, &QTabBar::currentChanged, this, [this]( int i ){ if ( i >= 0 ) switchTimeline( i ); } );
+	connect( timelineTabs, &QTabBar::tabCloseRequested, this, [this]( int i ){ deleteTimeline( i ); } );
+	connect( timelineTabs, &QTabBar::customContextMenuRequested, this, &TopWindow::timelineTabMenu );
+	timelineLayout->addWidget( timelineTabs );
 	timelineLayout->addWidget( timelineView );
 	timelineLayout->addWidget( timelineOverview );
 	timelineStackedWidget->addWidget( timelinePage );
@@ -143,6 +158,8 @@ TopWindow::TopWindow()
 	hintBar = new HintBar();
 	statusBar()->addWidget( hintBar, 1 );
 	statusBar()->setSizeGripEnabled( false );
+	// the usual color again once the message is gone
+	connect( statusBar(), &QStatusBar::messageChanged, this, [this]( const QString &text ){ if ( text.isEmpty() ) setStatusAlert( statusBar(), false ); } );
 	connect( timeline, SIGNAL(hovered(int)), hintBar, SLOT(setContext(int)) );
 
 	animEditor = new AnimEditor( 0 );
@@ -344,6 +361,19 @@ TopWindow::TopWindow()
 	connect( taller, &QAction::triggered, [this](){ timeline->setTrackHeight( trackHeight() + 12 ); } );
 	connect( lower, &QAction::triggered, [this](){ timeline->setTrackHeight( trackHeight() - 12 ); } );
 	connect( usual, &QAction::triggered, [this](){ timeline->setTrackHeight( TRACKHEIGHTDEFAULT ); } );
+	newTimelineAction = new QAction( tr("New timeline"), this );
+	duplicateTimelineAction = new QAction( tr("Duplicate the timeline"), this );
+	renameTimelineAction = new QAction( tr("Rename the timeline..."), this );
+	deleteTimelineAction = new QAction( tr("Delete the timeline"), this );
+	connect( newTimelineAction, &QAction::triggered, this, &TopWindow::newTimeline );
+	connect( duplicateTimelineAction, &QAction::triggered, this, [this](){ duplicateTimeline(); } );
+	connect( renameTimelineAction, &QAction::triggered, this, [this](){ renameTimeline(); } );
+	connect( deleteTimelineAction, &QAction::triggered, this, [this](){ deleteTimeline(); } );
+	menuTimeline->insertAction( next, newTimelineAction );
+	menuTimeline->insertAction( next, duplicateTimelineAction );
+	menuTimeline->insertAction( next, renameTimelineAction );
+	menuTimeline->insertAction( next, deleteTimelineAction );
+	menuTimeline->insertSeparator( next );
 	menuTimeline->insertAction( next, taller );
 	menuTimeline->insertAction( next, lower );
 	menuTimeline->insertAction( next, usual );
@@ -400,12 +430,12 @@ TopWindow::TopWindow()
 	clipboard = new ClipBoard(actionCopy, actionCut, actionPaste);
 	connect( timeline, SIGNAL(clipSelected(ClipViewItem*)), clipboard, SLOT(clipSelected(ClipViewItem*)) );
 
-	QAction *act = undoStack.createUndoAction(this);
+	QAction *act = undoGroup.createUndoAction(this);
 	act->setIcon( QIcon(":/toolbar/icons/edit-undo.png") );
 	act->setShortcut(QKeySequence(QKeySequence::Undo));
 	undoToolButton->setDefaultAction( act );
 	menuTimeline->insertAction( actionCopy, act );
-	act = undoStack.createRedoAction(this);
+	act = undoGroup.createRedoAction(this);
 	act->setIcon( QIcon(":/toolbar/icons/edit-redo.png") );
 	act->setShortcut(QKeySequence(QKeySequence::Redo));
 	redoToolButton->setDefaultAction( act );
@@ -425,7 +455,7 @@ TopWindow::TopWindow()
 	new QShortcut( QKeySequence( "Ctrl+M" ), this, SLOT(showMemoryInfo()) );
 	new QShortcut( QKeySequence( "Space" ), this, SLOT(videoPlayPause()) );
 
-	timeline->setScene( sampler->getCurrentScene() );
+	showTimeline();
 
 	appConfig.beginGroup("MainWindowGeometry");
 	restoreGeometry( appConfig.value("mainWindow").toByteArray() );
@@ -900,13 +930,13 @@ void TopWindow::newProject()
 	showProjectClipsPage();
 	sampler->newProject( tempProfile );
 	fxPage->setHasKeys( false );
-	timeline->setScene( sampler->getCurrentScene() );
+	showTimeline();
 	sourcePage->clearAllSources();
 	updateInOutPoints();
 	timelineSeek( 0 );
 	QTimer::singleShot( VIDEOCLEARDELAY, vw, SLOT(clear()) );
 	currentProjectFile = "";
-	undoStack.clear();
+	clearUndo();
 	clipboard->reset();
 }
 
@@ -946,7 +976,7 @@ void TopWindow::projectSettings( int warn )
 			if (!saveAndContinue()) {
 				return;
 			}
-			undoStack.clear();
+			clearUndo();
 		}
 
 		// the animation editor shows keys which are about to change
@@ -955,7 +985,7 @@ void TopWindow::projectSettings( int warn )
 
 		if ( !sampler->setProfile( newProfile ) )
 			QMessageBox::warning( this, tr("Error"), tr("Somme errors occured while changing profile.\nCheck clips alignment.") );
-		timeline->setScene( sampler->getCurrentScene() );
+		showTimeline();
 
 	}
 }
@@ -1162,6 +1192,25 @@ void TopWindow::placeSource( bool overwrite, bool allTracks )
 void TopWindow::showMessage( const QString &text )
 {
 	vw->showOSDMessage( text, 2 );
+}
+
+
+
+static void setStatusAlert( QStatusBar *bar, bool alert )
+{
+	if ( bar->property( "alert" ).toBool() == alert )
+		return;
+	bar->setProperty( "alert", alert );
+	bar->style()->unpolish( bar );
+	bar->style()->polish( bar );
+}
+
+
+
+void TopWindow::showStatus( const QString &text )
+{
+	setStatusAlert( statusBar(), true );
+	statusBar()->showMessage( text, 5000 );
 }
 
 
@@ -1472,6 +1521,198 @@ void TopWindow::seek( int v )
 
 
 
+QUndoStack* TopWindow::undoStackOf( Scene *scene )
+{
+	QUndoStack *stack = undoStacks.value( scene );
+	if ( !stack ) {
+		stack = new QUndoStack( &undoGroup );
+		stack->setUndoLimit( 100 );
+		undoStacks.insert( scene, stack );
+	}
+	return stack;
+}
+
+
+
+// the stacks of the timelines which are gone are deleted
+static void pruneUndo( QHash<Scene*, QUndoStack*> &stacks, const QList<Scene*> &scenes )
+{
+	QHash<Scene*, QUndoStack*>::iterator it = stacks.begin();
+	while ( it != stacks.end() ) {
+		if ( scenes.contains( it.key() ) )
+			++it;
+		else {
+			delete it.value();
+			it = stacks.erase( it );
+		}
+	}
+}
+
+
+
+void TopWindow::clearUndo()
+{
+	pruneUndo( undoStacks, sampler->getSceneList() );
+	foreach ( QUndoStack *stack, undoStacks )
+		stack->clear();
+}
+
+
+
+QString TopWindow::timelineName( int index )
+{
+	QString name = sampler->getSceneList().at( index )->name();
+	return name.isEmpty() ? tr("Timeline %1").arg( index + 1 ) : name;
+}
+
+
+
+void TopWindow::updateTimelineTabs()
+{
+	int n = sampler->getSceneList().count();
+	bool b = timelineTabs->blockSignals( true );
+	while ( timelineTabs->count() > n )
+		timelineTabs->removeTab( timelineTabs->count() - 1 );
+	while ( timelineTabs->count() < n )
+		timelineTabs->addTab( "" );
+	for ( int i = 0; i < n; ++i )
+		timelineTabs->setTabText( i, timelineName( i ) );
+	timelineTabs->setCurrentIndex( sampler->timelineIndex() );
+	timelineTabs->blockSignals( b );
+	timelineTabs->setVisible( n > 1 );
+	deleteTimelineAction->setEnabled( n > 1 );
+}
+
+
+
+// the timeline of the sampler, in the view
+void TopWindow::showTimeline()
+{
+	pruneUndo( undoStacks, sampler->getSceneList() );
+	Scene *scene = sampler->getCurrentScene();
+	QUndoStack *stack = undoStackOf( scene );
+	undoGroup.setActiveStack( stack );
+	timeline->setUndoStack( stack );
+	timeline->setScene( scene );
+	updateTimelineTabs();
+}
+
+
+
+void TopWindow::switchTimeline( int index )
+{
+	if ( index == sampler->timelineIndex() || index < 0 || index >= sampler->getSceneList().count() )
+		return;
+	leaveDemo( false );
+	// its keys are those of the timeline being left
+	if ( timelineStackedWidget->currentIndex() == 1 )
+		animEditor->closeEditor();
+	if ( !sampler->selectTimeline( index, timeline->playheadFrame() ) )
+		return;
+	showTimeline();
+	double pts = sampler->getCurrentScene()->currentPTS;
+	// Shown at its position, with no sound: the sampler has done it if it was showing the timelines,
+	// and the player is to come back to them if it was showing a source.
+	if ( !switchButton->isChecked() ) {
+		sampler->setTimelinePTS( pts + sampler->getCurrentScene()->getProfile().getVideoFrameDuration() );
+		switchButton->toggle();
+	}
+	emit setCursorPos( pts, false );
+	updateInOutPoints();
+}
+
+
+
+void TopWindow::newTimeline()
+{
+	if ( openSourcesCounter != 0 )
+		return;
+	sampler->addTimeline();
+	switchTimeline( sampler->getSceneList().count() - 1 );
+}
+
+
+
+void TopWindow::duplicateTimeline( int index )
+{
+	if ( openSourcesCounter != 0 )
+		return;
+	if ( index < 0 )
+		index = sampler->timelineIndex();
+	Scene *copy = sampler->addTimeline( index );
+	copy->setName( tr("%1 (copy)").arg( timelineName( index ) ) );
+	switchTimeline( sampler->getSceneList().count() - 1 );
+}
+
+
+
+void TopWindow::renameTimeline( int index )
+{
+	if ( index < 0 )
+		index = sampler->timelineIndex();
+	bool ok;
+	QString name = QInputDialog::getText( this, tr("Rename the timeline"), tr("Name:"), QLineEdit::Normal, timelineName( index ), &ok ).trimmed();
+	if ( !ok )
+		return;
+	sampler->getSceneList().at( index )->setName( name );
+	updateTimelineTabs();
+}
+
+
+
+void TopWindow::deleteTimeline( int index )
+{
+	if ( index < 0 )
+		index = sampler->timelineIndex();
+	if ( sampler->getSceneList().count() < 2 )
+		return;
+	Scene *scene = sampler->getSceneList().at( index );
+	bool empty = true;
+	foreach ( Track *t, scene->tracks )
+		empty = empty && t->clipCount() == 0;
+	if ( !empty && QMessageBox::question( this, tr("Delete the timeline"),
+			tr("Delete the timeline \"%1\" and what it holds?\nThe files are kept.").arg( timelineName( index ) ),
+			QMessageBox::Yes | QMessageBox::No, QMessageBox::No ) != QMessageBox::Yes ) {
+		updateTimelineTabs();
+		return;
+	}
+	if ( index == sampler->timelineIndex() ) {
+		leaveDemo( false );
+		if ( timelineStackedWidget->currentIndex() == 1 )
+			animEditor->closeEditor();
+	}
+	bool shown = index == sampler->timelineIndex();
+	sampler->removeTimeline( index );
+	if ( shown ) {
+		showTimeline();
+		double pts = sampler->getCurrentScene()->currentPTS;
+		timelineSeek( pts );
+		emit setCursorPos( pts, false );
+		updateInOutPoints();
+	}
+	else {
+		pruneUndo( undoStacks, sampler->getSceneList() );
+		updateTimelineTabs();
+	}
+}
+
+
+
+void TopWindow::timelineTabMenu( const QPoint &pos )
+{
+	int i = timelineTabs->tabAt( pos );
+	if ( i < 0 )
+		return;
+	QMenu menu;
+	menu.addAction( newTimelineAction );
+	menu.addAction( tr("Duplicate"), this, [this, i](){ duplicateTimeline( i ); } );
+	menu.addAction( tr("Rename..."), this, [this, i](){ renameTimeline( i ); } );
+	menu.addAction( tr("Delete"), this, [this, i](){ deleteTimeline( i ); } )->setEnabled( sampler->getSceneList().count() > 1 );
+	menu.exec( timelineTabs->mapToGlobal( pos ) );
+}
+
+
+
 void TopWindow:: timelineSeek( double pts )
 {
 	if ( !switchButton->isChecked() )
@@ -1654,7 +1895,7 @@ void TopWindow::finishProjectLoading()
 	setEnabled( true );
 	sampler->setSceneList( projectLoader->sceneList );
 	sampler->requestAudioAnalyses();
-	timeline->setScene( sampler->getCurrentScene() );
+	showTimeline();
 	timelineSeek( 0 );
 	emit startOSDTimer( false );
 
@@ -1770,10 +2011,10 @@ void TopWindow::openProjectFile( const QString &file )
 	leaveDemo( false );
 	showProjectClipsPage();
 	sampler->clearAll();
-	timeline->setScene( sampler->getCurrentScene() );
+	showTimeline();
 	sourcePage->clearAllSources();
 	updateInOutPoints();
-	undoStack.clear();
+	clearUndo();
 	QTimer::singleShot( VIDEOCLEARDELAY, vw, SLOT(clear()) );
 
 	QString backup; // unused here
@@ -1847,10 +2088,10 @@ bool TopWindow::loadProject(QString filename, QString &backupFilename)
 
 	showProjectClipsPage();
 	sampler->clearAll();
-	timeline->setScene( sampler->getCurrentScene() );
+	showTimeline();
 	sourcePage->clearAllSources();
 	updateInOutPoints();
-	undoStack.clear();
+	clearUndo();
 	QTimer::singleShot( VIDEOCLEARDELAY, vw, SLOT(clear()) );
 	// the previous project is gone, whether the new one loads or not
 	currentProjectFile = "";

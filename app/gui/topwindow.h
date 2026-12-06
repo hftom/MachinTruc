@@ -5,6 +5,9 @@
 #include <QSlider>
 #include <QProgressDialog>
 #include <QTimer>
+#include <QTabBar>
+#include <QUndoGroup>
+#include <QHash>
 
 #include "ui_mainwindow.h"
 
@@ -169,6 +172,8 @@ public:
 	void movePlayhead( double pts );
 	// a short message over the video
 	void showMessage( const QString &text );
+	// a message in the status bar for a few seconds, in the color of the alerts: for what is refused
+	void showStatus( const QString &text );
 	TopWindow();
 	
 	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title );
@@ -256,6 +261,12 @@ private slots:
 	void seekForward();
 	void seek( int v );
 	void timelineSeek( double pts );
+	void switchTimeline( int index );
+	void newTimeline();
+	void duplicateTimeline( int index = -1 );
+	void renameTimeline( int index = -1 );
+	void deleteTimeline( int index = -1 );
+	void timelineTabMenu( const QPoint &pos );
 	void animEditorSeek( double pts );
 	void animGraphRestored( QList<Parameter*> params );
 	
@@ -343,7 +354,17 @@ private:
 	
 	ClipBoard *clipboard;
 	
-	QUndoStack undoStack;
+	// Each timeline has its own undo stack: an edit is not to be undone on another one.
+	QUndoGroup undoGroup;
+	QHash<Scene*, QUndoStack*> undoStacks;
+	QUndoStack* undoStackOf( Scene *scene );
+	void clearUndo();
+	// shows the timeline of the sampler in the view, with its tabs
+	void showTimeline();
+	void updateTimelineTabs();
+	QString timelineName( int index );
+	QTabBar *timelineTabs;
+	QAction *newTimelineAction, *duplicateTimelineAction, *renameTimelineAction, *deleteTimelineAction;
 	
 signals:
 	void startOSDTimer( bool );

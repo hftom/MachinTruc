@@ -3710,6 +3710,14 @@ Voulez-vous le remplacer ?</translation>
         <source>Enable effects</source>
         <translation>Activer les effets</translation>
     </message>
+    <message>
+        <source>Not enough tracks to paste these clips.</source>
+        <translation>Pas assez de pistes pour coller ces clips.</translation>
+    </message>
+    <message>
+        <source>No room to paste the clips here.</source>
+        <translation>Pas de place pour coller les clips ici.</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -4178,6 +4186,52 @@ pour %1</translation>
         <location filename="app/gui/topwindow.cpp" line="414"/>
         <source>Thumbnails along the clips</source>
         <translation>Vignettes sur toute la longueur</translation>
+    </message>
+    <message>
+        <source>New timeline</source>
+        <translation>Nouvelle timeline</translation>
+    </message>
+    <message>
+        <source>Duplicate the timeline</source>
+        <translation>Dupliquer la timeline</translation>
+    </message>
+    <message>
+        <source>Rename the timeline...</source>
+        <translation>Renommer la timeline...</translation>
+    </message>
+    <message>
+        <source>Delete the timeline</source>
+        <translation>Supprimer la timeline</translation>
+    </message>
+    <message>
+        <source>Timeline %1</source>
+        <translation>Timeline %1</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <translation>%1 (copie)</translation>
+    </message>
+    <message>
+        <source>Rename the timeline</source>
+        <translation>Renommer la timeline</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nom :</translation>
+    </message>
+    <message>
+        <source>Delete the timeline &quot;%1&quot; and what it holds?
+The files are kept.</source>
+        <translation>Supprimer la timeline « %1 » et son contenu ?
+Les fichiers sont conservés.</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Dupliquer</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>Renommer...</translation>
     </message>
 </context>
 <context>

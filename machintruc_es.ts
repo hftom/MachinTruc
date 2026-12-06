@@ -3710,6 +3710,14 @@ Do you want to overwrite?</source>
         <source>Enable effects</source>
         <translation>Activar los efectos</translation>
     </message>
+    <message>
+        <source>Not enough tracks to paste these clips.</source>
+        <translation>No hay suficientes pistas para pegar estos clips.</translation>
+    </message>
+    <message>
+        <source>No room to paste the clips here.</source>
+        <translation>No hay sitio para pegar los clips aquí.</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -4178,6 +4186,52 @@ para %1</translation>
         <location filename="app/gui/topwindow.cpp" line="414"/>
         <source>Thumbnails along the clips</source>
         <translation>Miniaturas a lo largo de los clips</translation>
+    </message>
+    <message>
+        <source>New timeline</source>
+        <translation>Nueva línea de tiempo</translation>
+    </message>
+    <message>
+        <source>Duplicate the timeline</source>
+        <translation>Duplicar la línea de tiempo</translation>
+    </message>
+    <message>
+        <source>Rename the timeline...</source>
+        <translation>Renombrar la línea de tiempo...</translation>
+    </message>
+    <message>
+        <source>Delete the timeline</source>
+        <translation>Eliminar la línea de tiempo</translation>
+    </message>
+    <message>
+        <source>Timeline %1</source>
+        <translation>Línea de tiempo %1</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <translation>%1 (copia)</translation>
+    </message>
+    <message>
+        <source>Rename the timeline</source>
+        <translation>Renombrar la línea de tiempo</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nombre:</translation>
+    </message>
+    <message>
+        <source>Delete the timeline &quot;%1&quot; and what it holds?
+The files are kept.</source>
+        <translation>¿Eliminar la línea de tiempo «%1» y su contenido?
+Los archivos se conservan.</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplicar</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>Renombrar...</translation>
     </message>
 </context>
 <context>

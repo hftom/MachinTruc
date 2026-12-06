@@ -16,6 +16,9 @@ public:
 	Scene( Profile p );
 	~Scene();
 	
+	// what the tabs show; empty if it has none
+	QString name() const { return sceneName; }
+	void setName( const QString &n ) { sceneName = n; }
 	bool setProfile( Profile &p );
 	// What a change of the frame rate does to the keys of the animations (nothing is changed): the keys moved to another frame
 	// and the ones merged with another key.
@@ -115,6 +118,7 @@ private:
 	QList<double> zoneStops();
 	
 	Profile profile;
+	QString sceneName;
 	double zoneIn, zoneOut;
 };
 

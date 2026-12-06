@@ -72,6 +72,84 @@ bool Sampler::trackRequest( bool rm, int index )
 }
 
 
+bool Sampler::selectTimeline( int index, double leavingPts )
+{
+	if ( index < 0 || index >= sceneList.count() || sceneList[index] == timelineScene )
+		return false;
+
+	stopComposer();
+	// The pictures already composed are shown while it is still the one left: none of it is to come after.
+	if ( currentScene != preview )
+		metronom->flush();
+
+	Scene *leaving = timelineScene;
+	leaving->currentPTS = leaving->currentPTSAudio = leavingPts;
+	{
+		// its inputs go back to be used by the one shown
+		QMutexLocker ml( &leaving->mutex );
+		foreach ( Track *t, leaving->tracks ) {
+			for ( int i = 0; i < t->clipCount(); ++i )
+				t->clipAt( i )->setInput( NULL );
+			t->resetIndexes();
+		}
+		leaving->update = true;
+	}
+
+	timelineScene = sceneList[index];
+	timelineScene->update = true;
+	if ( currentScene != preview ) {
+		composerAhead = false;
+		currentScene = timelineScene;
+		requestSeek( currentPTS() );
+	}
+	return true;
+}
+
+
+
+Scene* Sampler::addTimeline( int copyOf )
+{
+	Scene *s = new Scene( sceneList.first()->getProfile() );
+	if ( copyOf >= 0 && copyOf < sceneList.count() ) {
+		Scene *src = sceneList[copyOf];
+		s->setName( src->name() );
+		for ( int i = 0; i < src->tracks.count(); ++i ) {
+			Track *t = src->tracks[i];
+			s->tracks.append( new Track() );
+			for ( int j = 0; j < t->clipCount(); ++j )
+				s->addClip( s->duplicateClip( t->clipAt( j ) ), i );
+		}
+		if ( src->getZoneIn() >= 0 )
+			s->setZoneIn( src->getZoneIn() );
+		if ( src->getZoneOut() >= 0 )
+			s->setZoneOut( src->getZoneOut() );
+	}
+	else {
+		for ( int i = 0; i < 3; ++i )
+			s->tracks.append( new Track() );
+	}
+	sceneList.append( s );
+	return s;
+}
+
+
+
+bool Sampler::removeTimeline( int index )
+{
+	if ( sceneList.count() < 2 || index < 0 || index >= sceneList.count() )
+		return false;
+
+	Scene *s = sceneList[index];
+	if ( s == timelineScene ) {
+		selectTimeline( index > 0 ? index - 1 : 1, s->currentPTS );
+	}
+	sceneList.removeAt( index );
+	delete s;
+	return true;
+}
+
+
+
 void Sampler::newProject( Profile p )
 {
 	drainScenes();
@@ -750,6 +828,7 @@ void Sampler::getVideoTracks( Frame *dst )
 	if ( dst->sample )
 		delete dst->sample;
 	dst->sample = new ProjectSample();
+	dst->sample->scene = currentScene;
 
 	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
 		c = NULL;
@@ -932,6 +1011,7 @@ void Sampler::getAudioTracks( Frame *dst, int nSamples )
 	if ( dst->sample )
 		delete dst->sample;
 	dst->sample = new ProjectSample();
+	dst->sample->scene = currentScene;
 
 	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
 		c = NULL;

@@ -36,6 +36,12 @@ public:
 			shown << lastShown;
 			if ( f->sample && !f->sample->frames.isEmpty() )
 				effects << f->sample->frames[0]->videoFilters.count();
+			if ( f->sample ) {
+				tracksShown << f->sample->frames.count();
+				// a picture of another timeline than the one shown now
+				if ( f->sample->frames.count() != sampler->getCurrentScene()->tracks.count() )
+					++stalePictures;
+			}
 			// before giving it back: a corner of the composed picture
 			if ( readCorner && f->fbo() ) {
 				reader->makeCurrent();
@@ -101,6 +107,9 @@ public:
 	QGLWidget *reader;
 	// the number of effects of the first track of each picture shown
 	QList<int> effects;
+	// the number of tracks of the timeline of each picture shown
+	QList<int> tracksShown;
+	int stalePictures = 0;
 	bool ok;
 
 private:
@@ -597,4 +606,110 @@ void TestPlayback::demonstrationPlaysAgain()
 	p->sampler->switchMode( true );
 	// the threads are never stopped: no picture must be drawn while quitting
 	QTest::qWait( 500 );
+}
+
+
+
+// another timeline is shown at once: nothing is left of the one before, neither pictures nor sound
+void TestPlayback::anotherTimelineShowsAlone()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	AudioOutSDL &ao = sampler->getMetronom()->ao;
+	sampler->switchMode( true );
+	QTest::qWait( 300 );
+
+	// the timeline of the player has 3 tracks, this one 4
+	Scene *other = sampler->addTimeline();
+	other->addTrack( 3 );
+	Clip *first = sampler->getCurrentScene()->tracks[0]->clipAt( 0 );
+	other->addClip( other->createClip( first->getSource(), 0, 0, 60 * SECONDS ), 0 );
+	QCOMPARE( other->tracks.count(), 4 );
+
+	int current = 0;
+	for ( int playing = 0; playing < 2; ++playing ) {
+		for ( int n = 0; n < 4; ++n ) {
+			int target = 1 - current;
+			int expected = target ? 4 : 3;
+			sampler->slideSeek( 20 * SECONDS );
+			QTest::qWait( 300 );
+			if ( playing )
+				sampler->play( true );
+			QTest::qWait( 200 );
+			ao.mutex.lock();
+			ao.scrubData.clear();
+			ao.scrubOffset = 0;
+			ao.mutex.unlock();
+			p->shown.clear();
+			p->tracksShown.clear();
+			p->stalePictures = 0;
+
+			// as the window does
+			QVERIFY( sampler->selectTimeline( target, sampler->currentPTS() ) );
+			current = target;
+			QTest::qWait( 700 );
+			sampler->play( false );
+			QTest::qWait( 300 );
+
+			QString what = QString( "playing %1, timeline %2: " ).arg( playing ).arg( target );
+			QVERIFY2( !p->tracksShown.isEmpty(), qPrintable( what + "nothing shown" ) );
+			QVERIFY2( p->stalePictures == 0, qPrintable( what + QString::number( p->stalePictures ) + " pictures of the timeline left" ) );
+			// the pictures of the one left may come first, none after the first of the new one
+			bool seenNew = false;
+			foreach ( int tracks, p->tracksShown ) {
+				seenNew = seenNew || tracks == expected;
+				QVERIFY2( !seenNew || tracks == expected, qPrintable( what + "a picture of " + QString::number( tracks ) + " tracks after the new ones" ) );
+			}
+			QVERIFY2( seenNew, qPrintable( what + "the new timeline is not shown" ) );
+			ao.mutex.lock();
+			bool silent = ao.scrubData.isEmpty();
+			ao.mutex.unlock();
+			QVERIFY2( silent, qPrintable( what + "a sound was given" ) );
+		}
+	}
+
+	if ( current != 0 )
+		QVERIFY( sampler->selectTimeline( 0, sampler->currentPTS() ) );
+	sampler->removeTimeline( 1 );
+	QCOMPARE( sampler->getSceneList().count(), 1 );
+}
+
+
+
+// An effect page asks for the picture to be drawn again as soon as the player is paused. What is shown
+// is still the picture of the timeline left: the new one has to stay where it was.
+void TestPlayback::updateRightAfterSwitchingKeepsThePosition()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	sampler->switchMode( true );
+	QTest::qWait( 300 );
+	const double frame = sampler->getProfile().getVideoFrameDuration();
+
+	Scene *other = sampler->addTimeline();
+	Clip *first = sampler->getCurrentScene()->tracks[0]->clipAt( 0 );
+	other->addClip( other->createClip( first->getSource(), 0, 0, 60 * SECONDS ), 0 );
+	other->currentPTS = other->currentPTSAudio = 5 * SECONDS;
+
+	// the playhead of each, where the window gives it when leaving
+	sampler->slideSeek( 20 * SECONDS, false );
+	QTest::qWait( 300 );
+	for ( int round = 0; round < 6; ++round ) {
+		int target = 1 - sampler->timelineIndex();
+		double at = target ? 5 * SECONDS : 20 * SECONDS;
+		QVERIFY( sampler->selectTimeline( target, p->lastShown * frame ) );
+		sampler->updateFrame();
+		QTest::qWait( 500 );
+		QVERIFY2( p->lastShown == qRound( at / frame ), qPrintable( QString( "round %1: shown at %2 instead of %3" ).arg( round ).arg( p->lastShown ).arg( qRound( at / frame ) ) ) );
+	}
+
+	if ( sampler->timelineIndex() != 0 )
+		QVERIFY( sampler->selectTimeline( 0, p->lastShown * frame ) );
+	sampler->removeTimeline( 1 );
 }

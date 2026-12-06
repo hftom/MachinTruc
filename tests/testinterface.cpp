@@ -134,7 +134,7 @@ void TestInterface::copyAndPasteSeveralEffects()
 	QCOMPARE( effects( g.clips[2] ), QString( "Saturation,Vignette" ) );
 	QVERIFY( g.clips[1]->videoFilters.at( 0 ) != g.clips[2]->videoFilters.at( 0 ) );
 	QCOMPARE( timeline->selectedItems.count(), 2 );
-	get()->undoStack.undo();
+	get()->undoGroup.activeStack()->undo();
 	QVERIFY( effects( g.clips[1] ).isEmpty() && effects( g.clips[2] ).isEmpty() );
 
 	select( g.clips[0] );
@@ -155,7 +155,7 @@ void TestInterface::deleteSeveralEffects()
 	emit g.graph->filtersDeleted( g.clips[0], g.marked() );
 	QCOMPARE( effects( g.clips[0] ), QString( "Blur" ) );
 	// one undo puts them back at their places
-	get()->undoStack.undo();
+	get()->undoGroup.activeStack()->undo();
 	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Blur,Vignette" ) );
 	// a plain click clears the marks
 	g.click( 0, Qt::ControlModifier );
@@ -204,7 +204,7 @@ void TestInterface::deleteKeyForTheEffects()
 	QVERIFY( effects( g.clips[0] ).isEmpty() );
 	QCOMPARE( clips(), 3 );
 	for ( int i = 0; i < 3; ++i )
-		w->undoStack.undo();
+		w->undoGroup.activeStack()->undo();
 	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Blur,Vignette" ) );
 
 	// the settings too
@@ -261,10 +261,10 @@ void TestInterface::effectsCanBeDisabled()
 	QVERIFY( g.graph->effectItems()[1]->isBypassed() );
 	QCOMPARE( clip->videoFilters.currentIndex(), 2 );
 	QVERIFY( g.graph->effectItems()[2]->isSelected() );
-	get()->undoStack.undo();
+	get()->undoGroup.activeStack()->undo();
 	QCOMPARE( rendered(), QString( "Saturation,Blur,Vignette" ) );
 	QVERIFY( !g.graph->effectItems()[1]->isBypassed() );
-	get()->undoStack.redo();
+	get()->undoGroup.activeStack()->redo();
 	QCOMPARE( rendered(), QString( "Saturation,Vignette" ) );
 
 	// kept by a copy, a split and the project
@@ -280,7 +280,7 @@ void TestInterface::effectsCanBeDisabled()
 	get()->timeline->splitCurrentClip();
 	Clip *second = get()->sampler->getCurrentScene()->tracks.at( 0 )->clipAt( 1 );
 	QVERIFY( second->position() == 5 * SECONDS && second->videoFilters.at( 1 )->isBypassed() );
-	get()->undoStack.undo();
+	get()->undoGroup.activeStack()->undo();
 
 	// and enabled again by the dot
 	select( clip );

@@ -191,6 +191,10 @@ public slots:
 	void setCursorPos( double pts, bool isPlaying );
 	
 	void setScene( Scene *s );
+	// the one the edits of the scene shown go to
+	void setUndoStack( QUndoStack *stack ) { undoStack = stack; }
+	// the position of the playhead, on a frame
+	double playheadFrame() const;
 	void addFilter( ClipViewItem *clip, QString fx, int index = -1 );
 	void splitCurrentClip();
 	// the selected clips; with ripple, what follows them closes the gap
@@ -229,7 +233,6 @@ private:
 	void startZoom( bool in );
 	// the zone on the ruler, after a change of its bounds, the duration or the zoom
 	void updateZone();
-	double playheadFrame() const;
 	ClipViewItem* getSelectedClip();
 	void updateStabilize(Clip *clip, Filter *f, bool stop);
 	int getTrack( const QPointF &p );

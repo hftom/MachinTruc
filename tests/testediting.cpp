@@ -35,8 +35,8 @@ struct Clips
 const char *START0 = "0+20(100) 20+20(100) 50+20(100)";
 const char *START1 = "10+15(100) 60+20(100)";
 
-void undo() { get()->undoStack.undo(); }
-void redo() { get()->undoStack.redo(); }
+void undo() { get()->undoGroup.activeStack()->undo(); }
+void redo() { get()->undoGroup.activeStack()->redo(); }
 
 // moves a clip of the timeline, making a transition when it covers another one
 void overlap( Clip *clip, int track, double position )
@@ -261,10 +261,10 @@ void TestEditing::roll()
 	CHECK_LAYOUT( "0+15(100) 15+25(95) 50+20(100)", START1 );
 	undo();
 	// no neighbour, nothing
-	int index = get()->undoStack.index();
+	int index = get()->undoGroup.activeStack()->index();
 	drag( t.c, 2, 5, Qt::AltModifier );
 	CHECK_LAYOUT( START0, START1 );
-	QCOMPARE( get()->undoStack.index(), index );
+	QCOMPARE( get()->undoGroup.activeStack()->index(), index );
 }
 
 
@@ -344,13 +344,13 @@ void TestEditing::insertRefusedInATransition()
 	overlap( t.b, 0, 18 );
 	Source *added = addSource( "added", 6 );
 	QString before = layout( 0 );
-	int index = get()->undoStack.index();
+	int index = get()->undoGroup.activeStack()->index();
 	placeAt( 19 );
 	QVERIFY( !get()->timeline->placeSource( added, false, false ).isEmpty() );
 	placeAt( 13 );  // its end would be at 19
 	QVERIFY( !get()->timeline->placeSource( added, true, false ).isEmpty() );
 	QCOMPARE( layout( 0 ), before );
-	QCOMPARE( get()->undoStack.index(), index );
+	QCOMPARE( get()->undoGroup.activeStack()->index(), index );
 }
 
 
