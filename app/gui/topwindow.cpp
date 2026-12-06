@@ -813,7 +813,7 @@ void TopWindow::renderDialog()
 	if ( f && !sampler->previewMode() )
 		playhead = f->pts();
 	else
-		playhead = sampler->getCurrentScene()->currentPTS;
+		playhead = sampler->timelinePTS();
 
 	RenderingDialog *dlg = new RenderingDialog( this,
 								sampler->getCurrentScene()->getProfile(),
@@ -1610,7 +1610,7 @@ void TopWindow::switchTimeline( int index )
 	if ( !sampler->selectTimeline( index, timeline->playheadFrame() ) )
 		return;
 	showTimeline();
-	double pts = sampler->getCurrentScene()->currentPTS;
+	double pts = sampler->timelinePTS();
 	// Shown at its position, with no sound: the sampler has done it if it was showing the timelines,
 	// and the player is to come back to them if it was showing a source.
 	if ( !switchButton->isChecked() ) {
@@ -1685,7 +1685,7 @@ void TopWindow::deleteTimeline( int index )
 	sampler->removeTimeline( index );
 	if ( shown ) {
 		showTimeline();
-		double pts = sampler->getCurrentScene()->currentPTS;
+		double pts = sampler->timelinePTS();
 		timelineSeek( pts );
 		emit setCursorPos( pts, false );
 		updateInOutPoints();

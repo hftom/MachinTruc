@@ -700,7 +700,7 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 			clipThumbRequest( cv, true );
 			clipThumbRequest( cv, false );
 			// force scene update
-			scene->update = true;
+			scene->changed();
 			UndoClipSpeed *u = new UndoClipSpeed(this, c, track, oldSpeed, speed, oldLength, c->length(), oldTail, scene->getTailTransition(c, track), true);
 			undoStack->push(u);
 			QTimer::singleShot ( 1, this, SIGNAL(updateFrame()) );
@@ -2699,7 +2699,7 @@ void Timeline::commandClipSpeed(Clip *c, int track, double speed, double length,
 	clipThumbRequest( cv, true );
 	clipThumbRequest( cv, false );
 	// force scene update
-	scene->update = true;
+	scene->changed();
 
 	updateAfterEdit(true, true);
 }

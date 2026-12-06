@@ -25,6 +25,7 @@ SOURCES = \
 	engine/clip.cpp \
 	engine/sampler.cpp \
 	engine/scene.cpp \
+	engine/sceneplayer.cpp \
 	engine/composer.cpp \
 	engine/track.cpp \
 	engine/metronom.cpp \
@@ -119,6 +120,7 @@ HEADERS = \
 	engine/cut.h \
 	engine/clip.h \
 	engine/scene.h \
+	engine/sceneplayer.h \
 	engine/sampler.h \
 	engine/composer.h \
 	engine/track.h \

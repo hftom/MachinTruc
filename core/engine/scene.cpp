@@ -7,10 +7,7 @@
 
 
 Scene::Scene( Profile p )
-	: update( true ),
-	currentPTS( 0 ),
-	currentPTSAudio( 0 ),
-	profile( p ),
+	: profile( p ),
 	zoneIn( -1 ),
 	zoneOut( -1 )
 {
@@ -21,6 +18,8 @@ Scene::Scene( Profile p )
 Scene::~Scene()
 {
 	drain();
+	foreach ( ScenePlayer *p, players )
+		p->pScene = NULL;
 	while ( tracks.count() )
 		delete tracks.takeFirst();
 }
@@ -498,8 +497,8 @@ void Scene::resizeStart( Clip *clip, double newPos, double newLength, int track 
 	clip->setLength( newLength );
 	clip->setPosition( newPos );
 	updateTransitions( clip, track, margin );
-	clip->setInput( NULL );
-	update = updateCurrentPosition( qMin( old, clip->position() ), qMax( old, clip->position() )  );
+	forgetInput( clip );
+	changed( qMin( old, clip->position() ), qMax( old, clip->position() ) );
 }
 
 
@@ -581,9 +580,9 @@ void Scene::shiftClips( const QList<Clip*> &clips, double delta )
 	QMutexLocker ml( &mutex );
 	foreach ( Clip *c, clips ) {
 		c->setPosition( nearestPTS( c->position() + delta, profile.getVideoFrameDuration() ) );
-		c->setInput( NULL );
+		forgetInput( c );
 	}
-	update = true;
+	changed();
 }
 
 
@@ -676,8 +675,8 @@ void Scene::slip( Clip *clip, double newStart )
 {
 	QMutexLocker ml( &mutex );
 	clip->setStart( newStart );
-	clip->setInput( NULL );
-	update = true;
+	forgetInput( clip );
+	changed();
 }
 
 
@@ -706,8 +705,8 @@ void Scene::trimClip( Clip *clip, bool atStart, double newLength )
 	if ( clip->getSource()->getType() == InputBase::FFMPEG && atStart == (clip->getSpeed() >= 0) )
 		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
 	clip->setLength( newLength );
-	clip->setInput( NULL );
-	update = true;
+	forgetInput( clip );
+	changed();
 }
 
 
@@ -758,8 +757,8 @@ void Scene::resize( Clip *clip, double newLength, int track )
 		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
 	clip->setLength( newLength );
 	updateTransitions( clip, track, margin );
-	clip->setInput( NULL );
-	update = updateCurrentPosition( qMin( old, clip->position() + clip->length() ), qMax( old, clip->position() + clip->length() )  );
+	forgetInput( clip );
+	changed( qMin( old, clip->position() + clip->length() ), qMax( old, clip->position() + clip->length() ) );
 }
 
 
@@ -801,8 +800,8 @@ void Scene::move( Clip *clip, int clipTrack, double newPos, int newTrack )
 	t->insertClipAt( clip, insert );
 	clip->setPosition( newPos );
 	updateTransitions( clip, newTrack, margin );
-	clip->setInput( NULL );
-	update = true;
+	forgetInput( clip );
+	changed();
 }
 
 
@@ -937,9 +936,9 @@ void Scene::moveMulti( Clip *clip, int clipTrack, double newPos )
 		c->setPosition( c->position() + delta );
 	}
 	updateTransitions( clip, clipTrack, margin );
-	clip->setInput( NULL );
+	forgetInput( clip );
 	
-	update = true;
+	changed();
 }
 
 	
@@ -1087,11 +1086,27 @@ bool Scene::collidesWith( double margin, double cpos, double pos, double len )
 
 
 
-bool Scene::updateCurrentPosition( double begin, double end )
+void Scene::changed()
 {
-	if ( currentPTS > begin - FORWARDLOOKUP && currentPTS < end + FORWARDLOOKUP )
-		return true;
-	return false;
+	foreach ( ScenePlayer *p, players )
+		p->update = true;
+}
+
+
+
+// the clips to read are looked for again only where it is read near
+void Scene::changed( double begin, double end )
+{
+	foreach ( ScenePlayer *p, players )
+		p->update = p->pts > begin - FORWARDLOOKUP && p->pts < end + FORWARDLOOKUP;
+}
+
+
+
+void Scene::forgetInput( Clip *clip )
+{
+	foreach ( ScenePlayer *p, players )
+		p->setInput( clip, NULL );
 }
 
 
@@ -1198,7 +1213,7 @@ void Scene::addClip( Clip *clip, int track )
 		if ( clip->position() < c->position() ) {
 			t->insertClipAt( clip, i );
 			updateTransitions( clip, track, margin );
-			update = true;
+			changed();
 			return;
 		}
 		++i;
@@ -1221,7 +1236,8 @@ bool Scene::removeClip( Clip *clip )
 					t->clipAt( j + 1 )->removeTransition();
 				Clip *c = t->removeClip( j );
 				if ( c ) {
-					update = true;
+					forgetInput( c );
+					changed();
 					// don't delete clip, caller takes ownership, usefull for undo
 					// delete c;
 				}
@@ -1266,10 +1282,12 @@ void Scene::drain()
 	for ( int i = 0; i < tracks.count(); ++i ) {
 		Track *t = tracks[ i ];
 		while ( t->clipCount() ) {
-			delete t->removeClip( 0 );
+			Clip *c = t->removeClip( 0 );
+			forgetInput( c );
+			delete c;
 		}
 	}
-	update = true;
+	changed();
 }
 
 
@@ -1282,7 +1300,7 @@ bool Scene::removeTrack( int index )
 	if ( tracks[index]->clipCount() )
 		return false;
 	delete tracks.takeAt( index );
-	update = true;
+	changed();
 	return true;
 }
 
@@ -1294,6 +1312,6 @@ bool Scene::addTrack( int index )
 		return false;
 	
 	tracks.insert( index, new Track() );
-	update = true;
+	changed();
 	return true;
 }

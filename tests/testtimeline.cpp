@@ -1,4 +1,6 @@
 #include "engine/scene.h"
+#include "engine/sceneplayer.h"
+#include "input/input_glsl.h"
 #include "engine/util.h"
 
 #include "testtimeline.h"
@@ -303,4 +305,96 @@ void TestTimeline::jumpsStopAtTheZone()
 	t.scene->clearZone();
 	t.scene->setZoneIn( 20 * SECOND );
 	QCOMPARE( stops(), QString( "1.00 2.00 3.00 4.00 5.00 6.00 7.00 8.00 8.96" ) );
+}
+
+
+
+// the position, the clip being read and the input of a clip belong to who reads the scene
+void TestTimeline::playersReadTheSameSceneApart()
+{
+	Timeline3 t;
+	ScenePlayer first( t.scene ), second( t.scene );
+	first.pts = 1 * SECOND;
+	second.pts = 6 * SECOND;
+	first.setClipIndex( t.scene->tracks[0], 0 );
+	second.setClipIndex( t.scene->tracks[0], 1 );
+	QCOMPARE( first.clipIndex( t.scene->tracks[0] ), 0 );
+	QCOMPARE( second.clipIndex( t.scene->tracks[0] ), 1 );
+	first.resetIndexes( true );
+	QCOMPARE( first.clipIndex( t.scene->tracks[0] ), 1 );
+	QCOMPARE( second.clipIndex( t.scene->tracks[0] ), 1 );
+	first.resetIndexes( t.scene->tracks[2], false );
+	QCOMPARE( first.clipIndex( t.scene->tracks[2] ), 0 );
+	QCOMPARE( second.clipIndex( t.scene->tracks[2] ), 0 );
+	second.setClipIndexAudio( t.scene->tracks[2], 1 );
+	QCOMPARE( first.clipIndexAudio( t.scene->tracks[2] ), 0 );
+	QCOMPARE( second.clipIndexAudio( t.scene->tracks[2] ), 1 );
+
+	// the same clip, two inputs
+	InputGLSL one, two;
+	first.setInput( t.a, &one );
+	second.setInput( t.a, &two );
+	QVERIFY( first.input( t.a ) == &one && second.input( t.a ) == &two );
+	QVERIFY( one.isUsed() && two.isUsed() );
+	// another one for the clip: the first is free again
+	InputGLSL three;
+	first.setInput( t.a, &three );
+	QVERIFY( !one.isUsed() && three.isUsed() && two.isUsed() );
+	first.releaseInputs();
+	QVERIFY( !three.isUsed() && two.isUsed() && !first.input( t.a ) && second.input( t.a ) == &two );
+}
+
+
+
+void TestTimeline::editsTellEveryPlayer()
+{
+	Timeline3 t;
+	ScenePlayer near( t.scene ), far( t.scene );
+	near.pts = 1 * SECOND;
+	far.pts = 50 * SECOND;
+	InputGLSL one, two;
+	near.setInput( t.a, &one );
+	far.setInput( t.a, &two );
+	near.update = far.update = false;
+
+	// a clip resized where one of them reads: only this one is to look again; both forget its input
+	t.scene->resize( t.a, 3 * SECOND, 0 );
+	QVERIFY( near.update );
+	QVERIFY( !far.update );
+	QVERIFY( !near.input( t.a ) && !far.input( t.a ) );
+	QVERIFY( !one.isUsed() && !two.isUsed() );
+
+	// a new track changes all that is read
+	near.update = far.update = false;
+	QVERIFY( t.scene->addTrack( 3 ) );
+	QVERIFY( near.update && far.update );
+}
+
+
+
+void TestTimeline::removedClipsReleaseTheirInput()
+{
+	Timeline3 t;
+	InputGLSL one, two;
+	{
+		ScenePlayer first( t.scene ), second( t.scene );
+		first.setInput( t.b, &one );
+		second.setInput( t.b, &two );
+		QVERIFY( one.isUsed() && two.isUsed() );
+		QVERIFY( t.scene->removeClip( t.b ) );
+		QVERIFY( !one.isUsed() && !two.isUsed() );
+		delete t.b;
+		// deleted with the clips of the scene, and the players do not mind
+		first.setInput( t.longClip, &one );
+		t.scene->drain();
+		QVERIFY( !one.isUsed() );
+	}
+	// a scene deleted before its player
+	Timeline3 other;
+	ScenePlayer *late = new ScenePlayer( other.scene );
+	late->setInput( other.a, &one );
+	delete other.scene;
+	other.scene = new Scene( Profile() );
+	QVERIFY( !one.isUsed() );
+	delete late;
 }

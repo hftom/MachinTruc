@@ -34,8 +34,6 @@ public:
 	double getSpeed() { return speed; }
 	void setSpeed( double s ) { speed = s; }
 	
-	void setInput( InputBase *i );
-	InputBase *getInput() { return in; }
 	InputBase::InputType getType() { return source->getType(); }
 	
 	Source * getSource() { return source; }
@@ -54,7 +52,6 @@ private:
 	double clipStart;
 	double clipLength;
 	double frameDuration;
-	InputBase *in;
 	Transition *transition;
 	
 	double speed;

@@ -16,6 +16,9 @@ private slots:
 	void rollMovesTheCut();
 	void slipShowsAnotherPart();
 	void jumpsStopAtTheZone();
+	void playersReadTheSameSceneApart();
+	void editsTellEveryPlayer();
+	void removedClipsReleaseTheirInput();
 };
 
 DECLARE_TEST(TestTimeline)

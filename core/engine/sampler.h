@@ -66,7 +66,12 @@ public:
 	Scene* getCurrentScene() { return timelineScene; }
 	// of the source shown by the preview, which may differ from the timeline one
 	// where the timeline will show when it comes back, while the preview is on screen
-	void setTimelinePTS( double pts ) { timelineScene->currentPTS = timelineScene->currentPTSAudio = pts; }
+	void setTimelinePTS( double pts ) { setScenePTS( timelineScene, pts ); }
+	// where the timeline shown is read: its playhead, the picture after the one shown while playing
+	double timelinePTS() { return scenePTS( timelineScene ); }
+	// where a scene is read, the position of its pictures and of its sound
+	double scenePTS( Scene *scene );
+	void setScenePTS( Scene *scene, double pts );
 	double previewFrameDuration() { return preview->getProfile().getVideoFrameDuration(); }
 	void setSceneList( QList<Scene*> list );
 	// The timelines of the project: one is shown, and edited, at a time. Each keeps its own
@@ -122,10 +127,18 @@ private:
 	InputBase* getInput( QString fn, InputBase::InputType type );
 	InputBase* getClipInput( Clip *c, double pts );
 
+	ScenePlayer* playerOf( Scene *scene );
+	void deletePlayer( Scene *scene );
+	void setCurrentScene( Scene *scene );
+
 	QList<Scene*> sceneList;
 	Scene *timelineScene;
 	Scene *preview;
 	Scene *currentScene;
+	// where the scenes are read: one for each, made when needed
+	QHash<Scene*, ScenePlayer*> players;
+	// the one of the scene being read
+	ScenePlayer *reading;
 	QList<InputBase*> inputs;
 
 	bool playBackward;

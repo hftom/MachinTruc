@@ -86,7 +86,7 @@ void TestTimelines::eachTimelineKeepsItsClips()
 	QCOMPARE( layout( 0 ), first0 );
 	QCOMPARE( layout( 1 ), first1 );
 	QVERIFY( viewsAgree() );
-	QCOMPARE( sampler()->getCurrentScene()->currentPTS, 4 * SECONDS );
+	QCOMPARE( sampler()->timelinePTS(), 4 * SECONDS );
 	QCOMPARE( w->timeline->playheadFrame(), 4 * SECONDS );
 
 	w->switchTimeline( 1 );
@@ -96,7 +96,7 @@ void TestTimelines::eachTimelineKeepsItsClips()
 	// what is left holds no decoder
 	foreach ( Track *t, sampler()->getSceneList().at( 0 )->tracks ) {
 		for ( int i = 0; i < t->clipCount(); ++i )
-			QVERIFY( !t->clipAt( i )->getInput() );
+			QVERIFY( !sampler()->playerOf( sampler()->getSceneList().at( 0 ) )->input( t->clipAt( i ) ) );
 	}
 }
 

@@ -695,7 +695,7 @@ void TestPlayback::updateRightAfterSwitchingKeepsThePosition()
 	Scene *other = sampler->addTimeline();
 	Clip *first = sampler->getCurrentScene()->tracks[0]->clipAt( 0 );
 	other->addClip( other->createClip( first->getSource(), 0, 0, 60 * SECONDS ), 0 );
-	other->currentPTS = other->currentPTSAudio = 5 * SECONDS;
+	sampler->setScenePTS( other, 5 * SECONDS );
 
 	// the playhead of each, where the window gives it when leaving
 	sampler->slideSeek( 20 * SECONDS, false );

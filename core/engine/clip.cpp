@@ -9,7 +9,6 @@ Clip::Clip( Source *src, double posInTrackPTS, double strt, double len )
 	clipStart( strt ),
 	clipLength( len ),
 	frameDuration( MICROSECOND / 25.0 ),
-	in( NULL ),
 	transition( NULL ),
 	speed( 1 )
 {
@@ -19,8 +18,6 @@ Clip::Clip( Source *src, double posInTrackPTS, double strt, double len )
 
 Clip::~Clip()
 {
-	if ( in )
-		in->setUsed( false );
 	if ( transition )
 		delete transition;
 }
@@ -113,17 +110,6 @@ void Clip::setFrameDuration( double d )
 	}
 	if ( transition )
 		transition->setFrameDuration( frameDuration );
-}
-
-
-
-void Clip::setInput( InputBase *i )
-{
-	if ( in && i != in )
-		in->setUsed( false );
-	in = i;
-	if ( in )
-		in->setUsed( true );
 }
 
 

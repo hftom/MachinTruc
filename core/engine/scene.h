@@ -7,6 +7,7 @@
 
 #include "engine/clip.h"
 #include "engine/track.h"
+#include "engine/sceneplayer.h"
 
 
 
@@ -99,9 +100,16 @@ public:
 	double slipStart( Clip *clip, double delta );
 	void slip( Clip *clip, double newStart );
 
-	bool update;
+	// The players reading this scene, told of what is edited. They are the ones of the sampler.
+	void addPlayer( ScenePlayer *p ) { QMutexLocker ml( &mutex ); players.append( p ); }
+	void removePlayer( ScenePlayer *p ) { QMutexLocker ml( &mutex ); players.removeOne( p ); }
+	// what is read has changed, wherever it is read, or only near the given positions
+	void changed();
+	void changed( double begin, double end );
+	// the input read for the clip is not to be kept
+	void forgetInput( Clip *clip );
+
 	QList<Track*> tracks;
-	double currentPTS, currentPTSAudio;
 	QMutex mutex;
 	
 private:
@@ -113,10 +121,10 @@ private:
 	void updateTransitions( Clip *clip, int newTrack, double margin );
 	bool clipLessThan( double margin, double cpos, double clen, double pos );	
 	bool collidesWith( double margin, double cpos, double pos, double len );
-	bool updateCurrentPosition( double begin, double end );
 	
 	QList<double> zoneStops();
 	
+	QList<ScenePlayer*> players;
 	Profile profile;
 	QString sceneName;
 	double zoneIn, zoneOut;
