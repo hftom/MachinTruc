@@ -13,6 +13,7 @@ Source::Source( InputBase::InputType t, QString path, Profile prof, QString name
 	forced( 0 ),
 	inPoint( 0 ),
 	outPoint( 0 ),
+	timeline( NULL ),
 	refcount( 1 )
 {
 	size = QFileInfo( path ).size();
@@ -26,6 +27,7 @@ Source::Source( QString path )
 	forced( 0 ),
 	inPoint( 0 ),
 	outPoint( 0 ),
+	timeline( NULL ),
 	refcount( 1 )
 {
 	size = QFileInfo( path ).size();

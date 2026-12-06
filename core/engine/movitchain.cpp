@@ -127,6 +127,12 @@ bool MovitInput::process( Frame *src, double pts, GLResource *gl)
 				flat->set_pixel_data( data );
 			return true;
 		}
+		case Frame::GLTEXTURE: {
+			// the picture of a timeline, in the texture of its composition
+			FlatInput *flat = (FlatInput*)input;
+			flat->set_texture_num( src->fbo()->texture() );
+			return true;
+		}
 		case Frame::GLSL:{
 			GLSLInput *glsl = (GLSLInput*)input;
 			glsl->set_float( "time", pts / MICROSECOND )
@@ -238,6 +244,14 @@ Input* MovitInput::getMovitInput( Frame *src )
 				input = new GLSLInput( src->profile.getVideoWidth(), src->profile.getVideoHeight(), src->profile.getVideoCodecName() );
 				return input;
 			}
+			case Frame::GLTEXTURE: {
+				// what the composer gives: the colors of the output, the alpha not multiplied
+				ImageFormat composed;
+				composed.color_space = COLORSPACE_sRGB;
+				composed.gamma_curve = GAMMA_REC_709;
+				input = new FlatInput( composed, FORMAT_RGBA_POSTMULTIPLIED_ALPHA, GL_UNSIGNED_BYTE, src->profile.getVideoWidth(), src->profile.getVideoHeight() );
+				return input;
+			}
 		}
 	}
 
@@ -259,6 +273,8 @@ QString MovitInput::getDescriptor( Frame *src )
 			return QString("FLATINPUT RGB %1 %2").arg( src->profile.getVideoWidth() ).arg( src->profile.getVideoHeight() );
 		case Frame::RGBA:
 			return QString("FLATINPUT RGBA %1 %2").arg( src->profile.getVideoWidth() ).arg( src->profile.getVideoHeight() );
+		case Frame::GLTEXTURE:
+			return QString("TEXTURE %1 %2").arg( src->profile.getVideoWidth() ).arg( src->profile.getVideoHeight() );
 		case Frame::GLSL:
 			return QString("GLSL %1 %2 %3").arg(src->profile.getVideoCodecName()).arg( src->profile.getVideoWidth() ).arg( src->profile.getVideoHeight() );
 	}

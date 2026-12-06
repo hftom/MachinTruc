@@ -39,6 +39,7 @@ SOURCES = \
 	input/input_ff.cpp \
 	input/input_image.cpp \
 	input/input_glsl.cpp \
+	input/input_timeline.cpp \
 	\
 	output/common_ff.cpp \
 	output/output_ff.cpp \
@@ -136,6 +137,7 @@ HEADERS = \
 	input/input_ff.h \
 	input/input_image.h \
 	input/input_glsl.h \
+	input/input_timeline.h \
 	\
 	output/common_ff.h \
 	output/output_ff.h \

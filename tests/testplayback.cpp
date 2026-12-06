@@ -51,6 +51,12 @@ public:
 				glBindTexture( GL_TEXTURE_2D, 0 );
 				reader->doneCurrent();
 				corner = qRgb( pixels[0], pixels[1], pixels[2] );
+				// a quarter of the picture in each direction
+				int w = f->fbo()->width(), h = f->fbo()->height();
+				for ( int q = 0; q < 4; ++q ) {
+					int at = (((1 + 2 * (q / 2)) * h / 4) * w + (1 + 2 * (q % 2)) * w / 4) * 4;
+					quarters[q] = qRgb( pixels[at], pixels[at + 1], pixels[at + 2] );
+				}
 			}
 			sampler->getMetronom()->setLastFrame( f );
 		};
@@ -104,6 +110,8 @@ public:
 	int lastShown = -1;
 	bool readCorner = false;
 	QRgb corner = 0;
+	// of the picture: top left, top right, bottom left, bottom right
+	QRgb quarters[4] = { 0, 0, 0, 0 };
 	QGLWidget *reader;
 	// the number of effects of the first track of each picture shown
 	QList<int> effects;
@@ -712,4 +720,81 @@ void TestPlayback::updateRightAfterSwitchingKeepsThePosition()
 	if ( sampler->timelineIndex() != 0 )
 		QVERIFY( sampler->selectTimeline( 0, p->lastShown * frame ) );
 	sampler->removeTimeline( 1 );
+}
+
+
+
+// A timeline used as a clip of another is composed, then shown as a picture of a file would be: the same
+// as the pictures of its clips put directly in the timeline.
+void TestPlayback::timelineInsideAnotherShowsAsItsPictures()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	sampler->switchMode( true );
+	QTest::qWait( 300 );
+
+	// four colors, to see how they come out
+	QImage picture( 320, 240, QImage::Format_RGB32 );
+	picture.fill( Qt::black );
+	for ( int y = 0; y < 240; ++y ) {
+		for ( int x = 0; x < 320; ++x )
+			picture.setPixel( x, y, y < 120 ? ( x < 160 ? qRgb( 220, 30, 30 ) : qRgb( 30, 200, 40 ) ) : ( x < 160 ? qRgb( 30, 60, 220 ) : qRgb( 240, 240, 240 ) ) );
+	}
+	picture.save( "nested.png" );
+	InputImage probe;
+	Profile profile;
+	QVERIFY( probe.probe( "nested.png", &profile ) );
+	Source *image = new Source( InputBase::IMAGE, "nested.png", profile );
+
+	Scene *inner = sampler->addTimeline();
+	inner->addClip( inner->createClip( image, 0, 0, 30 * SECONDS ), 0 );
+	Scene *direct = sampler->addTimeline();
+	direct->addClip( direct->createClip( image, 0, 0, 30 * SECONDS ), 0 );
+	Scene *outer = sampler->addTimeline();
+
+	// the inner one as a source, as long as it is
+	Profile inside = sampler->getProfile();
+	inside.setStreamDuration( 30 * SECONDS );
+	inside.setStreamStartTime( 0 );
+	inside.setHasVideo( true );
+	inside.setHasAudio( false );
+	Source *nested = new Source( InputBase::TIMELINE, "timeline:inner", inside, "inner" );
+	nested->setTimeline( inner );
+	outer->addClip( outer->createClip( nested, 0, 0, 30 * SECONDS ), 0 );
+
+	p->readCorner = true;
+	QRgb expected[4];
+	for ( int pass = 0; pass < 2; ++pass ) {
+		Scene *scene = pass ? outer : direct;
+		QVERIFY( sampler->selectTimeline( sampler->getSceneList().indexOf( scene ), 0 ) );
+		p->shown.clear();
+		sampler->slideSeek( 3 * SECONDS, false );
+		p->waitFrames( 1 );
+		QTest::qWait( 300 );
+		QVERIFY( !p->shown.isEmpty() );
+		if ( !pass ) {
+			for ( int q = 0; q < 4; ++q )
+				expected[q] = p->quarters[q];
+			// what is expected is not the black of nothing (the rows of the texture go upward)
+			QVERIFY( qBlue( expected[0] ) > 150 && qRed( expected[1] ) > 200 && qRed( expected[2] ) > 150 && qGreen( expected[3] ) > 150 );
+		}
+		else {
+			for ( int q = 0; q < 4; ++q ) {
+				QVERIFY2( qAbs( qRed( p->quarters[q] ) - qRed( expected[q] ) ) < 6 && qAbs( qGreen( p->quarters[q] ) - qGreen( expected[q] ) ) < 6
+					&& qAbs( qBlue( p->quarters[q] ) - qBlue( expected[q] ) ) < 6,
+					qPrintable( QString( "quarter %1: %2 instead of %3" ).arg( q ).arg( p->quarters[q], 0, 16 ).arg( expected[q], 0, 16 ) ) );
+			}
+		}
+	}
+	p->readCorner = false;
+
+	// the one showing is not to show itself
+	QVERIFY( outer->shows( inner ) && !inner->shows( outer ) && !outer->shows( outer ) );
+
+	QVERIFY( sampler->selectTimeline( 0, 0 ) );
+	while ( sampler->getSceneList().count() > 1 )
+		sampler->removeTimeline( 1 );
 }

@@ -1,0 +1,53 @@
+#ifndef INPUT_TIMELINE_H
+#define INPUT_TIMELINE_H
+
+#include "input/input.h"
+#include "engine/movitchain.h"
+
+class Scene;
+class ScenePlayer;
+
+
+
+// What makes a picture of a timeline: the composer.
+class TimelineRenderer
+{
+public:
+	virtual ~TimelineRenderer() {}
+	// A picture of the timeline at pts, read by the player, to be deleted by the caller. NULL if it can't be made.
+	virtual Frame* renderTimeline( Scene *scene, ScenePlayer *player, MovitChain &chain, double pts, bool backward ) = 0;
+};
+
+
+
+// A timeline shown in another: its pictures are composed as the ones of the project, then used as the ones of a file.
+// It has its own player, which reads the timeline where the clip is.
+class InputTimeline : public InputBase
+{
+	Q_OBJECT
+public:
+	InputTimeline();
+	~InputTimeline();
+
+	// the timeline to show, NULL for none; the renderer being the one of the sampler
+	void setTimeline( Scene *s, TimelineRenderer *r );
+	Scene* timeline() const { return scene; }
+
+	bool probe( QString, Profile* ) { return false; }
+	bool open( QString fn );
+	void openSeekPlay( QString fn, double p, bool backward = false );
+	double seekTo( double p );
+	void play( bool ) {}
+	Frame *getVideoFrame();
+	Frame *getAudioFrame( int ) { return NULL; }
+
+private:
+	Scene *scene;
+	ScenePlayer *player;
+	TimelineRenderer *renderer;
+	MovitChain chain;
+	double currentVideoPTS;
+	bool backward;
+};
+
+#endif // INPUT_TIMELINE_H

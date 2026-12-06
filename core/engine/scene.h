@@ -108,6 +108,8 @@ public:
 	void changed( double begin, double end );
 	// the input read for the clip is not to be kept
 	void forgetInput( Clip *clip );
+	// whether a clip of this timeline shows the other one, or one showing it: it would show itself
+	bool shows( Scene *other );
 
 	QList<Track*> tracks;
 	QMutex mutex;

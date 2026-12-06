@@ -1103,6 +1103,20 @@ void Scene::changed( double begin, double end )
 
 
 
+bool Scene::shows( Scene *other )
+{
+	foreach ( Track *t, tracks ) {
+		for ( int i = 0; i < t->clipCount(); ++i ) {
+			Scene *inside = t->clipAt( i )->getSource()->getTimeline();
+			if ( inside && (inside == other || inside->shows( other )) )
+				return true;
+		}
+	}
+	return false;
+}
+
+
+
 void Scene::forgetInput( Clip *clip )
 {
 	foreach ( ScenePlayer *p, players )

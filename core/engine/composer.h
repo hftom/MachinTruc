@@ -13,6 +13,7 @@
 #include <QThread>
 
 #include "engine/sampler.h"
+#include "input/input_timeline.h"
 
 
 
@@ -56,7 +57,7 @@ public:
 
 
 
-class Composer : public QThread
+class Composer : public QThread, public TimelineRenderer
 {
 	Q_OBJECT
 public:
@@ -74,6 +75,9 @@ public:
 
 	void setOutputResize( QSize size ) { outputResize = size; }
 
+	// for the clips showing a timeline: called from this thread
+	Frame* renderTimeline( Scene *scene, ScenePlayer *player, MovitChain &chain, double pts, bool backward );
+
 public slots:
 	bool setSharedContext( QGLWidget *shared );
 	void discardFrame( int );
@@ -88,9 +92,24 @@ private:
 	Frame* getNextFrame( Frame *dst, int &track );
 	void waitFence();
 	bool renderVideoFrame( Frame *dst );
-	void movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPointer<GLFilter> > *filters, QStringList &desc, Profile *projectProfile );
-	Effect* movitFrameBuild( Frame *f, QList< QSharedPointer<GLFilter> > *filters, MovitBranch **newBranch );
-	void movitRender( Frame *dst, bool update = false );
+	// where a picture is composed: the project, or a timeline shown inside another
+	struct RenderContext {
+		MovitChain *chain;
+		Profile profile;
+		double pts;
+		bool nested;
+	};
+	RenderContext mainContext() {
+		RenderContext rc;
+		rc.chain = &movitChain;
+		rc.profile = sampler->getProfile();
+		rc.pts = sampler->currentPTS();
+		rc.nested = false;
+		return rc;
+	}
+	void movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPointer<GLFilter> > *filters, QStringList &desc, Profile *projectProfile, const RenderContext &rc );
+	Effect* movitFrameBuild( Frame *f, QList< QSharedPointer<GLFilter> > *filters, MovitBranch **newBranch, MovitChain &movitChain );
+	void movitRender( Frame *dst, bool update, const RenderContext &rc );
 	bool getNextAudioFrame( Frame *dst, int &track );
 	Buffer* processAudioFrame( FrameSample *sample, int nsamples, int bitsPerSample, Profile *profile );
 	template <class T> void duckTracks( QList<T> &tracks, int nSamples, Profile *profile );

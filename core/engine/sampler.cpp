@@ -57,6 +57,11 @@ ScenePlayer* Sampler::playerOf( Scene *scene )
 void Sampler::deletePlayer( Scene *scene )
 {
 	delete players.take( scene );
+	// what shows a timeline which is going away
+	foreach ( InputBase *in, inputs ) {
+		if ( in->getType() == InputBase::TIMELINE && static_cast<InputTimeline*>( in )->timeline() == scene )
+			static_cast<InputTimeline*>( in )->setTimeline( NULL, composer );
+	}
 }
 
 
@@ -729,6 +734,9 @@ InputBase* Sampler::getInput( QString fn, InputBase::InputType type )
 		case InputBase::GLSL:
 			in = new InputGLSL();
 			break;
+		case InputBase::TIMELINE:
+			in = new InputTimeline();
+			break;
 		case InputBase::IMAGE:
 		default:
 			in = new InputImage();
@@ -742,11 +750,18 @@ InputBase* Sampler::getInput( QString fn, InputBase::InputType type )
 
 InputBase* Sampler::getClipInput( Clip *c, double pts )
 {
+	return getClipInput( c, pts, currentScene, reading, playBackward );
+}
+
+
+
+InputBase* Sampler::getClipInput( Clip *c, double pts, Scene *scene, ScenePlayer *player, bool playBackward )
+{
 	InputBase *in = getInput( c->getSource()->getFileName(), c->getSource()->getType() );
 	double speed = c->getSpeed();
 	double absSpeed = qAbs( speed );
 	Profile p = c->getProfile();
-	Profile cur = currentScene->getProfile();
+	Profile cur = scene->getProfile();
 	p.setAudioChannels( cur.getAudioChannels() );
 	p.setAudioLayout( cur.getAudioLayout() );
 	p.setAudioFormat( cur.getAudioFormat() );
@@ -796,9 +811,16 @@ InputBase* Sampler::getClipInput( Clip *c, double pts )
 		p.setVideoHeight(cur.getVideoHeight());
 		p.setVideoSAR(cur.getVideoSAR());
 	}
+	if ( in->getType() == InputBase::TIMELINE ) {
+		// not itself, nor one which shows this one: it would show itself
+		Scene *inside = c->getSource()->getTimeline();
+		if ( inside && (inside == scene || inside->shows( scene )) )
+			inside = NULL;
+		static_cast<InputTimeline*>( in )->setTimeline( inside, composer );
+	}
 	in->setProfile( c->getProfile(), p );
 	in->openSeekPlay( c->sourcePath(), pos, speed < 0 ? !playBackward : playBackward );
-	reading->setInput( c, in );
+	player->setInput( c, in );
 
 	return in;
 }
@@ -806,6 +828,13 @@ InputBase* Sampler::getClipInput( Clip *c, double pts )
 
 
 Clip* Sampler::searchCurrentClip( int &i, Track *t, int clipIndex, double pts, double margin )
+{
+	return searchCurrentClip( i, t, clipIndex, pts, margin, playBackward );
+}
+
+
+
+Clip* Sampler::searchCurrentClip( int &i, Track *t, int clipIndex, double pts, double margin, bool playBackward )
 {
 	Clip *c = NULL;
 
@@ -851,61 +880,68 @@ Clip* Sampler::searchCurrentClip( int &i, Track *t, int clipIndex, double pts, d
 
 void Sampler::getVideoTracks( Frame *dst )
 {
+	getVideoTracks( dst, currentScene, reading, playBackward, true );
+}
+
+
+
+void Sampler::getVideoTracks( Frame *dst, Scene *scene, ScenePlayer *player, bool playBackward, bool buffered )
+{
 	int i, j;
 	Frame *f;
 	Clip *c = NULL;
 	InputBase *in = NULL;
-	double margin = currentScene->getProfile().getVideoFrameDuration() / 4.0;
+	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
 
-	ProjectSample *ps = playbackBuffer.getVideoSample( reading->pts );
+	ProjectSample *ps = buffered ? playbackBuffer.getVideoSample( player->pts ) : NULL;
 	if ( ps ) {
 		dst->sample = ps;
-		dst->setPts( reading->pts );
+		dst->setPts( player->pts );
 		updateVideoFrame( dst );
 		return;
 	}
 
-	QMutexLocker ml( &currentScene->mutex );
+	QMutexLocker ml( &scene->mutex );
 
 	if ( dst->sample )
 		delete dst->sample;
 	dst->sample = new ProjectSample();
-	dst->sample->scene = currentScene;
+	dst->sample->scene = scene;
 
-	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
+	for ( j = 0; j < scene->tracks.count(); ++j ) {
 		c = NULL;
-		Track *t = currentScene->tracks[j];
-		if ( reading->update )
-			reading->resetIndexes( t, playBackward );
-		// find the clip at reading->pts
-		c = searchCurrentClip( i, t, reading->clipIndex( t ), reading->pts, margin );
+		Track *t = scene->tracks[j];
+		if ( player->update )
+			player->resetIndexes( t, playBackward );
+		// find the clip at player->pts
+		c = searchCurrentClip( i, t, player->clipIndex( t ), player->pts, margin, playBackward );
 		FrameSample *fs = new FrameSample();
 		dst->sample->frames.append( fs );
 		if ( c ) {
-			reading->setClipIndex( t, i );
-			if ( !(in = reading->input( c )) )
-				in = getClipInput( c, reading->pts );
+			player->setClipIndex( t, i );
+			if ( !(in = player->input( c )) )
+				in = getClipInput( c, player->pts, scene, player, playBackward );
 			f = in->getVideoFrame();
 			if ( f ) {
 				fs->frame = f;
 				fs->videoFilters = c->getSource()->videoFilters.copy();
-				fs->videoFilters.append( c->videoFilters.getCurrentFilters( reading->pts, margin * 4 ) );
+				fs->videoFilters.append( c->videoFilters.getCurrentFilters( player->pts, margin * 4 ) );
 			}
 			// Check for transition
 			if ( playBackward ? i > 0 : i < t->clipCount() - 1 ) {
 				Clip *ct = playBackward ? t->clipAt( i - 1 ) : t->clipAt( i + 1 );
-				if ( (ct->position() - margin) <= reading->pts && (ct->position() + ct->length() - margin) > reading->pts ) {
-					if ( !(in = reading->input( ct )) )
-						in = getClipInput( ct, reading->pts );
+				if ( (ct->position() - margin) <= player->pts && (ct->position() + ct->length() - margin) > player->pts ) {
+					if ( !(in = player->input( ct )) )
+						in = getClipInput( ct, player->pts, scene, player, playBackward );
 					f = in->getVideoFrame();
 					if ( f ) {
 						if ( !playBackward ) {
 							fs->transitionFrame.frame = f;
 							fs->transitionFrame.videoFilters = ct->getSource()->videoFilters.copy();
-							fs->transitionFrame.videoFilters.append( ct->videoFilters.getCurrentFilters( reading->pts, margin * 4 ) );
+							fs->transitionFrame.videoFilters.append( ct->videoFilters.getCurrentFilters( player->pts, margin * 4 ) );
 							Transition *trans;
 							if ( (trans = ct->getTransition()) ) {
-								if ( ct->position() + trans->length() + margin > reading->pts )
+								if ( ct->position() + trans->length() + margin > player->pts )
 									fs->transitionFrame.videoTransitionFilter = trans->getVideoFilter();
 							}
 						}
@@ -914,10 +950,10 @@ void Sampler::getVideoTracks( Frame *dst )
 							fs->frame = f;
 							fs->transitionFrame.videoFilters = fs->videoFilters;
 							fs->videoFilters = ct->getSource()->videoFilters.copy();
-							fs->videoFilters.append( ct->videoFilters.getCurrentFilters( reading->pts, margin * 4 ) );
+							fs->videoFilters.append( ct->videoFilters.getCurrentFilters( player->pts, margin * 4 ) );
 							Transition *trans;
 							if ( (trans = c->getTransition()) ) {
-								if ( c->position() + trans->length() + margin > reading->pts )
+								if ( c->position() + trans->length() + margin > player->pts )
 									fs->transitionFrame.videoTransitionFilter = trans->getVideoFilter();
 							}
 						}
@@ -927,7 +963,7 @@ void Sampler::getVideoTracks( Frame *dst )
 		}
 	}
 
-	reading->update = false;
+	player->update = false;
 }
 
 
@@ -941,6 +977,11 @@ int Sampler::updateVideoFrame( Frame *dst )
 
 	if ( !dst->sample )
 		return 0;
+	// A timeline shown inside is a texture which is not kept in the copy of the sample: it is made again.
+	foreach ( FrameSample *fs, dst->sample->frames ) {
+		if ( fs->frame && fs->frame->type() == Frame::GLTEXTURE )
+			return 0;
+	}
 
 	QMutexLocker ml( &currentScene->mutex );
 

@@ -18,6 +18,7 @@ private slots:
 	void demonstrationPlaysAgain();
 	void anotherTimelineShowsAlone();
 	void updateRightAfterSwitchingKeepsThePosition();
+	void timelineInsideAnotherShowsAsItsPictures();
 	void movingThePlayheadIsHeard();
 	void theLastPositionAskedWins();
 };

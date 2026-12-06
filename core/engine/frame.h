@@ -90,6 +90,7 @@ public:
 	double pts() { return pPTS; }
 
 	int orientation() { return pOrientation; }
+	void setOrientation( int o ) { pOrientation = o; }
 
 	int bitDepth;
 

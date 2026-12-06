@@ -11,7 +11,7 @@ class InputBase : public QThread
 {
 	Q_OBJECT
 public:
-	enum InputType{ UNDEF, FFMPEG, GLSL, IMAGE, LAST };
+	enum InputType{ UNDEF, FFMPEG, GLSL, IMAGE, TIMELINE, LAST };
 
 	InputBase()
 		: haveAudio( false ),

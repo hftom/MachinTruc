@@ -6,6 +6,7 @@
 #include "input/input_ff.h"
 #include "input/input_image.h"
 #include "input/input_glsl.h"
+#include "input/input_timeline.h"
 
 #include "engine/scene.h"
 #include "afx/audioanalyzedfilter.h"
@@ -34,6 +35,9 @@ public:
 	~Sampler();
 
 	void getVideoTracks( Frame *dst );
+	// What is to be composed at the position of a player, of any scene: for a timeline shown inside another.
+	// Only the one shown is buffered.
+	void getVideoTracks( Frame *dst, Scene *scene, ScenePlayer *player, bool playBackward, bool buffered );
 	void getAudioTracks( Frame *dst, int nSamples );
 	// starts the missing analyses of the files, returns how many clips still wait for one
 	int requestAudioAnalyses();
@@ -121,11 +125,13 @@ private:
 	void drainScenes();
 	void stopComposer();
 	Clip* searchCurrentClip( int &i, Track *t, int clipIndex, double pts, double margin );
+	Clip* searchCurrentClip( int &i, Track *t, int clipIndex, double pts, double margin, bool playBackward );
 	void prepareInputsBackward();
 	int updateVideoFrame( Frame *dst );
 	void updateAudioFrame( Frame *dst );
 	InputBase* getInput( QString fn, InputBase::InputType type );
 	InputBase* getClipInput( Clip *c, double pts );
+	InputBase* getClipInput( Clip *c, double pts, Scene *scene, ScenePlayer *player, bool playBackward );
 
 	ScenePlayer* playerOf( Scene *scene );
 	void deletePlayer( Scene *scene );

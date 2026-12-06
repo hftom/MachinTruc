@@ -5,6 +5,8 @@
 #include "engine/flist.h"
 #include "afx/audiofilter.h"
 
+class Scene;
+
 
 
 class Source
@@ -25,6 +27,10 @@ public:
 	// replaces the properties of the mask (Profile::Forced) with the given ones
 	void setOverrides( int forced, const Profile &values );
 	InputBase::InputType getType() const;
+	// The timeline of a source which is one, shown inside another (NULL for a file). It is the
+	// project which holds it.
+	Scene* getTimeline() const { return timeline; }
+	void setTimeline( Scene *scene ) { timeline = scene; }
 
 	FList< QSharedPointer<GLFilter> > videoFilters;
 	FList< QSharedPointer<AudioFilter> > audioFilters;
@@ -56,6 +62,7 @@ private:
 	void applyOverrides();
 	// 0 for the beginning and the end of the source
 	double inPoint, outPoint;
+	Scene *timeline;
 	
 	// HACK for glstabilize
 	int refcount;

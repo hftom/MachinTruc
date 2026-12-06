@@ -317,7 +317,7 @@ void Composer::run()
 					dst->setPts( f->pts() );
 					if ( sampler->fromComposerUpdateFrame( dst ) ) {
 						sampler->getMetronom()->unlockLastFrame();
-						movitRender( dst, true );
+						movitRender( dst, true, mainContext() );
 						if ( dst->fence() )
 							glClientWaitSync( dst->fence()->fence(), 0, GL_TIMEOUT_IGNORED );
 						dst->isDuplicate = true;
@@ -563,18 +563,56 @@ bool Composer::renderVideoFrame( Frame *dst )
 		}
 	}
 
-	movitRender( dst );
+	movitRender( dst, false, mainContext() );
 
 	return true;
 }
 
 
 
-void Composer::movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPointer<GLFilter> > *filters, QStringList &desc, Profile *projectProfile )
+Frame* Composer::renderTimeline( Scene *scene, ScenePlayer *player, MovitChain &chain, double pts, bool backward )
 {
-	double pts = sampler->currentPTS();
+	Profile profile = scene->getProfile();
+	Frame *dst = new Frame();
+	player->pts = player->ptsAudio = pts;
+	sampler->getVideoTracks( dst, scene, player, backward, false );
+
+	int i = 0;
+	if ( !getNextFrame( dst, i ) ) {
+		// nothing there: transparent
+		dst->setVideoFrame( Frame::GLTEXTURE, profile.getVideoWidth(), profile.getVideoHeight(), profile.getVideoSAR(),
+							false, false, pts, profile.getVideoFrameDuration() );
+		if ( !gl.black( dst ) ) {
+			delete dst;
+			return NULL;
+		}
+		dst->glWidth = dst->profile.getVideoWidth();
+		dst->glHeight = dst->profile.getVideoHeight();
+		dst->glSAR = dst->profile.getVideoSAR();
+	}
+	else {
+		RenderContext rc;
+		rc.chain = &chain;
+		rc.profile = profile;
+		rc.pts = pts;
+		rc.nested = true;
+		movitRender( dst, false, rc );
+	}
+	// the rows of a texture go upward, those of a picture downward
+	dst->setOrientation( 3 );
+	// the pictures of its clips are not needed any more
+	delete dst->sample;
+	dst->sample = NULL;
+	return dst;
+}
+
+
+
+void Composer::movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPointer<GLFilter> > *filters, QStringList &desc, Profile *projectProfile, const RenderContext &rc )
+{
+	double pts = rc.pts;
 	f->paddingAuto = f->resizeAuto = f->sarAuto = false;
-	f->editing = !playing && outputResize.width() <= 0;
+	f->editing = !rc.nested && !playing && outputResize.width() <= 0;
 	f->glWidth = f->profile.getVideoWidth();
 	f->glHeight = f->profile.getVideoHeight();
 	f->glSAR = f->profile.getVideoSAR();
@@ -588,7 +626,7 @@ void Composer::movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPoi
 	
 	// A source is shown as it is. The timeline, and the demonstrations which show
 	// what an effect does there, fill the picture of the project.
-	bool asProject = !sampler->previewMode() || sampler->checkerShown();
+	bool asProject = rc.nested || !sampler->previewMode() || sampler->checkerShown();
 
 	// normalize SAR
 	if ( asProject ) {
@@ -626,7 +664,7 @@ void Composer::movitFrameDescriptor( QString prefix, Frame *f, QList< QSharedPoi
 
 
 
-Effect* Composer::movitFrameBuild( Frame *f, QList< QSharedPointer<GLFilter> > *filters, MovitBranch **newBranch )
+Effect* Composer::movitFrameBuild( Frame *f, QList< QSharedPointer<GLFilter> > *filters, MovitBranch **newBranch, MovitChain &movitChain )
 {
 	Effect *current = NULL;
 
@@ -686,14 +724,15 @@ Effect* Composer::movitFrameBuild( Frame *f, QList< QSharedPointer<GLFilter> > *
 
 
 
-void Composer::movitRender( Frame *dst, bool update )
+void Composer::movitRender( Frame *dst, bool update, const RenderContext &rc )
 {
 	int i, j, start=0;
 	Frame *f;
 	//QTime time;
 	//time.start();
 
-	Profile projectProfile = sampler->getProfile();
+	Profile projectProfile = rc.profile;
+	MovitChain &movitChain = *rc.chain;
 
 	// find the lowest frame to process
 	for ( j = 0 ; j < dst->sample->frames.count(); ++j ) {
@@ -706,19 +745,19 @@ void Composer::movitRender( Frame *dst, bool update )
 	// build a "description" of the required chain
 	// processing frames from bottom to top
 	i = start;
-	double pts = sampler->currentPTS();
+	double pts = rc.pts;
 	QStringList currentDescriptor;
 	int ow = projectProfile.getVideoWidth();
 	int oh = projectProfile.getVideoHeight();
 	while ( (f = getNextFrame( dst, i )) ) {
 		FrameSample *sample = dst->sample->frames[i - 1];
 		// input and filters
-		movitFrameDescriptor( "-", f, &sample->videoFilters, currentDescriptor, &projectProfile );
+		movitFrameDescriptor( "-", f, &sample->videoFilters, currentDescriptor, &projectProfile, rc );
 		// transition
 		if ( sample->transitionFrame.frame && !sample->transitionFrame.videoTransitionFilter.isNull() ) {
 			// filters applied on first transition frame, if any
 			currentDescriptor.append( "--" + sample->transitionFrame.videoTransitionFilter->getDescriptorFirst( pts, f, &projectProfile ) );
-			movitFrameDescriptor( "->", sample->transitionFrame.frame, &sample->transitionFrame.videoFilters, currentDescriptor, &projectProfile );
+			movitFrameDescriptor( "->", sample->transitionFrame.frame, &sample->transitionFrame.videoFilters, currentDescriptor, &projectProfile, rc );
 			// filters applied on second transition frame, if any
 			currentDescriptor.append( "-->" + sample->transitionFrame.videoTransitionFilter->getDescriptorSecond( pts, sample->transitionFrame.frame, &projectProfile ) );
 			currentDescriptor.append( "-<" + sample->transitionFrame.videoTransitionFilter->getDescriptor( pts, sample->transitionFrame.frame, &projectProfile ) );
@@ -730,10 +769,10 @@ void Composer::movitRender( Frame *dst, bool update )
 		oh = f->glHeight;
 	}
 	// background
-	GLFilter *background = sampler->checkerShown() ? (GLFilter*)&checkerBackground : (GLFilter*)&movitBackground;
+	GLFilter *background = (!rc.nested && sampler->checkerShown()) ? (GLFilter*)&checkerBackground : (GLFilter*)&movitBackground;
 	currentDescriptor.append( background->getDescriptor( pts, NULL, &projectProfile ) );
 	// output
-	if (outputResize.width() > 0) {
+	if (!rc.nested && outputResize.width() > 0) {
 		currentDescriptor.append( QString("Resized output %1 %2").arg( outputResize.width() ).arg( outputResize.height() ) );
 	}
 	else {
@@ -756,7 +795,7 @@ void Composer::movitRender( Frame *dst, bool update )
 			// input and filters
 			MovitBranch *branch;
 			FrameSample *sample = dst->sample->frames[i - 1];
-			current = movitFrameBuild( f, &sample->videoFilters, &branch );
+			current = movitFrameBuild( f, &sample->videoFilters, &branch, movitChain );
 			// transition
 			if ( sample->transitionFrame.frame && !sample->transitionFrame.videoTransitionFilter.isNull() ) {
 				QList<Effect*> el = sample->transitionFrame.videoTransitionFilter->getMovitEffects();
@@ -767,7 +806,7 @@ void Composer::movitRender( Frame *dst, bool update )
 					current = movitChain.chain->add_effect( first.at( l ) );
 
 				MovitBranch *branchTrans;
-				Effect *currentTrans = movitFrameBuild( sample->transitionFrame.frame, &sample->transitionFrame.videoFilters, &branchTrans );
+				Effect *currentTrans = movitFrameBuild( sample->transitionFrame.frame, &sample->transitionFrame.videoFilters, &branchTrans, movitChain );
 				// filters applied on second transition frame, if any
 				QList<Effect*> second = sample->transitionFrame.videoTransitionFilter->getMovitEffectsSecond();
 				for ( int l = 0; l < second.count(); ++l )
@@ -790,7 +829,7 @@ void Composer::movitRender( Frame *dst, bool update )
 		QList<Effect*> el = background->getMovitEffects();
 		movitChain.chain->add_effect( el[0] );
 		// output resizer
-		if (outputResize.width() > 0) {
+		if (!rc.nested && outputResize.width() > 0) {
 			Effect *e = new ResampleEffect();
 			e->set_int( "width", outputResize.width() )
 			&& e->set_int( "height", outputResize.height() );
@@ -854,9 +893,10 @@ void Composer::movitRender( Frame *dst, bool update )
 	}
 
 	// render
-	waitFence();
+	if ( !rc.nested )
+		waitFence();
 	// output resizer
-	if (outputResize.width() > 0) {
+	if (!rc.nested && outputResize.width() > 0) {
 		w = outputResize.width();
 		h = outputResize.height();
 	}
@@ -872,8 +912,10 @@ void Composer::movitRender( Frame *dst, bool update )
 						pts, projectProfile.getVideoFrameDuration() );
 	}
 	dst->setFBO( fbo );
-	dst->setFence( gl.getFence() );
-	composerFence = gl.getFence();
+	if ( !rc.nested ) {
+		dst->setFence( gl.getFence() );
+		composerFence = gl.getFence();
+	}
 	glFlush();
 
 	//qDebug() << "elapsed" << time.elapsed();
