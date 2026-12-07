@@ -10,6 +10,11 @@ private slots:
 	void revealsEndOnTheFullTitle();
 	void typewriterCompletesOnTheLastFrame();
 	void creditsRollInAndOut();
+	void creditsOptionsChangeTheRows();
+	void creditsOptionsHoldUntilReset();
+	void creditsOptionsAlign();
+	void creditsOptionsColor();
+	void creditsJustifiedParagraph();
 	void noCaptionDrawsNothing();
 };
 

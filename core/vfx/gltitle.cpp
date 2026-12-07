@@ -18,7 +18,22 @@ GLTitle::GLTitle( QString id, QString name ) : GLFilter( id, name )
 	subtitle = addParameter( "subtitle", tr("Subtitle:"), Parameter::PLINETEXT, s.subtitle, "", "", false );
 	reveal = addParameter( "reveal", tr("Reveal:"), Parameter::PCHOICE, s.reveal, 0,
 		QStringList() << tr("Style animation") << tr("Typewriter") << tr("Letter by letter") << tr("Word by word") << tr("Line by line"), false );
-	credits = addParameter( "credits", tr("Credits (role : name, # heading):"), Parameter::PTEXTBLOCK, s.credits, "", "", false );
+	credits = addParameter( "credits", tr("Credits (role : name, # heading, {options}):"), Parameter::PTEXTBLOCK, s.credits, "", "", false );
+	credits->help = tr( "One line per row:\n"
+		"  role : name        two columns\n"
+		"  # heading           in the accent color\n"
+		"  any other text    centered\n"
+		"\n"
+		"Options in braces at the start of a line change that line:\n"
+		"  {size=120%, align=left, color=#ff8000}\n"
+		"Alone on their line, they hold for the lines which follow, up to {reset}.\n"
+		"\n"
+		"size=110%   align=left | center | right | justify\n"
+		"justify: the lines which follow each other make a paragraph, ended by an empty line,\n"
+		"broken into lines of width=60% of the image\n"
+		"color=#rrggbb | accent | text   opacity=50%\n"
+		"bold, italic (bold=no)   font=Family   space=100% (room above)\n"
+		"A line which begins with \\{ shows the brace." );
 	srtFile = addParameter( "srtFile", tr("Subtitles file:"), Parameter::PSRTFILE, "", "", "", false );
 	srtDelay = addParameter( "srtDelay", tr("Delay:"), Parameter::PDOUBLE, 0.0, -60.0, 60.0, false, " s" );
 	font = addParameter( "font", tr("Font:"), Parameter::PFONT, s.family, "", "", false );

@@ -8,6 +8,7 @@
 #include <QPair>
 #include <QPainter>
 #include <QPainterPath>
+#include <QRegularExpression>
 #include <QStringList>
 #include <QTextBoundaryFinder>
 #include <QVector>
@@ -132,11 +133,12 @@ struct Line {
 	QVector<Unit> units;
 };
 
-QFont makeFont( const QString &family, double pixels, bool bold, double spacing )
+QFont makeFont( const QString &family, double pixels, bool bold, double spacing, bool italic = false )
 {
 	QFont font( family );
 	font.setPixelSize( qMax( 4, qRound( pixels ) ) );
 	font.setBold( bold );
+	font.setItalic( italic );
 	font.setStyleStrategy( QFont::ForceOutline );
 	if ( spacing != 0 )
 		font.setLetterSpacing( QFont::AbsoluteSpacing, spacing );
@@ -248,11 +250,11 @@ struct Cell {
 	double width;
 };
 
-Cell makeCell( const QString &text, const QString &family, double pixels, bool bold, double spacing )
+Cell makeCell( const QString &text, const QString &family, double pixels, bool bold, double spacing, bool italic = false )
 {
 	Cell c;
 	c.text = text;
-	c.font = makeFont( family, pixels, bold, spacing );
+	c.font = makeFont( family, pixels, bold, spacing, italic );
 	c.font.setStyleStrategy( QFont::PreferAntialias );
 	c.width = QFontMetricsF( c.font ).horizontalAdvance( text ) - (spacing > 0 ? spacing : 0);
 	return c;
@@ -268,10 +270,95 @@ void drawCell( QPainter &p, const Cell &cell, double x, double baseline, const Q
 	p.drawText( QPointF( x, baseline ), cell.text );
 }
 
+// What the options of a line of the credits change, written in braces at the
+// start of the line: {size=120%, align=left, color=#ff8000}. Alone on its line,
+// they hold for the following lines, up to {reset}.
+struct RowStyle {
+	RowStyle() : size( 1 ), opacity( 1 ), space( 0 ), width( 0.6 ), align( 0 ), bold( -1 ), italic( -1 ) {}
+	double size;      // of the usual one of the kind of line
+	double opacity;
+	double space;     // empty room above, in rows
+	double width;     // of a justified paragraph, as a part of the image
+	int align;        // -1 left, 0 centered, 1 right, 2 justified (a paragraph, broken into lines of "width")
+	int bold, italic; // -1: as the kind of line says
+	QColor color;     // not valid: as the kind of line says
+	QString family;   // empty: the one of the title
+
+	bool operator==( const RowStyle &o ) const {
+		return size == o.size && opacity == o.opacity && space == o.space && width == o.width && align == o.align
+			&& bold == o.bold && italic == o.italic && color == o.color && family == o.family;
+	}
+};
+
+bool optionNumber( const QString &value, double &number )
+{
+	// a percentage, the % sign being optional
+	bool ok = false;
+	number = QString( value ).remove( '%' ).trimmed().toDouble( &ok ) / 100.0;
+	return ok;
+}
+
+void applyOptions( const QString &options, RowStyle &style, const TitleSpec &spec )
+{
+	foreach ( const QString &option, options.split( QRegularExpression( "[,;]" ), Qt::SkipEmptyParts ) ) {
+		int equal = option.indexOf( '=' );
+		const QString key = (equal < 0 ? option : option.left( equal )).trimmed().toLower();
+		const QString value = equal < 0 ? QString() : option.mid( equal + 1 ).trimmed();
+		const QString lower = value.toLower();
+		// a flag alone means yes
+		const int flag = (equal < 0 || lower == "yes" || lower == "true" || lower == "on" || lower == "1") ? 1
+			: (lower == "no" || lower == "false" || lower == "off" || lower == "0") ? 0 : -1;
+		double number;
+		if ( key == "reset" )
+			style = RowStyle();
+		else if ( key == "size" && optionNumber( value, number ) )
+			style.size = qBound( 0.1, number, 10.0 );
+		else if ( key == "opacity" && optionNumber( value, number ) )
+			style.opacity = qBound( 0.0, number, 1.0 );
+		else if ( key == "space" && optionNumber( value, number ) )
+			style.space = qBound( 0.0, number, 20.0 );
+		else if ( key == "width" && optionNumber( value, number ) )
+			style.width = qBound( 0.1, number, 1.0 );
+		else if ( key == "align" ) {
+			if ( lower == "left" )
+				style.align = -1;
+			else if ( lower == "right" )
+				style.align = 1;
+			else if ( lower == "justify" || lower == "justified" )
+				style.align = 2;
+			else if ( lower == "center" || lower == "centre" )
+				style.align = 0;
+		}
+		else if ( key == "color" || key == "colour" ) {
+			if ( lower == "accent" )
+				style.color = spec.accentColor;
+			else if ( lower == "text" )
+				style.color = spec.textColor;
+			else if ( QColor( value ).isValid() )
+				style.color = QColor( value );
+		}
+		else if ( key == "bold" && flag >= 0 )
+			style.bold = flag;
+		else if ( key == "italic" && flag >= 0 )
+			style.italic = flag;
+		else if ( key == "font" && !value.isEmpty() )
+			style.family = value;
+		// what is not known is left alone
+	}
+}
+
 struct Row {
+	Row() : kind( 0 ), height( 0 ), before( 0 ), blockWidth( 0 ), align( 0 ), opacity( 1 ) {}
 	Cell left, right;
-	int kind;  // 0 empty, 1 centered, 2 role and name, 3 heading
+	int kind;  // 0 empty, 1 centered, 2 role and name, 3 heading, 4 a line of a justified paragraph
 	double height;
+	double before;  // empty room above
+	QVector<Cell> words;       // of a line of a paragraph,
+	QVector<double> offsets;   // each one from the left of the paragraph
+	double blockWidth;
+	int align;
+	double opacity;
+	QColor color;  // not valid: the one of the kind of line
 };
 
 // All the rows of the credits in one tall image.
@@ -284,11 +371,98 @@ CreditsRoll* drawCredits( const TitleSpec &spec, int width, int height, double s
 
 	QVector<Row> rows;
 	double total = 0, widest = 1;
+
+	// The lines of a justified paragraph follow each other in the text, to be
+	// easier to read there: they make a paragraph together, up to a line which is
+	// not one, or has other options. It is broken into lines of the width asked,
+	// each one stretched to it but the last.
+	QString paragraph;
+	RowStyle paragraphStyle;
+	auto flushParagraph = [&]() {
+		if ( paragraph.isEmpty() )
+			return;
+		const RowStyle &style = paragraphStyle;
+		const QString family = style.family.isEmpty() ? spec.family : style.family;
+		const double k = style.size;
+		const double block = style.width * w;
+		QVector<Cell> words;
+		foreach ( const QString &word, paragraph.split( QRegularExpression( "\\s+" ), Qt::SkipEmptyParts ) )
+			words << makeCell( word, family, 42 * u * k, style.bold > 0, 0, style.italic > 0 );
+		paragraph.clear();
+		if ( words.isEmpty() )
+			return;
+		const double space = QFontMetricsF( words[0].font ).horizontalAdvance( QLatin1Char( ' ' ) );
+		for ( int i = 0; i < words.count(); ) {
+			int j = i;
+			double used = 0;  // the words alone
+			while ( j < words.count() && (j == i || used + words[j].width + (j - i) * space <= block) )
+				used += words[j++].width;
+			Row line;
+			line.kind = 4;
+			line.height = 56 * u * k;
+			line.before = i == 0 ? style.space * 64 * u : 0;
+			line.opacity = style.opacity;
+			line.color = style.color;
+			line.blockWidth = block;
+			const double gap = (j < words.count() && j - i > 1) ? (block - used) / (j - i - 1) : space;
+			double x = 0;
+			for ( int n = i; n < j; ++n ) {
+				line.words << words[n];
+				line.offsets << x;
+				x += words[n].width + gap;
+			}
+			total += line.before + line.height;
+			rows << line;
+			i = j;
+		}
+		widest = qMax( widest, block );
+	};
+
+	RowStyle held;
 	foreach ( QString text, spec.credits.split( '\n' ) ) {
-		Row row;
 		text = text.trimmed();
+		RowStyle style = held;
+		if ( text.startsWith( "\\{" ) )
+			text = text.mid( 1 );  // a brace which is the text
+		else if ( text.startsWith( '{' ) ) {
+			bool options = false;
+			int end;
+			while ( text.startsWith( '{' ) && (end = text.indexOf( '}' )) > 0 ) {
+				applyOptions( text.mid( 1, end - 1 ), style, spec );
+				text = text.mid( end + 1 ).trimmed();
+				options = true;
+			}
+			// alone: for the lines which follow, and no row of its own
+			if ( options && text.isEmpty() ) {
+				flushParagraph();
+				held = style;
+				continue;
+			}
+		}
+
+		if ( style.align == 2 && !text.isEmpty() && !text.startsWith( '#' ) ) {
+			if ( !paragraph.isEmpty() && style == paragraphStyle )
+				paragraph += ' ' + text;
+			else {
+				flushParagraph();
+				paragraph = text;
+				paragraphStyle = style;
+			}
+			continue;
+		}
+		flushParagraph();
+
+		const QString family = style.family.isEmpty() ? spec.family : style.family;
+		const double k = style.size;
+		auto bold = [&style]( bool usual ) { return style.bold < 0 ? usual : style.bold > 0; };
+		auto italic = [&style]() { return style.italic > 0; };
+		Row row;
 		row.kind = 1;
-		row.height = 64 * u;
+		row.height = 64 * u * k;
+		row.before = style.space * 64 * u;
+		row.align = style.align;
+		row.opacity = style.opacity;
+		row.color = style.color;
 		int colon = text.indexOf( ':' );
 		if ( text.isEmpty() ) {
 			row.kind = 0;
@@ -296,23 +470,24 @@ CreditsRoll* drawCredits( const TitleSpec &spec, int width, int height, double s
 		}
 		else if ( text.startsWith( '#' ) ) {
 			row.kind = 3;
-			row.height = 96 * u;
-			row.left = makeCell( text.mid( 1 ).trimmed(), spec.family, 52 * u, true, 4 * u );
+			row.height = 96 * u * k;
+			row.left = makeCell( text.mid( 1 ).trimmed(), family, 52 * u * k, bold( true ), 4 * u * k, italic() );
 			widest = qMax( widest, row.left.width );
 		}
 		else if ( colon > 0 && colon < text.size() - 1 ) {
 			row.kind = 2;
-			row.left = makeCell( text.left( colon ).trimmed(), spec.family, 38 * u, false, 0 );
-			row.right = makeCell( text.mid( colon + 1 ).trimmed(), spec.family, 42 * u, true, 0 );
-			widest = qMax( widest, 2 * (qMax( row.left.width, row.right.width ) + column) );
+			row.left = makeCell( text.left( colon ).trimmed(), family, 38 * u * k, bold( false ), 0, italic() );
+			row.right = makeCell( text.mid( colon + 1 ).trimmed(), family, 42 * u * k, bold( true ), 0, italic() );
+			widest = qMax( widest, 2 * (qMax( row.left.width, row.right.width ) + column * k) );
 		}
 		else {
-			row.left = makeCell( text, spec.family, 42 * u, false, 0 );
+			row.left = makeCell( text, family, 42 * u * k, bold( false ), 0, italic() );
 			widest = qMax( widest, row.left.width );
 		}
-		total += row.height;
+		total += row.before + row.height;
 		rows << row;
 	}
+	flushParagraph();
 
 	double half = widest / 2 + margin + 4 * u;
 	int x0 = qMax( 0, (int)floor( (cx - half) / sar ) );
@@ -334,14 +509,30 @@ CreditsRoll* drawCredits( const TitleSpec &spec, int width, int height, double s
 	double y = margin;
 	double shadow = 2.0 * u;
 	foreach ( const Row &row, rows ) {
+		y += row.before;
 		if ( row.kind != 0 ) {
 			double baseline = y + row.height * 0.7;
 			if ( row.kind == 2 ) {
-				drawCell( p, row.left, cx - column - row.left.width, baseline, spec.textColor, 0.75, shadow );
-				drawCell( p, row.right, cx + column, baseline, spec.textColor, 1.0, shadow );
+				// the two columns on each side of the middle, whatever the alignment
+				const QColor color = row.color.isValid() ? row.color : spec.textColor;
+				const double gap = column * row.height / (64 * u);
+				drawCell( p, row.left, cx - gap - row.left.width, baseline, color, 0.75 * row.opacity, shadow );
+				drawCell( p, row.right, cx + gap, baseline, color, row.opacity, shadow );
 			}
-			else
-				drawCell( p, row.left, cx - row.left.width / 2, baseline, row.kind == 3 ? spec.accentColor : spec.textColor, 1.0, shadow );
+			else if ( row.kind == 4 ) {
+				const QColor color = row.color.isValid() ? row.color : spec.textColor;
+				for ( int i = 0; i < row.words.count(); ++i )
+					drawCell( p, row.words[i], cx - row.blockWidth / 2 + row.offsets[i], baseline, color, row.opacity, shadow );
+			}
+			else {
+				const QColor color = row.color.isValid() ? row.color : (row.kind == 3 ? spec.accentColor : spec.textColor);
+				double x = cx - row.left.width / 2;
+				if ( row.align < 0 )
+					x = cx - widest / 2;
+				else if ( row.align > 0 )
+					x = cx + widest / 2 - row.left.width;
+				drawCell( p, row.left, x, baseline, color, row.opacity, shadow );
+			}
 		}
 		y += row.height;
 	}

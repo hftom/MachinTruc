@@ -64,6 +64,10 @@ TextBlock::TextBlock( QWidget *parent, Parameter *p ) : ParameterWidget( parent,
 	edit->setPlainText( p->value.toString() );
 	edit->setMinimumHeight( 220 );
 	edit->setLineWrapMode( QPlainTextEdit::NoWrap );
+	if ( !p->help.isEmpty() ) {
+		label->setToolTip( p->help );
+		edit->setToolTip( p->help );
+	}
 	widgets.append( edit );
 	box->addWidget( edit );
 	connect( edit, SIGNAL(textChanged()), this, SLOT(textChanged()) );

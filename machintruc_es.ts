@@ -1621,8 +1621,8 @@
     </message>
     <message>
         <location filename="core/vfx/gltitle.cpp" line="21"/>
-        <source>Credits (role : name, # heading):</source>
-        <translation>Créditos (función : nombre, # título):</translation>
+        <source>Credits (role : name, # heading, {options}):</source>
+        <translation>Créditos (función : nombre, # título, {options}):</translation>
     </message>
     <message>
         <location filename="core/vfx/gltitle.cpp" line="22"/>

@@ -87,6 +87,8 @@ public:
 	bool keyframeable;
 	bool hidden; // only an UI flag
 	QString suffix;
+	// shown as a tip on the widget, when not empty
+	QString help;
 	
 	QVariant value;
 	AnimationGraph graph;

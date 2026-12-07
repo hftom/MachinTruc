@@ -105,6 +105,167 @@ void TestTitles::creditsRollInAndOut()
 }
 
 
+// the credits drawn alone, as the effect does
+static QSharedPointer<const CreditsRoll> credits( const QString &text )
+{
+	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETCREDITS );
+	spec.credits = text;
+	return TitleRenderer::credits( spec, W, H, 1.0 );
+}
+
+// a usual row, for the 360 lines of the tests
+static const double ROW = 64 * H / 1080.0;
+
+// the first and the last column where something is drawn in the rows from "first" on, "count" of them
+static void extent( const CreditsRoll &roll, int first, int count, int &left, int &right )
+{
+	left = roll.image.width();
+	right = -1;
+	for ( int y = qRound( roll.margin + first * ROW ); y < qRound( roll.margin + (first + count) * ROW ); ++y ) {
+		for ( int x = 0; x < roll.image.width(); ++x ) {
+			if ( qAlpha( roll.image.pixel( x, y ) ) > 40 ) {
+				left = qMin( left, x );
+				right = qMax( right, x );
+			}
+		}
+	}
+}
+
+
+
+void TestTitles::creditsOptionsChangeTheRows()
+{
+	double usual = credits( "Hello" )->total;
+	QVERIFY( qAbs( usual - ROW ) < 1e-6 );
+	// the size of a line, and the room above it
+	QVERIFY( qAbs( credits( "{size=200%} Hello" )->total - 2 * usual ) < 1e-6 );
+	QVERIFY( qAbs( credits( "{size=50} Hello" )->total - usual / 2 ) < 1e-6 );
+	QVERIFY( qAbs( credits( "{space=100%} Hello" )->total - 2 * usual ) < 1e-6 );
+	// a heading and a role and its name follow it as well
+	QVERIFY( qAbs( credits( "{size=200%} # Cast" )->total - 2 * 96 * H / 1080.0 ) < 1e-6 );
+	QVERIFY( qAbs( credits( "{size=200%} Role : Name" )->total - 2 * usual ) < 1e-6 );
+	// what is not understood changes nothing, and a brace can be the text
+	QVERIFY( qAbs( credits( "{nothing=1, size=abc, align=up} Hello" )->total - usual ) < 1e-6 );
+	QVERIFY( qAbs( credits( "\\{size=200%} Hello" )->total - usual ) < 1e-6 );
+	QVERIFY( qAbs( credits( "{size=200% Hello" )->total - usual ) < 1e-6 );
+}
+
+
+
+void TestTitles::creditsOptionsHoldUntilReset()
+{
+	double usual = ROW;
+	// alone on a line they hold for the following ones, and make no row
+	QVERIFY( qAbs( credits( "{size=200%}\nA\nB\n{reset}\nC" )->total - 5 * usual ) < 1e-6 );
+	// a line with its own options does not change the following ones
+	QVERIFY( qAbs( credits( "{size=200%} A\nB" )->total - 3 * usual ) < 1e-6 );
+	// the options of a line are added to the ones held
+	QVERIFY( qAbs( credits( "{size=200%}\n{space=100%} A\nB" )->total - 5 * usual ) < 1e-6 );
+}
+
+
+
+void TestTitles::creditsOptionsAlign()
+{
+	// the longest line gives the width, the others are placed in it
+	QSharedPointer<const CreditsRoll> roll = credits( "A very long line to make the roll wide\n{align=left} Short\n{align=right} Short\nShort" );
+	QVERIFY( !roll.isNull() );
+	int longLeft, longRight, left, right, ignored;
+	extent( *roll, 0, 1, longLeft, longRight );
+	extent( *roll, 1, 1, left, ignored );
+	QVERIFY2( qAbs( left - longLeft ) <= 4, qPrintable( QString( "%1 %2" ).arg( left ).arg( longLeft ) ) );
+	extent( *roll, 2, 1, ignored, right );
+	QVERIFY2( qAbs( right - longRight ) <= 4, qPrintable( QString( "%1 %2" ).arg( right ).arg( longRight ) ) );
+	extent( *roll, 3, 1, left, right );
+	QVERIFY( left > longLeft + 30 && right < longRight - 30 );
+	QVERIFY( qAbs( (left + right) - (longLeft + longRight) ) <= 6 );
+}
+
+
+
+void TestTitles::creditsOptionsColor()
+{
+	QSharedPointer<const CreditsRoll> roll = credits( "{color=#ff0000} WWWWWW\n{color=accent} WWWWWW" );
+	QVERIFY( !roll.isNull() );
+	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETCREDITS );
+	const QColor wanted[2] = { QColor( 255, 0, 0 ), spec.accentColor };
+	for ( int row = 0; row < 2; ++row ) {
+		int solid = 0, wrong = 0;
+		for ( int y = qRound( roll->margin + row * ROW ); y < qRound( roll->margin + (row + 1) * ROW ); ++y ) {
+			for ( int x = 0; x < roll->image.width(); ++x ) {
+				QRgb pixel = roll->image.pixel( x, y );
+				if ( qAlpha( pixel ) < 250 )
+					continue;
+				QRgb c = qUnpremultiply( pixel );
+				++solid;
+				if ( qAbs( qRed( c ) - wanted[row].red() ) > 40 || qAbs( qGreen( c ) - wanted[row].green() ) > 40 || qAbs( qBlue( c ) - wanted[row].blue() ) > 40 )
+					++wrong;
+			}
+		}
+		QVERIFY2( solid > 20, qPrintable( QString::number( row ) ) );
+		// the edges, where the letters meet their shadow, are not the color
+		QVERIFY2( wrong < solid / 4, qPrintable( QString( "%1: %2 of %3" ).arg( row ).arg( wrong ).arg( solid ) ) );
+	}
+}
+
+
+void TestTitles::creditsJustifiedParagraph()
+{
+	const double LINE = 56 * H / 1080.0;
+	auto band = [LINE]( const CreditsRoll &roll, int line, int &left, int &right ) {
+		left = roll.image.width();
+		right = -1;
+		for ( int y = qRound( roll.margin + line * LINE ); y < qRound( roll.margin + (line + 1) * LINE ); ++y ) {
+			for ( int x = 0; x < roll.image.width(); ++x ) {
+				if ( qAlpha( roll.image.pixel( x, y ) ) > 40 ) {
+					left = qMin( left, x );
+					right = qMax( right, x );
+				}
+			}
+		}
+	};
+
+	// broken into lines of the width asked, all of it but the last
+	const QString text = "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua";
+	QSharedPointer<const CreditsRoll> roll = credits( "{align=justify, width=50%} " + text );
+	QVERIFY( !roll.isNull() );
+	const int lines = qRound( roll->total / LINE );
+	QVERIFY2( lines >= 3 && qAbs( roll->total - lines * LINE ) < 1e-6, qPrintable( QString::number( roll->total / LINE ) ) );
+	int first, firstRight, left, right;
+	band( *roll, 0, first, firstRight );
+	QVERIFY2( qAbs( (firstRight - first) - W / 2 ) <= 6, qPrintable( QString( "%1 %2" ).arg( first ).arg( firstRight ) ) );
+	for ( int line = 1; line < lines - 1; ++line ) {
+		band( *roll, line, left, right );
+		QVERIFY2( qAbs( left - first ) <= 4 && qAbs( right - firstRight ) <= 4, qPrintable( QString( "%1: %2 %3" ).arg( line ).arg( left ).arg( right ) ) );
+	}
+	// the last one is not stretched
+	band( *roll, lines - 1, left, right );
+	QVERIFY( qAbs( left - first ) <= 4 && right <= firstRight + 4 );
+
+	// the lines of the text, to read it more easily there, are one paragraph
+	const QStringList words = text.split( ' ' );
+	QString broken = "{align=justify, width=50%}\n" + words.mid( 0, 5 ).join( ' ' ) + "\n" + words.mid( 5, 7 ).join( ' ' ) + "\n   " + words.mid( 12 ).join( ' ' );
+	QSharedPointer<const CreditsRoll> joined = credits( broken );
+	QCOMPARE( joined->total, roll->total );
+	QCOMPARE( joined->image, roll->image );
+	// up to an empty line, or other options
+	QSharedPointer<const CreditsRoll> two = credits( "{align=justify, width=50%}\nA B C\n\nD E F" );
+	QVERIFY( qAbs( two->total - (2 * LINE + 44 * H / 1080.0) ) < 1e-6 );
+	two = credits( "{align=justify, width=50%}\nA B C\n{color=#ff0000} D E F" );
+	QVERIFY( qAbs( two->total - 2 * LINE ) < 1e-6 );
+
+	// what fits in a line stays as it is
+	roll = credits( "{align=justify, width=50%} Short text" );
+	QVERIFY( qAbs( roll->total - LINE ) < 1e-6 );
+	band( *roll, 0, left, right );
+	QVERIFY( right - left < W / 4 );
+
+	// a colon or a word apart is no role, and a paragraph goes on after the options held
+	roll = credits( "{align=justify, width=50%}\nA : B\n{align=center} C" );
+	QVERIFY( qAbs( roll->total - (LINE + ROW) ) < 1e-6 );
+}
+
+
 
 void TestTitles::noCaptionDrawsNothing()
 {

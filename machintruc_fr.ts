@@ -1621,8 +1621,41 @@
     </message>
     <message>
         <location filename="core/vfx/gltitle.cpp" line="21"/>
-        <source>Credits (role : name, # heading):</source>
-        <translation>Générique (rôle : nom, # titre) :</translation>
+        <source>Credits (role : name, # heading, {options}):</source>
+        <translation>Générique (rôle : nom, # titre, {options}) :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="22"/>
+        <source>One line per row:
+  role : name        two columns
+  # heading           in the accent color
+  any other text    centered
+
+Options in braces at the start of a line change that line:
+  {size=120%, align=left, color=#ff8000}
+Alone on their line, they hold for the lines which follow, up to {reset}.
+
+size=110%   align=left | center | right | justify
+justify: the lines which follow each other make a paragraph, ended by an empty line,
+broken into lines of width=60% of the image
+color=#rrggbb | accent | text   opacity=50%
+bold, italic (bold=no)   font=Family   space=100% (room above)
+A line which begins with \{ shows the brace.</source>
+        <translation>Une ligne par rangée :
+  rôle : nom           deux colonnes
+  # titre                  dans la couleur d&apos;accent
+  tout autre texte    centré
+
+Des options entre accolades au début d&apos;une ligne modifient cette ligne :
+  {size=120%, align=left, color=#ff8000}
+Seules sur leur ligne, elles valent pour les lignes suivantes, jusqu&apos;à {reset}.
+
+size=110%   align=left | center | right | justify
+justify : les lignes qui se suivent forment un paragraphe, terminé par une ligne vide,
+coupé en lignes de width=60% de l'image
+color=#rrggbb | accent | text   opacity=50%
+bold, italic (bold=no)   font=Famille   space=100% (espace au-dessus)
+Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
     </message>
     <message>
         <location filename="core/vfx/gltitle.cpp" line="22"/>
