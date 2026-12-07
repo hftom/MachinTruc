@@ -439,13 +439,17 @@ void TestPlayback::movingThePlayheadIsHeard()
 			QVERIFY2( sound, qPrintable( QString::number( move ) ) );
 			QVERIFY( !sampler->getMetronom()->isPlaying() );
 		}
+		// the picture of a move before the last one may still be on its way: it is
+		// not what is shown after the playback has gone on
+		const int resumed = qRound( 11 * SECONDS / profile.getVideoFrameDuration() );
+		for ( int k = 0; k < 10 && p->lastShown != resumed; ++k )
+			QTest::qWait( 10 );
 		p->shown.clear();
 		for ( int k = 0; k < 100 && !sampler->getMetronom()->isPlaying(); ++k )
 			QTest::qWait( 10 );
 		QVERIFY( sampler->getMetronom()->isPlaying() );
 		// from where the playhead was left
 		p->waitFrames( 3 );
-		const int resumed = qRound( 11 * SECONDS / profile.getVideoFrameDuration() );
 		QVERIFY2( p->shown.first() == resumed || p->shown.first() == resumed + 1, qPrintable( QString::number( p->shown.first() ) ) );
 		sampler->play( false );
 		QTest::qWait( 300 );
