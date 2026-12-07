@@ -117,6 +117,7 @@ double intMean(const int* ds, int len) {
 
 // only calcates means transform to initialise gradient descent
 VSTransform meanMotions(VSTransformData* td, const LocalMotions* motions){
+  (void)td; // unused
   int len = vs_vector_size(motions);
   int* xs = localmotions_getx(motions);
   int* ys = localmotions_gety(motions);

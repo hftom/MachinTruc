@@ -31,6 +31,7 @@
 #include <limits.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdlib.h>
 #include <assert.h>
 
 #include <omp.h>
@@ -355,6 +356,7 @@ double contrastSubImgPacked(VSMotionDetect* md, const Field* field) {
 */
 double contrastSubImg(unsigned char* const I, const Field* field, int width,
                       int height, int bytesPerPixel) {
+  (void)height; // unused
   int k, j;
   unsigned char* p = NULL;
   int s2 = field->size / 2;
@@ -378,6 +380,7 @@ double contrastSubImg(unsigned char* const I, const Field* field, int width,
  */
 LocalMotion calcFieldTransPlanar(VSMotionDetect* md, VSMotionDetectFields* fs,
                                  const Field* field, int fieldnum) {
+  (void)fieldnum; // unused
   int tx = 0;
   int ty = 0;
   uint8_t *Y_c = md->curr.data[0], *Y_p = md->prev.data[0];
@@ -521,8 +524,8 @@ LocalMotion calcFieldTransPlanar(VSMotionDetect* md, VSMotionDetectFields* fs,
   vs_log_msg(md->modName, "Minerror: %f\n", minerror);
 #endif
 
-  if (unlikely(fabs(tx) >= maxShift + stepSize - 1  ||
-               fabs(ty) >= maxShift + stepSize)) {
+  if (unlikely(abs(tx) >= maxShift + stepSize - 1  ||
+               abs(ty) >= maxShift + stepSize)) {
 #ifdef STABVERBOSE
     vs_log_msg(md->modName, "maximal shift ");
 #endif
@@ -541,6 +544,7 @@ LocalMotion calcFieldTransPlanar(VSMotionDetect* md, VSMotionDetectFields* fs,
  */
 LocalMotion calcFieldTransPacked(VSMotionDetect* md, VSMotionDetectFields* fs,
                                  const Field* field, int fieldnum) {
+  (void)fieldnum; // unused
   int tx = 0;
   int ty = 0;
   uint8_t *I_c = md->curr.data[0], *I_p = md->prev.data[0];
@@ -601,7 +605,7 @@ LocalMotion calcFieldTransPacked(VSMotionDetect* md, VSMotionDetectFields* fs,
     }
   }
 
-  if (fabs(tx) >= maxShift + stepSize - 1 || fabs(ty) >= maxShift + stepSize - 1) {
+  if (abs(tx) >= maxShift + stepSize - 1 || abs(ty) >= maxShift + stepSize - 1) {
 #ifdef STABVERBOSE
     vs_log_msg(md->modName, "maximal shift ");
 #endif
@@ -791,6 +795,7 @@ void drawFieldTrans(VSMotionDetect* md, const LocalMotion* lm, int color) {
 */
 void drawBox(unsigned char* I, int width, int height, int bytesPerPixel, int x,
        int y, int sizex, int sizey, unsigned char color) {
+  (void)height; // unused
 
   unsigned char* p = NULL;
   int j, k;
@@ -810,6 +815,7 @@ void drawBox(unsigned char* I, int width, int height, int bytesPerPixel, int x,
 */
 void drawRectangle(unsigned char* I, int width, int height, int bytesPerPixel, int x,
                    int y, int sizex, int sizey, unsigned char color) {
+  (void)height; // unused
 
   unsigned char* p;
   int k;
@@ -829,6 +835,7 @@ void drawRectangle(unsigned char* I, int width, int height, int bytesPerPixel, i
 */
 void drawLine(unsigned char* I, int width, int height, int bytesPerPixel,
               Vec* a, Vec* b, int thickness, unsigned char color) {
+  (void)height; // unused
   unsigned char* p;
   Vec div = sub_vec(*b,*a);
   if(div.y==0){ // horizontal line
@@ -879,6 +886,7 @@ unsigned int compareSubImg_thr(unsigned char* const I1, unsigned char* const I2,
                                const Field* field, int width1, int width2, int height,
            int bytesPerPixel, int d_x, int d_y,
            unsigned int threshold) {
+  (void)height; // unused
   int k, j;
   unsigned char* p1 = NULL;
   unsigned char* p2 = NULL;
