@@ -258,7 +258,16 @@ bool OutputFF::openAudio( Profile &prof, int vcodec )
     if (!audioCodecCtx) return false;
 
     // 4. Paramétrage (Ajusté pour éviter les incompatibilités)
-    audioCodecCtx->sample_fmt     = codec->sample_fmts ? codec->sample_fmts[0] : AV_SAMPLE_FMT_FLTP;
+    // the first format the codec takes (the list of the codec is deprecated, and gone from the newest ffmpeg)
+    const enum AVSampleFormat *sampleFormats = NULL;
+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT( 61, 13, 100 )
+    int sampleFormatCount = 0;
+    if ( avcodec_get_supported_config( NULL, codec, AV_CODEC_CONFIG_SAMPLE_FORMAT, 0, (const void**)&sampleFormats, &sampleFormatCount ) < 0 )
+        sampleFormats = NULL;
+#else
+    sampleFormats = codec->sample_fmts;
+#endif
+    audioCodecCtx->sample_fmt     = sampleFormats ? sampleFormats[0] : AV_SAMPLE_FMT_FLTP;
     audioCodecCtx->bit_rate       = choices.audioRate * 1000;
     audioCodecCtx->sample_rate    = prof.getAudioSampleRate();
     av_channel_layout_from_mask( &audioCodecCtx->ch_layout, AV_CH_LAYOUT_STEREO );

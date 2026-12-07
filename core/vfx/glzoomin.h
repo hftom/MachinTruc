@@ -12,6 +12,8 @@ public:
 	GLZoomIn( QString id, QString name );
 	~GLZoomIn();
 	
+	// the one of GLSize, for one picture, is not hidden by this one, for two
+	using GLSize::process;
 	bool process( const QList<Effect*>&, double pts, Frame *first, Frame *second, Profile *p );
 	QList<Effect*> getMovitEffects();
 	QList<Effect*> getMovitEffectsFirst();
