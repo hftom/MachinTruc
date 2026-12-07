@@ -3,6 +3,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QVBoxLayout>
+#include <QWidgetAction>
 #include <QVector>
 
 #include "videoout/videowidget.h"
@@ -18,7 +19,7 @@ ScopeView::ScopeView( QWidget *parent ) : QWidget( parent ),
 	clippedLow( 0 ),
 	clippedHigh( 0 )
 {
-	setMinimumSize( 256, 180 );
+	setMinimumSize( 256, 140 );
 }
 
 
@@ -285,6 +286,11 @@ void ScopeView::paintEvent( QPaintEvent* )
 			p.drawText( QRect( 0, qBound( 0, y - 6, height() - 12 ), 25, 12 ), Qt::AlignRight | Qt::AlignVCenter, QString::number( 100 - i * 25 ) );
 		}
 	}
+
+	// which one it is, when they are one above the other
+	p.setCompositionMode( QPainter::CompositionMode_SourceOver );
+	p.setPen( QColor( 120, 120, 120 ) );
+	p.drawText( rect().adjusted( 0, 0, -4, -2 ), Qt::AlignRight | Qt::AlignBottom, caption );
 }
 
 
@@ -296,24 +302,87 @@ ScopePanel::ScopePanel( VideoWidget *video, QWidget *parent ) : QWidget( parent 
 {
 	QVBoxLayout *box = new QVBoxLayout( this );
 	box->setContentsMargins( 2, 2, 2, 2 );
-	combo = new QComboBox( this );
-	combo->addItem( tr("Histogram") );
-	combo->addItem( tr("Waveform (luma)") );
-	combo->addItem( tr("RGB parade") );
-	combo->addItem( tr("Vectorscope") );
-	box->addWidget( combo );
-	view = new ScopeView( this );
-	box->addWidget( view, 1 );
 
-	connect( combo, SIGNAL(currentIndexChanged(int)), this, SLOT(typeChanged(int)) );
+	// the scopes shown are the ones checked in this list, which stays open while checking
+	const QString names[4] = { tr("Histogram"), tr("Waveform (luma)"), tr("RGB parade"), tr("Vectorscope") };
+	chooser = new QToolButton( this );
+	chooser->setText( tr("Scopes") );
+	chooser->setPopupMode( QToolButton::InstantPopup );
+	chooser->setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Fixed );
+	menu = new QMenu( chooser );
+	chooser->setMenu( menu );
+	box->addWidget( chooser );
+	for ( int i = 0; i < 4; ++i ) {
+		checks[i] = new QCheckBox( names[i], menu );
+		checks[i]->setChecked( i == ScopeView::HISTOGRAM );
+		QWidgetAction *action = new QWidgetAction( menu );
+		action->setDefaultWidget( checks[i] );
+		menu->addAction( action );
+		connect( checks[i], SIGNAL(toggled(bool)), this, SLOT(checkChanged()) );
+
+		views[i] = new ScopeView( this );
+		views[i]->setType( i );
+		views[i]->setCaption( names[i] );
+		box->addWidget( views[i], 1 );
+	}
+	showChecked();
+
 	connect( &timer, SIGNAL(timeout()), this, SLOT(tick()) );
 }
 
 
 
-void ScopePanel::typeChanged( int t )
+// one is always shown
+void ScopePanel::checkChanged()
 {
-	view->setType( t );
+	bool any = false;
+	for ( int i = 0; i < 4; ++i )
+		any = any || checks[i]->isChecked();
+	if ( !any ) {
+		QCheckBox *last = qobject_cast<QCheckBox*>( sender() );
+		if ( last ) {
+			last->blockSignals( true );
+			last->setChecked( true );
+			last->blockSignals( false );
+		}
+	}
+	showChecked();
+}
+
+
+
+void ScopePanel::showChecked()
+{
+	for ( int i = 0; i < 4; ++i )
+		views[i]->setVisible( checks[i]->isChecked() );
+	dirty = true;
+}
+
+
+
+QList<int> ScopePanel::types() const
+{
+	QList<int> list;
+	for ( int i = 0; i < 4; ++i ) {
+		if ( checks[i]->isChecked() )
+			list << i;
+	}
+	return list;
+}
+
+
+
+void ScopePanel::setTypes( const QList<int> &list )
+{
+	bool any = false;
+	for ( int i = 0; i < 4; ++i )
+		any = any || list.contains( i );
+	for ( int i = 0; i < 4; ++i ) {
+		checks[i]->blockSignals( true );
+		checks[i]->setChecked( any ? list.contains( i ) : i == ScopeView::HISTOGRAM );
+		checks[i]->blockSignals( false );
+	}
+	showChecked();
 }
 
 
@@ -338,13 +407,20 @@ void ScopePanel::hideEvent( QHideEvent* )
 void ScopePanel::tick()
 {
 	if ( grabbing ) {
-		view->setImage( vw->finishScopeGrab() );
+		// the same picture for all of them
+		QImage image = vw->finishScopeGrab();
+		for ( int i = 0; i < 4; ++i ) {
+			if ( checks[i]->isChecked() )
+				views[i]->setImage( image );
+		}
 		grabbing = false;
 	}
 	else if ( dirty ) {
 		dirty = false;
 		grabbing = vw->startScopeGrab( 480, 270 );
-		if ( !grabbing )
-			view->setImage( QImage() );
+		if ( !grabbing ) {
+			for ( int i = 0; i < 4; ++i )
+				views[i]->setImage( QImage() );
+		}
 	}
 }

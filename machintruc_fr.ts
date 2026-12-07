@@ -3366,6 +3366,10 @@
         <source>Vectorscope</source>
         <translation>Vecteurscope</translation>
     </message>
+    <message>
+        <source>Scopes</source>
+        <translation>Oscilloscopes</translation>
+    </message>
 </context>
 <context>
     <name>ScopeView</name>

@@ -20,6 +20,7 @@ private slots:
 	void cropHandlesOnTheVideo();
 	void animationEditorIsDrawn();
 	void animationEditorSelectsWithARectangle();
+	void scopesAreStackedWhenChecked();
 };
 
 DECLARE_TEST(TestInterface)

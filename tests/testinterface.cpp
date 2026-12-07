@@ -1,4 +1,5 @@
 #include "testwindow.h"
+#include "gui/scopes.h"
 #include "timeline/timelineoverview.h"
 #include "timeline/timelinegraphicsview.h"
 #include "timeline/trackmargin.h"
@@ -645,4 +646,48 @@ void TestInterface::cropHandlesOnTheVideo()
 	QVERIFY( edge( "left" ) < 0.01 && edge( "top" ) < 0.01 );
 	QVERIFY( qAbs( 100 - edge( "left" ) - edge( "right" ) - width ) < 0.01 );
 	video.lastFrame = NULL;
+}
+
+
+
+void TestInterface::scopesAreStackedWhenChecked()
+{
+	// not shown: its timer would read the video back
+	ScopePanel *panel = new ScopePanel( get()->vw );
+	// one, the histogram, at first
+	panel->setTypes( QList<int>() );
+	QCOMPARE( panel->types(), QList<int>() << ScopeView::HISTOGRAM );
+
+	// the ones checked in the list are shown, one above the other
+	panel->resize( 400, 800 );
+	QImage image( 480, 270, QImage::Format_RGB32 );
+	for ( int y = 0; y < 270; ++y ) {
+		for ( int x = 0; x < 480; ++x )
+			image.setPixel( x, y, qRgb( x * 255 / 480, y * 255 / 270, 120 ) );
+	}
+	panel->checks[ScopeView::PARADE]->setChecked( true );
+	panel->checks[ScopeView::VECTORSCOPE]->setChecked( true );
+	QCOMPARE( panel->types(), QList<int>() << ScopeView::HISTOGRAM << ScopeView::PARADE << ScopeView::VECTORSCOPE );
+	panel->layout()->setGeometry( QRect( 0, 0, 400, 800 ) );
+	for ( int i = 0; i < 4; ++i ) {
+		panel->views[i]->setImage( image );
+		QCOMPARE( panel->views[i]->isVisibleTo( panel ), panel->checks[i]->isChecked() );
+	}
+	// above each other: the first shown is the highest, and they do not overlap
+	QVERIFY( panel->views[ScopeView::HISTOGRAM]->y() < panel->views[ScopeView::PARADE]->y() );
+	QVERIFY( panel->views[ScopeView::PARADE]->y() + panel->views[ScopeView::PARADE]->height() <= panel->views[ScopeView::VECTORSCOPE]->y() );
+	QVERIFY( panel->views[ScopeView::PARADE]->height() >= 140 );
+
+	// one is always shown
+	panel->checks[ScopeView::PARADE]->setChecked( false );
+	panel->checks[ScopeView::VECTORSCOPE]->setChecked( false );
+	panel->checks[ScopeView::HISTOGRAM]->setChecked( false );
+	QCOMPARE( panel->types(), QList<int>() << ScopeView::HISTOGRAM );
+
+	// kept as they are chosen
+	panel->setTypes( QList<int>() << 3 << 1 );
+	QCOMPARE( panel->types(), QList<int>() << 1 << 3 );
+	panel->setTypes( QList<int>() << 7 );
+	QCOMPARE( panel->types(), QList<int>() << ScopeView::HISTOGRAM );
+	delete panel;
 }

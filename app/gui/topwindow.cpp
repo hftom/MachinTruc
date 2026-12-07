@@ -477,7 +477,15 @@ TopWindow::TopWindow()
 
 	appConfig.beginGroup("MainWindowGeometry");
 	restoreGeometry( appConfig.value("mainWindow").toByteArray() );
-	scopePanel->setType( appConfig.value("scopeType").toInt() );
+	// the scopes shown, "0,2" for the histogram and the parade; one of the first versions kept a single type
+	{
+		QList<int> shown;
+		foreach ( QString s, appConfig.value("scopeTypes").toString().split( ',', QString::SkipEmptyParts ) )
+			shown << s.toInt();
+		if ( shown.isEmpty() )
+			shown << appConfig.value("scopeType").toInt();
+		scopePanel->setTypes( shown );
+	}
 	scopeAction->setChecked( appConfig.value("scopesVisible").toBool() );
 	scrubAction->setChecked( appConfig.value("scrubSound", true).toBool() );
 	waveformAction->setChecked( appConfig.value("waveforms", true).toBool() );
@@ -706,7 +714,12 @@ void TopWindow::closeEvent( QCloseEvent *event )
 
 	appConfig.beginGroup( "MainWindowGeometry" );
 	appConfig.setValue( "mainWindow", saveGeometry() );
-	appConfig.setValue( "scopeType", scopePanel->type() );
+	{
+		QStringList shown;
+		foreach ( int t, scopePanel->types() )
+			shown << QString::number( t );
+		appConfig.setValue( "scopeTypes", shown.join( "," ) );
+	}
 	appConfig.setValue( "scopesVisible", scopeAction->isChecked() );
 	appConfig.setValue( "scrubSound", scrubAction->isChecked() );
 	appConfig.setValue( "waveforms", waveformAction->isChecked() );

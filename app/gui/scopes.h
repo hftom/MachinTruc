@@ -1,7 +1,9 @@
 #ifndef SCOPES_H
 #define SCOPES_H
 
-#include <QComboBox>
+#include <QCheckBox>
+#include <QToolButton>
+#include <QMenu>
 #include <QImage>
 #include <QTimer>
 #include <QWidget>
@@ -21,6 +23,8 @@ public:
 
 	void setImage( const QImage &img );
 	void setType( int t );
+	// the name of the scope, written in a corner
+	void setCaption( const QString &text ) { caption = text; update(); }
 
 	// Rec.709 chroma, in [-0.5, 0.5]
 	static QPointF chroma( int r, int g, int b );
@@ -36,6 +40,7 @@ private:
 	QRect plotArea() const;
 
 	int type;
+	QString caption;
 	QImage source;
 	// the analyzed data
 	QImage plot;
@@ -52,8 +57,9 @@ class ScopePanel : public QWidget
 public:
 	ScopePanel( VideoWidget *video, QWidget *parent = 0 );
 
-	int type() const { return combo->currentIndex(); }
-	void setType( int t ) { combo->setCurrentIndex( t ); }
+	// the scopes shown, one above the other, as ScopeView::Type
+	QList<int> types() const;
+	void setTypes( const QList<int> &list );
 
 public slots:
 	void frameChanged() { dirty = true; }
@@ -64,12 +70,16 @@ protected:
 
 private slots:
 	void tick();
-	void typeChanged( int t );
+	void checkChanged();
 
 private:
+	void showChecked();
+
 	VideoWidget *vw;
-	QComboBox *combo;
-	ScopeView *view;
+	QToolButton *chooser;
+	QMenu *menu;
+	QCheckBox *checks[4];
+	ScopeView *views[4];
 	QTimer timer;
 	bool dirty, grabbing;
 };
