@@ -389,15 +389,12 @@ void TestPlayback::movingThePlayheadIsHeard()
 	int piece = qRound( profile.getVideoFrameRate() / 5.0 ) * frame;
 	sampler->slideSeek( 12 * SECONDS );
 	QCOMPARE( heard().size(), piece );
-	sampler->wheelSeek( 1 );
-	QCOMPARE( heard().size(), piece );
-	// going backward starts from the frames already shown: only one at first
-	sampler->wheelSeek( -1 );
-	QVERIFY( heard().size() >= frame );
-	sampler->wheelSeek( -1 );
-	QVERIFY( heard().size() >= frame );
-	sampler->wheelSeek( 10 );
-	QVERIFY( heard().size() >= frame );
+	// the steps of the wheel and the arrows are silent, the piece of sound of each
+	// one being a stutter at the pace of the wheel
+	for ( int step : { 1, -1, -1, 10, -10 } ) {
+		sampler->wheelSeek( step );
+		QCOMPARE( heard().size(), 0 );
+	}
 
 	// the picture follows the steps although the sound went further
 	sampler->slideSeek( 12 * SECONDS );
@@ -493,13 +490,15 @@ void TestPlayback::movingThePlayheadIsHeard()
 	}
 	QVERIFY2( loudest > 0.05f, qPrintable( QString::number( loudest ) ) );
 
-	// A step gives the same sound from one frame further: what was heard before
-	// did not shift the sound against the picture.
+	// The sound from one frame further is the same, a silent step between or not:
+	// what was heard before did not shift the sound against the picture.
 	profile = sampler->getProfile();
 	frame = profile.getAudioSampleRate() / profile.getVideoFrameRate() * 2 * sizeof(float);
 	sampler->slideSeek( 1 * SECONDS );
 	QByteArray first = heard();
 	sampler->wheelSeek( 1 );
+	QCOMPARE( heard().size(), 0 );
+	sampler->slideSeek( 1 * SECONDS + profile.getVideoFrameDuration() );
 	QByteArray second = heard();
 	QVERIFY( first.size() > 3 * frame && second.size() > 3 * frame );
 	// apart from the fades and the first samples after a seek

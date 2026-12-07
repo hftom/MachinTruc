@@ -567,7 +567,7 @@ void Sampler::wheelSeek( int a )
 			composer->frameByFrameSetPlaybackBuffer( backward );
 		}
 		else if ( composerAhead ) {
-			seekAfterShownFrame( true );
+			seekAfterShownFrame();
 		}
 		else {
 			composer->frameByFrame();

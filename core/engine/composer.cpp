@@ -267,7 +267,7 @@ void Composer::run()
 			case ItcMsg::RENDERFRAMEBYFRAMESETPLAYBACKBUFFER: {
 				double pts = sampler->fromComposerSetPlaybackBuffer( lastMsg.backward );
 				sampler->fromComposerSeekTo( pts, lastMsg.backward, false );
-				runOneShot( f, true, false );
+				runOneShot( f, false, false );
 				lastMsg.msgType = ItcMsg::RENDERSTOP;
 				break;
 			}
@@ -285,8 +285,10 @@ void Composer::run()
 							sampler->fromComposerReleaseVideoFrame( f );
 					} while ( !m->videoFrames.isEmpty() && !shown );
 				}
+				// a step by the wheel or the arrows is silent: the piece of sound of each
+				// one, repeated at the pace of the wheel, is a stutter
 				if ( !shown ) {
-					runOneShot( f, true );
+					runOneShot( f, false );
 				}
 				lastMsg.msgType = ItcMsg::RENDERSTOP;
 				break;
@@ -295,7 +297,7 @@ void Composer::run()
 				f = sampler->getMetronom()->getLastFrame();
 				if ( f ) {
 					sampler->fromComposerSeekTo( f->pts() + (f->profile.getVideoFrameDuration() * lastMsg.step) );
-					runOneShot( f, true );
+					runOneShot( f, false );
 				}
 				lastMsg.msgType = ItcMsg::RENDERSTOP;
 				break;
