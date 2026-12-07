@@ -959,7 +959,7 @@ bool Scene::checkPlacement( Clip *clip, int track, double clipPos, double clipLe
 	if ( count == 1 && t->clipAt( 0 ) == clip )
 		return true;
 	
-	Clip *c;
+	Clip *c = NULL;
 	int k = 0;
 	while ( k < count ) {
 		c = t->clipAt( k );

@@ -1,4 +1,5 @@
 #include <unistd.h>
+#include <QRandomGenerator>
 
 #include "input/input_ff.h"
 #include "output/output_ff.h"
@@ -107,7 +108,7 @@ public:
 
 	// queues the pictures and the sound to be encoded
 	void feed() {
-		qsrand( 1 );
+		QRandomGenerator rng( 1 ); // the same noise each time
 		for ( int i = 0; i < count; ++i ) {
 			Frame *v = new Frame( &pool ), *a = new Frame( &pool );
 			v->profile = profile;
@@ -115,14 +116,14 @@ public:
 			// coarse noise, which costs more or less to encode as it is asked
 			for ( int y = 0; y < 720; ++y ) {
 				for ( int x = 0; x < 1280; ++x )
-					v->data()[y * 1280 + x] = noisy ? (x / 8 * 37 + y / 8 * 91 + i * 5 + qrand() % 24) : qrand();
+					v->data()[y * 1280 + x] = noisy ? (x / 8 * 37 + y / 8 * 91 + i * 5 + (int)rng.bounded( 24 )) : (uint8_t)rng.generate();
 			}
 			memset( v->data() + 1280 * 720, 128, 1280 * 720 / 2 );
 			a->profile = profile;
 			a->setAudioFrame( 2, 48000, 4, 1920, (first + i) * 40000 );
 			float *samples = (float*)a->data();
 			for ( int k = 0; k < 1920 * 2; ++k )
-				samples[k] = sound ? (qrand() % 2000 - 1000) / 4000.0 : 0;
+				samples[k] = sound ? ((int)rng.bounded( 2000 ) - 1000) / 4000.0 : 0;
 			video.enqueue( v );
 			audio.enqueue( a );
 		}

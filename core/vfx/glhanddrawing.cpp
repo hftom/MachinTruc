@@ -8,7 +8,6 @@
 void HandDrawingEffect::rewrite_graph( EffectChain *graph, Node *self )
 {
 	assert( self->incoming_links.size() == 1 );
-	Node *input = self->incoming_links[0];
 
 	Node *gamma = graph->add_node( new HandDrawingGamma );
 	graph->replace_receiver( self, gamma );

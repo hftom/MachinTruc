@@ -109,12 +109,6 @@ public:
 		messageType( type ),
 		values( val )
 	{}
-	OVDUpdateMessage( const OVDUpdateMessage &other ) {
-		filter = other.filter;
-		messageType = other.messageType;
-		values = other.values;
-	}
-	~OVDUpdateMessage() {}
 	
 	QSharedPointer<Filter> filter;
 	QString messageType;

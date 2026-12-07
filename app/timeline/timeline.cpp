@@ -1721,10 +1721,10 @@ bool Timeline::insertTimeline( Scene *other )
 void Timeline::deleteClips( bool ripple, bool allTracks )
 {
 	// from the end, so that closing a gap does not move the next ones to delete
-	QMap<double, ClipViewItem*> map;
+	QMultiMap<double, ClipViewItem*> map;
 	foreach ( AbstractViewItem *av, selectedItems ) {
 		if ( av->data( DATAITEMTYPE ).toInt() == TYPECLIP )
-			map.insertMulti( -((ClipViewItem*)av)->getClip()->position(), (ClipViewItem*)av );
+			map.insert( -((ClipViewItem*)av)->getClip()->position(), (ClipViewItem*)av );
 	}
 	if ( map.isEmpty() )
 		return;

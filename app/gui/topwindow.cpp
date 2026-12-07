@@ -480,7 +480,7 @@ TopWindow::TopWindow()
 	// the scopes shown, "0,2" for the histogram and the parade; one of the first versions kept a single type
 	{
 		QList<int> shown;
-		foreach ( QString s, appConfig.value("scopeTypes").toString().split( ',', QString::SkipEmptyParts ) )
+		foreach ( QString s, appConfig.value("scopeTypes").toString().split( ',', Qt::SkipEmptyParts ) )
 			shown << s.toInt();
 		if ( shown.isEmpty() )
 			shown << appConfig.value("scopeType").toInt();

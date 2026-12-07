@@ -248,7 +248,7 @@ void TestSources::playheadAndActiveTrack()
 	Timeline *timeline = w->timeline;
 	Source *source = addSource( "pointed", 20 );
 	addClip( source, 0, 0, 10 );
-	Clip *above = addClip( source, 1, 2, 4 );
+	addClip( source, 1, 2, 4 );
 	timeline->updateAfterEdit( false, true );
 	QApplication::sendPostedEvents();
 	CursorViewItem *cursor = timeline->cursor;

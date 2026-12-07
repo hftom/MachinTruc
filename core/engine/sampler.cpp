@@ -7,14 +7,14 @@
 
 Sampler::Sampler()
 	: playBackward( false ),
+	demoShown( false ),
 	bufferedPlaybackPts( -1 ),
 	composerAhead( false ),
 	sliding( false ),
 	slideAsked( false ),
 	slideSound( false ),
 	slidePts( 0 ),
-	slideResume( false ),
-	demoShown( false )
+	slideResume( false )
 {
 	slideResumeTimer.setSingleShot( true );
 	slideResumeTimer.setInterval( 150 );

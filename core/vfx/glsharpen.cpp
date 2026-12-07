@@ -19,7 +19,6 @@ GLSharpen::~GLSharpen()
 
 bool GLSharpen::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
 {
-	Q_UNLIKELY( src );
 	Q_UNUSED( p );
 	return el.at(0)->set_float( "amount", getParamValue( amount, pts ).toFloat() )
 	&& el.at(0)->set_float( "radius", src->glWidth * getParamValue( blur, pts ).toDouble() / 100.0 );

@@ -584,6 +584,7 @@ bool OutputFF::encodeVideo( Frame *f, int nFrame )
 
 bool OutputFF::encodeAudio( Frame *f, int nFrame )
 {
+    Q_UNUSED( nFrame );
     if ( !audioStream || !audioCodecCtx || !swr || !audioBuffer ) return false;
 
     // Récupération des données brutes de la frame entrante
