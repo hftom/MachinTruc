@@ -3,6 +3,11 @@
 # Arguments are given to the tests, for instance: runtests -suite TestAudio
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+
+# FFmpeg built apart (FFMPEG_PREFIX to change it): qmake reads its pkg-config files
+# each time it runs, so they have to be known here whatever the shell has
+ffmpeg=${FFMPEG_PREFIX:-$HOME/opt/ffmpeg6}
+[ -d "$ffmpeg/lib/pkgconfig" ] && export PKG_CONFIG_PATH="$ffmpeg/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 qmake=/usr/lib/qt5/bin/qmake
 [ -x "$qmake" ] || qmake=qmake
 
@@ -24,6 +29,8 @@ if ! build > "$log" 2>&1; then
 fi
 
 cd "$root/build/tests" || exit 1
+# the tests are not linked with an rpath: they need the FFmpeg the library was built with
+[ -d "$ffmpeg/lib" ] && export LD_LIBRARY_PATH="$ffmpeg/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 ./tests "$@" 2> "$log" | "$root/tests/coloredtest"
 status=${PIPESTATUS[0]}
 if [ "$status" != 0 ]; then

@@ -17,6 +17,20 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 BUILD = os.path.join(ROOT, 'build', 'coverage')
 QMAKE = '/usr/lib/qt5/bin/qmake' if os.access('/usr/lib/qt5/bin/qmake', os.X_OK) else 'qmake'
+
+# FFmpeg built apart (FFMPEG_PREFIX to change it): qmake reads its pkg-config files, and
+# the tests need its libraries to run, whatever the shell has. Nothing is done where it
+# does not exist, FFmpeg being then the system one.
+FFMPEG = os.environ.get('FFMPEG_PREFIX', os.path.expanduser('~/opt/ffmpeg6'))
+
+
+def prepend(variable, folder):
+    if os.path.isdir(folder):
+        os.environ[variable] = ':'.join(filter(None, [folder, os.environ.get(variable)]))
+
+
+prepend('PKG_CONFIG_PATH', os.path.join(FFMPEG, 'lib', 'pkgconfig'))
+prepend('LD_LIBRARY_PATH', os.path.join(FFMPEG, 'lib'))
 FLAGS = ['QMAKE_CXXFLAGS+=--coverage', 'QMAKE_CFLAGS+=--coverage', 'QMAKE_LFLAGS+=--coverage']
 
 
