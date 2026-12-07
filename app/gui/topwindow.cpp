@@ -1,4 +1,5 @@
 #include <QStatusBar>
+#include "gui/ask.h"
 #include <QDrag>
 #include <QApplication>
 #include <QFileDialog>
@@ -585,7 +586,7 @@ bool TopWindow::isProjectModified()
 
 bool TopWindow::saveAndContinue() {
 	if (isProjectModified()) {
-		int ret = QMessageBox::question(this, tr("Unsaved changes"),
+		int ret = ask(this, tr("Unsaved changes"),
 										tr("This project has been modified.\nDo you want to save your changes?"),
 										QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::Yes);
 		if (ret == QMessageBox::Yes) {
@@ -668,7 +669,7 @@ void TopWindow::removeBackup()
 bool TopWindow::ignoreBackgroundJobsRunning()
 {
 	if ( StabilizeCollection::getGlobalInstance()->hasRunningJobs() ) {
-		int ret = QMessageBox::question(this, tr("Running jobs"),
+		int ret = ask(this, tr("Running jobs"),
 										tr("Some clips may not be stabilized yet.\nContinue anyway?"),
 										QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
 		if (ret == QMessageBox::No) {
@@ -817,7 +818,7 @@ void TopWindow::renderDialog()
 
 	// without their analysis, these effects would be missing from the export
 	if ( sampler->requestAudioAnalyses() > 0 ) {
-		int ret = QMessageBox::question(this, tr("Running jobs"),
+		int ret = ask(this, tr("Running jobs"),
 										tr("The sound of some clips is still being analyzed.\nContinue anyway?"),
 										QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
 		if (ret == QMessageBox::No) {
@@ -989,7 +990,7 @@ void TopWindow::projectSettings( int warn )
 			if ( merged > 0 )
 				text += "\n" + tr("%1 key(s) fall on the same frame as another one and are merged with it.").arg( merged );
 			text += "\n\n" + tr("Continue?");
-			if ( QMessageBox::question( this, tr("Animations"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No ) != QMessageBox::Yes )
+			if ( ask( this, tr("Animations"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No ) != QMessageBox::Yes )
 				return;
 		}
 
@@ -1726,8 +1727,8 @@ void TopWindow::deleteTimeline( int index )
 	bool empty = true;
 	foreach ( Track *t, scene->tracks )
 		empty = empty && t->clipCount() == 0;
-	if ( !empty && QMessageBox::question( this, tr("Delete the timeline"),
-			tr("Delete the timeline \"%1\" and what it holds?\nThe files are kept.").arg( timelineName( index ) ),
+	if ( !empty && ask( this, tr("Delete the timeline"),
+			tr("Delete the timeline \"%1\" and what it holds?\nThe files are kept.\nThis can not be undone.").arg( timelineName( index ) ),
 			QMessageBox::Yes | QMessageBox::No, QMessageBox::No ) != QMessageBox::Yes ) {
 		updateTimelineTabs();
 		return;

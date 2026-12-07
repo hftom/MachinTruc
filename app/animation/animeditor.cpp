@@ -1,4 +1,5 @@
 #include <QMessageBox>
+#include "gui/ask.h"
 #include <QPixmap>
 #include <QPainter>
 #include <QIcon>
@@ -274,7 +275,7 @@ void AnimEditor::paramItemChanged( QListWidgetItem *item )
 
 void AnimEditor::removeGraph()
 {
-	if ( QMessageBox::question( this, tr( "Remove animation" ), tr( "Do you want to remove this animation?" ),
+	if ( ask( this, tr( "Remove animation" ), tr( "Do you want to remove this animation?" ),
 		QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Ok ) == QMessageBox::Ok )
 	{
 		animItem->removeGraph();

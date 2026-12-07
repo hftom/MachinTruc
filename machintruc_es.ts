@@ -4229,9 +4229,11 @@ para %1</translation>
     </message>
     <message>
         <source>Delete the timeline &quot;%1&quot; and what it holds?
-The files are kept.</source>
+The files are kept.
+This can not be undone.</source>
         <translation>¿Eliminar la línea de tiempo «%1» y su contenido?
-Los archivos se conservan.</translation>
+Los archivos se conservan.
+Esta acción no se puede deshacer.</translation>
     </message>
     <message>
         <source>Duplicate</source>
@@ -4276,6 +4278,21 @@ LIM: the limiter is reducing the level</source>
         <translation>Nivel de pico (dBFS) y sonoridad (LUFS)
 M: momentánea, S: a corto plazo
 LIM: el limitador está reduciendo el nivel</translation>
+    </message>
+</context>
+<context>
+    <name>Buttons</name>
+    <message>
+        <source>Yes</source>
+        <translation>Sí</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>No</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
     </message>
 </context>
 </TS>

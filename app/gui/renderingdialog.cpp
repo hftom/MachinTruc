@@ -1,4 +1,5 @@
 #include <QApplication>
+#include "gui/ask.h"
 #include <QFileInfo>
 #include <QDir>
 #include <QFileDialog>
@@ -316,7 +317,7 @@ void RenderingDialog::startRender()
 	}
 
 	QFileInfo fi2( filePath );
-	if ( fi2.exists() && QMessageBox::Yes != QMessageBox::question( this, tr("Warning"),
+	if ( fi2.exists() && QMessageBox::Yes != ask( this, tr("Warning"),
 		tr("The file %1 exists, do you want to overwrite it?").arg(fi2.fileName()), QMessageBox::Yes | QMessageBox::No ) )
 	{
 		return;
@@ -436,7 +437,7 @@ void RenderingDialog::removeOutput()
 
 void RenderingDialog::canceled()
 {
-	if ( QMessageBox::Yes != QMessageBox::question( this, tr("Warning"),
+	if ( QMessageBox::Yes != ask( this, tr("Warning"),
 		tr("Do you really want to cancel?"), QMessageBox::Yes | QMessageBox::No ) )
 	{
 		return;
