@@ -5,10 +5,15 @@
 #
 #   tests/coverage              by folder, and the least covered files
 #   tests/coverage --files      every file
+#   tests/coverage --report     only the report, from the last run of the tests
+#
+# It also writes an HTML report, build/coverage/html/index.html: the folders and
+# files, and each source file with the lines run and the ones never run.
 #
 # A line counted is a line run by the tests, not one whose result is checked.
 
 import collections
+import html
 import json
 import os
 import subprocess
@@ -121,6 +126,79 @@ def report(lines, every_file):
     show('TOTAL', *count(lines, list(lines)))
 
 
+STYLE = """
+body { font: 14px sans-serif; margin: 2em; color: #222; }
+table { border-collapse: collapse; }
+td, th { padding: 2px 10px; text-align: right; }
+td:first-child, th:first-child { text-align: left; }
+tr.folder td { font-weight: bold; background: #eee; padding-top: 6px; }
+.bar { display: inline-block; width: 120px; height: 10px; background: #e8a0a0; vertical-align: middle; }
+.bar i { display: block; height: 10px; background: #7bc67b; }
+pre { font: 12px monospace; margin: 0; }
+pre span { display: block; white-space: pre; }
+.hit { background: #e3f5e3; }
+.miss { background: #fbd9d9; }
+.n { display: inline-block; width: 5em; color: #888; text-align: right; margin-right: 1em; }
+a { color: #246; text-decoration: none; }
+"""
+
+
+def bar(hit, total):
+    return '<span class="bar"><i style="width:%d%%"></i></span>' % (100 * hit // max(total, 1))
+
+
+def page(title, body):
+    return ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>%s</title><style>%s</style></head>'
+            '<body>%s</body></html>' % (html.escape(title), STYLE, body))
+
+
+def write_html(lines):
+    folder = os.path.join(BUILD, 'html')
+    os.makedirs(folder, exist_ok=True)
+    for f in os.listdir(folder):
+        os.remove(os.path.join(folder, f))
+    name = lambda f: f.replace('/', '_') + '.html'
+
+    for f in lines:
+        try:
+            with open(os.path.join(ROOT, f), errors='replace') as source:
+                text = source.read().splitlines()
+        except OSError:
+            continue
+        hit, total = count(lines, [f])
+        rows = []
+        for number, line in enumerate(text, 1):
+            kind = {True: 'hit', False: 'miss'}.get(lines[f].get(number), '')
+            rows.append('<span class="%s"><span class="n">%d</span>%s</span>' % (kind, number, html.escape(line) or ' '))
+        body = '<p><a href="index.html">&larr; index</a></p><h2>%s</h2><p>%d / %d lines run, %.0f %%</p><pre>%s</pre>' % (
+            html.escape(f), hit, total, 100.0 * hit / max(total, 1), '\n'.join(rows))
+        with open(os.path.join(folder, name(f)), 'w') as out:
+            out.write(page(f, body))
+
+    groups = collections.defaultdict(list)
+    for f in lines:
+        groups[os.path.dirname(f)].append(f)
+    rows = ['<tr><th>folder / file</th><th></th><th>run</th><th>lines</th><th>%</th></tr>']
+    for group in sorted(groups):
+        hit, total = count(lines, groups[group])
+        rows.append('<tr class="folder"><td>%s</td><td>%s</td><td>%d</td><td>%d</td><td>%.0f</td></tr>' % (
+            html.escape(group), bar(hit, total), hit, total, 100.0 * hit / max(total, 1)))
+        for f in sorted(groups[group]):
+            hit, total = count(lines, [f])
+            rows.append('<tr><td><a href="%s">%s</a></td><td>%s</td><td>%d</td><td>%d</td><td>%.0f</td></tr>' % (
+                name(f), html.escape(os.path.basename(f)), bar(hit, total), hit, total, 100.0 * hit / max(total, 1)))
+    hit, total = count(lines, list(lines))
+    body = '<h2>Code run by the tests: %d / %d lines, %.0f %%</h2><table>%s</table>' % (
+        hit, total, 100.0 * hit / max(total, 1), '\n'.join(rows))
+    with open(os.path.join(folder, 'index.html'), 'w') as out:
+        out.write(page('Coverage', body))
+    return os.path.join(folder, 'index.html')
+
+
 if __name__ == '__main__':
-    build_and_run()
-    report(collect(), '--files' in sys.argv[1:])
+    arguments = sys.argv[1:]
+    if '--report' not in arguments:
+        build_and_run()
+    lines = collect()
+    report(lines, '--files' in arguments)
+    print('HTML report: %s' % write_html(lines))
