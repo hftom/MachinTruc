@@ -179,7 +179,7 @@ périmés. Correction : `|=`.
 Correction faite (`scene.cpp`) : `p->update = p->update || …`. Test
 `TestTimeline::aFarChangeDoesNotCancelANearOne`.
 
-### M-Engine-6. Image dupliquée : profil périmé après RENDERUPDATE — confirmé (code)
+### M-Engine-6. Image dupliquée : profil périmé après RENDERUPDATE — confirmé (code), CORRIGÉ
 `core/engine/composer.cpp:311-326` et `937-941`. `dst` vient de `freeVideoFrames`, et
 `movitRender(update=true)` ne fait pas `setVideoFrame` : `dst->profile` est celui de l'ancien
 usage de la frame (ou 25 ips / 1280x720 par défaut) ; cette frame devient `lastFrame` et fournit la
@@ -187,6 +187,10 @@ durée d'image à `RENDERSKIPBY` (`composer.cpp:299`), `Sampler::seekAfterShownF
 et `fromComposerSetPlaybackBuffer` (`sampler.cpp:618`). Un projet à 30 ips : après une modification
 d'effet en pause, un saut de N images tombe hors de la grille d'images. Correction :
 `dst->profile = f->profile` ou appeler `setVideoFrame`.
+
+Correction faite (`composer.cpp`) : `RENDERUPDATE` copie le profil de l'image remplacée (`dst->setVideoFrame( f )`).
+Test `TestPlayback::redrawnPictureHasTheProfileOfTheProject` (change la cadence du projet après coup, redessine
+une image : échoue sans la correction).
 
 ### M-Engine-7. Verrous manquants — plausible
 - `Scene::addTrack` / `removeTrack` (`scene.cpp:1333-1355`), `Scene::setProfile` (`scene.cpp:78`),

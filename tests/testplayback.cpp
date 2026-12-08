@@ -34,6 +34,7 @@ public:
 		auto show = [this]( Frame *f ) {
 			if ( f->type() == Frame::NONE )
 				++noneShown;
+			lastDuration = f->profile.getVideoFrameDuration();
 			lastShown = qRound( f->pts() / f->profile.getVideoFrameDuration() );
 			shown << lastShown;
 			if ( f->sample && !f->sample->frames.isEmpty() )
@@ -122,6 +123,8 @@ public:
 	int stalePictures = 0;
 	// pictures which were not made: dropped to catch up, they are not to be shown
 	int noneShown = 0;
+	// the duration of a picture of the profile of the last one shown
+	double lastDuration = 0;
 	bool ok;
 
 private:
@@ -995,4 +998,38 @@ void TestPlayback::playingAskedIsPlaying()
 	// and once asked to stop, it is not any more
 	p->sampler->play( false );
 	QVERIFY( !p->sampler->composer->isPlaying() );
+}
+
+
+
+// the picture drawn again after an edit, while paused, has the profile of the project
+void TestPlayback::redrawnPictureHasTheProfileOfTheProject()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	p->play( false );
+	p->sampler->slideSeek( 11 * SECONDS );
+	p->waitFrames( 1 );
+	Profile profile = p->sampler->getProfile();
+	double usual = profile.getVideoFrameDuration();
+	// the frames which wait to be used have been made with the profile of before
+	profile.setVideoFrameRate( 30 );
+	profile.setVideoFrameDuration( MICROSECOND / 30 );
+	QVERIFY( p->sampler->setProfile( profile ) );
+	p->sampler->slideSeek( 12 * SECONDS );
+	p->waitFrames( 1 );
+	QVERIFY( qAbs( p->lastDuration - MICROSECOND / 30 ) < 1 );
+	// the picture drawn again
+	int count = p->shown.count();
+	p->sampler->composer->updateFrame();
+	for ( int i = 0; i < 300 && p->shown.count() == count; ++i )
+		QTest::qWait( 10 );
+	QVERIFY( p->shown.count() > count );
+	QVERIFY( qAbs( p->lastDuration - MICROSECOND / 30 ) < 1 );
+	// back to the profile of the others
+	profile.setVideoFrameRate( 25 );
+	profile.setVideoFrameDuration( usual );
+	p->sampler->setProfile( profile );
 }

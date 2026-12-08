@@ -337,7 +337,9 @@ void Composer::run()
 				if ( f && dst && !sampler->fromComposerIsOtherScene( f ) ) {
 					dst->sample = new ProjectSample();
 					dst->sample->copyVideoSample( f->sample );
-					dst->setPts( f->pts() );
+					// the frame comes from the free ones, with the profile of its last use: the one of the picture it replaces,
+					// which gives the duration of a picture to what follows (a step, a skip, a seek after it)
+					dst->setVideoFrame( f );
 					if ( sampler->fromComposerUpdateFrame( dst ) ) {
 						sampler->getMetronom()->unlockLastFrame();
 						movitRender( dst, true, mainContext() );
