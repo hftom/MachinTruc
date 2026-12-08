@@ -347,8 +347,11 @@ void Metronom::run()
 {
 	fencesContext->makeCurrent();
 
-	if ( renderMode )
+	if ( renderMode ) {
 		runRender();
+		// nothing more for the encoder, which must not wait for what is not coming
+		emit renderEnded();
+	}
 	else
 		runShow();
 

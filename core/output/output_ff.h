@@ -2,6 +2,7 @@
 #define OUTPUTFF_H
 
 #include <QThread>
+#include <atomic>
 #include <QString>
 
 #include "engine/frame.h"
@@ -36,6 +37,12 @@ public:
 		const EncodeSettings &settings = EncodeSettings() );
 	void startEncode( bool show = true );
 	bool cancel();
+	// No more picture nor sound will come: what is queued is encoded, whether or
+	// not the pictures reached the end asked, and the encoding ends. Called when the
+	// playback has come to the end of the timeline, which the pictures alone do not
+	// always tell: a picture missing at the end, or less sound than pictures, and the
+	// encoder would wait for ever.
+	void endOfInput() { inputEnded = true; }
 	// whether something went wrong while encoding or writing
 	bool failed() const { return error; }
 	
@@ -55,6 +62,7 @@ private:
 	MQueue<Frame*> *audioFrames;
 	MQueue<Frame*> *videoFrames;
 	bool running;
+	std::atomic<bool> inputEnded;
 	bool error;
 	EncodeSettings choices;
 	

@@ -23,6 +23,8 @@ public:
 	
 public slots:
 	void timelineReady();
+	// the playback has come to the end of the timeline
+	void timelineEnded();
 	
 private slots:
 	void openFile();

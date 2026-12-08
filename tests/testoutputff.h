@@ -19,6 +19,7 @@ private slots:
 	void audioBitRate();
 	void choicesAreRemembered();
 	void endOfAnExport();
+	void endsWhenTheInputEnds();
 	void exportOfTheMarkedZone();
 	void exportFromThePlayhead();
 	void sourcesAreNotWrittenOver();

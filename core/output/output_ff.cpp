@@ -9,6 +9,7 @@ OutputFF::OutputFF( MQueue<Frame*> *vf, MQueue<Frame*> *af )
 	: audioFrames( af ),
 	videoFrames( vf ),
 	running( false ),
+	inputEnded( false ),
 	error( false ),
 	formatCtx( NULL ),
 	videoStream( NULL ),
@@ -414,6 +415,7 @@ bool OutputFF::init( QString filename, Profile &prof, int vrate, int vcodec, QSt
 
 	endPTS = end;
 	error = false;
+	inputEnded = false;
 
 	return true;
 }
@@ -450,7 +452,11 @@ void OutputFF::run()
 	
 	while ( running ) {
 		wait = true;
-		if ( !videoEnd && nVideo == nAudio ) {
+		// read before looking at the queues: what was queued before the end of the
+		// input is there to be seen
+		const bool ended = inputEnded;
+		// a picture, then its sound; once nothing more comes, what is left, as it is
+		if ( !videoEnd && (ended || nVideo == nAudio) ) {
 			if ( (f = videoFrames->dequeue()) ) {
 				encodeVideo( f, nVideo );
 				//qDebug() << "N:" << nVideo << f->pts();
@@ -466,7 +472,7 @@ void OutputFF::run()
 				wait = false;
 			}
 		}
-		if ( nAudio < nVideo ) {
+		if ( ended || nAudio < nVideo ) {
 			if ( (f = audioFrames->dequeue()) ) {
 				encodeAudio( f, nAudio );
 				//qDebug() << "N audio:" << nAudio;
@@ -483,6 +489,11 @@ void OutputFF::run()
 		// no use going on
 		if ( error )
 			break;
+		// nothing came in this round, and nothing more will
+		if ( wait && ended ) {
+			qDebug() << "OutputFF::run break, the input is over" << nVideo << nAudio;
+			break;
+		}
 		if ( wait ) {
 			//qDebug() << "OutputFF::run sleep";
 			usleep( 1000 );

@@ -873,6 +873,7 @@ void TopWindow::renderDialog()
 	connect( dlg, SIGNAL(renderFinished(double)), this, SLOT(renderFinished(double)) );
 	connect( dlg, SIGNAL(showFrame(Frame*)), vw, SLOT(showFrame(Frame*)) );
 	connect( this, SIGNAL(timelineReadyForEncode()), dlg, SLOT(timelineReady()) );
+	connect( sampler->getMetronom(), SIGNAL(renderEnded()), dlg, SLOT(timelineEnded()) );
 	dlg->exec();
 	delete dlg;
 }

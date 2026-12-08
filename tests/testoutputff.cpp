@@ -258,6 +258,34 @@ void TestOutputFF::onlyEncodersWhichWork()
 
 
 
+// The pictures do not always tell where the end is: the last one asked may never come, and
+// there may be less sound than pictures. Told that the input is over, the encoder ends
+// with what it has, instead of waiting for ever.
+void TestOutputFF::endsWhenTheInputEnds()
+{
+	Export e( 10 );
+	// an end that the pictures never reach
+	QVERIFY( e.out->init( "input-ends.mp4", e.profile, 5, e.vcodec, e.encoder, 1e12, e.settings ) );
+	e.feed();
+	// three less sounds than pictures
+	for ( int i = 0; i < 3; ++i )
+		e.audio.dequeue()->release();
+	e.out->startEncode( false );
+	QTest::qWait( 300 );
+	QVERIFY( e.out->isRunning() );
+
+	e.out->endOfInput();
+	bool ended = e.out->wait( 10000 );
+	if ( !ended )
+		e.out->cancel();
+	QVERIFY2( ended, "the encoder waits for what is not coming" );
+	QVERIFY( !e.out->failed() );
+	// every picture is in the file
+	QCOMPARE( packetCount( "input-ends.mp4", 0 ), 10 );
+}
+
+
+
 void TestOutputFF::exportOfTheMarkedZone()
 {
 	Export e( 25 );

@@ -390,6 +390,15 @@ void RenderingDialog::timelineReady()
 
 
 
+void RenderingDialog::timelineEnded()
+{
+	// the pictures after the last one it was waiting for will not come
+	if ( encoderRunning )
+		out->endOfInput();
+}
+
+
+
 void RenderingDialog::outputFinished()
 {
 	if ( !conclude() )

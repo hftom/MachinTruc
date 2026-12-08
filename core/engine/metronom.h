@@ -92,6 +92,8 @@ signals:
 
 	void osdMessage( const QString &text, int duration );
 	void osdTimer( bool );
+	// the playback in render mode is over, all its pictures are queued for the encoder
+	void renderEnded();
 };
 
 #endif // METRONOM_H
