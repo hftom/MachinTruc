@@ -27,14 +27,13 @@ Les numéros de ligne sont ceux du commit `a92f675`.
 
 ## Graves
 
-### G1. Deux clips Custom avec des shaders différents partagent la même chaîne — vérifié
+### G1. Deux clips Custom avec des shaders différents partagent la même chaîne — vérifié, CORRIGÉ
 `core/vfx/glcustom.cpp:70-82`. Le descripteur est « GLCustom <version> », avec un compteur de
 version propre à chaque instance. Deux clips Custom ont donc le descripteur « GLCustom 1 » ; le
 compositeur (`composer.cpp` ~811, `currentDescriptor != movitChain.descriptor`) réutilise la chaîne
 construite avec l'autre shader.
-Correction : mettre un identifiant unique du texte du shader (hash) dans le descripteur.
-À la même occasion : dans `process()`, `ok |= ...` fait que l'échec d'un `set_float` est
-indétectable (`ok` commence à `true`).
+Correction faite : le descripteur contient le MD5 du texte du shader (calculé quand il change) ;
+`ok |=` devenu `ok &=` dans `process()`. Test : `TestEffects::customShadersHaveTheirOwnDescriptor`.
 
 ### G2. Fichier projet : numéro de piste, cycles, valeurs — vérifié (piste)
 `app/gui/projectfile.cpp:362-367` et `375-396`.

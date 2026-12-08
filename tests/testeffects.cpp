@@ -16,6 +16,7 @@
 #include "gui/xmlizer.h"
 
 #include "gui/effectdemo.h"
+#include "vfx/glcustom.h"
 #include "vfx/glstabilize.h"
 #include "input/input_ff.h"
 
@@ -625,6 +626,36 @@ void TestEffects::handDrawingSettings()
 		QVERIFY2( maxDifference( renderOnce( f, source ), drawing ) > 10, qPrintable( p->id ) );
 		p->value = before;
 	}
+}
+
+
+
+void TestEffects::customShadersHaveTheirOwnDescriptor()
+{
+	// the composer reuses the chain of the same descriptor: two clips with
+	// different shaders must not get the chain of one another
+	auto custom = []( const QString &shader ) {
+		QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLCustom" );
+		f->setLength( MICROSECOND );
+		set( *f, "editor", shader );
+		return f;
+	};
+	const QString mirror = GLCustom::getDefaultShader();
+	const QString invert = "vec4 FUNCNAME( vec2 tc ) {\n\tvec4 c = INPUT( tc );\n\treturn vec4( vec3( 1.0 ) - c.rgb, c.a );\n}\n";
+	Profile profile;
+	Frame frame;
+	auto descriptor = [&]( const QSharedPointer<Filter> &f ) {
+		Chain::resetFrame( frame );
+		return gl( f )->getDescriptor( 0, &frame, &profile );
+	};
+	QSharedPointer<Filter> a = custom( mirror ), b = custom( invert ), c = custom( mirror );
+	QVERIFY( descriptor( a ) != descriptor( b ) );
+	QCOMPARE( descriptor( a ), descriptor( c ) );
+	// a shader edited later gets another descriptor than before
+	const QString before = descriptor( a );
+	set( *a, "editor", invert );
+	QCOMPARE( descriptor( a ), descriptor( b ) );
+	QVERIFY( descriptor( a ) != before );
 }
 
 

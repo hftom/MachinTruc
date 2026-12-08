@@ -78,7 +78,7 @@ private:
 	Parameter *editor;
 	QList<Parameter*> shaderParams;
 	QString currentShader;
-	unsigned char version;
+	QString descriptor;
 	QString shaderName;
 	
 	QMutex mutex;

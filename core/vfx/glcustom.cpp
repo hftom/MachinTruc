@@ -1,9 +1,11 @@
+#include <QCryptographicHash>
+
 #include "engine/util.h"
 #include "vfx/glcustom.h"
 
 
 
-GLCustom::GLCustom( QString id, QString name ) : GLFilter( id, name ), version( 0 )
+GLCustom::GLCustom( QString id, QString name ) : GLFilter( id, name )
 {
 	// ATTENTION: the name _MUST_ be "editor"
 	editor = addParameter( "editor", tr("Editor:"), Parameter::PSHADEREDIT, getDefaultShader(), "", "", false );
@@ -74,11 +76,12 @@ QString GLCustom::getDescriptor( double pts, Frame *src, Profile *p )
 	Q_UNUSED( p );
 	QMutexLocker ml( &mutex );
 	QString shader = getParamValue( editor ).toString();
-	if ( shader != currentShader ) {
+	if ( shader != currentShader || descriptor.isEmpty() ) {
 		currentShader = shader;
-		++version;
+		// the chain is shared by every filter with the same descriptor, so it has to tell the shaders apart
+		descriptor = QString( "%1 %2" ).arg( getIdentifier(), QString( QCryptographicHash::hash( shader.toUtf8(), QCryptographicHash::Md5 ).toHex() ) );
 	}
-	return QString( "%1 %2" ).arg( getIdentifier() ).arg( version );
+	return descriptor;
 }
 
 
@@ -93,20 +96,20 @@ bool GLCustom::process( const QList<Effect*> &el, double pts, Frame *src, Profil
 	for ( int i = 0; i < shaderParams.count(); ++i ) {
 		Parameter *param = shaderParams.at( i );
 		if ( param->type == Parameter::PDOUBLE )
-			ok |= e->set_float( param->id.toLatin1().data(), getParamValue( param, pts ).toFloat() );
+			ok &= e->set_float( param->id.toLatin1().data(), getParamValue( param, pts ).toFloat() );
 		else if ( param->type == Parameter::PRGBCOLOR ) {
 			QColor c = getParamValue( param ).value<QColor>();
 			// convert gamma
 			sRgbColorToLinear( c );
 			RGBTriplet col = RGBTriplet( c.redF(), c.greenF(), c.blueF() );
-			ok |= e->set_vec3( param->id.toLatin1().data(), (float*)&col );
+			ok &= e->set_vec3( param->id.toLatin1().data(), (float*)&col );
 		}
 		else if ( param->type == Parameter::PRGBACOLOR ) {
 			QColor c = getParamValue( param ).value<QColor>();
 			// convert gamma and premultiply
 			sRgbColorToPremultipliedLinear( c );
 			RGBATuple col = RGBATuple( c.redF(), c.greenF(), c.blueF(), c.alphaF() );
-			ok |= e->set_vec4( param->id.toLatin1().data(), (float*)&col );
+			ok &= e->set_vec4( param->id.toLatin1().data(), (float*)&col );
 		}
 	}
 		

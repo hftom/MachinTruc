@@ -23,6 +23,7 @@ private slots:
 	void renderingKeepsTheSettings();
 	void creditsScrollThroughTheirSlices();
 	void handDrawingSettings();
+	void customShadersHaveTheirOwnDescriptor();
 	void cropShowsTheWholePictureOnlyWhileEdited();
 	void cropHandles();
 	void lensBlur();
