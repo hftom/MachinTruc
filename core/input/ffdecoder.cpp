@@ -516,6 +516,7 @@ bool FFDecoder::seekTo( double p, Frame *f, AudioFrame *af )
 bool FFDecoder::decodeVideo( Frame *f )
 {
 	double vpts = 0;
+	int stuck = 0;
 
 	while ( 1 ) {
 		if ( doYadif ) {
@@ -531,30 +532,41 @@ bool FFDecoder::decodeVideo( Frame *f )
 				return false;
 			}
 		}
-		while ( videoPackets.isEmpty() && !(endOfFile & EofVideoPacket) ) {
-			if ( !getPacket() ) {
-				endOfFile |= EofVideoPacket;
-				break;
+		// A frame which the decoder holds already comes first: a packet can give several, and the decoder takes no packet while it
+		// holds frames (it answers EAGAIN to the packet, which must not be thrown away).
+		AVPacket *packet = NULL;
+		int len = avcodec_receive_frame( videoCodecCtx, videoAvframe );
+		if ( len < 0 ) {
+			while ( videoPackets.isEmpty() && !(endOfFile & EofVideoPacket) ) {
+				if ( !getPacket() ) {
+					endOfFile |= EofVideoPacket;
+					break;
+				}
+			}
+			if ( endOfFile & EofVideoPacket ) {
+				// get the last few frames
+				packet = av_packet_alloc();
+				packet->data = NULL;
+				packet->size = 0;
+			}
+			else {
+				if ( !(packet = videoPackets.dequeue()) )
+					return false;
+			}
+			len = avcodec_send_packet( videoCodecCtx, packet );
+			if ( len == AVERROR(EAGAIN) && !(endOfFile & EofVideoPacket) && ++stuck < 4 ) {
+				// it holds frames: they are received first, the packet is sent again then
+				videoPackets.prepend( packet );
+				continue;
+			}
+			// In flush mode the decoder is already draining: send_packet returns AVERROR_EOF
+			// on the second and subsequent calls. We must still call receive_frame to drain
+			// frames buffered by multi-threaded decoders (e.g. H.264 frame-threading).
+			if ( len >= 0 || (endOfFile & EofVideoPacket) ) {
+				len = avcodec_receive_frame( videoCodecCtx, videoAvframe );
 			}
 		}
-		AVPacket *packet;
-		if ( endOfFile & EofVideoPacket ) {
-			// get the last few frames
-			packet = av_packet_alloc();
-			packet->data = NULL;
-			packet->size = 0;
-		}
-		else {
-			if ( !(packet = videoPackets.dequeue()) )
-				return false;
-		}
-		int len = avcodec_send_packet( videoCodecCtx, packet );
-		// In flush mode the decoder is already draining: send_packet returns AVERROR_EOF
-		// on the second and subsequent calls. We must still call receive_frame to drain
-		// frames buffered by multi-threaded decoders (e.g. H.264 frame-threading).
-		if ( len >= 0 || (endOfFile & EofVideoPacket) ) {
-			len = avcodec_receive_frame( videoCodecCtx, videoAvframe );
-		}
+		stuck = 0;
 		if ( len >= 0 ) {
 			AVStream *st = formatCtx->streams[videoStream];
 			double tb = av_q2d( st->time_base ) * AV_TIME_BASE;
@@ -806,32 +818,38 @@ void FFDecoder::copyYUVPlanar(uint8_t *buf, AVFrame *avFrame, int ph[3], int pw[
 bool FFDecoder::decodeAudio( AudioFrame *f, int sync, double *pts )
 {
 	int writtenSamples = 0;
+	int stuck = 0;
 
 	while ( 1 ) {
-		if ( !currentAudioPacket.packet ) {
-			while ( audioPackets.isEmpty() ) {
-				if ( !getPacket() ) {
-					// get the last few samples
-					int n = swr_get_delay( swr, outProfile.getAudioSampleRate() ) * outProfile.getAudioChannels();
-					uint8_t* dst = f->write( writtenSamples, n );
-					writtenSamples += swr_convert( swr, &dst, n, 0, 0 );
-					if ( writtenSamples )
-						f->writeDone( 0, writtenSamples );
-					endOfFile |= EofAudio;
-					return false;
+		// The frames which the decoder has already come first: a packet can give several, and the decoder takes no packet while it
+		// holds frames (it answers EAGAIN to the packet, which must not be thrown away).
+		int got = avcodec_receive_frame( audioCodecCtx, audioAvframe );
+		if ( got < 0 ) {
+			// it needs a packet
+			if ( !currentAudioPacket.packet ) {
+				while ( audioPackets.isEmpty() ) {
+					if ( !getPacket() ) {
+						// get the last few samples
+						int n = swr_get_delay( swr, outProfile.getAudioSampleRate() ) * outProfile.getAudioChannels();
+						uint8_t* dst = f->write( writtenSamples, n );
+						writtenSamples += swr_convert( swr, &dst, n, 0, 0 );
+						if ( writtenSamples )
+							f->writeDone( 0, writtenSamples );
+						endOfFile |= EofAudio;
+						return false;
+					}
 				}
+				currentAudioPacket.set( audioPackets.dequeue() );
 			}
-			currentAudioPacket.set( audioPackets.dequeue() );
-		}
-		if ( avcodec_send_packet( audioCodecCtx, currentAudioPacket.packet ) < 0 ) {
+			int sent = avcodec_send_packet( audioCodecCtx, currentAudioPacket.packet );
+			if ( sent == AVERROR(EAGAIN) && ++stuck < 4 )
+				continue;
+			// taken by the decoder, or not one it takes: the frames come at the next turn
+			stuck = 0;
 			freeCurrentAudioPacket();
 			continue;
 		}
-
-		if ( avcodec_receive_frame( audioCodecCtx, audioAvframe ) < 0 ) {
-			freeCurrentAudioPacket();
-			continue;
-		}
+		stuck = 0;
 
 		double vpts;
 		if ( currentAudioPacket.pts != AV_NOPTS_VALUE )

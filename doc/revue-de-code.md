@@ -211,13 +211,20 @@ objet) : seul `filterRemoved()`, appelé de l'interface, le fait. Tests
 `TestEditing::tracksComeAndGoUnderTheLockOfTheScene` (plante 3 fois sur 3 sans le verrou) et
 `aNewFrameRateMovesTheClips` (une attente du verrou sur lui-même bloquerait).
 
-### M-Input-1. Audio : un seul `receive_frame` par paquet, EAGAIN = paquet jeté — plausible
+### M-Input-1. Audio : un seul `receive_frame` par paquet, EAGAIN = paquet jeté — plausible, CORRIGÉ (non reproduit)
 `core/input/ffdecoder.cpp:826-834`. En FFmpeg 6, `send_packet` renvoie EAGAIN tant qu'un paquet
 précédent n'est pas vidé ; le code jette alors le paquet et ne rappelle jamais `receive_frame` :
 le son du clip peut devenir muet jusqu'à la fin. (PCM, AAC, MP3 donnent normalement une frame par
 paquet ; codecs concernés non identifiés.) Correction : boucler sur `receive_frame` jusqu'à EAGAIN/EOF ;
 sur EAGAIN du `send`, appeler `receive_frame` puis réessayer le même paquet. Même vérification pour la
 vidéo (`ffdecoder.cpp:551-557`).
+
+Correction faite (`ffdecoder.cpp`, audio et vidéo) : le décodeur est interrogé en premier (`receive_frame`), avant de
+lui donner un paquet, si bien que les images qu'un paquet a données en plus sont reçues, et qu'un paquet
+refusé avec EAGAIN n'est plus jeté : en vidéo il est remis en tête de la file et renvoyé une fois les images reçues,
+en audio il reste le paquet courant (quatre refus de suite le font jeter, pour ne pas tourner à vide). Pas de
+test dédié : aucun fichier connu ne donne plusieurs trames par paquet ; les suites de décodage, de formats, de
+sortie et du son passent.
 
 ### M-Input-2. `haveAudio` / `haveVideo` non initialisés, lecture arrière d'un fichier introuvable
 `core/input/ffdecoder.cpp:15-30`, `272-285` ; `core/input/input_ff.cpp:93-120`, `229-232`, `587-599`.
