@@ -345,6 +345,13 @@ TopWindow::TopWindow()
 	connect( rippleAll, &QAction::triggered, [this](){ timeline->deleteClips( true, true ); } );
 	connect( trim, &QAction::triggered, [this](){ QMessageBox::information(this, tr("Advice"), tr("Hold down the SHIFT key before dragging an edge of a clip to move the following clips with it.\nHold down CTRL and SHIFT to do it on all tracks.")); } );
 	connect( trimAll, &QAction::triggered, trim, &QAction::trigger );
+	QAction *addTransitionAction = new QAction( tr("Add a transition...") + "\t" + tr("Ctrl+T"), this );
+	addTransitionAction->setStatusTip( tr("Between the clips selected which follow each other, or on the cut at the playhead") );
+	connect( addTransitionAction, &QAction::triggered, [this](){ timeline->addTransition(); } );
+	// the shortcut is not in the text of the action, so that the menu shows it as it shows the other gestures
+	QShortcut *addTransitionKey = new QShortcut( QKeySequence( "Ctrl+T" ), this );
+	connect( addTransitionKey, &QShortcut::activated, [this](){ timeline->addTransition(); } );
+	menuTimeline->insertAction( next, addTransitionAction );
 	menuTimeline->insertAction( next, moveAll );
 	menuTimeline->insertAction( next, moveFree );
 	menuTimeline->insertAction( next, trim );
@@ -1245,6 +1252,14 @@ static void setStatusAlert( QStatusBar *bar, bool alert )
 void TopWindow::showStatus( const QString &text )
 {
 	setStatusAlert( statusBar(), true );
+	statusBar()->showMessage( text, 5000 );
+}
+
+
+
+void TopWindow::showInfo( const QString &text )
+{
+	setStatusAlert( statusBar(), false );
 	statusBar()->showMessage( text, 5000 );
 }
 

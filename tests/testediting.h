@@ -24,6 +24,9 @@ private slots:
 	void playheadComesBackWithUndo();
 	void dragSeveralSources();
 	void trackHeight();
+	void addTransitionOnACut();
+	void addTransitionWithoutMuchMedia();
+	void addTransitionsOfASelectionOrAtThePlayhead();
 };
 
 DECLARE_TEST(TestEditing)

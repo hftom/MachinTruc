@@ -174,6 +174,8 @@ public:
 	void showMessage( const QString &text );
 	// a message in the status bar for a few seconds, in the color of the alerts: for what is refused
 	void showStatus( const QString &text );
+	// a message which is not an alert
+	void showInfo( const QString &text );
 	TopWindow();
 	
 	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title );

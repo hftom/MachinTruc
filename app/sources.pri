@@ -8,6 +8,7 @@ SOURCES += \
 	$$PWD/gui/hintbar.cpp \
 	$$PWD/gui/scopes.cpp \
 	$$PWD/gui/renderingdialog.cpp \
+	$$PWD/gui/addtransitiondialog.cpp \
 	$$PWD/gui/projectprofiledialog.cpp \
 	$$PWD/gui/projectfile.cpp \
 	$$PWD/gui/xmlizer.cpp \
@@ -63,6 +64,7 @@ HEADERS += \
 	$$PWD/gui/hintbar.h \
 	$$PWD/gui/scopes.h \
 	$$PWD/gui/renderingdialog.h \
+	$$PWD/gui/addtransitiondialog.h \
 	$$PWD/gui/projectprofiledialog.h \
 	$$PWD/gui/projectfile.h \
 	$$PWD/gui/xmlizer.h \

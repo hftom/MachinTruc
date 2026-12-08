@@ -25,6 +25,7 @@
 #include "undotransitionchanged.h"
 
 #include "engine/filtercollection.h"
+#include "gui/addtransitiondialog.h"
 #include "gui/mimetypes.h"
 #include "gui/topwindow.h"
 #include "gui/addclipsdialog.h"
@@ -660,6 +661,12 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 
 	QMenu menu;
 	QAction *speedAction = menu.addAction( tr("Clip speed") );
+	Cut before, after;
+	bool hasBefore = cutBefore( cv, before ), hasAfter = cutAfter( cv, after );
+	QAction *transitionStart = menu.addAction( tr("Transition with the previous clip...") );
+	transitionStart->setEnabled( hasBefore );
+	QAction *transitionEnd = menu.addAction( tr("Transition with the next clip...") );
+	transitionEnd->setEnabled( hasAfter );
 	// the files of a timeline would go by at their own speed: it is shown as it is
 	speedAction->setEnabled( cv->getClip()->getType() != InputBase::TIMELINE );
 	menu.addSeparator();
@@ -669,6 +676,13 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 	QAction *action = menu.exec( QCursor::pos() );
 	if ( !action )
 		return;
+	if ( action == transitionStart || action == transitionEnd ) {
+		QList<Cut> cuts;
+		cuts << ( action == transitionStart ? before : after );
+		// later: the clip is still handling the click
+		QTimer::singleShot( 0, this, [this, cuts](){ addTransitionAt( cuts ); } );
+		return;
+	}
 	if ( action != speedAction ) {
 		// later: the clip is still handling the click
 		QMetaObject::invokeMethod( this, "deleteClips", Qt::QueuedConnection,
@@ -3072,4 +3086,253 @@ void Timeline::commandTransitionChanged(Clip *clip, QSharedPointer<Filter> oldFi
 		emit clipSelected( selected );
 	}
 	updateAfterEdit(true, false);
+}
+
+
+
+// the clips of a track, in the order of their positions
+static QList<Clip*> clipsOfTrack( TrackViewItem *track )
+{
+	QMap<double, Clip*> map;
+	foreach ( QGraphicsItem *it, track->childItems() ) {
+		if ( it->data( DATAITEMTYPE ).toInt() == TYPECLIP ) {
+			Clip *c = ((ClipViewItem*)it)->getClip();
+			map.insert( c->position(), c );
+		}
+	}
+	return map.values();
+}
+
+
+
+bool Timeline::cutAfter( ClipViewItem *clip, Cut &cut )
+{
+	int track = getTrack( clip->sceneBoundingRect().topLeft() );
+	if ( track < 0 )
+		return false;
+	QList<Clip*> clips = clipsOfTrack( tracks[track] );
+	int i = clips.indexOf( clip->getClip() );
+	if ( i < 0 || i + 1 >= clips.count() )
+		return false;
+	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
+	Clip *a = clips[i], *b = clips[i + 1];
+	// a gap between them: no cut
+	if ( b->position() > a->position() + a->length() + margin )
+		return false;
+	cut.a = a;
+	cut.b = b;
+	cut.track = track;
+	return true;
+}
+
+
+
+bool Timeline::cutBefore( ClipViewItem *clip, Cut &cut )
+{
+	int track = getTrack( clip->sceneBoundingRect().topLeft() );
+	if ( track < 0 )
+		return false;
+	QList<Clip*> clips = clipsOfTrack( tracks[track] );
+	int i = clips.indexOf( clip->getClip() );
+	if ( i < 1 )
+		return false;
+	ClipViewItem *previous = getClipViewItem( clips[i - 1], track );
+	return previous && cutAfter( previous, cut );
+}
+
+
+
+QList<Timeline::Cut> Timeline::cutsToJoin()
+{
+	QList<Cut> cuts;
+	QList<Clip*> selected;
+	QList<ClipViewItem*> views;
+	foreach ( AbstractViewItem *av, selectedItems ) {
+		if ( av->data( DATAITEMTYPE ).toInt() == TYPECLIP ) {
+			views.append( (ClipViewItem*)av );
+			selected.append( ((ClipViewItem*)av)->getClip() );
+		}
+	}
+	if ( views.count() >= 2 ) {
+		foreach ( ClipViewItem *cv, views ) {
+			Cut cut;
+			if ( cutAfter( cv, cut ) && selected.contains( cut.b ) )
+				cuts.append( cut );
+		}
+		return cuts;
+	}
+	// at the playhead, on all the tracks: on the cut, or inside the transition which is there
+	double frame = scene->getProfile().getVideoFrameDuration();
+	double pts = playheadFrame();
+	for ( int t = 0; t < tracks.count(); ++t ) {
+		foreach ( Clip *c, clipsOfTrack( tracks[t] ) ) {
+			ClipViewItem *cv = getClipViewItem( c, t );
+			Cut cut;
+			if ( !cv || !cutAfter( cv, cut ) )
+				continue;
+			double from = cut.b->position(), to = qMax( cut.a->position() + cut.a->length(), from );
+			if ( pts >= from - frame / 2 && pts <= to + frame / 2 )
+				cuts.append( cut );
+		}
+	}
+	return cuts;
+}
+
+
+
+int Timeline::addTransitions( const QList<Cut> &cuts, double length, const QString &video, const QString &audio, QString &problem )
+{
+	const double frame = scene->getProfile().getVideoFrameDuration();
+	// an overlap of 2 frames at least is a transition
+	const double least = 2 * frame;
+	const double wanted = qMax( least, nearestPTS( length, frame ) );
+	problem.clear();
+
+	// How far the end of a and the start of b can move, signed: more when it makes the transition longer. Each side gets
+	// shorter by frames, until what the neighbors say is allowed.
+	auto fitB = [&]( Clip *b, int track, double db ) {
+		double endB = b->position() + b->length();
+		while ( qAbs( db ) > frame / 4 ) {
+			double np = b->position() - db;
+			if ( scene->canResizeStart( b, np, endB, track ) )
+				return db;
+			db += db > 0 ? -frame : frame;
+		}
+		return 0.0;
+	};
+	auto fitA = [&]( Clip *a, int track, double da ) {
+		while ( qAbs( da ) > frame / 4 ) {
+			double nl = a->length() + da;
+			if ( scene->canResize( a, nl, track ) )
+				return da;
+			da += da > 0 ? -frame : frame;
+		}
+		return 0.0;
+	};
+
+	// what each cut can have, before anything is changed
+	struct Plan { Cut cut; double da, db; };
+	QList<Plan> plans;
+	bool shortened = false;
+	foreach ( const Cut &cut, cuts ) {
+		Clip *a = cut.a, *b = cut.b;
+		Plan plan;
+		plan.cut = cut;
+		plan.da = plan.db = 0;
+		// the transition is there already: its length changes, around the same middle
+		double current = b->getTransition() ? b->getTransition()->length() : 0;
+		double delta = wanted - current;
+		if ( delta >= frame / 2 ) {
+			// longer: the media beyond the cut, on each side
+			double handleA = qMax( 0.0, scene->maxLength( a, false ) - a->length() );
+			double handleB = qMax( 0.0, scene->maxLength( b, true ) - b->length() );
+			double da = qMin( handleA, delta / 2 );
+			double db = qMin( handleB, delta - da );
+			da = qMin( handleA, delta - db );
+			da = floor( da / frame ) * frame;
+			db = floor( db / frame ) * frame;
+			da = fitA( a, cut.track, da );
+			db = fitB( b, cut.track, db );
+			if ( current == 0 && da + db < least - frame / 4 ) {
+				problem = da + db <= 0 ? tr("The clips have no more media than what they show: there is nothing to make a transition with.")
+					: tr("Not enough media beyond the cut for a transition.");
+				continue;
+			}
+			if ( da + db < delta - frame / 4 )
+				shortened = true;
+			plan.da = da;
+			plan.db = db;
+		}
+		else if ( current > 0 && delta <= -frame / 2 ) {
+			// shorter: each clip gives back half of what it has beyond the cut
+			double need = qMin( -delta, current - least );
+			double sa = floor( need / 2 / frame ) * frame;
+			double sb = floor( ( need - sa ) / frame ) * frame;
+			plan.da = fitA( a, cut.track, -sa );
+			plan.db = fitB( b, cut.track, -sb );
+		}
+		plans.append( plan );
+	}
+	if ( plans.isEmpty() )
+		return 0;
+
+	int made = 0;
+	undoStack->beginMacro( plans.count() > 1 ? tr("Add transitions") : tr("Add a transition") );
+	foreach ( const Plan &plan, plans ) {
+		Clip *a = plan.cut.a, *b = plan.cut.b;
+		ClipViewItem *cva = getClipViewItem( a, plan.cut.track ), *cvb = getClipViewItem( b, plan.cut.track );
+		if ( !cva || !cvb )
+			continue;
+		if ( plan.db != 0 || plan.da != 0 ) {
+			// the first side changed what is around: each side is checked again, it can refuse now, then the other one alone makes it
+			double db = fitB( b, plan.cut.track, plan.db );
+			if ( db != 0 ) {
+				double endB = b->position() + b->length();
+				double np = b->position() - db;
+				updateTransitions( cvb, true );
+				cvb->setGeometry( np, endB - np );
+				updateTransitions( cvb, false );
+				clipItemResized( cvb, 1 );
+			}
+			double da = fitA( a, plan.cut.track, plan.da );
+			if ( da != 0 ) {
+				updateTransitions( cva, true );
+				cva->setLength( a->length() + da );
+				updateTransitions( cva, false );
+				clipItemResized( cva, 2 );
+			}
+		}
+		if ( !b->getTransition() ) {
+			problem = tr("The transition could not be made here.");
+			continue;
+		}
+		// the types: the new one is made of the first of the lists
+		QSharedPointer<GLFilter> vf = b->getTransition()->getVideoFilter();
+		QSharedPointer<AudioFilter> af = b->getTransition()->getAudioFilter();
+		if ( !video.isEmpty() && ( vf.isNull() || vf->getFilterName() != video ) )
+			transitionChanged( b, video, true );
+		if ( !audio.isEmpty() && ( af.isNull() || af->getFilterName() != audio ) )
+			transitionChanged( b, audio, false );
+		++made;
+	}
+	undoStack->endMacro();
+	if ( shortened && problem.isEmpty() )
+		problem = tr("Shortened to what the media beyond the cuts allows.");
+	return made;
+}
+
+
+
+void Timeline::addTransition()
+{
+	addTransitionAt( cutsToJoin() );
+}
+
+
+
+void Timeline::addTransitionAt( const QList<Cut> &cuts )
+{
+	if ( cuts.isEmpty() ) {
+		topParent->showStatus( tr("No cut to join: put the playhead on a cut between two clips, or select clips which follow each other.") );
+		return;
+	}
+	AddTransitionDialog dialog( topParent, cuts.count() );
+	// one which is there already gives its types and its length
+	foreach ( const Cut &cut, cuts ) {
+		Transition *t = cut.b->getTransition();
+		if ( t ) {
+			dialog.setCurrent( t->getVideoFilter() ? t->getVideoFilter()->getFilterName() : QString(),
+				t->getAudioFilter() ? t->getAudioFilter()->getFilterName() : QString(), t->length() / MICROSECOND );
+			break;
+		}
+	}
+	if ( dialog.exec() != QDialog::Accepted )
+		return;
+	QString problem;
+	int made = addTransitions( cuts, dialog.length(), dialog.videoName(), dialog.audioName(), problem );
+	QString done = tr("%n transition(s) set", "", made);
+	if ( made )
+		topParent->showInfo( problem.isEmpty() ? done : done + " - " + problem );
+	else
+		topParent->showStatus( problem.isEmpty() ? tr("No transition could be added.") : problem );
 }

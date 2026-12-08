@@ -452,3 +452,137 @@ void TestEditing::trackHeight()
 		wheel( -120 );
 	QVERIFY( allAre( TRACKHEIGHTMIN ) );
 }
+
+
+
+void TestEditing::addTransitionOnACut()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	QUndoStack *stack = get()->undoGroup.activeStack();
+	Timeline::Cut cut;
+	QVERIFY( timeline->cutAfter( view( t.a ), cut ) );
+	QCOMPARE( cut.b, t.b );
+	QString problem;
+	int index = stack->index();
+	// centered on the cut: each clip takes half of it from what its file has beyond, the length of the timeline stays
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 2 * SECONDS, "", "", problem ), 1 );
+	CHECK_LAYOUT( "0+21(100) 19+21(99) 50+20(100)", START1 );
+	QVERIFY( t.b->getTransition() );
+	QCOMPARE( t.b->getTransition()->length(), 2 * SECONDS );
+	QCOMPARE( stack->index(), index + 1 );
+	// the following clips did not move
+	QCOMPARE( t.c->position(), 50 * SECONDS );
+	undo();
+	CHECK_LAYOUT( START0, START1 );
+	QVERIFY( !t.b->getTransition() );
+	redo();
+	CHECK_LAYOUT( "0+21(100) 19+21(99) 50+20(100)", START1 );
+	undo();
+
+	// the types, and a transition which is there already only changes them
+	QVERIFY( timeline->cutAfter( view( t.a ), cut ) );
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 2 * SECONDS, "Push", "Hard cut", problem ), 1 );
+	QCOMPARE( t.b->getTransition()->getVideoFilter()->getFilterName(), QString( "Push" ) );
+	QCOMPARE( t.b->getTransition()->getAudioFilter()->getFilterName(), QString( "Hard cut" ) );
+	// the cut which has become a transition is still one to change: its types and its length, around the same middle
+	QVERIFY( timeline->cutAfter( view( t.a ), cut ) );
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 5 * SECONDS, "Cover", "", problem ), 1 );
+	QCOMPARE( t.b->getTransition()->getVideoFilter()->getFilterName(), QString( "Cover" ) );
+	QVERIFY( qAbs( t.b->getTransition()->length() - 5 * SECONDS ) < 0.05 * SECONDS );
+	QVERIFY( qAbs( t.b->position() + t.b->length() - 40 * SECONDS ) < 1 );
+	QVERIFY( qAbs( ( t.a->position() + t.a->length() + t.b->position() ) / 2 - 20 * SECONDS ) < 0.05 * SECONDS );
+	QVERIFY( viewsAgree() );
+	// shorter
+	QVERIFY( timeline->cutAfter( view( t.a ), cut ) );
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 1 * SECONDS, "", "", problem ), 1 );
+	QVERIFY( qAbs( t.b->getTransition()->length() - 1 * SECONDS ) < 0.05 * SECONDS );
+	QVERIFY( qAbs( t.b->position() + t.b->length() - 40 * SECONDS ) < 1 );
+	QVERIFY( viewsAgree() );
+	// each one is a step
+	undo();
+	undo();
+	QVERIFY( qAbs( t.b->getTransition()->length() - 2 * SECONDS ) < 0.05 * SECONDS );
+	undo();
+	CHECK_LAYOUT( START0, START1 );
+	QVERIFY( !t.b->getTransition() );
+}
+
+
+
+void TestEditing::addTransitionWithoutMuchMedia()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	QUndoStack *stack = get()->undoGroup.activeStack();
+	QString problem;
+	Timeline::Cut cut;
+	// the second clip begins at the start of its file: the first one gives all
+	Source *fresh = addSource( "fresh", 300 );
+	Clip *g = addClip( fresh, 1, 25, 10, 0 );
+	QVERIFY( timeline->cutAfter( view( t.d ), cut ) );
+	QCOMPARE( cut.b, g );
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 2 * SECONDS, "", "", problem ), 1 );
+	QCOMPARE( layout( 1 ), QString( "10+17(100) 25+10(0) 60+20(100)" ) );
+	QCOMPARE( g->getTransition()->length(), 2 * SECONDS );
+	undo();
+	QCOMPARE( layout( 1 ), QString( "10+15(100) 25+10(0) 60+20(100)" ) );
+
+	// a file used from end to end on both sides: nothing to make it with, and nothing is changed
+	Source *full = addSource( "full", 10 );
+	Clip *h = addClip( full, 1, 80, 10, 0 );
+	Clip *i = addClip( full, 1, 90, 10, 0 );
+	QVERIFY( timeline->cutAfter( view( h ), cut ) );
+	QCOMPARE( cut.b, i );
+	int index = stack->index();
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 2 * SECONDS, "", "", problem ), 0 );
+	QVERIFY( !problem.isEmpty() );
+	QCOMPARE( stack->index(), index );
+	QVERIFY( !i->getTransition() );
+
+	// a short handle gives a shorter transition, said in the message
+	Source *little = addSource( "little", 50 );
+	Clip *j = addClip( little, 0, 100, 10, 20 );
+	Clip *k = addClip( little, 0, 110, 10, 30 );
+	// the end of j has 20 s, the start of k 30 s but 0.5 s only are left to k's neighbour: a long transition is limited by the clips
+	QVERIFY( timeline->cutAfter( view( j ), cut ) );
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 100 * SECONDS, "", "", problem ), 1 );
+	QVERIFY( k->getTransition() );
+	QVERIFY( k->getTransition()->length() < 100 * SECONDS );
+	QVERIFY( viewsAgree() );
+}
+
+
+
+void TestEditing::addTransitionsOfASelectionOrAtThePlayhead()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	// a clip alone: nothing at the playhead far from the cuts
+	placeAt( 5 );
+	QVERIFY( timeline->cutsToJoin().isEmpty() );
+	// at the playhead
+	placeAt( 20 );
+	QList<Timeline::Cut> cuts = timeline->cutsToJoin();
+	QCOMPARE( cuts.count(), 1 );
+	QCOMPARE( cuts[0].a, t.a );
+	QCOMPARE( cuts[0].b, t.b );
+	// the clips selected, those which follow each other
+	Source *more = addSource( "more", 300 );
+	Clip *x = addClip( more, 1, 25, 10, 50 );
+	Clip *y = addClip( more, 1, 35, 10, 50 );
+	placeAt( 0 );
+	select( t.d );
+	select( x, true );
+	select( y, true );
+	cuts = timeline->cutsToJoin();
+	QCOMPARE( cuts.count(), 2 );
+	QString problem;
+	QCOMPARE( timeline->addTransitions( cuts, 2 * SECONDS, "", "", problem ), 2 );
+	QVERIFY( x->getTransition() && y->getTransition() );
+	QVERIFY( viewsAgree() );
+	// one step for both
+	undo();
+	QVERIFY( !x->getTransition() && !y->getTransition() );
+	QCOMPARE( layout( 1 ), QString( "10+15(100) 25+10(50) 35+10(50) 60+20(100)" ) );
+}

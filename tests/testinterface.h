@@ -22,6 +22,7 @@ private slots:
 	void animationEditorSelectsWithARectangle();
 	void scopesAreStackedWhenChecked();
 	void wheelDoesNotChangeTheSettingsOfAnEffect();
+	void transitionDialogShowsTheTransitionWhichIsThere();
 };
 
 DECLARE_TEST(TestInterface)

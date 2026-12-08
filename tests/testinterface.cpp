@@ -25,6 +25,7 @@
 #include "gui/effectdemo.h"
 #include "gui/fxpage.h"
 #include "gui/graph.h"
+#include "gui/addtransitiondialog.h"
 #include "gui/wheelguard.h"
 #include "gui/filter/filterwidget.h"
 #include "gui/grapheffectitem.h"
@@ -722,4 +723,15 @@ void TestInterface::wheelDoesNotChangeTheSettingsOfAnEffect()
 	QApplication::sendEvent( &alone, &wheel2 );
 	QVERIFY( alone.value() > 50 );
 	qApp->removeEventFilter( &guard );
+}
+
+
+
+void TestInterface::transitionDialogShowsTheTransitionWhichIsThere()
+{
+	AddTransitionDialog dialog( 0, 1 );
+	dialog.setCurrent( "Push", "Hard cut", 3.5 );
+	QCOMPARE( dialog.videoName(), QString( "Push" ) );
+	QCOMPARE( dialog.audioName(), QString( "Hard cut" ) );
+	QCOMPARE( dialog.length(), 3.5 * 1000000.0 );
 }

@@ -154,14 +154,19 @@
 <context>
     <name>AudioCrossFade</name>
     <message>
-        <location filename="core/afx/audiocrossfade.h" line="17"/>
-        <source>Volume A:</source>
-        <translation>Volumen A:</translation>
+        <location filename="core/afx/audiocrossfade.h" line="1"/>
+        <source>Law:</source>
+        <translation>Ley:</translation>
     </message>
     <message>
-        <location filename="core/afx/audiocrossfade.h" line="25"/>
-        <source>Volume B:</source>
-        <translation>Volumen B:</translation>
+        <location filename="core/afx/audiocrossfade.h" line="1"/>
+        <source>Constant amplitude</source>
+        <translation>Amplitud constante</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiocrossfade.h" line="1"/>
+        <source>Constant power</source>
+        <translation>Potencia constante</translation>
     </message>
 </context>
 <context>
@@ -645,6 +650,16 @@
         <source>Volume</source>
         <translation>Volumen</translation>
     </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Wipe</source>
+        <translation>Barrido</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Cross zoom</source>
+        <translation>Zoom cruzado</translation>
+    </message>
 </context>
 <context>
     <name>FiltersDlg</name>
@@ -996,9 +1011,14 @@
 <context>
     <name>GLFadeOutIn</name>
     <message>
-        <location filename="core/vfx/glfadeoutin.cpp" line="8"/>
-        <source>Black length:</source>
-        <translation>Duración del negro:</translation>
+        <location filename="core/vfx/glfadeoutin.cpp" line="1"/>
+        <source>Length of the color:</source>
+        <translation>Duración del color:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glfadeoutin.cpp" line="1"/>
+        <source>Color:</source>
+        <translation>Color:</translation>
     </message>
 </context>
 <context>
@@ -3730,6 +3750,64 @@ Do you want to overwrite?</source>
         <source>No room to put the timeline here.</source>
         <translation>No hay sitio para poner la línea de tiempo aquí.</translation>
     </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>Add transitions</source>
+        <translation>Añadir transiciones</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>Add a transition</source>
+        <translation>Añadir una transición</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>The clips have no more media than what they show: there is nothing to make a transition with.</source>
+        <translation>Los clips no tienen más medio que lo que muestran: nada con qué hacer una transición.</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>Not enough media beyond the cut for a transition.</source>
+        <translation>No hay suficiente medio más allá del corte para una transición.</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>The transition could not be made here.</source>
+        <translation>No se pudo hacer la transición aquí.</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>Shortened to what the media beyond the cuts allows.</source>
+        <translation>Acortada a lo que permite el medio más allá de los cortes.</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>No cut to join: put the playhead on a cut between two clips, or select clips which follow each other.</source>
+        <translation>Ningún corte que unir: ponga el cabezal en un corte entre dos clips, o seleccione clips que se siguen.</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>No transition could be added.</source>
+        <translation>No se pudo añadir ninguna transición.</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>Transition with the previous clip...</source>
+        <translation>Transición con el clip anterior...</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>Transition with the next clip...</source>
+        <translation>Transición con el clip siguiente...</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>%n transition(s) set</source>
+        <translation>
+            <numerusform>%n transición ajustada</numerusform>
+            <numerusform>%n transiciones ajustadas</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -4263,6 +4341,21 @@ Esta acción no se puede deshacer.</translation>
         <source>This timeline is used in &quot;%1&quot;.</source>
         <translation>Esta línea de tiempo se usa en «%1».</translation>
     </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Add a transition...</source>
+        <translation>Añadir una transición...</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Ctrl+T</source>
+        <translation>Ctrl+T</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Between the clips selected which follow each other, or on the cut at the playhead</source>
+        <translation>Entre los clips seleccionados que se siguen, o en el corte bajo el cabezal</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>
@@ -4297,6 +4390,158 @@ LIM: el limitador está reduciendo el nivel</translation>
     <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
+    </message>
+</context>
+<context>
+    <name>GLWipe</name>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Position:</source>
+        <translation>Posición:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Shape:</source>
+        <translation>Forma:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Line</source>
+        <translation>Línea</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Clock</source>
+        <translation>Reloj</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Angle:</source>
+        <translation>Ángulo:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Soft edge:</source>
+        <translation>Borde suave:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Closing</source>
+        <translation>Cierre</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Rectangle</source>
+        <translation>Rectángulo</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Diamond</source>
+        <translation>Rombo</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Blinds</source>
+        <translation>Persianas</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glwipe.cpp" line="1"/>
+        <source>Blinds:</source>
+        <translation>Lamas:</translation>
+    </message>
+</context>
+<context>
+    <name>Curve</name>
+    <message>
+        <location filename="core/engine/filter.cpp" line="1"/>
+        <source>Curve:</source>
+        <translation>Curva:</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filter.cpp" line="1"/>
+        <source>Smooth</source>
+        <translation>Suave</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filter.cpp" line="1"/>
+        <source>Linear</source>
+        <translation>Lineal</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filter.cpp" line="1"/>
+        <source>Slow start</source>
+        <translation>Inicio lento</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filter.cpp" line="1"/>
+        <source>Slow end</source>
+        <translation>Final lento</translation>
+    </message>
+</context>
+<context>
+    <name>GLCrossZoom</name>
+    <message>
+        <location filename="core/vfx/glcrosszoom.cpp" line="1"/>
+        <source>Position:</source>
+        <translation>Posición:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glcrosszoom.cpp" line="1"/>
+        <source>Zoom:</source>
+        <translation>Zoom:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glcrosszoom.cpp" line="1"/>
+        <source>Motion blur:</source>
+        <translation>Desenfoque de movimiento:</translation>
+    </message>
+</context>
+<context>
+    <name>AddTransitionDialog</name>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Add a transition</source>
+        <translation>Añadir una transición</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Between each of the %1 pairs of clips which follow each other.</source>
+        <translation>Entre cada uno de los %1 pares de clips que se siguen.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Between the two clips, centered on the cut.</source>
+        <translation>Entre los dos clips, centrada en el corte.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Picture:</source>
+        <translation>Imagen:</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Sound:</source>
+        <translation>Sonido:</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Length:</source>
+        <translation>Duración:</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Keep these choices for the next ones</source>
+        <translation>Conservar estas opciones para las siguientes</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Change the transition</source>
+        <translation>Cambiar la transición</translation>
     </message>
 </context>
 </TS>

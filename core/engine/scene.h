@@ -122,9 +122,10 @@ public:
 	QList<Track*> tracks;
 	QMutex mutex;
 	
-private:
 	// at an end of a clip: what the file holds, and the transitions need
 	double maxLength( Clip *clip, bool atStart );
+
+private:
 	double minLength( Clip *clip, int track );
 	bool checkPlacement( Clip *clip, int track, double clipPos, double clipLength );
 	void removeTransitions( Clip *clip, int oldTrack, int newTrack, int newIndex, double clipPos, double clipLength, double margin, bool multi = false );

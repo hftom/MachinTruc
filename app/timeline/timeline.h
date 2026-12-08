@@ -197,6 +197,27 @@ public slots:
 	// the position of the playhead, on a frame
 	double playheadFrame() const;
 	void addFilter( ClipViewItem *clip, QString fx, int index = -1 );
+
+public:
+	// Two clips of a track which follow each other: they touch, or they overlap already by a transition.
+	struct Cut {
+		Cut() : a( NULL ), b( NULL ), track( -1 ) {}
+		Clip *a, *b;
+		int track;
+	};
+	// the cut after a clip, or before it
+	bool cutAfter( ClipViewItem *clip, Cut &cut );
+	bool cutBefore( ClipViewItem *clip, Cut &cut );
+	// the cuts between the selected clips (when two are selected at least), or else those at the playhead
+	QList<Cut> cutsToJoin();
+	// Makes the transitions, centered on the cuts, with the media which the clips have beyond their cuts, so that the length of the
+	// timeline does not change: one step of the history. Returns how many are made; problem tells what could not be done.
+	int addTransitions( const QList<Cut> &cuts, double length, const QString &video, const QString &audio, QString &problem );
+	// the command: asks what the transition is made of, then makes it
+	void addTransition();
+	void addTransitionAt( const QList<Cut> &cuts );
+
+public slots:
 	void splitCurrentClip();
 	// the selected clips; with ripple, what follows them closes the gap
 	void deleteClips( bool ripple, bool allTracks );
