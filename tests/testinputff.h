@@ -20,6 +20,9 @@ private slots:
 	void resampleTripleFrameRate();
 	void resampleHalfFrameRate();
 	void memLeakTest();
+	void decoderStartsWithNothing();
+	void lastReadOfASoundIsBounded();
+	void aFileWhichMovedIsReadBackwardWithoutWaiting();
 };
 
 DECLARE_TEST(TestInputFF)

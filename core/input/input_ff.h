@@ -1,3 +1,4 @@
+#include <atomic>
 // kate: tab-indent on; indent-width 4; mixedindent off; indent-mode cstyle; remove-trailing-space on;
 
 #ifndef INPUTFF_H
@@ -82,11 +83,12 @@ public:
 			return 0;
 		return list.first()->bufPts;
 	}
-	int read( uint8_t *dst ) { // reads all available samples
+	// reads the available samples, at most maxSamples: the buffer of the one who reads holds no more
+	int readUpTo( uint8_t *dst, int maxSamples ) {
 		QMutexLocker ml( &mutex );
 		uint8_t *d = dst;
 		int nSamples = 0;
-		while ( !list.isEmpty() ) {
+		while ( !list.isEmpty() && list.first()->available <= maxSamples - nSamples ) {
 			AudioFrame *frame = list.takeFirst();
 			int ns = frame->available;
 			int blen = ns * bytesPerSample;
@@ -271,7 +273,8 @@ private:
 
 	AudioFrameList audioFrameList;
 
-	bool eofVideo, eofAudio;
+	// told by the thread which decodes, read by the ones which ask for the pictures and the sounds
+	std::atomic<bool> eofVideo, eofAudio;
 };
 
 #endif // INPUTFF_H

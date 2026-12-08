@@ -28,6 +28,9 @@ FFDecoder::FFDecoder()
 	startTime( 0 ),
 	endOfFile( 0 )
 {
+	// what a file which does not open leaves
+	haveAudio = haveVideo = false;
+	doYadif = NoYadif;
 	FFmpegCommon::getGlobalInstance()->initFFmpeg();
 
 	videoAvframe = av_frame_alloc();
@@ -272,6 +275,10 @@ bool FFDecoder::probe( QString fn, Profile *prof )
 bool FFDecoder::ffOpen( QString fn )
 {
 	unsigned int i;
+
+	// from the start: a file which does not open must not leave what the former one had
+	videoStream = audioStream = -1;
+	haveVideo = haveAudio = false;
 
 	if ( avformat_open_input( &formatCtx, fn.toLocal8Bit().data(), NULL, NULL ) != 0 )
 		return false;

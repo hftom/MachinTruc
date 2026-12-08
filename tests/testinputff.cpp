@@ -354,3 +354,60 @@ void TestInputFF::memLeakTest()
 #define DONTCARE true
     QVERIFY( DONTCARE );
 }
+
+
+
+// what a file which does not open leaves must not be taken for a picture or a sound
+void TestInputFF::decoderStartsWithNothing()
+{
+	alignas( FFDecoder ) unsigned char raw[sizeof( FFDecoder )];
+	memset( raw, 0xff, sizeof( raw ) );
+	FFDecoder *d = new ( raw ) FFDecoder();
+	QVERIFY( !d->haveVideo && !d->haveAudio );
+	QCOMPARE( d->doYadif, (int)FFDecoder::NoYadif );
+	d->~FFDecoder();
+}
+
+
+
+// the file has moved, and it is read backward: no waiting for a picture which does not come
+void TestInputFF::aFileWhichMovedIsReadBackwardWithoutWaiting()
+{
+	InputFF *in = new InputFF();
+	Profile prof;
+	QVERIFY( in->probe( VIDEOTEST, &prof ) );
+	in->setProfile( prof, prof );
+	in->openSeekPlay( VIDEOTEST, prof.getStreamStartTime() );
+	Frame *f = in->getVideoFrame();
+	QVERIFY( f );
+	delete f;
+	in->openSeekPlay( "/no/such/file.mp4", prof.getStreamStartTime() + MICROSECOND, true );
+	f = in->getVideoFrame();
+	QVERIFY( !f );
+	QVERIFY( !in->getAudioFrame( 1920 ) );
+	in->play( false );
+	delete in;
+}
+
+
+
+// the last read of a stream which ends takes what there is, never more than the buffer holds
+void TestInputFF::lastReadOfASoundIsBounded()
+{
+	AudioFrameList list;
+	for ( int i = 0; i < 3; ++i ) {
+		AudioFrame *af = new AudioFrame( list.getBytesPerSample(), 48000 );
+		uint8_t *d = af->write( 0, 100 );
+		memset( d, i + 1, 100 * list.getBytesPerSample() );
+		af->writeDone( i * 1000, 100 );
+		list.append( af );
+	}
+	QVector<uint8_t> out( 400 * list.getBytesPerSample(), 0xee );
+	// more is there than the buffer holds: the frames which fit are read, the others stay
+	int n = list.readUpTo( out.data(), 250 );
+	QCOMPARE( n, 200 );
+	QCOMPARE( list.count(), 1 );
+	QCOMPARE( (int)out[200 * list.getBytesPerSample()], 0xee );
+	QCOMPARE( list.readUpTo( out.data(), 250 ), 100 );
+	QCOMPARE( list.readUpTo( out.data(), 250 ), 0 );
+}

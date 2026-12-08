@@ -106,8 +106,11 @@ double InputFF::seekTo( double p )
 			backwardAudioSamples += af->available;
 			samplesInBackwardAudioFrames += af->available;
 		}
-		else
+		else {
 			delete af;
+			// as forward: nothing is coming, whoever waits for it is told
+			eofAudio = true;
+		}
 		if ( ok && f->getBuffer() ) {
 			backwardVideoFrames.append( f );
 			videoResampler.reset( outProfile.getVideoFrameDuration() );
@@ -116,6 +119,7 @@ double InputFF::seekTo( double p )
 		}
 		else {
 			delete f;
+			eofVideo = true;
 		}
 	}
 	else {
@@ -228,6 +232,8 @@ void InputFF::run()
 	// in case file has moved
 	if ( !decoder->formatCtx ) {
 		decoder->endOfFile = FFDecoder::EofPacket | FFDecoder::EofAudioPacket | FFDecoder::EofVideoPacket | FFDecoder::EofAudio | FFDecoder::EofVideo;
+		// whoever waits for a picture or a sound is told there is none
+		eofVideo = eofAudio = true;
 		running = false;
 	}
 
@@ -618,8 +624,11 @@ Frame* InputFF::getAudioFrame( int nSamples )
 
 	while ( !audioFrameList.readable( nSamples ) ) {
 		if ( eofAudio ) {
+			// the last samples may have come between the two tests: all there is to read is less than asked, or it is read as before
+			if ( audioFrameList.readable( nSamples ) )
+				continue;
 			f->setAudioFrame( outProfile.getAudioChannels(), outProfile.getAudioSampleRate(), Profile::bytesPerChannel( &outProfile ), nSamples, audioFrameList.readPts() );
-			int n = audioFrameList.read( f->data() );
+			int n = audioFrameList.readUpTo( f->data(), nSamples );
 			if ( !n ) {
 				delete f;
 				return NULL;
