@@ -10,6 +10,8 @@
 #include "afx/audioducker.h"
 
 #include <QGLWidget>
+#include <atomic>
+
 #include <QThread>
 
 #include "engine/sampler.h"
@@ -135,7 +137,11 @@ private:
 	QByteArray oneShotAudio;
 	// the inputs gave sound beyond the frame shown: to be sought again before going on
 	bool soundAhead;
-	int skipFrame;
+	// Pictures to drop, to catch up when the display is late. Written by the thread of the interface (the late pictures are told there)
+	// and by the one of the composer.
+	std::atomic<int> skipFrame;
+	// Whether the late display is to be caught up: only for the playback shown, not for a step, a seek or an export, which want every picture.
+	bool skipAllowed() const;
 	ItcMsg lastMsg;
 	QList<ItcMsg> itcMsgList;
 	QMutex itcMutex;

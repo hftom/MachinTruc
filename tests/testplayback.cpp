@@ -32,6 +32,8 @@ public:
 
 		// as the video widget does with what it displays
 		auto show = [this]( Frame *f ) {
+			if ( f->type() == Frame::NONE )
+				++noneShown;
 			lastShown = qRound( f->pts() / f->profile.getVideoFrameDuration() );
 			shown << lastShown;
 			if ( f->sample && !f->sample->frames.isEmpty() )
@@ -118,6 +120,8 @@ public:
 	// the number of tracks of the timeline of each picture shown
 	QList<int> tracksShown;
 	int stalePictures = 0;
+	// pictures which were not made: dropped to catch up, they are not to be shown
+	int noneShown = 0;
 	bool ok;
 
 private:
@@ -938,4 +942,39 @@ void TestPlayback::soundOfATimelineInsideAnother()
 	QVERIFY( sampler->selectTimeline( 0, 0 ) );
 	while ( sampler->getSceneList().count() > 1 )
 		sampler->removeTimeline( 1 );
+}
+
+
+
+// the late pictures are told by an event, which can come after the playback has stopped
+void TestPlayback::latePicturesToldTooLateAreNotCounted()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Composer *composer = p->sampler->composer;
+
+	p->play( false );
+	QCOMPARE( (int)composer->skipFrame, 0 );
+	// told once stopped: ignored
+	composer->discardFrame( 5 );
+	QCOMPARE( (int)composer->skipFrame, 0 );
+	// a step or a seek then shows real pictures, not the dropped ones
+	int none = p->noneShown;
+	p->take();
+	p->sampler->wheelSeek( 1 );
+	p->waitFrames( 1 );
+	p->sampler->slideSeek( 12 * SECONDS );
+	p->waitFrames( 1 );
+	QVERIFY( !p->take().isEmpty() );
+	QCOMPARE( p->noneShown, none );
+
+	// an export wants every picture: no count of what is late is kept, whatever comes
+	p->sampler->getMetronom()->setRenderMode( true );
+	QVERIFY( !composer->skipAllowed() );
+	composer->discardFrame( 5 );
+	QCOMPARE( (int)composer->skipFrame, 0 );
+	p->sampler->getMetronom()->setRenderMode( false );
+	QVERIFY( !composer->skipAllowed() );
 }

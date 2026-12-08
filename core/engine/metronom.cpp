@@ -378,6 +378,11 @@ void Metronom::runRender()
 
 	while ( running ) {
 		if ( (f = videoFrames.dequeue()) ) {
+			// a picture which was not made (it was to be dropped): nothing to encode, and nothing to read
+			if ( !f->fbo() ) {
+				f->release();
+				continue;
+			}
 			int w = f->profile.getVideoWidth();
 			int h = f->profile.getVideoHeight();
 			if ( !pbo[0] ) {

@@ -95,7 +95,7 @@ valeurs étaient copiées par rang vers un effet qui n'avait pas encore les para
 maintenant lu dans l'éditeur (`GLCustom::shaderText()`) et posé avant la copie des valeurs. Test
 `TestEditing::customEffectWithParametersSurvivesDuplicateAndSplit` (signal 11 sans la correction).
 
-### G5. Export qui plante après un aperçu en retard — plausible
+### G5. Export qui plante après un aperçu en retard — plausible, CORRIGÉ
 `core/engine/composer.cpp:92` (`discardFrame`), `518-524` et `541-565` (`skipFrame`),
 `core/engine/metronom.cpp:406`.
 `skipFrame` est un `int` écrit par trois threads. `discardFrame` est un slot en file (thread GUI).
@@ -107,6 +107,14 @@ RENDERPLAY : les N premières images sont composées en `Frame::NONE`, sans FBO,
 ou une recherche ultérieure envoie une image NONE au viewer (`runOneShot` ne teste pas le type).
 Correction : remettre `skipFrame` à 0 au démarrage de RENDERPLAY, ignorer `discardFrame` hors lecture
 ou en mode export, rendre `skipFrame` atomique, et faire que `runRender` libère les frames non GLTEXTURE.
+
+Correction faite (`composer.cpp`, `composer.h`, `metronom.cpp`) : `skipFrame` est un `std::atomic<int>` ;
+`discardFrame` ne compte une image en retard que si le rattrapage est permis (`skipAllowed()` : lecture
+montrée, ni pas, ni recherche, ni export), si bien qu'un événement qui arrive après l'arrêt ou pendant un
+export ne laisse aucun compte ; `renderVideoFrame` ne saute des images que dans ce cas ; et
+`Metronom::runRender` laisse de côté une image sans FBO au lieu de la lire. Test
+`TestPlayback::latePicturesToldTooLateAreNotCounted`.
+
 
 ### G6. Déplacement vertical d'un clip sans commande d'annulation — vérifié, CORRIGÉ
 `app/timeline/timeline.cpp:1013-1017` (avec `core/engine/scene.cpp:778-808`).

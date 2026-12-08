@@ -91,7 +91,17 @@ bool Composer::setSharedContext( QGLWidget *shared )
 
 void Composer::discardFrame( int n )
 {
-	skipFrame += n;
+	// The late pictures are told by an event, which can arrive after the playback has stopped, or an export has begun: what is
+	// not to catch up is not counted, so that no count is left for the next picture asked for.
+	if ( n > 0 && skipAllowed() )
+		skipFrame += n;
+}
+
+
+
+bool Composer::skipAllowed() const
+{
+	return playing && !oneShot && !sampler->getMetronom()->isRenderMode();
 }
 
 
@@ -515,7 +525,7 @@ bool Composer::renderVideoFrame( Frame *dst )
 			h = outputResize.height();
 		}
 
-		if ( skipFrame > 0 ) {
+		if ( skipFrame > 0 && skipAllowed() ) {
 			//qDebug() << "skipFrame" << sampler->currentPTS();
 			--skipFrame;
 			dst->setVideoFrame( Frame::NONE, w, h, projectProfile.getVideoSAR(),
@@ -538,7 +548,7 @@ bool Composer::renderVideoFrame( Frame *dst )
 		return true;
 	}
 
-	if ( skipFrame > 0 ) {
+	if ( skipFrame > 0 && skipAllowed() ) {
 		Frame *f;
 		bool skip = true;
 		for ( int i = 0 ; i < dst->sample->frames.count(); ++i) {

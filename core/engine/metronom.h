@@ -40,6 +40,7 @@ public:
 	Metronom( PlaybackBuffer *pb );
 	~Metronom();
 	void setRenderMode( bool b );
+	bool isRenderMode() const { return renderMode; }
 	AudioMeter* getAudioMeter() { return ao.getMeter(); }
 	// the sound where the playhead was moved to, in the format of the project
 	void scrubSound( const QByteArray &sound, const Profile &profile );

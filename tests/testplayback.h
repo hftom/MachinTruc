@@ -22,6 +22,7 @@ private slots:
 	void soundOfATimelineInsideAnother();
 	void movingThePlayheadIsHeard();
 	void theLastPositionAskedWins();
+	void latePicturesToldTooLateAreNotCounted();
 };
 
 DECLARE_TEST(TestPlayback)
