@@ -23,6 +23,7 @@ private slots:
 	void aTimelineIsNotLongerThanItIs();
 	void aTimelineIsNotUsedInsideItself();
 	void aTimelineUsedElsewhereIsNotDeleted();
+	void historyOfAnotherTimelineDoesNotKeepADeletedOne();
 	void nestedTimelinesAreSavedAndReadBack();
 };
 

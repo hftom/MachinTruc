@@ -448,6 +448,35 @@ void TestTimelines::aTimelineUsedElsewhereIsNotDeleted()
 
 
 
+void TestTimelines::historyOfAnotherTimelineDoesNotKeepADeletedOne()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "timelines", 100 );
+	addClip( source, 0, 0, 10 );
+	// the second one shows the first as a clip, then takes it away: the removal is in its history
+	w->newTimeline();
+	w->timeline->moveCursor( 12 * SECONDS );
+	w->timeline->cursor->setActiveTrack( 0 );
+	w->insertTimeline( 0 );
+	QVERIFY( sampler()->getCurrentScene()->tracks[0]->clipCount() == 1 );
+	select( sampler()->getCurrentScene()->tracks[0]->clipAt( 0 ) );
+	pressDelete();
+	QCOMPARE( sampler()->getCurrentScene()->tracks[0]->clipCount(), 0 );
+	QUndoStack *stack = get()->undoGroup.activeStack();
+	QVERIFY( stack->canUndo() );
+	// the first one is not shown by anyone any more: it can be deleted (it is emptied, to not be asked)
+	Scene *first = sampler()->getSceneList().at( 0 );
+	first->removeClip( first->tracks[0]->clipAt( 0 ) );
+	w->deleteTimeline( 0 );
+	QCOMPARE( count(), 1 );
+	// what could bring the clip back is gone, and so what would be freed
+	QVERIFY( !stack->canUndo() );
+	QVERIFY( !stack->canRedo() );
+	QVERIFY( viewsAgree() );
+}
+
+
+
 void TestTimelines::nestedTimelinesAreSavedAndReadBack()
 {
 	TopWindow *w = get();

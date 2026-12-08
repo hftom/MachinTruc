@@ -4,6 +4,7 @@
 #define FORWARDLOOKUP 2 * MICROSECOND // µs
 
 #include <QMutex>
+#include <QSet>
 
 #include "engine/clip.h"
 #include "engine/track.h"
@@ -121,6 +122,9 @@ public:
 
 	QList<Track*> tracks;
 	QMutex mutex;
+	// The timelines which have had a clip of this one: the history of their edits holds clips of its source, which
+	// the deletion of this timeline frees. Pointers to compare only, they can be gone.
+	QSet<Scene*> shownIn;
 	
 	// at an end of a clip: what the file holds, and the transitions need
 	double maxLength( Clip *clip, bool atStart );

@@ -1768,6 +1768,12 @@ void TopWindow::deleteTimeline( int index )
 			animEditor->closeEditor();
 	}
 	bool shown = index == sampler->timelineIndex();
+	// The history of the timelines which had it as a clip holds clips of its source, which goes with it: what they could
+	// undo or redo would be freed memory. It can not be undone, as the question said.
+	foreach ( Scene *user, scene->shownIn ) {
+		if ( user != scene && sampler->getSceneList().contains( user ) && undoStacks.contains( user ) )
+			undoStacks.value( user )->clear();
+	}
 	sampler->removeTimeline( index );
 	if ( shown ) {
 		showTimeline();

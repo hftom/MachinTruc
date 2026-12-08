@@ -1243,6 +1243,8 @@ double Scene::previousEdge(double pts)
 void Scene::addClip( Clip *clip, int track )
 {
 	QMutexLocker ml( &mutex );
+	if ( Scene *inside = clip->getSource()->getTimeline() )
+		inside->shownIn.insert( this );
 	double margin = profile.getVideoFrameDuration() / 4.0;
 	Track *t = tracks[track];
 	int i = 0, cc = t->clipCount();

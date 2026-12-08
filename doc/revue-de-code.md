@@ -65,6 +65,11 @@ référence à la source, `Source::timeline` n'est jamais remis à NULL). Undo o
 accès à de la mémoire libérée.
 Correction : vider les piles d'annulation concernées, ou garder une référence à la source.
 
+Correction faite : chaque `Scene` note dans `shownIn` les timelines qui ont eu un de ses clips
+(`Scene::addClip`) ; `deleteTimeline` vide la pile d'annulation de celles qui restent avant de libérer
+la scène. La suppression n'est pas annulable, la question le dit déjà. Test
+`TestTimelines::historyOfAnotherTimelineDoesNotKeepADeletedOne` (échoue sans la correction).
+
 ### G4. Annulation des paramètres de l'effet Custom — confirmé (pointeurs pendants)
 `app/timeline/undoeffectanim.h:12-60`, `undoeffectparam.h:12-70`, `timeline.cpp:2998-3000` et
 `3020-3032`, avec `core/vfx/glcustom.cpp:42-47` et `core/engine/filter.cpp:80-91`.
