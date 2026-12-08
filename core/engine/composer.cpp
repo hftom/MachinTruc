@@ -266,6 +266,8 @@ void Composer::run()
 			case ItcMsg::RENDERPLAY: {
 				ret = process( &f );
 				if ( ret == PROCESSEND ) {
+					if ( sampler->getMetronom()->isRenderMode() && !sampler->isPlayingBackward() )
+						finishAudio();
 					while ( !sampler->getMetronom()->videoFrames.queueEmpty() ) {
 						usleep( 5000 );
 					}
@@ -436,6 +438,50 @@ void Composer::composeMoreSound()
 
 
 
+// The samples of the sound which go with the next picture: whole numbers, the rest being carried to the next ones.
+int Composer::nextAudioSamples( const Profile &projectProfile )
+{
+	double ns = projectProfile.getAudioSampleRate() * projectProfile.getVideoFrameDuration() / MICROSECOND;
+	int nSamples = ns;
+	audioSampleDelta += (ns - nSamples);
+	if ( audioSampleDelta >= 1. ) {
+		nSamples += 1;
+		audioSampleDelta -= 1.;
+	}
+	return nSamples;
+}
+
+
+
+// The sound is composed at its own pace, with the free frames it finds: when the pictures have reached the end of the scene it can be
+// behind them, and the sound of an export would end a few pictures too soon. What is left is composed here.
+void Composer::finishAudio()
+{
+	Profile projectProfile = sampler->getProfile();
+	double end = sampler->currentSceneDuration();
+	double half = projectProfile.getVideoFrameDuration() / 2.0;
+	// a frame which does not come free in a few seconds is not coming
+	int waited = 0;
+	while ( running && sampler->currentPTSAudio() < end - half && waited < 5000 ) {
+		Frame *dsta = sampler->getMetronom()->freeAudioFrames.dequeue();
+		if ( !dsta ) {
+			usleep( 1000 );
+			++waited;
+			continue;
+		}
+		waited = 0;
+		if ( !renderAudioFrame( dsta, nextAudioSamples( projectProfile ) ) ) {
+			dsta->release();
+			break;
+		}
+		dsta->setPts( sampler->currentPTSAudio() );
+		sampler->getMetronom()->audioFrames.enqueue( dsta );
+		sampler->shiftCurrentPTSAudio();
+	}
+}
+
+
+
 int Composer::process( Frame **frame )
 {
 	Frame *dst, *dsta;
@@ -462,13 +508,7 @@ int Composer::process( Frame **frame )
 		ret = PROCESSCONTINUE;
 	}
 
-	double ns = projectProfile.getAudioSampleRate() * projectProfile.getVideoFrameDuration() / MICROSECOND;
-	int nSamples = ns;
-	audioSampleDelta += (ns - nSamples);
-	if ( audioSampleDelta >= 1. ) {
-		nSamples += 1;
-		audioSampleDelta -= 1.;
-	}
+	int nSamples = nextAudioSamples( projectProfile );
 
 	if ( (dsta = sampler->getMetronom()->freeAudioFrames.dequeue()) ) {
 		if ( !renderAudioFrame( dsta, nSamples ) ) {

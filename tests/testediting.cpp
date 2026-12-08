@@ -530,6 +530,25 @@ void TestEditing::addTransitionOnACut()
 
 
 
+// what is asked is already so: nothing is changed, counted or left in the history
+void TestEditing::addTransitionAlreadyAsAskedChangesNothing()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	QUndoStack *stack = get()->undoGroup.activeStack();
+	Timeline::Cut cut;
+	QString problem;
+	QVERIFY( timeline->cutAfter( view( t.a ), cut ) );
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 2 * SECONDS, "Push", "Hard cut", problem ), 1 );
+	QVERIFY( timeline->cutAfter( view( t.a ), cut ) );
+	int index = stack->index();
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 2 * SECONDS, "Push", "Hard cut", problem ), 0 );
+	QCOMPARE( stack->index(), index );
+	QVERIFY( problem.isEmpty() );
+}
+
+
+
 void TestEditing::addTransitionWithoutMuchMedia()
 {
 	Clips t;

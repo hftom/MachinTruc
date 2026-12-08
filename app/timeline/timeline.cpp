@@ -3270,30 +3270,42 @@ int Timeline::addTransitions( const QList<Cut> &cuts, double length, const QStri
 	if ( plans.isEmpty() )
 		return 0;
 
+	// the step of the history is opened by the first change: when nothing is changed (what is asked is already so), none is left
 	int made = 0;
-	undoStack->beginMacro( plans.count() > 1 ? tr("Add transitions") : tr("Add a transition") );
+	bool opened = false;
+	auto open = [&]() {
+		if ( !opened ) {
+			undoStack->beginMacro( plans.count() > 1 ? tr("Add transitions") : tr("Add a transition") );
+			opened = true;
+		}
+	};
 	foreach ( const Plan &plan, plans ) {
 		Clip *a = plan.cut.a, *b = plan.cut.b;
 		ClipViewItem *cva = getClipViewItem( a, plan.cut.track ), *cvb = getClipViewItem( b, plan.cut.track );
 		if ( !cva || !cvb )
 			continue;
+		bool changed = false;
 		if ( plan.db != 0 || plan.da != 0 ) {
 			// the first side changed what is around: each side is checked again, it can refuse now, then the other one alone makes it
 			double db = fitB( b, plan.cut.track, plan.db );
 			if ( db != 0 ) {
+				open();
 				double endB = b->position() + b->length();
 				double np = b->position() - db;
 				updateTransitions( cvb, true );
 				cvb->setGeometry( np, endB - np );
 				updateTransitions( cvb, false );
 				clipItemResized( cvb, 1 );
+				changed = true;
 			}
 			double da = fitA( a, plan.cut.track, plan.da );
 			if ( da != 0 ) {
+				open();
 				updateTransitions( cva, true );
 				cva->setLength( a->length() + da );
 				updateTransitions( cva, false );
 				clipItemResized( cva, 2 );
+				changed = true;
 			}
 		}
 		if ( !b->getTransition() ) {
@@ -3303,13 +3315,22 @@ int Timeline::addTransitions( const QList<Cut> &cuts, double length, const QStri
 		// the types: the new one is made of the first of the lists
 		QSharedPointer<GLFilter> vf = b->getTransition()->getVideoFilter();
 		QSharedPointer<AudioFilter> af = b->getTransition()->getAudioFilter();
-		if ( !video.isEmpty() && ( vf.isNull() || vf->getFilterName() != video ) )
+		if ( !video.isEmpty() && ( vf.isNull() || vf->getFilterName() != video ) ) {
+			open();
 			transitionChanged( b, video, true );
-		if ( !audio.isEmpty() && ( af.isNull() || af->getFilterName() != audio ) )
+			changed = true;
+		}
+		if ( !audio.isEmpty() && ( af.isNull() || af->getFilterName() != audio ) ) {
+			open();
 			transitionChanged( b, audio, false );
-		++made;
+			changed = true;
+		}
+		// counted when it is made or changed, not when it was already as asked
+		if ( changed )
+			++made;
 	}
-	undoStack->endMacro();
+	if ( opened )
+		undoStack->endMacro();
 	if ( shortened && problem.isEmpty() )
 		problem = tr("Shortened to what the media beyond the cuts allows.");
 	return made;
@@ -3347,6 +3368,8 @@ void Timeline::addTransitionAt( const QList<Cut> &cuts )
 	QString done = tr("%n transition(s) set", "", made);
 	if ( made )
 		topParent->showInfo( problem.isEmpty() ? done : done + " - " + problem );
+	else if ( problem.isEmpty() )
+		topParent->showInfo( tr("The transition is already as asked.") );
 	else
-		topParent->showStatus( problem.isEmpty() ? tr("No transition could be added.") : problem );
+		topParent->showStatus( problem );
 }

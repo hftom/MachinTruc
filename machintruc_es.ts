@@ -3787,11 +3787,6 @@ Do you want to overwrite?</source>
     </message>
     <message>
         <location filename="app/timeline/timeline.cpp" line="1"/>
-        <source>No transition could be added.</source>
-        <translation>No se pudo añadir ninguna transición.</translation>
-    </message>
-    <message>
-        <location filename="app/timeline/timeline.cpp" line="1"/>
         <source>Transition with the previous clip...</source>
         <translation>Transición con el clip anterior...</translation>
     </message>
@@ -3807,6 +3802,11 @@ Do you want to overwrite?</source>
             <numerusform>%n transición ajustada</numerusform>
             <numerusform>%n transiciones ajustadas</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>The transition is already as asked.</source>
+        <translation>La transición ya está como se pidió.</translation>
     </message>
 </context>
 <context>

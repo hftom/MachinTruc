@@ -3820,11 +3820,6 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <location filename="app/timeline/timeline.cpp" line="1"/>
-        <source>No transition could be added.</source>
-        <translation>Aucune transition n'a pu être ajoutée.</translation>
-    </message>
-    <message>
-        <location filename="app/timeline/timeline.cpp" line="1"/>
         <source>Transition with the previous clip...</source>
         <translation>Transition avec le clip précédent...</translation>
     </message>
@@ -3840,6 +3835,11 @@ Voulez-vous le remplacer ?</translation>
             <numerusform>%n transition réglée</numerusform>
             <numerusform>%n transitions réglées</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>The transition is already as asked.</source>
+        <translation>La transition est déjà comme demandé.</translation>
     </message>
 </context>
 <context>

@@ -1033,3 +1033,38 @@ void TestPlayback::redrawnPictureHasTheProfileOfTheProject()
 	profile.setVideoFrameDuration( usual );
 	p->sampler->setProfile( profile );
 }
+
+
+
+// the sound is composed at its own pace: when the pictures are at the end of the scene it is finished, so that the sound of an export
+// does not end a few pictures too soon
+void TestPlayback::soundIsFinishedWhenThePicturesEnd()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	p->play( false );
+	Metronom *metronom = p->sampler->getMetronom();
+	// what was composed and not heard is given back
+	Frame *left;
+	while ( (left = metronom->audioFrames.dequeue()) )
+		left->release();
+	double end = p->sampler->currentSceneDuration();
+	double frame = p->sampler->getProfile().getVideoFrameDuration();
+	// the sound three pictures behind the end
+	p->sampler->reading->ptsAudio = end - 3 * frame;
+	p->sampler->composer->finishAudio();
+	QVERIFY( p->sampler->currentPTSAudio() >= end - frame / 2 );
+	int made = 0;
+	while ( (left = metronom->audioFrames.dequeue()) ) {
+		++made;
+		left->release();
+	}
+	QCOMPARE( made, 3 );
+	// the end of the sound already there: nothing more
+	p->sampler->composer->finishAudio();
+	QVERIFY( !metronom->audioFrames.dequeue() );
+	p->sampler->slideSeek( 10 * SECONDS );
+	p->waitFrames( 1 );
+}

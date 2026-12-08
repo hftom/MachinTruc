@@ -142,6 +142,10 @@ private:
 	std::atomic<int> skipFrame;
 	// Whether the late display is to be caught up: only for the playback shown, not for a step, a seek or an export, which want every picture.
 	bool skipAllowed() const;
+	// the samples of the sound which go with the next picture
+	int nextAudioSamples( const Profile &projectProfile );
+	// the sound which is still to be composed when the pictures have reached the end of the scene
+	void finishAudio();
 	// the message the thread of the composer is handling (its own copy, in run()), told to the other threads
 	std::atomic<int> msgNow;
 	QList<ItcMsg> itcMsgList;

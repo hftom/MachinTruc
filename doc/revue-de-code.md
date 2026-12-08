@@ -437,10 +437,21 @@ corrigée). Détail :
 modifie les `Filter`/`Parameter` et son absence éventuelle de verrou contre les lectures du thread
 compositeur (`getParamValue`, `AnimationGraph::valueAt`) n'a pas été vérifié. `vidstab` est exclu.
 
-## Décisions à prendre (hors défauts)
+## Décisions (hors défauts)
 
-- Loi par défaut du fondu audio pour les anciens projets (puissance constante ou linéaire).
-- `WheelGuard`.
-- Le compositeur devrait finir de produire l'audio quand la vidéo atteint la fin de la scène : le son
-  d'un export peut finir quelques images trop tôt.
-- Nits de `addTransitions` : macro d'annulation, compteur « made », message de problème.
+Toutes prises.
+
+- **Loi par défaut du fondu audio pour les anciens projets** : puissance constante, aussi pour les anciens
+  projets (décidé par le propriétaire du projet : un projet sans ce réglage prend le défaut au chargement).
+  `AudioCrossFade`, test `TestAudio::crossfadeLaws`.
+- **`WheelGuard`** : la molette ne modifie plus aucune valeur dans les panneaux d'effets, même sur un champ qui
+  a le focus ; elle fait défiler la page (décidé). Le reste de l'application (lecteur, zoom de la timeline,
+  éditeur d'animation) n'est pas touché. Test `TestInterface::wheelDoesNotChangeTheSettingsOfAnEffect`.
+- **Le son d'un export finissait quelques images trop tôt** : oui, le compositeur compose le son qui reste quand les
+  images atteignent la fin de la scène, pour un export (`Composer::finishAudio`, appelé à `PROCESSEND` en mode
+  rendu, en avant). Le son se compose à son rythme, avec les images libres qu'il trouve, et pouvait avoir du
+  retard. Test `TestPlayback::soundIsFinishedWhenThePicturesEnd` (la fonction, pas l'export complet).
+- **Nits de `addTransitions`** : le pas d'annulation n'est ouvert qu'au premier changement (aucun pas vide
+  quand ce qui est demandé est déjà ainsi), le compte « made » ne compte que ce qui est fait ou changé, et un
+  message dit « La transition est déjà comme demandé » au lieu d'un échec. Test
+  `TestEditing::addTransitionAlreadyAsAskedChangesNothing`.

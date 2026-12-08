@@ -31,6 +31,7 @@ private slots:
 	void tracksComeAndGoUnderTheLockOfTheScene();
 	void splitDuringTheZoomAnimationIsAtThePlayhead();
 	void addTransitionOnACut();
+	void addTransitionAlreadyAsAskedChangesNothing();
 	void addTransitionWithoutMuchMedia();
 	void addTransitionsOfASelectionOrAtThePlayhead();
 };
