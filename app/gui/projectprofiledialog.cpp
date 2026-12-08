@@ -2,6 +2,7 @@
 #include <QMessageBox>
 
 #include "projectprofiledialog.h"
+#include "projectfile.h"
 
 
 typedef struct AudioPreset_ {
@@ -200,7 +201,14 @@ Profile ProjectProfileDialog::getCurrentProfile()
 	else if ( ratioCombo->currentText() == "4:3" )
 		r = 4. / 3.;
 	
-	p.setVideoSAR( (double)h * r / (double)w );
+	double sar = (double)h * r / (double)w;
+	// A project with a pixel shape which the loading does not take could not be opened again (a portrait size with the ratio
+	// of a landscape one): the pixels are square, and what is shown says so.
+	if ( sar < MINPROJECTSAR || sar >= MAXPROJECTSAR ) {
+		sar = 1.0;
+		ratioCombo->setCurrentIndex( ratioCombo->count() - 1 );
+	}
+	p.setVideoSAR( sar );
 	
 	p.setVideoFrameRate( fpsPresets[ framerateCombo->currentIndex() ] );
 	p.setVideoFrameDuration( MICROSECOND / p.getVideoFrameRate() );

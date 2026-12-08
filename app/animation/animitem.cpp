@@ -170,6 +170,11 @@ int AnimItem::createKeyAt( double x )
 	k->setKeyType( AnimationKey::LINEAR );
 	k->setPos( timeToX( x ) - HALFKEYSIZE, rect().height() - y * rect().height() - HALFKEYSIZE + BORDER );
 	keys.insert( pos, k );
+	// the keys marked after the new one have the next index: the marks are of the keys, not of the places
+	QSet<int> shifted;
+	foreach ( int j, marked )
+		shifted.insert( j >= pos ? j + 1 : j );
+	setMarks( shifted );
 
 	insertSyncedKeys( x );
 	return pos;

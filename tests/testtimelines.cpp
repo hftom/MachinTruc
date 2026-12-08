@@ -228,6 +228,41 @@ void TestTimelines::savedAndReadBack()
 
 
 // the export, and what is played, are the ones of the timeline shown
+void TestTimelines::aProjectWithMissingFilesIsMarkedChanged()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "gonelater", 100 );
+	addClip( source, 0, 0, 10 );
+	QString file = QDir::currentPath() + "/missing.mct";
+	QVERIFY( w->writeProject( file ) );
+	// the media is no more where the project says it is
+	QFile project( file );
+	QVERIFY( project.open( QIODevice::ReadWrite ) );
+	QByteArray text = project.readAll();
+	QVERIFY( text.contains( "gonelater.mp4" ) );
+	text.replace( "gonelater.mp4", "disappeared.mp4" );
+	project.resize( 0 );
+	project.write( text );
+	project.close();
+	reset();
+	unexpectedWindows();
+	QVERIFY( load( file ) );
+	// the dialog of what was left out was shown, and answered by the harness
+	QVERIFY( unexpectedWindows().join( "," ).contains( "QMessageBox" ) );
+	QCOMPARE( layoutOf( 0, 0 ), QString() );
+	QVERIFY( w->isProjectModified() );
+	// one which loads whole is not
+	reset();
+	source = addSource( "stays", 100 );
+	addClip( source, 0, 0, 10 );
+	QVERIFY( w->writeProject( file ) );
+	reset();
+	QVERIFY( load( file ) );
+	QVERIFY( !w->isProjectModified() );
+}
+
+
+
 void TestTimelines::exportsTheShownOne()
 {
 	TopWindow *w = get();

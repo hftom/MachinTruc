@@ -6,12 +6,20 @@
 
 
 
+// the shapes of pixel which a project file is read with: its loading refuses the others
+const double MINPROJECTSAR = 0.3;
+const double MAXPROJECTSAR = 2.0;
+
+
+
 class ProjectFile
 {
 public:
 	ProjectFile() : readError( false ) {}
 
 	bool loadProject( QString filename, QList<Source*> builtin );
+	// lets the window live during a long loading, without taking what the user does
+	static void pumpUiEvents();
 	bool saveProject( QList<Source*> sources, Sampler *sampler, QString filename, QString backupProjectFilename = "" );
 	// what saveProject writes
 	QByteArray content( QList<Source*> sources, Sampler *sampler, QString backupProjectFilename = "" );

@@ -735,3 +735,44 @@ void TestInterface::transitionDialogShowsTheTransitionWhichIsThere()
 	QCOMPARE( dialog.audioName(), QString( "Hard cut" ) );
 	QCOMPARE( dialog.length(), 3.5 * 1000000.0 );
 }
+
+
+
+// a key made between others must not move the marks to other keys
+void TestInterface::newKeyKeepsTheMarksOnTheirKeys()
+{
+	AnimItem *item = get()->animEditor->animItem;
+	Parameter param;
+	param.min = 0.0;
+	param.max = 1.0;
+	param.graph.keys << AnimationKey( AnimationKey::LINEAR, 0, 0 ) << AnimationKey( AnimationKey::LINEAR, 0.4, 0.5 )
+		<< AnimationKey( AnimationKey::LINEAR, 0.7, 0.5 ) << AnimationKey( AnimationKey::LINEAR, 1, 1 );
+	item->currentParam = &param;
+	KeyItem a( item ), b( item ), c( item ), d( item );
+	item->keys << &a << &b << &c << &d;
+	// the keys 2 and 3 are marked, a new one comes at 0.2, as the index 1
+	item->setMarks( QSet<int>() << 2 << 3 );
+	int index = item->createKeyAt( 0.2 );
+	QCOMPARE( index, 1 );
+	QCOMPARE( param.graph.keys.count(), 5 );
+	// the marks are on the same keys: they are the 3 and the 4 now
+	QCOMPARE( item->marked, QSet<int>() << 3 << 4 );
+	QCOMPARE( param.graph.keys[3].x, 0.7 );
+	QCOMPARE( param.graph.keys[4].x, 1.0 );
+	// one made after the marked ones changes nothing
+	item->setMarks( QSet<int>() << 1 );
+	item->createKeyAt( 0.85 );
+	QCOMPARE( item->marked, QSet<int>() << 1 );
+
+	foreach ( KeyItem *k, item->keys ) {
+		if ( k != &a && k != &b && k != &c && k != &d )
+			delete k;
+	}
+	item->keys.clear();
+	a.setParentItem( NULL );
+	b.setParentItem( NULL );
+	c.setParentItem( NULL );
+	d.setParentItem( NULL );
+	item->clearMarks();
+	item->currentParam = NULL;
+}

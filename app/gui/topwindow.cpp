@@ -2000,14 +2000,16 @@ void TopWindow::finishProjectLoading()
 	}
 	else if ( unsupportedOpenSources.count() ) {
 		QMessageBox msgBox;
-		msgBox.setText( tr("Some sources are unsupported or missing.\nCorresponding clips have been removed.") );
+		msgBox.setText( tr("Some sources are unsupported or missing.\nCorresponding clips have been removed.\nThe project is marked as changed: saving it forgets them, so keep the file as it is if they are to come back.") );
 		msgBox.setDetailedText( unsupportedOpenSources.join( "\n" ) );
 		msgBox.exec();
 	}
+	// clips were left out: the project is not as the file is, and saving it would forget them for good
+	bool leftOut = projectLoader->readError || unsupportedOpenSources.count();
 	delete projectLoader;
 	projectLoader = NULL;
 	if ( !loadingBackup )
-		savedState = projectState();
+		savedState = leftOut ? QByteArray( "left out" ) : projectState();
 }
 
 

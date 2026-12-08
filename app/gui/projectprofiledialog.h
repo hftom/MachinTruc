@@ -4,6 +4,7 @@
 #include <QTime>
 
 #include "engine/profile.h"
+
 #include "ui_projectprofile.h"
 
 #define WARNNEWCLIP 0

@@ -280,27 +280,46 @@ disparaît si 4 autres débutent pendant sa durée.
 Correction faite (`subtitles.cpp`) : `indexAt()` remonte jusqu'à ce qu'une réplique ne puisse plus être affichée (une
 heure avant l'instant), au lieu de 4 entrées. Test `TestTitles::longSubtitleStaysWhileOthersCome`.
 
-### M-GUI-1. `pumpUiEvents` pendant le chargement
+### M-GUI-1. `pumpUiEvents` pendant le chargement, CORRIGÉ
 `app/gui/projectfile.cpp:9-12`, `topwindow.cpp:2172-2204`. `processEvents(AllEvents)` pendant le
 chargement permet de lancer Ouvrir ou Nouveau au milieu.
 
-### M-GUI-2. Shader GLCustom sauvé seulement par son nom
+Correction faite (`projectfile.cpp`) : `pumpUiEvents()` (maintenant `ProjectFile::pumpUiEvents`) traite les événements
+avec `ExcludeUserInputEvents` : la fenêtre se redessine, mais ce que fait l'utilisateur attend la fin du
+chargement. Pas de test (Qt ne les écarte que pour les événements du système de fenêtres).
+
+### M-GUI-2. Shader GLCustom sauvé seulement par son nom, CORRIGÉ
 `app/gui/xmlizer.cpp:222-253`. S'il manque à la réouverture, le shader par défaut le remplace en silence.
 
-### M-GUI-3. SAR hors plage écrit par la boîte de profil
+Correction faite (`xmlizer.cpp`) : le texte du shader est aussi écrit dans le projet (`source`), et relu quand le
+shader de ce nom n'est plus dans la collection ; seul un projet sans ce texte (ancien) retombe sur le shader par
+défaut. Test `TestProject::customShaderIsKeptByTheProject` (échoue sans la correction).
+
+### M-GUI-3. SAR hors plage écrit par la boîte de profil, CORRIGÉ
 `projectprofiledialog` peut écrire un SAR hors de la plage 0,3 à 2 du chargeur (taille portrait sans
 changement de ratio) : le projet ne peut plus être rouvert.
 
-### M-GUI-4. Fichiers sources manquants retirés sans marquer le projet modifié
+Correction faite (`projectprofiledialog.cpp`, `projectfile.h`) : un SAR hors de la plage que le chargeur accepte
+(`MINPROJECTSAR`, `MAXPROJECTSAR`, maintenant partagés) devient 1, et la boîte l'indique en passant le ratio sur
+« Size ». Test `TestProject::profileDialogKeepsAPixelShapeWhichLoads`.
+
+### M-GUI-4. Fichiers sources manquants retirés sans marquer le projet modifié, CORRIGÉ
 Les clips sont silencieusement ignorés au chargement ; un Ctrl+S ensuite les efface définitivement.
 
-### M-Anim-1. Clés marquées décalées par `createKeyAt`
+Correction faite (`topwindow.cpp`) : un projet chargé dont des clips ont été écartés (sources absentes ou erreur de
+lecture) est marqué modifié (fermer demande d'enregistrer, le titre le montre), et le message dit qu'enregistrer les
+oublie. Test `TestTimelines::aProjectWithMissingFilesIsMarkedChanged` (échoue sans la correction).
+
+### M-Anim-1. Clés marquées décalées par `createKeyAt`, CORRIGÉ
 `app/animation/animitem.cpp:158-176` (`createKeyAt`), `131-153` (`keyAtCursor`), appelants `1013`
 (`keyValueChanged`), `940` et `975` (`ovdUpdate`). `createKeyAt()` insère une clé sans décaler
 `marked` (indices) : les halos sont sur les anciennes clés, mais copier, supprimer, couper, déplacer
 en groupe et les boutons d'interpolation agissent sur les indices de `marked`, donc sur d'autres clés.
 Scénario : marquer les clés 2 et 3 (Ctrl+clic), taper une valeur sur une image sans clé : insertion à
 l'index 1. Correction : décaler `marked` (indices ≥ pos, +1) puis `setMarks()`, ou `clearMarks()`.
+
+Correction faite (`animitem.cpp`) : `createKeyAt()` décale les indices de `marked` (≥ position, +1) avec `setMarks()`.
+Test `TestInterface::newKeyKeepsTheMarksOnTheirKeys` (échoue sans la correction).
 
 ---
 

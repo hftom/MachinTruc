@@ -239,6 +239,8 @@ QSharedPointer<Filter> XMLizer::readFilter( QDomElement &element, bool audio, bo
 	}
 
 	QString shader = "";
+	// the text of the shader as it was saved with the project
+	QString embedded;
 	if ( filter->getIdentifier() == "GLCustom" ) {
 		for ( int i = 0; i < nodes.count(); ++i ) {
 			QDomElement e = nodes.at( i ).toElement();
@@ -246,6 +248,8 @@ QSharedPointer<Filter> XMLizer::readFilter( QDomElement &element, bool audio, bo
 				continue;
 			if ( e.tagName() == "Parameter" ) {
 				readParameter( e, filter );
+				if ( e.attribute( "name" ) == "editor" )
+					embedded = e.attribute( "source" ).replace( QString::fromUtf8("¶"), "\n" );
 			}
 		}
 		
@@ -263,6 +267,9 @@ QSharedPointer<Filter> XMLizer::readFilter( QDomElement &element, bool audio, bo
 		
 		// get the shader
 		shader = ShaderCollection::getGlobalInstance()->getLocalShader( shaderName );
+		// gone from the collection: the one saved in the project, and not the default one in silence
+		if ( shader.isEmpty() )
+			shader = embedded;
 		if ( editor && !shader.isEmpty() ) {
 			GLCustom *f = (GLCustom*)filter.data();
 			// set the shader so that parameters are constructed
@@ -609,6 +616,8 @@ void XMLizer::writeFilter( QDomDocument &document, QDomNode &parent, bool audio,
 			case Parameter::PSHADEREDIT: {
 				pel.setAttribute( "type", "shader" );
 				pel.setAttribute( "value", Parameter::getShaderName( p->value.toString() ) );
+				// The shader is in the project too: the one of the collection of the shaders may be gone when it is opened again
+				pel.setAttribute( "source", p->value.toString().replace( "\n", QString::fromUtf8("¶") ) );
 				break;
 			}
 			case Parameter::PSTATUS: {

@@ -23,6 +23,7 @@ private slots:
 	void scopesAreStackedWhenChecked();
 	void wheelDoesNotChangeTheSettingsOfAnEffect();
 	void transitionDialogShowsTheTransitionWhichIsThere();
+	void newKeyKeepsTheMarksOnTheirKeys();
 };
 
 DECLARE_TEST(TestInterface)

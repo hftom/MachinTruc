@@ -5,6 +5,9 @@
 
 #include "gui/projectfile.h"
 #include "gui/xmlizer.h"
+#include "gui/projectprofiledialog.h"
+#include "engine/filtercollection.h"
+#include "vfx/glcustom.h"
 
 #include "testproject.h"
 #include "testutil.h"
@@ -384,4 +387,57 @@ void TestProject::duplicateTimelineIdsAreMadeDifferent()
 	QCOMPARE( project.sceneList.count(), 2 );
 	QVERIFY( project.sceneList[0]->id() != project.sceneList[1]->id() );
 	QVERIFY( project.sceneList[0]->source()->getFileName() != project.sceneList[1]->source()->getFileName() );
+}
+
+
+
+// the shader of a Custom effect is in the project: it does not come back as the default one when the collection lacks it
+void TestProject::customShaderIsKeptByTheProject()
+{
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLCustom" );
+	QVERIFY( !f.isNull() );
+	GLCustom *custom = (GLCustom*)f.data();
+	const QString shader = "//NAME: A shader which is in no collection 7431\n//PARAM:gain:Gain:float:1.0:0.0:2.0:TRUE\nvec4 FUNCNAME( vec2 tc ) { return INPUT( tc ) * PREFIX(gain); }\n";
+	custom->getParameters().first()->value = shader;
+	custom->setCustomParams( shader );
+	bool readError = false;
+	QSharedPointer<Filter> back = reload( f, false, false, readError );
+	QVERIFY( !readError );
+	QVERIFY( !back.isNull() );
+	GLCustom *other = (GLCustom*)back.data();
+	QCOMPARE( other->shaderText(), shader );
+	// and its parameters are there
+	bool gain = false;
+	foreach ( Parameter *p, other->getParameters() )
+		gain = gain || p->id == "gain";
+	QVERIFY( gain );
+}
+
+
+
+// a portrait size with the ratio of a landscape one gives pixels which the loading refuses: the project could not be opened again
+void TestProject::profileDialogKeepsAPixelShapeWhichLoads()
+{
+	Profile start;
+	start.setVideoWidth( 1920 );
+	start.setVideoHeight( 1080 );
+	start.setVideoSAR( 1 );
+	start.setVideoFrameRate( 25 );
+	ProjectProfileDialog dialog( NULL, start, WARNNO );
+	dialog.widthSpinBox->setValue( 1080 );
+	dialog.heightSpinBox->setValue( 1920 );
+	dialog.ratioCombo->setCurrentIndex( 0 );  // 16:9
+	Profile p = dialog.getCurrentProfile();
+	QVERIFY( p.getVideoSAR() >= MINPROJECTSAR && p.getVideoSAR() < MAXPROJECTSAR );
+	QCOMPARE( p.getVideoWidth(), 1080 );
+	QCOMPARE( p.getVideoHeight(), 1920 );
+	// a usual one is left alone
+	dialog.widthSpinBox->setValue( 1280 );
+	dialog.heightSpinBox->setValue( 720 );
+	dialog.ratioCombo->setCurrentIndex( 0 );
+	QVERIFY( qAbs( dialog.getCurrentProfile().getVideoSAR() - 1.0 ) < 1e-9 );
+	dialog.widthSpinBox->setValue( 720 );
+	dialog.heightSpinBox->setValue( 576 );
+	dialog.ratioCombo->setCurrentIndex( 0 );
+	QVERIFY( qAbs( dialog.getCurrentProfile().getVideoSAR() - 576.0 * 16.0 / 9.0 / 720.0 ) < 1e-9 );
 }

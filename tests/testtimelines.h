@@ -15,6 +15,7 @@ private slots:
 	void duplicateIsIndependent();
 	void deleteTheShownOne();
 	void savedAndReadBack();
+	void aProjectWithMissingFilesIsMarkedChanged();
 	void exportsTheShownOne();
 	void severalClipsOfATrackAreCopiedToAnother();
 	void clipsOfSeveralTracksAreCopiedToAnother();

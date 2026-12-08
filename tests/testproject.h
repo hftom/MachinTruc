@@ -17,6 +17,8 @@ private slots:
 	void clipsWhichCannotBePlacedAreRefused();
 	void timelinesShowingThemselvesAreBroken();
 	void duplicateTimelineIdsAreMadeDifferent();
+	void customShaderIsKeptByTheProject();
+	void profileDialogKeepsAPixelShapeWhichLoads();
 };
 
 DECLARE_TEST(TestProject)

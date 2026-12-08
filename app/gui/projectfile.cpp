@@ -12,10 +12,15 @@ namespace {
 // a file with more tracks than this is not one of ours
 const int MAXTRACKS = 256;
 
-void pumpUiEvents()
-{
-	QCoreApplication::processEvents( QEventLoop::AllEvents, 5 );
 }
+
+
+
+// The window is alive while a big project loads (paint, timers, the thread of the thumbnails), but what the user does is left
+// for later: to open another project or start a new one in the middle of a loading breaks it.
+void ProjectFile::pumpUiEvents()
+{
+	QCoreApplication::processEvents( QEventLoop::ExcludeUserInputEvents, 5 );
 }
 
 
@@ -51,7 +56,7 @@ bool ProjectFile::loadProject( QString filename, QList<Source*> builtin )
 	projectProfile.setVideoHeight( s.toInt() );
 	s = rootElement.attribute( "sar" );
 	double sar = XMLizer::number( s );
-	if ( s.isEmpty() || sar < 0.3 || sar >= 2 )
+	if ( s.isEmpty() || sar < MINPROJECTSAR || sar >= MAXPROJECTSAR )
 		return false;
 	projectProfile.setVideoSAR( sar );
 	s = rootElement.attribute( "fps" );
