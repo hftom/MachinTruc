@@ -119,11 +119,12 @@ static const double ROW = 64 * H / 1080.0;
 // the first and the last column where something is drawn in the rows from "first" on, "count" of them
 static void extent( const CreditsRoll &roll, int first, int count, int &left, int &right )
 {
-	left = roll.image.width();
+	const QImage image = roll.all();
+	left = image.width();
 	right = -1;
 	for ( int y = qRound( roll.margin + first * ROW ); y < qRound( roll.margin + (first + count) * ROW ); ++y ) {
-		for ( int x = 0; x < roll.image.width(); ++x ) {
-			if ( qAlpha( roll.image.pixel( x, y ) ) > 40 ) {
+		for ( int x = 0; x < image.width(); ++x ) {
+			if ( qAlpha( image.pixel( x, y ) ) > 40 ) {
 				left = qMin( left, x );
 				right = qMax( right, x );
 			}
@@ -189,11 +190,12 @@ void TestTitles::creditsOptionsColor()
 	QVERIFY( !roll.isNull() );
 	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETCREDITS );
 	const QColor wanted[2] = { QColor( 255, 0, 0 ), spec.accentColor };
+	const QImage image = roll->all();
 	for ( int row = 0; row < 2; ++row ) {
 		int solid = 0, wrong = 0;
 		for ( int y = qRound( roll->margin + row * ROW ); y < qRound( roll->margin + (row + 1) * ROW ); ++y ) {
-			for ( int x = 0; x < roll->image.width(); ++x ) {
-				QRgb pixel = roll->image.pixel( x, y );
+			for ( int x = 0; x < image.width(); ++x ) {
+				QRgb pixel = image.pixel( x, y );
 				if ( qAlpha( pixel ) < 250 )
 					continue;
 				QRgb c = qUnpremultiply( pixel );
@@ -213,11 +215,12 @@ void TestTitles::creditsJustifiedParagraph()
 {
 	const double LINE = 56 * H / 1080.0;
 	auto band = [LINE]( const CreditsRoll &roll, int line, int &left, int &right ) {
-		left = roll.image.width();
+		const QImage image = roll.all();
+		left = image.width();
 		right = -1;
 		for ( int y = qRound( roll.margin + line * LINE ); y < qRound( roll.margin + (line + 1) * LINE ); ++y ) {
-			for ( int x = 0; x < roll.image.width(); ++x ) {
-				if ( qAlpha( roll.image.pixel( x, y ) ) > 40 ) {
+			for ( int x = 0; x < image.width(); ++x ) {
+				if ( qAlpha( image.pixel( x, y ) ) > 40 ) {
 					left = qMin( left, x );
 					right = qMax( right, x );
 				}
@@ -247,7 +250,7 @@ void TestTitles::creditsJustifiedParagraph()
 	QString broken = "{align=justify, width=50%}\n" + words.mid( 0, 5 ).join( ' ' ) + "\n" + words.mid( 5, 7 ).join( ' ' ) + "\n   " + words.mid( 12 ).join( ' ' );
 	QSharedPointer<const CreditsRoll> joined = credits( broken );
 	QCOMPARE( joined->total, roll->total );
-	QCOMPARE( joined->image, roll->image );
+	QCOMPARE( joined->all(), roll->all() );
 	// up to an empty line, or other options
 	QSharedPointer<const CreditsRoll> two = credits( "{align=justify, width=50%}\nA B C\n\nD E F" );
 	QVERIFY( qAbs( two->total - (2 * LINE + 44 * H / 1080.0) ) < 1e-6 );
@@ -272,4 +275,44 @@ void TestTitles::noCaptionDrawsNothing()
 	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETSUBTITLES );
 	spec.caption = "";
 	QCOMPARE( drawnPixels( draw( spec, 1, 5 ) ), 0 );
+}
+
+
+
+void TestTitles::creditsSliceIsTheSameAsTheWhole()
+{
+	QStringList lines;
+	for ( int i = 0; i < 40; ++i )
+		lines << QString( "Role %1 : Somebody Number %1" ).arg( i ) << "# Heading " + QString::number( i );
+	QSharedPointer<const CreditsRoll> roll = credits( lines.join( '\n' ) );
+	QVERIFY( !roll.isNull() );
+	const QImage whole = roll->all();
+	QCOMPARE( whole.height(), roll->height );
+	// slices of any height, which cut rows, are what the whole shows there
+	const QList<int> firsts = QList<int>() << 0 << 1 << 100 << 337 << 640 << roll->height - 200;
+	foreach ( int first, firsts ) {
+		const int count = 2 * H + 4;
+		QImage slice = roll->draw( first, count );
+		QCOMPARE( slice.size(), QSize( roll->width, count ) );
+		QCOMPARE( slice, whole.copy( 0, first, roll->width, count ) );
+	}
+	// above and under the roll there is nothing
+	QCOMPARE( drawnPixels( roll->draw( -300, 200 ) ), 0 );
+	QCOMPARE( drawnPixels( roll->draw( roll->height + 10, 200 ) ), 0 );
+}
+
+
+
+void TestTitles::creditsAreNotLimitedInLength()
+{
+	QStringList lines;
+	for ( int i = 0; i < 4000; ++i )
+		lines << QString( "Line %1" ).arg( i );
+	QSharedPointer<const CreditsRoll> roll = credits( lines.join( '\n' ) );
+	QVERIFY( !roll.isNull() );
+	// 4000 rows are more than the 40000 pixels which used to be the limit
+	QVERIFY( roll->height > 40000 );
+	// the end is there
+	QImage end = roll->draw( roll->height - H, H );
+	QVERIFY( drawnPixels( end ) > 0 );
 }

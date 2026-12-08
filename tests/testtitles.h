@@ -15,6 +15,8 @@ private slots:
 	void creditsOptionsAlign();
 	void creditsOptionsColor();
 	void creditsJustifiedParagraph();
+	void creditsSliceIsTheSameAsTheWhole();
+	void creditsAreNotLimitedInLength();
 	void noCaptionDrawsNothing();
 };
 

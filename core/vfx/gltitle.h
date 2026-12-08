@@ -35,8 +35,11 @@ private:
 	QImage image;
 	QPointF position;
 	bool reload, smooth;
-	// scrolling: only the part on screen is uploaded
+	// scrolling: the slice of the roll which holds what is on screen
 	QSharedPointer<const CreditsRoll> roll;
+	QPointF rollPos;
+	int sliceIndex, sliceScreen;
+	void chooseSlice();
 };
 
 

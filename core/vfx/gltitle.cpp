@@ -161,7 +161,7 @@ bool GLTitle::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 		if ( roll ) {
 			double top = TitleRenderer::creditsTop( s, *roll, src->glHeight, time, length );
 			e->setRoll( roll, QPointF( roll->left, top ) );
-			layout = QRectF( roll->left, 0, roll->image.width(), src->glHeight );
+			layout = QRectF( roll->left, 0, roll->width, src->glHeight );
 		}
 		else
 			e->setImage( QImage(), QPoint() );
@@ -197,7 +197,7 @@ QList<Effect*> GLTitle::getMovitEffects()
 
 
 
-TitleEffect::TitleEffect() : opacity( 1 ), frameWidth( 1 ), frameHeight( 1 ), reload( true ), smooth( false )
+TitleEffect::TitleEffect() : opacity( 1 ), frameWidth( 1 ), frameHeight( 1 ), reload( true ), smooth( false ), sliceIndex( 0 ), sliceScreen( 0 )
 {
 	register_float( "opacity", &opacity );
 	glGenTextures( 1, &texnum );
@@ -233,15 +233,32 @@ void TitleEffect::setImage( const QImage &img, const QPoint &pos )
 
 void TitleEffect::setRoll( const QSharedPointer<const CreditsRoll> &r, const QPointF &pos )
 {
+	// the slice is chosen when drawing, as the size of the frame is known by then
+	if ( roll != r )
+		sliceScreen = 0;
 	roll = r;
-	// the rows which are on screen, they stay in the roll
-	int first = qBound( 0, (int)floor( -pos.y() ), r->image.height() - 1 );
-	int rows = qBound( 1, (int)frameHeight + 2, r->image.height() - first );
-	image = QImage( r->image.constScanLine( first ), r->image.width(), rows, r->image.bytesPerLine(), r->image.format() );
-	// between two pixels, the shader interpolates: the motion stays regular
-	position = QPointF( pos.x(), pos.y() + first );
-	reload = true;
+	rollPos = pos;
 	smooth = true;
+}
+
+
+
+// The roll is drawn in slices of two screens, one every screen: what is on screen is always in one of them, which
+// is drawn when the roll reaches it and sent to the card once, and not for each picture.
+void TitleEffect::chooseSlice()
+{
+	int screen = qMax( 1, (int)ceil( frameHeight ) );
+	int index = (int)floor( floor( -rollPos.y() ) / screen );
+	int first = index * screen;
+	if ( index != sliceIndex || screen != sliceScreen || image.isNull() ) {
+		sliceIndex = index;
+		sliceScreen = screen;
+		// two more rows: the shader interpolates between two pixels
+		image = roll->draw( first, 2 * screen + 4 );
+		reload = true;
+	}
+	// between two pixels, the shader interpolates: the motion stays regular
+	position = QPointF( rollPos.x(), rollPos.y() + first );
 }
 
 
@@ -249,6 +266,9 @@ void TitleEffect::setRoll( const QSharedPointer<const CreditsRoll> &r, const QPo
 void TitleEffect::set_gl_state( GLuint glsl_program_num, const std::string &prefix, unsigned *sampler_num )
 {
 	Effect::set_gl_state( glsl_program_num, prefix, sampler_num );
+
+	if ( !roll.isNull() )
+		chooseSlice();
 
 	// nothing to show is a transparent pixel
 	if ( image.isNull() && reload ) {

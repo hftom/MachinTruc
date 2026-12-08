@@ -361,7 +361,18 @@ struct Row {
 	QColor color;  // not valid: the one of the kind of line
 };
 
-// All the rows of the credits in one tall image.
+// What is needed to draw any part of the credits.
+struct CreditsLayout {
+	CreditsLayout() : cx( 0 ), u( 1 ), column( 0 ), widest( 1 ), sar( 1 ), x0( 0 ), margin( 0 ) {}
+	TitleSpec spec;
+	QVector<Row> rows;
+	QVector<double> tops;  // of each row, without what is above it
+	double cx, u, column, widest, sar;
+	int x0;
+	double margin;
+};
+
+// The layout of all the rows of the credits.
 CreditsRoll* drawCredits( const TitleSpec &spec, int width, int height, double sar )
 {
 	double w = width * sar, h = height;
@@ -492,57 +503,33 @@ CreditsRoll* drawCredits( const TitleSpec &spec, int width, int height, double s
 	double half = widest / 2 + margin + 4 * u;
 	int x0 = qMax( 0, (int)floor( (cx - half) / sar ) );
 	int x1 = qMin( width, (int)ceil( (cx + half) / sar ) );
-	// several hundred lines at most
-	int tall = qMin( (int)ceil( total + 2 * margin ), 40000 );
 	if ( x1 <= x0 || total <= 0 )
 		return NULL;
 
-	QImage image( x1 - x0, tall, QImage::Format_ARGB32_Premultiplied );
-	if ( image.isNull() )
-		return NULL;
-	image.fill( Qt::transparent );
-	QPainter p( &image );
-	p.setRenderHints( QPainter::Antialiasing | QPainter::TextAntialiasing );
-	p.translate( -x0, 0 );
-	p.scale( 1.0 / sar, 1.0 );
-
+	CreditsLayout *layout = new CreditsLayout();
+	layout->spec = spec;
+	layout->rows = rows;
+	layout->cx = cx;
+	layout->u = u;
+	layout->column = column;
+	layout->widest = widest;
+	layout->sar = sar;
+	layout->x0 = x0;
+	layout->margin = margin;
 	double y = margin;
-	double shadow = 2.0 * u;
 	foreach ( const Row &row, rows ) {
 		y += row.before;
-		if ( row.kind != 0 ) {
-			double baseline = y + row.height * 0.7;
-			if ( row.kind == 2 ) {
-				// the two columns on each side of the middle, whatever the alignment
-				const QColor color = row.color.isValid() ? row.color : spec.textColor;
-				const double gap = column * row.height / (64 * u);
-				drawCell( p, row.left, cx - gap - row.left.width, baseline, color, 0.75 * row.opacity, shadow );
-				drawCell( p, row.right, cx + gap, baseline, color, row.opacity, shadow );
-			}
-			else if ( row.kind == 4 ) {
-				const QColor color = row.color.isValid() ? row.color : spec.textColor;
-				for ( int i = 0; i < row.words.count(); ++i )
-					drawCell( p, row.words[i], cx - row.blockWidth / 2 + row.offsets[i], baseline, color, row.opacity, shadow );
-			}
-			else {
-				const QColor color = row.color.isValid() ? row.color : (row.kind == 3 ? spec.accentColor : spec.textColor);
-				double x = cx - row.left.width / 2;
-				if ( row.align < 0 )
-					x = cx - widest / 2;
-				else if ( row.align > 0 )
-					x = cx + widest / 2 - row.left.width;
-				drawCell( p, row.left, x, baseline, color, row.opacity, shadow );
-			}
-		}
+		layout->tops << y;
 		y += row.height;
 	}
-	p.end();
 
 	CreditsRoll *roll = new CreditsRoll();
-	roll->image = image;
+	roll->width = x1 - x0;
+	roll->height = (int)ceil( total + 2 * margin );
 	roll->left = x0;
 	roll->margin = margin;
 	roll->total = total;
+	roll->layout = std::shared_ptr<const void>( layout, []( const void *p ) { delete static_cast<const CreditsLayout*>( p ); } );
 	return roll;
 }
 
@@ -607,6 +594,59 @@ QImage renderSubtitle( const TitleSpec &spec, int width, int height, double sar,
 
 
 
+QImage CreditsRoll::draw( int first, int count ) const
+{
+	const CreditsLayout *l = static_cast<const CreditsLayout*>( layout.get() );
+	if ( !l || count < 1 || width < 1 )
+		return QImage();
+	QImage image( width, count, QImage::Format_ARGB32_Premultiplied );
+	if ( image.isNull() )
+		return image;
+	image.fill( Qt::transparent );
+	QPainter p( &image );
+	p.setRenderHints( QPainter::Antialiasing | QPainter::TextAntialiasing );
+	p.translate( -l->x0, -first );
+	p.scale( 1.0 / l->sar, 1.0 );
+
+	const double u = l->u, cx = l->cx, widest = l->widest, shadow = 2.0 * u;
+	// the shadow and the antialiasing go a little beyond the row
+	const double reach = l->margin;
+	for ( int n = 0; n < l->rows.count(); ++n ) {
+		const Row &row = l->rows[n];
+		double y = l->tops[n];
+		if ( row.kind == 0 || y + row.height + reach < first )
+			continue;
+		if ( y - reach > first + count )
+			break;
+		double baseline = y + row.height * 0.7;
+		if ( row.kind == 2 ) {
+			// the two columns on each side of the middle, whatever the alignment
+			const QColor color = row.color.isValid() ? row.color : l->spec.textColor;
+			const double gap = l->column * row.height / (64 * u);
+			drawCell( p, row.left, cx - gap - row.left.width, baseline, color, 0.75 * row.opacity, shadow );
+			drawCell( p, row.right, cx + gap, baseline, color, row.opacity, shadow );
+		}
+		else if ( row.kind == 4 ) {
+			const QColor color = row.color.isValid() ? row.color : l->spec.textColor;
+			for ( int i = 0; i < row.words.count(); ++i )
+				drawCell( p, row.words[i], cx - row.blockWidth / 2 + row.offsets[i], baseline, color, row.opacity, shadow );
+		}
+		else {
+			const QColor color = row.color.isValid() ? row.color : (row.kind == 3 ? l->spec.accentColor : l->spec.textColor);
+			double x = cx - row.left.width / 2;
+			if ( row.align < 0 )
+				x = cx - widest / 2;
+			else if ( row.align > 0 )
+				x = cx + widest / 2 - row.left.width;
+			drawCell( p, row.left, x, baseline, color, row.opacity, shadow );
+		}
+	}
+	p.end();
+	return image;
+}
+
+
+
 QSharedPointer<const CreditsRoll> TitleRenderer::credits( const TitleSpec &spec, int width, int height, double sar )
 {
 	// drawing them takes a while, and the effects are often rebuilt
@@ -659,9 +699,9 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 		if ( !roll )
 			return QImage();
 		int top = qRound( creditsTop( spec, *roll, height, time, length ) );
-		layout = QRectF( roll->left, 0, roll->image.width(), height );
+		layout = QRectF( roll->left, 0, roll->width, height );
 		area = layout.toAlignedRect();
-		return roll->image.copy( 0, -top, roll->image.width(), height );
+		return roll->draw( -top, height );
 	}
 	if ( spec.style == TitleSpec::SUBTITLES )
 		return renderSubtitle( spec, width, height, sar, area, layout );

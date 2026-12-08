@@ -4,6 +4,8 @@
 #include <QColor>
 #include <QImage>
 #include <QRect>
+#include <memory>
+
 #include <QSharedPointer>
 #include <QString>
 
@@ -38,12 +40,22 @@ public:
 
 
 
-// The whole rolling credits, drawn once: playing them only moves this image.
+// The whole rolling credits, laid out once: playing them moves a window over them, and only the part
+// which is shown is drawn, so that their length is not limited by a memory of the size of all of them.
 struct CreditsRoll {
-	QImage image;   // premultiplied
-	double left;    // where it goes, in pixels
-	double margin;  // empty rows above and below the text
-	double total;   // height of the text
+	CreditsRoll() : width( 0 ), height( 0 ), left( 0 ), margin( 0 ), total( 0 ) {}
+	// Rows of the roll (they can be above or under it), premultiplied, "width" pixels wide.
+	QImage draw( int first, int count ) const;
+	// all of it in one image, for the tests: it can be very big
+	QImage all() const { return draw( 0, height ); }
+
+	int width, height;  // of the whole roll, in pixels
+	double left;        // where it goes, in pixels
+	double margin;      // empty rows above and below the text
+	double total;       // height of the text
+
+	// what is needed to draw it
+	std::shared_ptr<const void> layout;
 };
 
 

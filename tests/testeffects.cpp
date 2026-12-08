@@ -413,6 +413,35 @@ void TestEffects::titlePlaybackEndsOnTheFullTitle()
 
 
 
+void TestEffects::creditsScrollThroughTheirSlices()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = picture();
+	QStringList lines;
+	for ( int i = 0; i < 150; ++i )
+		lines << QString( "Role %1 : Name of somebody %1" ).arg( i );
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLTitle" );
+	set( *f, "style", 4 );  // rolling credits
+	set( *f, "credits", lines.join( '\n' ) );
+	f->setPosition( 0 );
+	f->setLength( 5 * MICROSECOND );
+	// frame after frame, the window goes from a slice to the next: it is the picture drawn directly
+	Chain played( gl( f ), source );
+	const double duration = MICROSECOND / 25;
+	for ( int frame = 0; frame <= 125; ++frame ) {
+		played.process( frame * duration );
+		QImage a = played.render();
+		if ( frame % 9 == 0 ) {
+			Chain direct( gl( f ), source );
+			direct.process( frame * duration );
+			QVERIFY2( a == direct.render(), qPrintable( QString( "frame %1" ).arg( frame ) ) );
+		}
+	}
+}
+
+
+
 void TestEffects::handDrawingSettings()
 {
 	if ( !ready )
