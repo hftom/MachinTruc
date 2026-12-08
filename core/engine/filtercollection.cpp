@@ -68,9 +68,11 @@ FilterCollection::FilterCollection()
 	videoTransitions.append( FilterEntry( "colors", "GLMix", tr("Crossfade"), &Maker<GLMix>::make ) );
 	videoTransitions.append( FilterEntry( "colors", "GLPush", tr("Push"), &Maker<GLPush>::make ) );
 	videoTransitions.append( FilterEntry( "colors", "GLCover", tr("Cover"), &Maker<GLCover>::make ) );
+	videoTransitions.append( FilterEntry( "colors", "GLWipe", tr("Wipe"), &Maker<GLWipe>::make ) );
 	videoTransitions.append( FilterEntry( "colors", "GLHardCut", tr("Hard cut"), &Maker<GLHardCut>::make ) );
 	videoTransitions.append( FilterEntry( "colors", "GLFadeOutIn", tr("Fade out in"), &Maker<GLFadeOutIn>::make ) );
 	videoTransitions.append( FilterEntry( "colors", "GLFrostedGlass", tr("Frosted glass"), &Maker<GLFrostedGlass>::make ) );
+	videoTransitions.append( FilterEntry( "colors", "GLCrossZoom", tr("Cross zoom"), &Maker<GLCrossZoom>::make ) );
 	videoTransitions.append( FilterEntry( "colors", "GLZoomIn", tr("Zoom in"), &Maker<GLZoomIn>::make ) );
 
 	// audio filters

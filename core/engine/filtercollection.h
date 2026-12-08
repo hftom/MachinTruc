@@ -52,6 +52,8 @@
 #include "vfx/glmix.h"
 #include "vfx/glpush.h"
 #include "vfx/glcover.h"
+#include "vfx/glwipe.h"
+#include "vfx/glcrosszoom.h"
 #include "vfx/glfadeoutin.h"
 #include "vfx/glfrostedglass.h"
 #include "vfx/glhardcut.h"

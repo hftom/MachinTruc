@@ -10,6 +10,7 @@ GLMix::GLMix( QString id, QString name ) : GLFilter( id, name )
 	mix->graph.keys.append( AnimationKey( AnimationKey::CURVE, 0, 1 ) );
 	mix->graph.keys.append( AnimationKey( AnimationKey::CURVE, 1, 0 ) );
 	mix->hidden = true;
+	addCurveParameter();
 }
 
 

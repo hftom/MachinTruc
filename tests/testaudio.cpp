@@ -13,6 +13,7 @@
 #include "afx/audionormalize.h"
 #include "engine/audioanalysis.h"
 
+#include "afx/audiocrossfade.h"
 #include "testaudio.h"
 #include "testutil.h"
 
@@ -309,4 +310,80 @@ void TestAudio::denoiseLowersTheNoise()
 	QVERIFY2( reduction > 8, qPrintable( QString::number( reduction ) ) );
 	// the tone stays
 	QVERIFY( fabs( rmsDb( o, 3, 5 ) - rmsDb( s, 3, 5 ) ) < 1 );
+}
+
+
+
+// the gains of the two sounds of a crossfade at a part of its length (0 to 1): A is a constant 1 and B is silent, then the other way
+static void crossfadeGains( int law, int curve, double fraction, double &a, double &b )
+{
+	AudioCrossFade f( "AudioCrossFade", "c" );
+	set( f, "law", law );
+	set( f, "curve", curve );
+	f.setPosition( 0 );
+	f.setLength( 2 * MICROSECOND );
+	double pts = fraction * (2 * MICROSECOND - Filter::getFrameDuration());
+	double *outs[2] = { &a, &b };
+	for ( int which = 0; which < 2; ++which ) {
+		Frame one, zero, out;
+		Frame *frames[3] = { &one, &zero, &out };
+		for ( int k = 0; k < 3; ++k ) {
+			frames[k]->setAudioFrame( CHANNELS, RATE, 4, CHUNK, pts );
+			frames[k]->profile.setAudioChannels( CHANNELS );
+			frames[k]->profile.setAudioSampleRate( RATE );
+			frames[k]->setAudioSamples( CHUNK );
+		}
+		float *p1 = (float*)one.data();
+		float *p0 = (float*)zero.data();
+		for ( int i = 0; i < CHUNK * CHANNELS; ++i ) {
+			p1[i] = 1.0f;
+			p0[i] = 0.0f;
+		}
+		if ( which == 0 )
+			f.process( &one, one.getBuffer(), &zero, zero.getBuffer(), out.getBuffer(), NULL );
+		else
+			f.process( &zero, zero.getBuffer(), &one, one.getBuffer(), out.getBuffer(), NULL );
+		*outs[which] = ((float*)out.data())[0];
+	}
+}
+
+
+
+void TestAudio::crossfadeLaws()
+{
+	double a, b;
+	// by default the power is constant: the middle is not lower
+	{
+		AudioCrossFade usual( "AudioCrossFade", "c" );
+		usual.setPosition( 0 );
+		usual.setLength( 2 * MICROSECOND );
+		foreach ( Parameter *p, usual.getParameters() ) {
+			if ( p->id == "law" )
+				QCOMPARE( p->value.toInt(), 1 );
+		}
+	}
+	// smooth, constant amplitude, as it was: from the first sound to the second one
+	crossfadeGains( 0, 0, 0, a, b );
+	QVERIFY( fabs( a - 1 ) < 1e-6 && fabs( b ) < 1e-6 );
+	crossfadeGains( 0, 0, 1, a, b );
+	QVERIFY( fabs( a ) < 1e-3 && fabs( b - 1 ) < 1e-3 );
+	crossfadeGains( 0, 0, 0.5, a, b );
+	QVERIFY( fabs( a - 0.5 ) < 1e-3 && fabs( a + b - 1 ) < 1e-6 );
+	// the curve: straight, or smooth, a quarter of the way
+	crossfadeGains( 0, 1, 0.25, a, b );
+	QVERIFY( fabs( a - 0.75 ) < 1e-3 );
+	crossfadeGains( 0, 0, 0.25, a, b );
+	QVERIFY( fabs( a - (1 - (1 - cos( M_PI / 4 )) / 2) ) < 1e-3 );
+	// slow start: the first sound hardly goes down at first, slow end: it goes down fast
+	crossfadeGains( 0, 2, 0.25, a, b );
+	double slowStart = a;
+	crossfadeGains( 0, 3, 0.25, a, b );
+	QVERIFY( slowStart > 0.75 && a < 0.75 );
+	// constant power: no dip of the middle
+	for ( double x : { 0.0, 0.2, 0.5, 0.8, 1.0 } ) {
+		crossfadeGains( 1, 1, x, a, b );
+		QVERIFY2( fabs( a * a + b * b - 1 ) < 1e-3, qPrintable( QString::number( x ) ) );
+	}
+	crossfadeGains( 1, 1, 0.5, a, b );
+	QVERIFY( fabs( a - sqrt( 0.5 ) ) < 1e-3 );
 }

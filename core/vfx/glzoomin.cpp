@@ -18,6 +18,7 @@ GLZoomIn::GLZoomIn( QString id, QString name ) : GLSize( id, name )
 	sizePercent->graph.keys.append( AnimationKey( AnimationKey::CURVE, 1, 100.0 / sizePercent->max.toDouble() ) );
 	rotateAngle->graph.keys.append( AnimationKey( AnimationKey::CURVE, 0, (getParamValue( rotateStart ).toDouble() / (rotateAngle->max.toDouble() - rotateAngle->min.toDouble())) ) );
 	rotateAngle->graph.keys.append( AnimationKey( AnimationKey::CURVE, 1, 0 ) );
+	addCurveParameter();
 }
 
 

@@ -11,6 +11,7 @@ GLPush::GLPush( QString id, QString name ) : GLFilter( id, name )
 	vertical = addBooleanParameter( "vertical", tr("Vertical"), 0 );
 	direction = addBooleanParameter( "direction", tr("Opposite direction"), 0 );
 	motionBlur = addParameter( "motionBlur", tr("Motion blur:"), Parameter::PDOUBLE, 0.5, 0.0, 1.0, false );
+	addCurveParameter();
 }
 
 

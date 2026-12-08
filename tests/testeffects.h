@@ -15,6 +15,10 @@ private slots:
 	void everyVideoFilterRenders();
 	void everyDemonstrationShowsSomething();
 	void everySoundDemonstrationHasItsFiles();
+	void wipeStartsAndEndsOnThePictures();
+	void crossZoomStartsAndEndsOnThePictures();
+	void fadeGoesToTheColor();
+	void transitionCurve();
 	void everyTransitionRenders();
 	void renderingKeepsTheSettings();
 	void creditsScrollThroughTheirSlices();

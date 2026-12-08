@@ -14,6 +14,7 @@ GLFrostedGlass::GLFrostedGlass( QString id, QString name ) : GLFilter( id, name 
 	mixAmount->graph.keys.append( AnimationKey( AnimationKey::CURVE, 0, 1 ) );
 	mixAmount->graph.keys.append( AnimationKey( AnimationKey::CURVE, 1, 0 ) );
 	mixAmount->hidden = true;
+	addCurveParameter();
 }
 
 

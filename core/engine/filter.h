@@ -83,6 +83,12 @@ protected:
 	void prependLastParameter();
 	void removeParameters( QList<Parameter*> *params );
 
+	// The way the move of a transition is eased, for those which move by a hidden animation: it is smooth (the cosine) by
+	// default, or linear, or slow at the start, or slow at the end. It is added last, to be shown with the other parameters.
+	Parameter* addCurveParameter();
+	// what the choice makes of a progress from 0 to 1
+	double ease( double x );
+
 	QVariant getParamValue( Parameter *param, double pts = 0 );
 	double getNormalizedTime( double pts );
 	double getAnimationTime( double pts );
@@ -90,6 +96,7 @@ protected:
 private:
 	static double frameDuration;
 	QList<Parameter*> parameters;
+	Parameter *curve;
 	QString identifier, filterName;
 	double posInTrack, length;
 	double posOffset;

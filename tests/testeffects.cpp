@@ -247,6 +247,161 @@ void TestEffects::everyVideoFilterRenders()
 
 
 
+void TestEffects::wipeStartsAndEndsOnThePictures()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage first = picture(), second = picture().mirrored( true, true );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QSharedPointer<Filter> cut = fc->createVideoTransitionFilter( "GLHardCut" );
+	cut->setLength( MICROSECOND );
+	Chain reference( gl( cut ), first, &second );
+	reference.process( 0, true );
+	QImage a = reference.render();
+	reference.process( MICROSECOND, true );
+	QImage b = reference.render();
+	QVERIFY( a != b );
+	// whatever the shape, the angle and the softness
+	for ( int shape = 0; shape < 6; ++shape ) {
+		for ( double soft : { 0.0, 0.1, 1.0 } ) {
+			for ( double angle : { 0.0, 37.0, 90.0, 225.0 } ) {
+				QSharedPointer<Filter> f = fc->createVideoTransitionFilter( "GLWipe" );
+				QVERIFY( !f.isNull() );
+				f->setLength( MICROSECOND );
+				set( *f, "shape", shape );
+				set( *f, "softness", soft );
+				set( *f, "angle", angle );
+				Chain chain( gl( f ), first, &second );
+				chain.process( 0, true );
+				QVERIFY2( chain.render() == a, qPrintable( QString( "start: shape %1 soft %2 angle %3" ).arg( shape ).arg( soft ).arg( angle ) ) );
+				chain.process( MICROSECOND, true );
+				QVERIFY2( chain.render() == b, qPrintable( QString( "end: shape %1 soft %2 angle %3" ).arg( shape ).arg( soft ).arg( angle ) ) );
+				// in between, both are seen
+				chain.process( 0.5 * MICROSECOND, true );
+				QImage m = chain.render();
+				QVERIFY( m != a && m != b );
+			}
+		}
+	}
+	QVERIFY( glGetError() == GL_NO_ERROR );
+}
+
+
+
+void TestEffects::crossZoomStartsAndEndsOnThePictures()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage first = picture(), second = picture().mirrored( true, true );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QSharedPointer<Filter> cut = fc->createVideoTransitionFilter( "GLHardCut" );
+	cut->setLength( MICROSECOND );
+	Chain reference( gl( cut ), first, &second );
+	reference.process( 0, true );
+	QImage a = reference.render();
+	reference.process( MICROSECOND, true );
+	QImage b = reference.render();
+	// the coordinates are computed, the pictures can differ by a level
+	auto close = []( const QImage &x, const QImage &y ) {
+		int worst = 0;
+		for ( int j = 0; j < H; ++j )
+			for ( int i = 0; i < W; ++i ) {
+				QRgb p = x.pixel( i, j ), q = y.pixel( i, j );
+				worst = qMax( worst, qMax( qAbs( qRed( p ) - qRed( q ) ), qMax( qAbs( qGreen( p ) - qGreen( q ) ), qAbs( qBlue( p ) - qBlue( q ) ) ) ) );
+			}
+		return worst;
+	};
+	for ( double zoom : { 0.2, 0.6, 2.0 } ) {
+		for ( double blur : { 0.0, 1.0 } ) {
+			QSharedPointer<Filter> f = fc->createVideoTransitionFilter( "GLCrossZoom" );
+			QVERIFY( !f.isNull() );
+			f->setLength( MICROSECOND );
+			set( *f, "zoom", zoom );
+			set( *f, "blur", blur );
+			Chain chain( gl( f ), first, &second );
+			chain.process( 0, true );
+			QVERIFY2( close( chain.render(), a ) <= 2, qPrintable( QString( "start zoom %1 blur %2" ).arg( zoom ).arg( blur ) ) );
+			chain.process( MICROSECOND, true );
+			QVERIFY2( close( chain.render(), b ) <= 2, qPrintable( QString( "end zoom %1 blur %2" ).arg( zoom ).arg( blur ) ) );
+			chain.process( 0.5 * MICROSECOND, true );
+			QImage m = chain.render();
+			QVERIFY( close( m, a ) > 10 && close( m, b ) > 10 );
+		}
+	}
+	QVERIFY( glGetError() == GL_NO_ERROR );
+}
+
+
+
+void TestEffects::fadeGoesToTheColor()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage first = picture(), second = picture().mirrored( true, true );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	auto middle = [&]( const QVariant &color ) {
+		QSharedPointer<Filter> f = fc->createVideoTransitionFilter( "GLFadeOutIn" );
+		f->setLength( MICROSECOND );
+		if ( color.isValid() )
+			set( *f, "color", color );
+		Chain chain( gl( f ), first, &second );
+		chain.process( 0.5 * MICROSECOND, true );
+		return chain.render();
+	};
+	// in the middle the whole picture is the color, and it is opaque: what is under it is not seen
+	QImage black = middle( QVariant() ), white = middle( QColor( 255, 255, 255 ) ), red = middle( QColor( 255, 0, 0 ) );
+	for ( QPoint pt : { QPoint( 3, 3 ), QPoint( W / 2, H / 2 ), QPoint( W - 4, H - 4 ) } ) {
+		QRgb b = black.pixel( pt ), w = white.pixel( pt ), r = red.pixel( pt );
+		QCOMPARE( qAlpha( b ), 255 );
+		QVERIFY( qRed( b ) < 3 && qGreen( b ) < 3 && qBlue( b ) < 3 );
+		QCOMPARE( qAlpha( w ), 255 );
+		QVERIFY( qRed( w ) > 252 && qGreen( w ) > 252 && qBlue( w ) > 252 );
+		QVERIFY( qRed( r ) > 252 && qGreen( r ) < 3 && qBlue( r ) < 3 );
+	}
+}
+
+
+
+void TestEffects::transitionCurve()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage first = picture(), second = picture().mirrored( true, true );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	// how far from the first picture a quarter of the way: the straight line is further than the smooth curve
+	auto distance = [&]( int curve ) {
+		QSharedPointer<Filter> f = fc->createVideoTransitionFilter( "GLMix" );
+		f->setLength( MICROSECOND );
+		set( *f, "curve", curve );
+		Chain chain( gl( f ), first, &second );
+		chain.process( 0.25 * MICROSECOND, true );
+		QImage out = chain.render();
+		double sum = 0;
+		for ( int y = 0; y < H; y += 7 )
+			for ( int x = 0; x < W; x += 7 )
+				sum += qAbs( qGreen( out.pixel( x, y ) ) - qGreen( first.pixel( x, H - 1 - y ) ) );
+		return sum;
+	};
+	double smooth = distance( 0 ), linear = distance( 1 ), slowStart = distance( 2 ), slowEnd = distance( 3 );
+	QVERIFY( smooth > 0 );
+	QVERIFY( linear > smooth );
+	QVERIFY( slowStart < smooth );
+	QVERIFY( slowEnd > linear );
+	// every transition has it, and keeps it in the project
+	for ( int i = 0; i < fc->videoTransitions.count(); ++i ) {
+		QString id = fc->videoTransitions[i].identifier;
+		if ( id == "GLHardCut" )
+			continue;
+		QSharedPointer<Filter> f = fc->createVideoTransitionFilter( id );
+		bool found = false;
+		foreach ( Parameter *p, f->getParameters() )
+			found = found || p->id == "curve";
+		QVERIFY2( found, qPrintable( id ) );
+	}
+}
+
+
+
 void TestEffects::everyTransitionRenders()
 {
 	QImage first = picture(), second = picture().mirrored( true, true );

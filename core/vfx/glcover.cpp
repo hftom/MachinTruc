@@ -12,6 +12,7 @@ GLCover::GLCover( QString id, QString name ) : GLFilter( id, name )
 	direction = addBooleanParameter( "direction", tr("Opposite direction"), 0 );
 	uncover = addBooleanParameter( "uncover", tr("Uncover"), 0 );
 	motionBlur = addParameter( "motionBlur", tr("Motion blur:"), Parameter::PDOUBLE, 0.5, 0.0, 1.0, false );
+	addCurveParameter();
 }
 
 

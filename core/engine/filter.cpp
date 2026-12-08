@@ -1,13 +1,15 @@
 #include <math.h>
 
 #include <QDebug>
+#include <QCoreApplication>
 
 #include "filter.h"
 
 
 
 Filter::Filter( QString id, QString name )
-	: identifier( id ),
+	: curve( NULL ),
+	identifier( id ),
 	filterName( name ),
 	posInTrack( 0 ),
 	length( 0 ),
@@ -113,6 +115,28 @@ double Filter::getAnimationTime( double pts )
 
 
 
+// the key types of the choices of the curve
+static const int curveKeyTypes[] = { AnimationKey::CURVE, AnimationKey::LINEAR, AnimationKey::EASEIN, AnimationKey::EASEOUT };
+
+Parameter* Filter::addCurveParameter()
+{
+	// Filter is not a Q_OBJECT: the context is given
+	curve = addParameter( "curve", QCoreApplication::translate( "Curve", "Curve:" ), Parameter::PCHOICE, 0, 0,
+		QStringList() << QCoreApplication::translate( "Curve", "Smooth" ) << QCoreApplication::translate( "Curve", "Linear" )
+		<< QCoreApplication::translate( "Curve", "Slow start" ) << QCoreApplication::translate( "Curve", "Slow end" ), false );
+	return curve;
+}
+
+
+
+double Filter::ease( double x )
+{
+	int choice = curve ? qBound( 0, curve->value.toInt(), 3 ) : 0;
+	return AnimationKey::interpolate( curveKeyTypes[choice], 0.0, 1.0, qBound( 0.0, x, 1.0 ) );
+}
+
+
+
 QVariant Filter::getParamValue( Parameter *p, double pts )
 {
 	if ( !p->graph.keys.count() ) {
@@ -120,6 +144,14 @@ QVariant Filter::getParamValue( Parameter *p, double pts )
 	}
 	
 	double range = qAbs( -p->min.toDouble() + p->max.toDouble() );
+	if ( curve && p != curve && p->hidden && p->graph.keys.count() > 1 ) {
+		// a move of the transition: the choice gives the way it is eased between the keys
+		AnimationGraph eased = p->graph;
+		int type = curveKeyTypes[ qBound( 0, curve->value.toInt(), 3 ) ];
+		for ( int i = 0; i < eased.keys.count(); ++i )
+			eased.keys[i].keyType = type;
+		return (range * eased.valueAt( getAnimationTime( pts ) )) + p->min.toDouble();
+	}
 	return (range * p->graph.valueAt( getAnimationTime( pts ) )) + p->min.toDouble();
 }
 

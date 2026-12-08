@@ -14,6 +14,7 @@ private slots:
 	void equalizerFlatIsTransparent();
 	void equalizerGains();
 	void duckerLowersUnderVoice();
+	void crossfadeLaws();
 	void analysisMeasuresLoudness();
 	void normalizeReachesTheTarget();
 	void denoiseLowersTheNoise();

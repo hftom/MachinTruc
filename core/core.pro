@@ -53,6 +53,8 @@ SOURCES = \
 	vfx/glmix.cpp \
 	vfx/glpush.cpp \
 	vfx/glcover.cpp \
+	vfx/glwipe.cpp \
+	vfx/glcrosszoom.cpp \
 	vfx/glfrostedglass.cpp \
 	vfx/glhardcut.cpp \
 	vfx/gloverlay.cpp \
@@ -171,6 +173,8 @@ HEADERS = \
 	vfx/glmix.h \
 	vfx/glpush.h \
 	vfx/glcover.h \
+	vfx/glwipe.h \
+	vfx/glcrosszoom.h \
 	vfx/glfrostedglass.h \
 	vfx/glhardcut.h \
 	vfx/gloverlay.h \

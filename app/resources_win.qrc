@@ -33,6 +33,7 @@
     <file>shaders/clouds_input.frag</file>
     <file>shaders/contrast.frag</file>
     <file>shaders/cover.frag</file>
+    <file>shaders/cross_zoom.frag</file>
     <file>shaders/cut.frag</file>
     <file>shaders/defish.frag</file>
     <file>shaders/drop_shadow.frag</file>
@@ -85,6 +86,7 @@
     <file>shaders/warp_input.frag</file>
     <file>shaders/warp2_input.frag</file>
     <file>shaders/water.frag</file>
+    <file>shaders/wipe.frag</file>
   </qresource>
   <qresource prefix="movit_shaders">
     <file>movit_win_shaders/alpha_division_effect.frag</file>
