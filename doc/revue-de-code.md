@@ -1,0 +1,305 @@
+# Revue de code du projet (8 décembre 2026)
+
+Relecture de tout le code (hors `vidstab`) par cinq lectures parallèles : `core/vfx`,
+`core/engine`, `core/input` + `core/output` + `core/audioout` + `core/afx`, `app/gui`
+(+ filtres) et fichier projet, `app/timeline` + `app/animation`. Aucun code n'a été
+modifié : ce fichier est la liste de travail.
+
+Légende de confiance :
+- **vérifié** : le point a été recontrôlé dans le source après la relecture ;
+- **confirmé** : la relecture a lu le code et le défaut y est ;
+- **plausible** : le défaut est dans le code, mais le scénario utilisateur n'est pas reproduit.
+
+Les numéros de ligne sont ceux du commit `a92f675`.
+
+## Lots proposés pour commencer
+
+1. **Faciles et sûrs** : G6 (piste inchangée), M-Engine-5 (`|=`), G2 (validation du fichier projet),
+   G1 (descripteur GLCustom), M-Engine-2 (copie de `Transition`), M-Engine-3 (fuite de vignette),
+   le `lastMsg` masqué (M-Engine-4), `skipFrame` (G5).
+2. **Annulation** : paramètres bruts de l'effet Custom, clés marquées décalées, suppression de timeline.
+3. **Verrous et threads** : `scene->mutex` sur `addTrack`/`removeTrack`/`setProfile`/`loadPreview`,
+   `StabilizeCollection`, destructeurs sans `wait()`.
+4. **Décodage** : EAGAIN audio, `haveAudio`/`haveVideo`, `getAudioFrame` en fin de flux.
+5. **Divers mineurs** (liste en fin de fichier).
+
+---
+
+## Graves
+
+### G1. Deux clips Custom avec des shaders différents partagent la même chaîne — vérifié
+`core/vfx/glcustom.cpp:70-82`. Le descripteur est « GLCustom <version> », avec un compteur de
+version propre à chaque instance. Deux clips Custom ont donc le descripteur « GLCustom 1 » ; le
+compositeur (`composer.cpp` ~811, `currentDescriptor != movitChain.descriptor`) réutilise la chaîne
+construite avec l'autre shader.
+Correction : mettre un identifiant unique du texte du shader (hash) dans le descripteur.
+À la même occasion : dans `process()`, `ok |= ...` fait que l'échec d'un `set_float` est
+indétectable (`ok` commence à `true`).
+
+### G2. Fichier projet : numéro de piste, cycles, valeurs — vérifié (piste)
+`app/gui/projectfile.cpp:362-367` et `375-396`.
+- `Track<N>` n'est pas validé : `Track-1` donne `tracks[-1]` dans `Scene::canMove` →
+  `checkPlacement` (crash) ; `Track999999999` alloue autant de pistes ; une scène sans `Track` a 0 piste.
+- Aucune détection de cycle entre timelines (une timeline qui s'affiche elle-même) : récursion
+  infinie dans `Scene::shows`, dépassement de pile. Identifiants de scène en double non contrôlés non plus.
+- Les valeurs numériques lues ne sont pas validées : NaN, durées négatives, vitesse, fps NaN qui
+  passe les tests de plage.
+Correction : borner N (par exemple 0..99), vérifier les cycles au chargement, rejeter les NaN et valeurs négatives.
+
+### G3. Suppression d'une timeline : piles d'annulation des autres timelines
+`app/gui/topwindow.cpp:1742-1783` (`deleteTimeline`). Les piles d'annulation des autres timelines
+gardent des `Clip*` dont la `Source` est libérée par `~Scene` (les clips ne tiennent pas de
+référence à la source, `Source::timeline` n'est jamais remis à NULL). Undo ou redo ensuite :
+accès à de la mémoire libérée.
+Correction : vider les piles d'annulation concernées, ou garder une référence à la source.
+
+### G4. Annulation des paramètres de l'effet Custom — confirmé (pointeurs pendants)
+`app/timeline/undoeffectanim.h:12-60`, `undoeffectparam.h:12-70`, `timeline.cpp:2998-3000` et
+`3020-3032`, avec `core/vfx/glcustom.cpp:42-47` et `core/engine/filter.cpp:80-91`.
+`UndoEffectAnim`, `UndoEffectParam` et `AnimItem::committed` gardent des `Parameter*` bruts.
+`GLCustom::setCustomParams()` fait `removeParameters(&shaderParams)` (qui les `delete`) et en crée
+de nouveaux à chaque édition du texte du shader, et à l'annulation d'une telle édition.
+Scénario : curseur `//PARAM ... TRUE` modifié (ou animé) ; édition du texte du shader ; Ctrl+Z de
+l'édition ; Ctrl+Z encore : écriture dans de la mémoire libérée. `UndoEffectParam::mergeWith` et
+`setText` lisent aussi `param->name` d'une commande périmée.
+Correction : stocker l'identifiant (ou l'index) du paramètre et le filtre (pointeur partagé), et
+retrouver le `Parameter` à l'exécution de undo/redo ; ou faire que `setCustomParams` mette à jour
+sur place.
+
+### G5. Export qui plante après un aperçu en retard — plausible
+`core/engine/composer.cpp:92` (`discardFrame`), `518-524` et `541-565` (`skipFrame`),
+`core/engine/metronom.cpp:406`.
+`skipFrame` est un `int` écrit par trois threads. `discardFrame` est un slot en file (thread GUI).
+Aperçu en retard → `Metronom::runShow` émet `discardFrame(1)` à chaque image en retard ; pause ;
+`Composer::play(false)` tourne dans le thread GUI, donc les événements `discardFrame` sont livrés
+après la remise à 0 par le compositeur : `skipFrame = N > 0` reste. Un export lance un simple
+RENDERPLAY : les N premières images sont composées en `Frame::NONE`, sans FBO, et
+`Metronom::runRender` fait `f->fbo()->texture()` sur NULL. Le même compte périmé fait qu'un pas
+ou une recherche ultérieure envoie une image NONE au viewer (`runOneShot` ne teste pas le type).
+Correction : remettre `skipFrame` à 0 au démarrage de RENDERPLAY, ignorer `discardFrame` hors lecture
+ou en mode export, rendre `skipFrame` atomique, et faire que `runRender` libère les frames non GLTEXTURE.
+
+### G6. Déplacement vertical d'un clip sans commande d'annulation — vérifié
+`app/timeline/timeline.cpp:1013-1017` (avec `core/engine/scene.cpp:778-808`).
+`clipItemMoved()` conclut « rien ne s'est passé » avec `oldPos == c->position()`, sans regarder la
+piste. `Scene::move()` ne sort tôt que si position ET piste sont inchangées : un déplacement
+purement vertical est appliqué au modèle, mais sans `UndoClipMove`, sans `updateAfterEdit()` et sans
+rafraîchissement. Un undo ultérieur (commandes qui portent la piste 0) remet le clip dans la piste 0
+sans le retirer de la piste 1 : il est dans deux pistes, ou la transition d'un mauvais voisin est retirée.
+Scénario : Ctrl+glisser (le calage de 12 px est contourné) un clip tout droit vers la piste du dessous.
+Correction : `if (oldPos == c->position() && oldTrack == newTrack) { ...; return; }`, sinon empiler la
+commande et appeler `updateAfterEdit()`.
+
+---
+
+## Moyens
+
+### M-Engine-2. Le constructeur par copie de `Transition` partage les filtres — vérifié
+`core/engine/transition.cpp:24-31`, utilisé par `scene.cpp:187` (`duplicateClip`) et
+`Sampler::addTimeline` (`sampler.cpp:167`). Les `QSharedPointer` du filtre vidéo et audio sont
+partagés : dupliquer une timeline ou un clip qui porte une transition lie la copie à l'original
+(déplacer un clip décale la transition de l'autre ; courbe, couleur, direction modifiées des deux
+côtés). Correction : cloner les filtres comme `duplicateClip` le fait pour les effets
+(`FilterCollection` + `duplicateFilter`) ; ne garder le partage que là où `sceneSplitClip` en a besoin.
+Les `new Transition(t)` de `timeline.cpp` (annulations) en dépendent : à revoir ensemble.
+
+### M-Engine-3. Fuite de frames dans la vignette — vérifié
+`core/engine/thumbnailer.cpp:238-243`. La boucle de repli
+`for (...) f = input->getVideoFrame();` écrase `f` (≈ 26 fois) sans libérer ; chaque `Frame` garde un
+tampon plein format dans le pool. Correction : `delete f` avant de réaffecter.
+
+### M-Engine-4. `Composer::isPlaying()` : `lastMsg` masqué — vérifié
+`core/engine/composer.h:139` et `composer.cpp:99-102`, `222`. La variable locale `lastMsg` de
+`run()` masque le membre ; le membre n'est jamais écrit, donc `isPlaying()` ne renvoie que `playing`,
+qui n'est vrai qu'une fois RENDERSETPLAYBACKBUFFER traité. Après `Sampler::play(true, autreSens)`,
+un `wheelSeek` immédiat ne stoppe pas le compositeur et RENDERFRAMEBYFRAME s'exécute pendant que le
+Metronom tourne ; `videoFrames.isEmpty()` est lu sans verrou et `dequeue()` peut renvoyer NULL
+(`composer.cpp:277-286`). Correction : utiliser le membre (ou un drapeau « démarrage demandé ») ;
+tester le résultat de `dequeue()` au lieu de `isEmpty()`.
+
+### M-Engine-5. `Scene::changed(begin, end)` écrase `update` — vérifié
+`core/engine/scene.cpp:1102-1106` : `p->update = (test de plage)` peut effacer un `update = true`
+posé par `drain()`, `removeClip` ou `addClip` et pas encore consommé ; les index par piste restent
+périmés. Correction : `|=`.
+
+### M-Engine-6. Image dupliquée : profil périmé après RENDERUPDATE — confirmé (code)
+`core/engine/composer.cpp:311-326` et `937-941`. `dst` vient de `freeVideoFrames`, et
+`movitRender(update=true)` ne fait pas `setVideoFrame` : `dst->profile` est celui de l'ancien
+usage de la frame (ou 25 ips / 1280x720 par défaut) ; cette frame devient `lastFrame` et fournit la
+durée d'image à `RENDERSKIPBY` (`composer.cpp:299`), `Sampler::seekAfterShownFrame` (`sampler.cpp:509`)
+et `fromComposerSetPlaybackBuffer` (`sampler.cpp:618`). Un projet à 30 ips : après une modification
+d'effet en pause, un saut de N images tombe hors de la grille d'images. Correction :
+`dst->profile = f->profile` ou appeler `setVideoFrame`.
+
+### M-Engine-7. Verrous manquants — plausible
+- `Scene::addTrack` / `removeTrack` (`scene.cpp:1333-1355`), `Scene::setProfile` (`scene.cpp:78`),
+  `Sampler::loadPreview` (`sampler.cpp:403`, `413`) ne prennent pas `scene->mutex` alors que le
+  compositeur lit pistes, clips et profil sous ce verrou. Copie d'un `Profile` (QString) en
+  concurrence → crash possible ; `delete tracks.takeAt(i)` pendant que le compositeur tient le `Track*`.
+- `StabilizeCollection` (`stabilizecollection.cpp:197`, `getRaw`, `glstabilize.cpp:23-46`) : listes
+  sans verrou, `refcount` entier simple, `releaseRaw` appelé depuis `~GLStabilize`, donc depuis le
+  thread qui lâche la dernière référence (peut être le compositeur) ; `checkStabTimer.stop()` appelé
+  hors du thread propriétaire du timer.
+
+### M-Input-1. Audio : un seul `receive_frame` par paquet, EAGAIN = paquet jeté — plausible
+`core/input/ffdecoder.cpp:826-834`. En FFmpeg 6, `send_packet` renvoie EAGAIN tant qu'un paquet
+précédent n'est pas vidé ; le code jette alors le paquet et ne rappelle jamais `receive_frame` :
+le son du clip peut devenir muet jusqu'à la fin. (PCM, AAC, MP3 donnent normalement une frame par
+paquet ; codecs concernés non identifiés.) Correction : boucler sur `receive_frame` jusqu'à EAGAIN/EOF ;
+sur EAGAIN du `send`, appeler `receive_frame` puis réessayer le même paquet. Même vérification pour la
+vidéo (`ffdecoder.cpp:551-557`).
+
+### M-Input-2. `haveAudio` / `haveVideo` non initialisés, lecture arrière d'un fichier introuvable
+`core/input/ffdecoder.cpp:15-30`, `272-285` ; `core/input/input_ff.cpp:93-120`, `229-232`, `587-599`.
+Après un `ffOpen()` raté, les deux booléens sont aléatoires ou périmés ; la branche arrière de
+`seekTo` ne positionne pas `eofVideo`/`eofAudio` en cas d'échec. Fichier déplacé + lecture arrière :
+`getVideoFrame()` peut boucler à jamais dans `while (reorderedVideoFrames.queueEmpty()) usleep(1000)`,
+semaphore tenu, compositeur bloqué. Correction : initialiser `haveAudio`, `haveVideo`, `doYadif` dans
+le constructeur et en tête de `ffOpen()` ; positionner `eofVideo`/`eofAudio` dans `run()` si
+`!decoder->formatCtx` et dans la branche arrière de `seekTo`.
+
+### M-Input-3. `getAudioFrame` en fin de flux : débordement de tampon possible
+`core/input/input_ff.cpp:619-631`. Après `readable(nSamples) == false`, le code teste `eofAudio` et
+lit TOUS les échantillons en file avec `audioFrameList.read(f->data())`, alors que le tampon n'en
+contient que `nSamples`. Le thread de décodage peut ajouter la dernière frame puis positionner
+`eofAudio` entre les deux : débordement de tas (fenêtre étroite). Correction : retester
+`readable(nSamples)` après `eofAudio`, borner la lecture à `nSamples`, rendre `eofAudio`/`eofVideo` atomiques.
+
+### M-VFX-1. `GLZoomIn::process()` ignore `el`
+`core/vfx/glzoomin.cpp:60-110`. Utilise des listes membres remplies par ses propres effets
+(getMetronom) et non l'élément reçu : sortie de bornes ou crash si une chaîne est réutilisée pour
+deux transitions identiques.
+
+### M-VFX-2. `GLSize` : descripteur et `process()` ne calculent pas le zoom de la même façon
+`core/vfx/glsize.cpp:46` contre `103-107`. Le descripteur (`resizeActive`) se fonde sur un zoom en
+largeur, `process()` sur un zoom vertical dépendant du rapport d'aspect : une source plus haute que
+le projet (16:10 dans du 16:9) n'a pas l'effet de redimensionnement ajouté.
+
+### M-VFX-3. Sous-titres : longues répliques qui disparaissent
+`core/vfx/subtitles.cpp:94-103`. `indexAt()` ne remonte que de 4 entrées : une réplique longue
+disparaît si 4 autres débutent pendant sa durée.
+
+### M-GUI-1. `pumpUiEvents` pendant le chargement
+`app/gui/projectfile.cpp:9-12`, `topwindow.cpp:2172-2204`. `processEvents(AllEvents)` pendant le
+chargement permet de lancer Ouvrir ou Nouveau au milieu.
+
+### M-GUI-2. Shader GLCustom sauvé seulement par son nom
+`app/gui/xmlizer.cpp:222-253`. S'il manque à la réouverture, le shader par défaut le remplace en silence.
+
+### M-GUI-3. SAR hors plage écrit par la boîte de profil
+`projectprofiledialog` peut écrire un SAR hors de la plage 0,3 à 2 du chargeur (taille portrait sans
+changement de ratio) : le projet ne peut plus être rouvert.
+
+### M-GUI-4. Fichiers sources manquants retirés sans marquer le projet modifié
+Les clips sont silencieusement ignorés au chargement ; un Ctrl+S ensuite les efface définitivement.
+
+### M-Anim-1. Clés marquées décalées par `createKeyAt`
+`app/animation/animitem.cpp:158-176` (`createKeyAt`), `131-153` (`keyAtCursor`), appelants `1013`
+(`keyValueChanged`), `940` et `975` (`ovdUpdate`). `createKeyAt()` insère une clé sans décaler
+`marked` (indices) : les halos sont sur les anciennes clés, mais copier, supprimer, couper, déplacer
+en groupe et les boutons d'interpolation agissent sur les indices de `marked`, donc sur d'autres clés.
+Scénario : marquer les clés 2 et 3 (Ctrl+clic), taper une valeur sur une image sans clé : insertion à
+l'index 1. Correction : décaler `marked` (indices ≥ pos, +1) puis `setMarks()`, ou `clearMarks()`.
+
+---
+
+## Mineurs
+
+### Fuites et durée de vie
+- `core/input/input_image.cpp:64-80` : `exif_data_new_from_file()` jamais libéré (`exif_data_unref`).
+- `core/input/ffdecoder.cpp:174-178` : `AudioFrame` de `probe()` fuit si `decodeAudio` échoue.
+- `core/engine/metronom.cpp:429-445`, `464-481` (`runRender`) : si `glMapBuffer` renvoie NULL ou
+  `av_malloc` échoue, `pendingFrame` est perdue (fuite de la frame et de son FBO, `freeVideoFrames`
+  diminue ; après une dizaine d'échecs, le compositeur n'a plus de frame libre : export bloqué).
+- `app/timeline/timeline.cpp:1647-1666` : `addSelectionToTimeline` ne supprime pas le clip courant
+  quand `canMove` échoue (échec silencieux de surcroît).
+- `app/timeline/timeline.cpp:708-720` : changement de vitesse, `new Transition(tail)` jamais supprimé
+  (et à cause du partage des filtres, une référence de filtre fuit).
+- `~ClipViewItem` ne supprime pas sa vue de transition (code commenté) : barre verte orpheline avec un
+  zoom très éloigné (`timeline.cpp:839-869` avec `clipviewitem.cpp:106-111`).
+- `~InputImage` et `~OutputFF` (`input_image.cpp:29-35`, `output_ff.cpp:34-37`) ne font pas de `wait()` :
+  un `QThread` détruit en cours d'exécution est un `qFatal` ; `~InputImage` supprime aussi le sémaphore utilisé.
+
+### Concurrence
+- `core/output/common_ff.cpp:21-24` : `initFFmpeg()` met `initDone = true` avant de remplir les listes de
+  codecs, depuis plusieurs threads (`std::call_once` ou verrou). Idem, bénin : `Spectrum::window()`.
+- `Sampler::getInput()` réutilise des entrées sans arrêter leur thread ; `setProfile` écrit `outProfile`
+  (QString) pendant que l'ancien thread de décodage tourne (`input_ff.h:229-233`, `sampler.cpp:785-842`).
+  Arrêter le thread dans `setProfile` ou déplacer le travail dans `osp()` après `play(false)`.
+
+### Décodage et son
+- `swr_init()` non vérifié ; `swr` reconstruit seulement quand le nombre de canaux change, pas pour un
+  changement de format ou de fréquence (`ffdecoder.cpp:338-360`, `856-861`).
+- Queue de `swr` en fin de fichier écrite avec `writeDone(0, ...)` donc `bufPts = 0` : la dérive la jette ;
+  le décodeur audio n'est jamais vidé (paquet NULL) en fin de flux (`ffdecoder.cpp:815-820` avec
+  `input_ff.cpp:300-306`). Impact d'environ 1 ms.
+- Dérive audio (`input_ff.cpp:286-306`) : seuil de 100 ms (un décalage audio/vidéo inférieur n'est jamais
+  corrigé) ; la branche « dropping samples » raccourcit la frame par la fin au lieu du début et n'avance
+  ni `bufOffset` ni `bufPts`.
+- `core/input/input_image.cpp:107-120`, `168` : image `Format_RGB888` copiée avec le remplissage de ligne
+  sur 4 octets, déclarée `Frame::RGB` compactée : image décalée ligne par ligne si la largeur n'est pas un
+  multiple de 4. Convertir en RGBA8888/RGB32 ou copier ligne par ligne.
+- `core/input/input_glsl.cpp:75` : `sourceName.replace("GLSL_", "")` modifie le membre ; travailler sur une copie.
+- `core/engine/bufferpool.h:71-75` : `MemChunk::getBuffer` calcule le nombre de tranches en `float` (erreur
+  d'arrondi au-delà de 16 Mio) ; une demande de plus de 128 tranches ne tient jamais (`Frame::data()` NULL).
+  Division entière avec arrondi supérieur ; chunk dédié ou échec propre.
+
+### Interface
+- `core/videoout/videowidget.cpp:322-332`, `507-522` : `lastImage()` déréférence `fbo()` sans test ;
+  le test SCALE de `mouseMoveEvent` lit `ovdPoints[0..3]` sans vérifier `count() >= 4`.
+- `app/gui/renderingdialog.cpp` : le nom de sortie perd ce qui suit le dernier point (« clip_v1.2 » donne
+  « clip_v1.mp4 ») et le test d'écrasement porte sur le nom abîmé ; pas de garde pour une plage vide
+  (`encodeLength <= 0`, ETA infinie ou NaN).
+- La boîte de profil change silencieusement les fps et SAR inhabituels en préréglages à l'OK ; ses
+  listes de couleurs annoncent à tort des substitutions.
+- `projectclipspage` : « Propriétés de la source » agit sur `currentItem` et non sur l'élément du clic droit
+  en sélection multiple.
+- `core/vfx/gltitle.cpp:149-153` : la clé de cache ignore `inDuration`/`outDuration`/`length` pour le
+  style CENTERED (l'état renvoie le temps).
+- `gltext.h`/`glvideotext.cpp` : `setText` avec un texte vide laisse `currentImage` NULL → déréférencement
+  dans `set_gl_state`.
+- `core/vfx/glcustom.cpp` : `//PARAM:editor:` entre en collision avec un identifiant de paramètre réservé.
+
+### Animation et timeline
+- `app/animation/animitem.cpp:1321-1330` (`itemMove`) : le calage `newX = qMax(lo, qMin(hi, snap))` n'a pas
+  de garde `lo <= hi` (contrairement à `mouseDoubleClickEvent`, ligne 1371). Avec des clés plus proches que
+  2 px, l'ordre des clés se casse (x non trié, `valueAt()` et `paintGraph` se trompent, x croisés ou
+  dupliqués enregistrés). Si `lo > hi`, ne pas déplacer en temps ; même garde pour les clés synchronisées.
+- `app/animation/animitem.cpp:791-807`, `813-864`, `101` (`keyDragStarted`, `eventFilter`, `setCursorPos`) :
+  `draggedKey`/`draggingKey` ne sont remis à zéro que dans `keyReleased()`. Si la clé tenue est supprimée
+  (Suppr, Ctrl+X) ou reconstruite (Ctrl+Z → `buildKeys`) pendant le glisser, `draggingKey` reste vrai
+  (le curseur de l'éditeur se fige) et `draggedKey` pend (déréférencé à l'appui suivant sur Ctrl/Maj).
+  Remettre à zéro dans `removeKey` et `buildKeys`.
+- `app/timeline/timeline.cpp:377-383`, `443-459`, `2109-2114`, `1636-1638` et d'autres : pendant les
+  250 ms d'animation du zoom, les conversions pixel → temps utilisent le zoom cible (`cursor->x() * zoom`)
+  alors que items et curseur sont en unités de `currentZoom` (`playheadTime()` est correct). Découpage ou
+  ajout lancé juste après un zoom : temps décalé du rapport `currentZoom/zoom`. Terminer l'animation
+  (`setCurrentZoom(zoom)`) avant une édition, ou utiliser `shownZoom()`.
+
+---
+
+## Contrôlé et jugé sain
+
+- Boucle `send_frame`/`receive_packet` et vidage de l'encodeur de sortie ; vidage par paquet NULL du
+  décodage vidéo ; files Yadif ; tailles de `copyYUVPlanar` (impairs, 10 et 12 bits) ; verrous du callback
+  SDL ; `AudioFrameList` ; tous les filtres `afx` (pas d'écriture hors bornes ni d'état non initialisé).
+- Planification et exécution de `addTransitions()` ; calculs de ripple, trim et roll avec
+  `Scene::rippleLimit`, `canTrim`, `rollLimit` ; propriété mémoire de `UndoClipSplit`, `UndoClipAdd`,
+  `UndoClipRemove` ; collage et déplacement groupé des clés.
+
+## Non lus
+
+`core/engine/source.h`, `filter.h`, `parameter.h`, `filtercollection.h`, `cut.h/.cpp`, `util.h` ;
+`core/input/input_timeline.h`, `input_glsl.h`, `core/output/common_ff.h`, `core/videoout/videowidget.h` ;
+`app/timeline/trackmargin.cpp`, `selectwindowitem.*`, `timelinegraphicsview.h` et quelques petits en-têtes ;
+`topwindow.cpp` au-delà des extraits sur les pistes et la restauration des animations. Le côté GUI qui
+modifie les `Filter`/`Parameter` et son absence éventuelle de verrou contre les lectures du thread
+compositeur (`getParamValue`, `AnimationGraph::valueAt`) n'a pas été vérifié. `vidstab` est exclu.
+
+## Décisions à prendre (hors défauts)
+
+- Loi par défaut du fondu audio pour les anciens projets (puissance constante ou linéaire).
+- `WheelGuard`.
+- Le compositeur devrait finir de produire l'audio quand la vidéo atteint la fin de la scène : le son
+  d'un export peut finir quelques images trop tôt.
+- Nits de `addTransitions` : macro d'annulation, compteur « made », message de problème.
