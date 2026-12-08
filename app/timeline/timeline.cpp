@@ -1010,7 +1010,8 @@ void Timeline::clipItemMoved( ClipViewItem *clip, QPointF clipStartMouse, bool m
 		scene->move( c, oldTrack, clip->getPosition(), newTrack );
 	}
 	
-	if (oldPos == c->position()) {
+	// the track can change alone
+	if (oldPos == c->position() && oldTrack == newTrack) {
 		if (oldTrans) delete oldTrans;
 		if (oldTail) delete oldTail;
 		return;

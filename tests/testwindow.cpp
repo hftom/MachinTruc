@@ -190,12 +190,13 @@ bool TestWindow::viewsAgree()
 
 
 
-void TestWindow::drag( Clip *clip, int edge, double seconds, Qt::KeyboardModifiers modifiers )
+void TestWindow::drag( Clip *clip, int edge, double seconds, Qt::KeyboardModifiers modifiers, int toTrack )
 {
 	ClipViewItem *item = view( clip );
 	QPointF local( edge == 2 ? item->rect().width() - 2 : (edge == 1 ? 2 : item->rect().width() / 2), item->rect().height() / 2 );
 	QPointF from = item->mapToScene( local );
 	double pixels = seconds * SECONDS / get()->timeline->zoom;
+	double down = toTrack < 0 ? 0 : get()->timeline->tracks.at( toTrack )->sceneBoundingRect().center().y() - from.y();
 	// not taken for a double click
 	item->lastTime = QDateTime::currentDateTime().addSecs( -10 );
 
@@ -210,7 +211,7 @@ void TestWindow::drag( Clip *clip, int edge, double seconds, Qt::KeyboardModifie
 		QGraphicsSceneMouseEvent move( QEvent::GraphicsSceneMouseMove );
 		move.setButtons( Qt::LeftButton );
 		move.setModifiers( modifiers );
-		move.setScenePos( from + QPointF( pixels * i / 20, 0 ) );
+		move.setScenePos( from + QPointF( pixels * i / 20, down * i / 20 ) );
 		item->mouseMoveEvent( &move );
 	}
 	QGraphicsSceneMouseEvent release( QEvent::GraphicsSceneMouseRelease );

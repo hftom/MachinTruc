@@ -217,6 +217,23 @@ void TestEditing::moveAllTracksWithTransitions()
 
 
 
+void TestEditing::moveToAnotherTrackAtTheSameTime()
+{
+	// used to change the track without a command to undo it
+	Clips t;
+	// track 1 is free from 25 to 60
+	drag( t.c, 0, 0, Qt::ControlModifier, 1 );
+	CHECK_LAYOUT( "0+20(100) 20+20(100)", "10+15(100) 50+20(100) 60+20(100)" );
+	undo();
+	CHECK_LAYOUT( START0, START1 );
+	redo();
+	CHECK_LAYOUT( "0+20(100) 20+20(100)", "10+15(100) 50+20(100) 60+20(100)" );
+	undo();
+	CHECK_LAYOUT( START0, START1 );
+}
+
+
+
 void TestEditing::rightClickDuringADrag()
 {
 	Clips t;

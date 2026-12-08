@@ -78,7 +78,7 @@ ou une recherche ultérieure envoie une image NONE au viewer (`runOneShot` ne te
 Correction : remettre `skipFrame` à 0 au démarrage de RENDERPLAY, ignorer `discardFrame` hors lecture
 ou en mode export, rendre `skipFrame` atomique, et faire que `runRender` libère les frames non GLTEXTURE.
 
-### G6. Déplacement vertical d'un clip sans commande d'annulation — vérifié
+### G6. Déplacement vertical d'un clip sans commande d'annulation — vérifié, CORRIGÉ
 `app/timeline/timeline.cpp:1013-1017` (avec `core/engine/scene.cpp:778-808`).
 `clipItemMoved()` conclut « rien ne s'est passé » avec `oldPos == c->position()`, sans regarder la
 piste. `Scene::move()` ne sort tôt que si position ET piste sont inchangées : un déplacement
@@ -86,8 +86,9 @@ purement vertical est appliqué au modèle, mais sans `UndoClipMove`, sans `upda
 rafraîchissement. Un undo ultérieur (commandes qui portent la piste 0) remet le clip dans la piste 0
 sans le retirer de la piste 1 : il est dans deux pistes, ou la transition d'un mauvais voisin est retirée.
 Scénario : Ctrl+glisser (le calage de 12 px est contourné) un clip tout droit vers la piste du dessous.
-Correction : `if (oldPos == c->position() && oldTrack == newTrack) { ...; return; }`, sinon empiler la
-commande et appeler `updateAfterEdit()`.
+Correction faite : `if (oldPos == c->position() && oldTrack == newTrack) { ...; return; }`, sinon la
+commande est empilée. Test : `TestEditing::moveToAnotherTrackAtTheSameTime` (le helper `drag` accepte
+maintenant une piste d'arrivée).
 
 ---
 

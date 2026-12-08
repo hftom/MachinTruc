@@ -43,8 +43,9 @@ namespace TestWindow
 	// whether what is drawn is what the engine has
 	bool viewsAgree();
 
-	// drag a clip by seconds; edge: 0 its middle, 1 its start, 2 its end
-	void drag( Clip *clip, int edge, double seconds, Qt::KeyboardModifiers modifiers = Qt::NoModifier );
+	// drag a clip by seconds; edge: 0 its middle, 1 its start, 2 its end;
+	// toTrack, if not -1, is the track the mouse ends on
+	void drag( Clip *clip, int edge, double seconds, Qt::KeyboardModifiers modifiers = Qt::NoModifier, int toTrack = -1 );
 	void select( Clip *clip, bool more = false );
 	void pressDelete( Qt::KeyboardModifiers modifiers = Qt::NoModifier );
 	void selectSource( Source *source );

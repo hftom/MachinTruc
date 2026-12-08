@@ -15,6 +15,7 @@ private slots:
 	void rippleTrimKeepsTransitions();
 	void moveAllTracks();
 	void moveAllTracksWithTransitions();
+	void moveToAnotherTrackAtTheSameTime();
 	void rightClickDuringADrag();
 	void roll();
 	void slip();
