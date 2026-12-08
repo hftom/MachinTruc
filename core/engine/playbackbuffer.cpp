@@ -140,6 +140,13 @@ void PlaybackBuffer::releasedVideoFrame( Frame *f )
 		skipPts = -1;
 		return;
 	}
+
+	// A picture with a timeline shown inside has a texture which the next pictures draw over: kept, going back to it (the steps back after steps
+	// forward) would show the last one drawn, and the inputs would start where the kept pictures end. It is made again then.
+	if ( f->sample && f->sample->hasTextureFrames() ) {
+		f->release();
+		return;
+	}
 	
 	if ( backward ) {
 		for ( int i = 0; i < videoSamples.count(); ++i ) {

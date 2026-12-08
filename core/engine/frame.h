@@ -220,6 +220,14 @@ public:
 	~ProjectSample() {
 		clear();
 	}
+	// A timeline shown inside is a texture drawn for one picture and used for the next ones: it can not be kept for later.
+	bool hasTextureFrames() const {
+		foreach ( FrameSample *fs, frames ) {
+			if ( (fs->frame && fs->frame->type() == Frame::GLTEXTURE) || (fs->transitionFrame.frame && fs->transitionFrame.frame->type() == Frame::GLTEXTURE) )
+				return true;
+		}
+		return false;
+	}
 	void clear() {
 		while ( !frames.isEmpty() ) {
 			FrameSample *f = frames.takeFirst();

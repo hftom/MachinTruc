@@ -24,6 +24,7 @@ private slots:
 	void theLastPositionAskedWins();
 	void latePicturesToldTooLateAreNotCounted();
 	void playingAskedIsPlaying();
+	void steppingBackInANestedTimeline();
 	void soundIsFinishedWhenThePicturesEnd();
 	void redrawnPictureHasTheProfileOfTheProject();
 };

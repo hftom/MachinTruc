@@ -1068,3 +1068,80 @@ void TestPlayback::soundIsFinishedWhenThePicturesEnd()
 	p->sampler->slideSeek( 10 * SECONDS );
 	p->waitFrames( 1 );
 }
+
+
+
+// stepping back in a timeline which is a clip of another shows the picture of each step
+void TestPlayback::steppingBackInANestedTimeline()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	sampler->switchMode( true );
+	QTest::qWait( 300 );
+
+	QFile::copy( "test.mp4", "nestedvideo.mp4" );
+	InputFF probe;
+	Profile profile;
+	QVERIFY( probe.probe( "nestedvideo.mp4", &profile ) );
+	Source *video = new Source( InputBase::FFMPEG, "nestedvideo.mp4", profile );
+	Scene *inner = sampler->addTimeline();
+	inner->addClip( inner->createClip( video, 0, 0, 0.5 * SECONDS ), 0 );
+	Scene *direct = sampler->addTimeline();
+	direct->addClip( direct->createClip( video, 0, 0, 0.5 * SECONDS ), 0 );
+	Scene *outer = sampler->addTimeline();
+	Profile inside = sampler->getProfile();
+	inside.setStreamDuration( 0.5 * SECONDS );
+	inside.setStreamStartTime( 0 );
+	inside.setHasVideo( true );
+	inside.setHasAudio( false );
+	Source *nested = new Source( InputBase::TIMELINE, "timeline:steps", inside, "steps" );
+	nested->setTimeline( inner );
+	outer->addClip( outer->createClip( nested, 0, 0, 0.5 * SECONDS ), 0 );
+
+	p->readCorner = true;
+	QList<QRgb> colorsUp[2], colorsDown[2];
+	for ( int pass = 0; pass < 2; ++pass ) {
+		Scene *scene = pass ? outer : direct;
+		QVERIFY( sampler->selectTimeline( sampler->getSceneList().indexOf( scene ), 0 ) );
+		sampler->slideSeek( 0.04 * SECONDS, false );
+		p->waitFrames( 1 );
+		QTest::qWait( 300 );
+		QList<int> up, down;
+		p->take();
+		for ( int i = 0; i < 6; ++i ) {
+			sampler->wheelSeek( 1 );
+			p->waitFrames( 1 );
+			QTest::qWait( 100 );
+			up << p->lastShown;
+			colorsUp[pass] << p->quarters[0];
+		}
+		for ( int i = 0; i < 6; ++i ) {
+			sampler->wheelSeek( -1 );
+			p->waitFrames( 1 );
+			QTest::qWait( 100 );
+			down << p->lastShown;
+			colorsDown[pass] << p->quarters[0];
+		}
+	}
+	p->readCorner = false;
+	// the pictures of the steps back are those of the timeline itself, not the last one drawn
+	for ( int way = 0; way < 2; ++way ) {
+		QList<QRgb> &direct = way ? colorsDown[0] : colorsUp[0], &nested = way ? colorsDown[1] : colorsUp[1];
+		QCOMPARE( nested.count(), direct.count() );
+		for ( int i = 0; i < direct.count(); ++i ) {
+			QVERIFY2( qAbs( qRed( nested[i] ) - qRed( direct[i] ) ) < 6 && qAbs( qGreen( nested[i] ) - qGreen( direct[i] ) ) < 6
+				&& qAbs( qBlue( nested[i] ) - qBlue( direct[i] ) ) < 6,
+				qPrintable( QString( "%1 step %2: %3 instead of %4" ).arg( way ? "back" : "forward" ).arg( i ).arg( nested[i], 0, 16 ).arg( direct[i], 0, 16 ) ) );
+		}
+	}
+
+	// the others use the timeline they find
+	QVERIFY( sampler->selectTimeline( 0, 0 ) );
+	while ( sampler->getSceneList().count() > 1 )
+		sampler->removeTimeline( 1 );
+	sampler->slideSeek( 10 * SECONDS, false );
+	p->waitFrames( 1 );
+}
