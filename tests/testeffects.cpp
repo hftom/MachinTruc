@@ -289,6 +289,56 @@ void TestEffects::wipeStartsAndEndsOnThePictures()
 
 
 
+// the description of the resize and what is done must agree on the zoom, or the effect is left out where it is needed
+void TestEffects::resizeIsThereForAPictureTallerThanTheProject()
+{
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QSharedPointer<Filter> f = fc->createVideoFilter( "GLSize" );
+	QVERIFY( !f.isNull() );
+	GLFilter *size = (GLFilter*)f.data();
+	Profile project;
+	project.setVideoWidth( 1920 );
+	project.setVideoHeight( 1080 );
+	project.setVideoSAR( 1 );
+	auto described = [&]( int w, int h ) {
+		Frame frame;
+		frame.glWidth = w;
+		frame.glHeight = h;
+		frame.glSAR = 1;
+		frame.profile.setVideoWidth( w );
+		frame.profile.setVideoHeight( h );
+		return size->getDescriptor( 0, &frame, &project ).contains( "Resize" );
+	};
+	// the same size: nothing to do
+	QVERIFY( !described( 1920, 1080 ) );
+	// 16:10, as wide as the project: it is zoomed by its height to fit, so it is resized
+	QVERIFY( described( 1920, 1200 ) );
+	// narrower and as high as the project: it fits by its height, with no zoom
+	QVERIFY( !described( 1280, 1080 ) );
+	// smaller, wider: zoomed to fit by its width
+	QVERIFY( described( 1280, 720 ) );
+}
+
+
+
+// a transition which was not built (the chain is another one's) has nothing to set: it does not go out of its lists
+void TestEffects::zoomTransitionWithoutItsEffectsDoesNothing()
+{
+	GLZoomIn zoom( "GLZoomIn", "Zoom in" );
+	zoom.setLength( MICROSECOND );
+	Profile project;
+	project.setVideoWidth( 640 );
+	project.setVideoHeight( 360 );
+	project.setVideoSAR( 1 );
+	Frame first, second;
+	first.glWidth = second.glWidth = 640;
+	first.glHeight = second.glHeight = 360;
+	first.glSAR = second.glSAR = 1;
+	QCOMPARE( zoom.process( QList<Effect*>(), 0.5 * MICROSECOND, &first, &second, &project ), true );
+}
+
+
+
 void TestEffects::customParametersOutliveTheTextOfTheShader()
 {
 	GLCustom f( "GLCustom", "Custom" );

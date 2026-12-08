@@ -17,6 +17,7 @@ private slots:
 	void creditsJustifiedParagraph();
 	void creditsSliceIsTheSameAsTheWhole();
 	void creditsAreNotLimitedInLength();
+	void longSubtitleStaysWhileOthersCome();
 	void noCaptionDrawsNothing();
 };
 

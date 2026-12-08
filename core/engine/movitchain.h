@@ -85,6 +85,9 @@ public:
 	
 	QList<Effect*> effects;
 	QSharedPointer<GLFilter> filter;
+	// of a transition: the effects added in the chain for each of its pictures, which are those to set when the chain
+	// was built for another filter of the same kind
+	QList<Effect*> first, second;
 };
 
 

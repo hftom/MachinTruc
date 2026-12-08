@@ -27,6 +27,9 @@ public:
 	virtual QList<Effect*> getMovitEffects() = 0;
 	virtual QList<Effect*> getMovitEffectsFirst() { QList<Effect*> list; return list; }
 	virtual QList<Effect*> getMovitEffectsSecond() { QList<Effect*> list; return list; }
+	// The effects of the chain for each picture of a transition, before it is processed: the chain is shared by all the filters
+	// which have its description, and was built with the effects of one of them.
+	virtual void useMovitEffects( const QList<Effect*>& /*first*/, const QList<Effect*>& /*second*/ ) {}
 
 	virtual QString getDescriptor( double, Frame*, Profile* ) { return getIdentifier(); }
 	virtual QString getDescriptorFirst( double, Frame*, Profile* ) { return ""; }

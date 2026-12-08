@@ -863,7 +863,10 @@ void Composer::movitRender( Frame *dst, bool update, const RenderContext &rc )
 				for ( int l = 0; l < second.count(); ++l )
 					currentTrans = movitChain.chain->add_effect( second.at( l ) );
 
-				branchTrans->filters.append( new MovitFilter( el ) );
+				MovitFilter *transitionFilter = new MovitFilter( el );
+				transitionFilter->first = first;
+				transitionFilter->second = second;
+				branchTrans->filters.append( transitionFilter );
 				for ( int l = 0; l < el.count(); ++l )
 					current = movitChain.chain->add_effect( el.at( l ), current, currentTrans );
 			}
@@ -933,6 +936,7 @@ void Composer::movitRender( Frame *dst, bool update, const RenderContext &rc )
 				else
 					branchTrans->filters[k]->filter->process( branchTrans->filters[k]->effects, pts, sample->transitionFrame.frame, &projectProfile );
 			}
+			sample->transitionFrame.videoTransitionFilter->useMovitEffects( branchTrans->filters[k]->first, branchTrans->filters[k]->second );
 			sample->transitionFrame.videoTransitionFilter->process( branchTrans->filters[k]->effects, pts, f, sample->transitionFrame.frame, &projectProfile );
 		}
 		// overlay

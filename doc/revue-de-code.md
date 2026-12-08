@@ -226,7 +226,7 @@ en audio il reste le paquet courant (quatre refus de suite le font jeter, pour n
 test dédié : aucun fichier connu ne donne plusieurs trames par paquet ; les suites de décodage, de formats, de
 sortie et du son passent.
 
-### M-Input-2. `haveAudio` / `haveVideo` non initialisés, lecture arrière d'un fichier introuvable
+### M-Input-2. `haveAudio` / `haveVideo` non initialisés, lecture arrière d'un fichier introuvable, CORRIGÉ
 `core/input/ffdecoder.cpp:15-30`, `272-285` ; `core/input/input_ff.cpp:93-120`, `229-232`, `587-599`.
 Après un `ffOpen()` raté, les deux booléens sont aléatoires ou périmés ; la branche arrière de
 `seekTo` ne positionne pas `eofVideo`/`eofAudio` en cas d'échec. Fichier déplacé + lecture arrière :
@@ -235,26 +235,50 @@ semaphore tenu, compositeur bloqué. Correction : initialiser `haveAudio`, `have
 le constructeur et en tête de `ffOpen()` ; positionner `eofVideo`/`eofAudio` dans `run()` si
 `!decoder->formatCtx` et dans la branche arrière de `seekTo`.
 
-### M-Input-3. `getAudioFrame` en fin de flux : débordement de tampon possible
+Correction faite (`ffdecoder.cpp`, `input_ff.cpp`) : `haveAudio`, `haveVideo` et `doYadif` sont initialisés par le
+constructeur, `ffOpen()` remet les flux et les deux booléens à zéro dès son début (un fichier qui ne s'ouvre pas ne
+garde plus ce qu'avait le précédent), `run()` positionne `eofVideo` et `eofAudio` si le fichier a disparu, et la
+branche arrière de `seekTo` le fait aussi quand rien ne vient. Tests `TestInputFF::decoderStartsWithNothing` et
+`aFileWhichMovedIsReadBackwardWithoutWaiting` (celui-ci attend sans fin avec l'ancien code).
+
+### M-Input-3. `getAudioFrame` en fin de flux : débordement de tampon possible, CORRIGÉ
 `core/input/input_ff.cpp:619-631`. Après `readable(nSamples) == false`, le code teste `eofAudio` et
 lit TOUS les échantillons en file avec `audioFrameList.read(f->data())`, alors que le tampon n'en
 contient que `nSamples`. Le thread de décodage peut ajouter la dernière frame puis positionner
 `eofAudio` entre les deux : débordement de tas (fenêtre étroite). Correction : retester
 `readable(nSamples)` après `eofAudio`, borner la lecture à `nSamples`, rendre `eofAudio`/`eofVideo` atomiques.
 
-### M-VFX-1. `GLZoomIn::process()` ignore `el`
+Correction faite (`input_ff.cpp`, `input_ff.h`) : après `eofAudio`, `readable(nSamples)` est testé de nouveau
+(les derniers échantillons ont pu arriver entre les deux tests), la lecture est bornée à `nSamples`
+(`AudioFrameList::readUpTo`), et `eofVideo` / `eofAudio` sont atomiques. Test
+`TestInputFF::lastReadOfASoundIsBounded`.
+
+### M-VFX-1. `GLZoomIn::process()` ignore `el`, CORRIGÉ
 `core/vfx/glzoomin.cpp:60-110`. Utilise des listes membres remplies par ses propres effets
 (getMetronom) et non l'élément reçu : sortie de bornes ou crash si une chaîne est réutilisée pour
 deux transitions identiques.
 
-### M-VFX-2. `GLSize` : descripteur et `process()` ne calculent pas le zoom de la même façon
+Correction faite (`glfilter.h`, `movitchain.h`, `composer.cpp`, `glzoomin.cpp`) : la chaîne est partagée par tous les
+filtres qui ont sa description, et n'a pas été construite avec les effets de celui qui la traite. Le compositeur garde
+dans `MovitFilter` les effets ajoutés pour chaque image de la transition (`first`, `second`) et les donne au
+filtre (`useMovitEffects`) avant `process()` ; `GLZoomIn` s'en sert, et ne sort plus de ses listes si elles
+sont vides. Test `TestEffects::zoomTransitionWithoutItsEffectsDoesNothing`.
+
+### M-VFX-2. `GLSize` : descripteur et `process()` ne calculent pas le zoom de la même façon, CORRIGÉ
 `core/vfx/glsize.cpp:46` contre `103-107`. Le descripteur (`resizeActive`) se fonde sur un zoom en
 largeur, `process()` sur un zoom vertical dépendant du rapport d'aspect : une source plus haute que
 le projet (16:10 dans du 16:9) n'a pas l'effet de redimensionnement ajouté.
 
-### M-VFX-3. Sous-titres : longues répliques qui disparaissent
+Correction faite (`glsize.cpp`) : le descripteur calcule le zoom comme `process()` (par la hauteur pour une image plus
+étroite que le projet). Test `TestEffects::resizeIsThereForAPictureTallerThanTheProject` (échoue sans la
+correction).
+
+### M-VFX-3. Sous-titres : longues répliques qui disparaissent, CORRIGÉ
 `core/vfx/subtitles.cpp:94-103`. `indexAt()` ne remonte que de 4 entrées : une réplique longue
 disparaît si 4 autres débutent pendant sa durée.
+
+Correction faite (`subtitles.cpp`) : `indexAt()` remonte jusqu'à ce qu'une réplique ne puisse plus être affichée (une
+heure avant l'instant), au lieu de 4 entrées. Test `TestTitles::longSubtitleStaysWhileOthersCome`.
 
 ### M-GUI-1. `pumpUiEvents` pendant le chargement
 `app/gui/projectfile.cpp:9-12`, `topwindow.cpp:2172-2204`. `processEvents(AllEvents)` pendant le

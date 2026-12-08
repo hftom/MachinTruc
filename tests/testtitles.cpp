@@ -2,6 +2,7 @@
 #include <QPainter>
 
 #include "vfx/titlerenderer.h"
+#include "vfx/subtitles.h"
 
 #include "testtitles.h"
 
@@ -315,4 +316,27 @@ void TestTitles::creditsAreNotLimitedInLength()
 	// the end is there
 	QImage end = roll->draw( roll->height - H, H );
 	QVERIFY( drawnPixels( end ) > 0 );
+}
+
+
+
+// a long subtitle is shown while many short ones come and go
+void TestTitles::longSubtitleStaysWhileOthersCome()
+{
+	QString srt = "1\n00:00:00,000 --> 00:01:40,000\nThe long one\n\n";
+	for ( int i = 0; i < 8; ++i )
+		srt += QString( "%1\n00:00:%2,000 --> 00:00:%3,000\nShort %1\n\n" ).arg( i + 2 ).arg( 10 + 2 * i ).arg( 11 + 2 * i );
+	Subtitles subtitles;
+	QVERIFY( Subtitles::parse( srt, subtitles.entries ) );
+	QCOMPARE( subtitles.entries.count(), 9 );
+	// in the middle of the short ones, which are shown when they are there
+	QCOMPARE( subtitles.entries[subtitles.indexAt( 10.5 )].text, QString( "Short 2" ) );
+	// between two of them, and after all of them, the long one is the one shown
+	int between = subtitles.indexAt( 11.5 );
+	QVERIFY( between >= 0 );
+	QCOMPARE( subtitles.entries[between].text, QString( "The long one" ) );
+	int after = subtitles.indexAt( 50.0 );
+	QVERIFY( after >= 0 );
+	QCOMPARE( subtitles.entries[after].text, QString( "The long one" ) );
+	QCOMPARE( subtitles.indexAt( 101.0 ), -1 );
 }

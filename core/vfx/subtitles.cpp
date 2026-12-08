@@ -95,7 +95,10 @@ int Subtitles::indexAt( double time ) const
 {
 	// the latest started one which is not over
 	int i = std::upper_bound( entries.begin(), entries.end(), time, []( double t, const Entry &e ) { return t < e.start; } ) - entries.begin();
-	for ( int k = i - 1; k >= 0 && k >= i - 4; --k ) {
+	// A long one stays while others begin and end: back as far as one can still be shown. None lasts an hour, which
+	// stops the search where it could not find anything.
+	const double longest = 3600.0;
+	for ( int k = i - 1; k >= 0 && entries[k].start > time - longest; --k ) {
 		if ( time < entries[k].end )
 			return k;
 	}

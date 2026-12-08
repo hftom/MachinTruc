@@ -60,6 +60,9 @@ QString GLZoomIn::getDescriptorSecond( double pts, Frame *f, Profile *p )
 bool GLZoomIn::process( const QList<Effect*> &el, double pts, Frame *first, Frame *second, Profile *p )
 {
 	Q_UNUSED( el );
+	// nothing to set where the chain holds none of these effects
+	if ( getParamValue( inverse ).toInt() ? firstList.isEmpty() : secondList.isEmpty() )
+		return true;
 	
 	if ( getParamValue( inverse ).toInt() ) {
 		rotateAngle->graph.keys.last().y = getParamValue( rotateStart ).toDouble() / (rotateAngle->max.toDouble() - rotateAngle->min.toDouble());
@@ -98,6 +101,15 @@ QList<Effect*> GLZoomIn::getMovitEffects()
 	
 	list.append( e );
 	return list;
+}
+
+
+
+// the chain may have been built with the effects of another transition like this one
+void GLZoomIn::useMovitEffects( const QList<Effect*> &first, const QList<Effect*> &second )
+{
+	firstList = first;
+	secondList = second;
 }
 
 

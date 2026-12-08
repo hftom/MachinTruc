@@ -43,7 +43,9 @@ QString GLSize::getDescriptor( double pts, Frame *src, Profile *p )
 	QString s;
 	bool samesar = qAbs( p->getVideoSAR() - src->glSAR ) < 1e-3;
 
-	double zoom = p->getVideoWidth() / (double)src->glWidth * getParamValue( sizePercent ).toDouble() / 100.0;
+	// the zoom of process(): the picture fits the screen by its width, or by its height if it is the narrower one
+	bool narrower = (double)src->glWidth / (double)src->glHeight < p->getVideoWidth() / (double)p->getVideoHeight();
+	double zoom = (narrower ? p->getVideoHeight() / (double)src->glHeight : p->getVideoWidth() / (double)src->glWidth) * getParamValue( sizePercent ).toDouble() / 100.0;
 	if ( samesar && !sizePercent->graph.keys.count() && zoom == 1.0 ) {
 		resizeActive = false;
 	}

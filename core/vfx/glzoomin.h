@@ -16,6 +16,7 @@ public:
 	using GLSize::process;
 	bool process( const QList<Effect*>&, double pts, Frame *first, Frame *second, Profile *p );
 	QList<Effect*> getMovitEffects();
+	void useMovitEffects( const QList<Effect*> &first, const QList<Effect*> &second );
 	QList<Effect*> getMovitEffectsFirst();
 	QList<Effect*> getMovitEffectsSecond();
 	virtual QString getDescriptor( double pts, Frame *src, Profile *p );
