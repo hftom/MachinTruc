@@ -26,6 +26,7 @@ private slots:
 	void dragSeveralSources();
 	void trackHeight();
 	void customEffectWithParametersSurvivesDuplicateAndSplit();
+	void aCopyOfATransitionIsNotTheOriginal();
 	void addTransitionOnACut();
 	void addTransitionWithoutMuchMedia();
 	void addTransitionsOfASelectionOrAtThePlayhead();

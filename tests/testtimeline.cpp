@@ -398,3 +398,21 @@ void TestTimeline::removedClipsReleaseTheirInput()
 	QVERIFY( !one.isUsed() );
 	delete late;
 }
+
+
+
+// a change far from a player does not cancel what another one told it
+void TestTimeline::aFarChangeDoesNotCancelANearOne()
+{
+	Timeline3 t;
+	ScenePlayer far( t.scene );
+	far.pts = 50 * SECOND;
+	far.update = true;
+	t.scene->changed( 0, 2 * SECOND );
+	QVERIFY( far.update );
+	far.update = false;
+	t.scene->changed( 0, 2 * SECOND );
+	QVERIFY( !far.update );
+	t.scene->changed( 49 * SECOND, 51 * SECOND );
+	QVERIFY( far.update );
+}

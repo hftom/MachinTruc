@@ -184,7 +184,8 @@ Clip* Scene::duplicateClip(Clip *c)
 	nc->setFrameDuration( profile.getVideoFrameDuration() );
 	nc->setSpeed( c->getSpeed() );
 	Transition *t = c->getTransition();
-	nc->setTransition( t ? new Transition(t) : NULL );
+	// its own transition: the copy is not tied to the original
+	nc->setTransition( t ? t->clone() : NULL );
 	
 	FilterCollection *fc = FilterCollection::getGlobalInstance();
 	for ( int i = 0; i < c->videoFilters.count(); ++i ) {
@@ -1103,7 +1104,7 @@ void Scene::changed()
 void Scene::changed( double begin, double end )
 {
 	foreach ( ScenePlayer *p, players )
-		p->update = p->pts > begin - FORWARDLOOKUP && p->pts < end + FORWARDLOOKUP;
+		p->update = p->update || (p->pts > begin - FORWARDLOOKUP && p->pts < end + FORWARDLOOKUP);
 }
 
 

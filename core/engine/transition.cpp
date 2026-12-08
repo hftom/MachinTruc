@@ -32,6 +32,26 @@ Transition::Transition(Transition *trans)
 
 
 
+Transition* Transition::clone()
+{
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	Transition *t = new Transition( posInTrack, transitionLength );
+	t->setFrameDuration( frameDuration );
+	QSharedPointer<Filter> vf = fc->createVideoTransitionFilter( videoFilter->getIdentifier() );
+	if ( !vf.isNull() ) {
+		videoFilter->duplicateFilter( vf );
+		t->setVideoFilter( vf.staticCast<GLFilter>() );
+	}
+	QSharedPointer<Filter> af = fc->createAudioTransitionFilter( audioFilter->getIdentifier() );
+	if ( !af.isNull() ) {
+		audioFilter->duplicateFilter( af );
+		t->setAudioFilter( af.staticCast<AudioFilter>() );
+	}
+	return t;
+}
+
+
+
 void Transition::setVideoFilter( QSharedPointer<GLFilter> f )
 {
 	videoFilter = f;

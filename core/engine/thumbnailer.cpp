@@ -238,11 +238,18 @@ void Thumbnailer::makeThumb( ThumbRequest &request )
 		Frame *f = input->getVideoFrame();
 		if ( !f ) {
 			input->openSeekPlay( request.filePath, request.thumbPTS - MICROSECOND );
-			for ( int i = 0; i < request.profile.getVideoFrameRate() + 2; ++i )
-				f = input->getVideoFrame();
+			// the last picture which comes: each one holds a full size buffer, the ones which are passed are freed
+			for ( int i = 0; i < request.profile.getVideoFrameRate() + 2; ++i ) {
+				Frame *next = input->getVideoFrame();
+				if ( next ) {
+					delete f;
+					f = next;
+				}
+			}
 		}
 		// twice the icon size: tracks can be high
 		request.thumb = getSourceThumb( f, false, 2 );
+		delete f;
 		if ( !request.thumb.isNull() ) {
 			if ( cdThumbDir( dir ) ) {
 				request.thumb.save( dir.filePath( filename ) );

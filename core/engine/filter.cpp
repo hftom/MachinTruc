@@ -271,6 +271,8 @@ void Filter::duplicateFilter( QSharedPointer<Filter> f )
 		Parameter *p = params[i];
 		Parameter *p1 = pf[i];
 		p1->value = p->value;
+		// what the new filter has by default is replaced, not added to
+		p1->graph.keys.clear();
 		for ( int j = 0; j < p->graph.keys.count(); ++j ) {
 			p1->graph.keys.append( AnimationKey( p->graph.keys[j].keyType, p->graph.keys[j].x, p->graph.keys[j].y ) );
 		}

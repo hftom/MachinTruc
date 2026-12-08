@@ -18,6 +18,7 @@ private slots:
 	void jumpsStopAtTheZone();
 	void playersReadTheSameSceneApart();
 	void editsTellEveryPlayer();
+	void aFarChangeDoesNotCancelANearOne();
 	void removedClipsReleaseTheirInput();
 };
 

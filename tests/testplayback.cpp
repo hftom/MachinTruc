@@ -978,3 +978,21 @@ void TestPlayback::latePicturesToldTooLateAreNotCounted()
 	p->sampler->getMetronom()->setRenderMode( false );
 	QVERIFY( !composer->skipAllowed() );
 }
+
+
+
+// asking for the playback in the other direction goes by a message: the composer must be taken for playing meanwhile
+void TestPlayback::playingAskedIsPlaying()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	p->play( false );
+	QVERIFY( !p->sampler->composer->isPlaying() );
+	p->sampler->play( true, true );
+	QVERIFY( p->sampler->composer->isPlaying() );
+	// and once asked to stop, it is not any more
+	p->sampler->play( false );
+	QVERIFY( !p->sampler->composer->isPlaying() );
+}

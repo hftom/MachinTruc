@@ -142,7 +142,8 @@ private:
 	std::atomic<int> skipFrame;
 	// Whether the late display is to be caught up: only for the playback shown, not for a step, a seek or an export, which want every picture.
 	bool skipAllowed() const;
-	ItcMsg lastMsg;
+	// the message the thread of the composer is handling (its own copy, in run()), told to the other threads
+	std::atomic<int> msgNow;
 	QList<ItcMsg> itcMsgList;
 	QMutex itcMutex;
 

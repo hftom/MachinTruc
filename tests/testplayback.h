@@ -23,6 +23,7 @@ private slots:
 	void movingThePlayheadIsHeard();
 	void theLastPositionAskedWins();
 	void latePicturesToldTooLateAreNotCounted();
+	void playingAskedIsPlaying();
 };
 
 DECLARE_TEST(TestPlayback)

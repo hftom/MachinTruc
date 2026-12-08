@@ -10,7 +10,11 @@ class Transition
 {
 public:
 	Transition( double posInTrackPTS, double len );
+	// Shares its filters with the original: it is the same transition, as the history of the edits needs it (what it undoes or redoes is
+	// done on these filters). For another clip, another timeline, use clone().
 	Transition(Transition *trans);
+	// A copy of its own, with filters of its own which have the same settings.
+	Transition* clone();
 
 	void setVideoFilter( QSharedPointer<GLFilter> f );
 	QSharedPointer<GLFilter> getVideoFilter() { return videoFilter; }

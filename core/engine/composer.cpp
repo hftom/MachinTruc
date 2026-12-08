@@ -34,6 +34,7 @@ Composer::Composer( Sampler *samp, PlaybackBuffer *pb )
 	oneShotSound( false ),
 	soundAhead( false ),
 	skipFrame( 0 ),
+	msgNow( ItcMsg::RENDERSTOP ),
 	hiddenContext( NULL ),
 	composerFence( NULL ),
 	movitPool( NULL ),
@@ -106,9 +107,18 @@ bool Composer::skipAllowed() const
 
 
 
+// Playing, or asked to: the request goes by a message, which the thread of the composer takes a little later, and
+// whoever asks must not take the playback for stopped meanwhile (a step would run while the metronom does).
 bool Composer::isPlaying()
 {
-	return playing || lastMsg.msgType != ItcMsg::RENDERSTOP;
+	if ( playing || msgNow == ItcMsg::RENDERPLAY || msgNow == ItcMsg::RENDERSETPLAYBACKBUFFER )
+		return true;
+	QMutexLocker ml( &itcMutex );
+	for ( int i = 0; i < itcMsgList.count(); ++i ) {
+		if ( itcMsgList.at( i ).msgType == ItcMsg::RENDERPLAY || itcMsgList.at( i ).msgType == ItcMsg::RENDERSETPLAYBACKBUFFER )
+			return true;
+	}
+	return false;
 }
 
 
@@ -234,9 +244,12 @@ void Composer::run()
 	hiddenContext->makeCurrent();
 
 	while ( running ) {
+		msgNow = lastMsg.msgType;
 		itcMutex.lock();
 		if ( !itcMsgList.isEmpty() ) {
 			lastMsg = itcMsgList.takeFirst();
+			// as the message is taken, so that isPlaying never sees a gap between the queue and this
+			msgNow = lastMsg.msgType;
 			if ( lastMsg.msgType == ItcMsg::RENDERSTOP )
 				stopQueued = false;
 			itcMutex.unlock();
@@ -284,16 +297,14 @@ void Composer::run()
 			case ItcMsg::RENDERFRAMEBYFRAME: {
 				bool shown = false;
 				Metronom *m = sampler->getMetronom();
-				if ( !m->videoFrames.isEmpty() ) {
-					do {
-						f = m->videoFrames.dequeue();
-						if ( f->type() == Frame::GLTEXTURE ) {
-							emit newFrame( f );
-							shown = true;
-						}
-						else
-							sampler->fromComposerReleaseVideoFrame( f );
-					} while ( !m->videoFrames.isEmpty() && !shown );
+				// the first picture which was composed for the display, if there is one (the metronom takes them too)
+				while ( !shown && (f = m->videoFrames.dequeue()) ) {
+					if ( f->type() == Frame::GLTEXTURE ) {
+						emit newFrame( f );
+						shown = true;
+					}
+					else
+						sampler->fromComposerReleaseVideoFrame( f );
 				}
 				// a step by the wheel or the arrows is silent: the piece of sound of each
 				// one, repeated at the pace of the wheel, is a stutter

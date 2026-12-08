@@ -132,7 +132,7 @@ maintenant une piste d'arrivée).
 
 ## Moyens
 
-### M-Engine-2. Le constructeur par copie de `Transition` partage les filtres — vérifié
+### M-Engine-2. Le constructeur par copie de `Transition` partage les filtres — vérifié, CORRIGÉ
 `core/engine/transition.cpp:24-31`, utilisé par `scene.cpp:187` (`duplicateClip`) et
 `Sampler::addTimeline` (`sampler.cpp:167`). Les `QSharedPointer` du filtre vidéo et audio sont
 partagés : dupliquer une timeline ou un clip qui porte une transition lie la copie à l'original
@@ -141,12 +141,23 @@ côtés). Correction : cloner les filtres comme `duplicateClip` le fait pour les
 (`FilterCollection` + `duplicateFilter`) ; ne garder le partage que là où `sceneSplitClip` en a besoin.
 Les `new Transition(t)` de `timeline.cpp` (annulations) en dépendent : à revoir ensemble.
 
-### M-Engine-3. Fuite de frames dans la vignette — vérifié
+Correction faite (`transition.cpp`, `scene.cpp`, `filter.cpp`) : `Transition::clone()` fait une copie à elle,
+avec des filtres à elle (créés par `FilterCollection`, valeurs et clés copiées) ; `duplicateClip` s'en sert
+(donc aussi la duplication d'une timeline). Le constructeur par copie garde le partage, que l'historique
+des modifications demande (ce qu'il annule ou refait se fait sur ces filtres). `duplicateFilter` ajoutait les
+clés d'animation à celles que le nouvel effet a déjà par défaut (clés doublées) : il les remplace. Test
+`TestEditing::aCopyOfATransitionIsNotTheOriginal`.
+
+### M-Engine-3. Fuite de frames dans la vignette — vérifié, CORRIGÉ
 `core/engine/thumbnailer.cpp:238-243`. La boucle de repli
 `for (...) f = input->getVideoFrame();` écrase `f` (≈ 26 fois) sans libérer ; chaque `Frame` garde un
 tampon plein format dans le pool. Correction : `delete f` avant de réaffecter.
 
-### M-Engine-4. `Composer::isPlaying()` : `lastMsg` masqué — vérifié
+Correction faite (`thumbnailer.cpp`) : chaque image passée de la boucle est libérée, la dernière image reçue est
+gardée (une réponse vide ne l'efface plus), et l'image est libérée après la vignette (elle ne l'était jamais,
+même sans repli).
+
+### M-Engine-4. `Composer::isPlaying()` : `lastMsg` masqué — vérifié, CORRIGÉ
 `core/engine/composer.h:139` et `composer.cpp:99-102`, `222`. La variable locale `lastMsg` de
 `run()` masque le membre ; le membre n'est jamais écrit, donc `isPlaying()` ne renvoie que `playing`,
 qui n'est vrai qu'une fois RENDERSETPLAYBACKBUFFER traité. Après `Sampler::play(true, autreSens)`,
@@ -155,10 +166,18 @@ Metronom tourne ; `videoFrames.isEmpty()` est lu sans verrou et `dequeue()` peut
 (`composer.cpp:277-286`). Correction : utiliser le membre (ou un drapeau « démarrage demandé ») ;
 tester le résultat de `dequeue()` au lieu de `isEmpty()`.
 
-### M-Engine-5. `Scene::changed(begin, end)` écrase `update` — vérifié
+Correction faite (`composer.cpp`, `composer.h`) : le membre inutile est remplacé par `msgNow`, copie atomique du
+message en cours de `run()` ; `isPlaying()` répond vrai dès que la lecture est demandée (message en file ou en
+cours), sans prendre pour une lecture un saut ou une recherche ; `RENDERFRAMEBYFRAME` teste le résultat de
+`dequeue()`. Test `TestPlayback::playingAskedIsPlaying`.
+
+### M-Engine-5. `Scene::changed(begin, end)` écrase `update` — vérifié, CORRIGÉ
 `core/engine/scene.cpp:1102-1106` : `p->update = (test de plage)` peut effacer un `update = true`
 posé par `drain()`, `removeClip` ou `addClip` et pas encore consommé ; les index par piste restent
 périmés. Correction : `|=`.
+
+Correction faite (`scene.cpp`) : `p->update = p->update || …`. Test
+`TestTimeline::aFarChangeDoesNotCancelANearOne`.
 
 ### M-Engine-6. Image dupliquée : profil périmé après RENDERUPDATE — confirmé (code)
 `core/engine/composer.cpp:311-326` et `937-941`. `dst` vient de `freeVideoFrames`, et

@@ -639,3 +639,52 @@ void TestEditing::customEffectWithParametersSurvivesDuplicateAndSplit()
 	QCOMPARE( part->shaderText(), shader );
 	QCOMPARE( part->getParameters().count(), 3 );
 }
+
+
+
+void TestEditing::aCopyOfATransitionIsNotTheOriginal()
+{
+	Clips t;
+	Scene *scene = get()->sampler->getCurrentScene();
+	// a transition on the second clip, of a type which has settings
+	overlap( t.b, 0, 18 );
+	QVERIFY( t.b->getTransition() );
+	get()->timeline->transitionChanged( t.b, "Cover", true );
+	QSharedPointer<GLFilter> original = t.b->getTransition()->getVideoFilter();
+	QCOMPARE( original->getFilterName(), QString( "Cover" ) );
+	Parameter *vertical = NULL;
+	foreach ( Parameter *p, original->getParameters() ) {
+		if ( p->id == "vertical" )
+			vertical = p;
+	}
+	QVERIFY( vertical );
+	vertical->value = 1;
+	int keys = 0;
+	foreach ( Parameter *p, original->getParameters() )
+		keys += p->graph.keys.count();
+
+	Clip *copy = scene->duplicateClip( t.b );
+	QVERIFY( copy->getTransition() );
+	QSharedPointer<GLFilter> other = copy->getTransition()->getVideoFilter();
+	QVERIFY( other != original );
+	QCOMPARE( other->getFilterName(), QString( "Cover" ) );
+	QCOMPARE( copy->getTransition()->length(), t.b->getTransition()->length() );
+	// the same settings, with the same keys, not twice
+	int copyKeys = 0;
+	foreach ( Parameter *p, other->getParameters() ) {
+		copyKeys += p->graph.keys.count();
+		if ( p->id == "vertical" )
+			QCOMPARE( p->value.toInt(), 1 );
+	}
+	QCOMPARE( copyKeys, keys );
+	// but not tied: a change of one is not one of the other
+	foreach ( Parameter *p, other->getParameters() ) {
+		if ( p->id == "vertical" )
+			p->value = 0;
+	}
+	QCOMPARE( vertical->value.toInt(), 1 );
+	// a copy for the history is the same transition, as it always was
+	Transition snapshot( t.b->getTransition() );
+	QVERIFY( snapshot.getVideoFilter() == original );
+	delete copy;
+}
