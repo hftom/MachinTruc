@@ -77,6 +77,8 @@ void Scene::animationKeysToAlign( const Profile &p, int &moved, int &merged )
 
 bool Scene::setProfile( Profile &p )
 {
+	// the composer reads the profile, the tracks and the clips under this lock
+	QMutexLocker ml( &mutex );
 	bool ok = true;
 	double duration = profile.getVideoFrameDuration();
 	double oldDuration = duration;
@@ -1336,6 +1338,7 @@ void Scene::drain()
 
 bool Scene::removeTrack( int index )
 {
+	QMutexLocker ml( &mutex );
 	if ( index < 0 || index >= tracks.count() )
 		return false;
 	
@@ -1350,6 +1353,7 @@ bool Scene::removeTrack( int index )
 
 bool Scene::addTrack( int index )
 {
+	QMutexLocker ml( &mutex );
 	if ( index < 0 || index > tracks.count() )
 		return false;
 	

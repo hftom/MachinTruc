@@ -77,6 +77,7 @@ QString StabilizeCollection::pathToFileName( QString path )
 
 void StabilizeCollection::checkDetectionThreads()
 {
+	QMutexLocker ml( &lock );
 	int working = 0;
 
 	for ( int i = 0; i < stabDetect.count(); ++i ) {
@@ -134,6 +135,7 @@ bool StabilizeCollection::hasTransforms( QString fileName )
 
 StabilizeRaw* StabilizeCollection::getRaw( Source *source, int &status, int &progress )
 {
+	QMutexLocker ml( &lock );
 	foreach( StabilizeItem *it, stabItems ) {
 		if ( it->getSourceName() == source->getFileName() ) {
 			if ( it->getRaw() ) {
@@ -185,8 +187,9 @@ StabilizeRaw* StabilizeCollection::getRaw( Source *source, int &status, int &pro
 	}
 	
 	stabDetect.append( new StabMotionDetect( source ) );
+	// the timer is of the thread of the interface: it is not started from another one
 	if ( !checkDetectionTimer.isActive() )
-		checkDetectionTimer.start( 3000 );
+		QMetaObject::invokeMethod( &checkDetectionTimer, "start", Qt::QueuedConnection, Q_ARG( int, 3000 ) );
 	
 	status = StabilizeTransform::STABENQUEUED;
 	return NULL;
@@ -196,6 +199,7 @@ StabilizeRaw* StabilizeCollection::getRaw( Source *source, int &status, int &pro
 
 void StabilizeCollection::releaseRaw( StabilizeRaw *raw )
 {
+	QMutexLocker ml( &lock );
 	for( int i = 0; i < stabItems.count(); ++i ) {
 		StabilizeItem *it = stabItems.at( i );
 		if ( it->getRaw() == raw ) {

@@ -8,6 +8,9 @@
 #include "timeline/transitionviewitem.h"
 #include "timeline/typeitem.h"
 
+#include <thread>
+#include <atomic>
+
 #include "testediting.h"
 
 using namespace TestWindow;
@@ -687,4 +690,56 @@ void TestEditing::aCopyOfATransitionIsNotTheOriginal()
 	Transition snapshot( t.b->getTransition() );
 	QVERIFY( snapshot.getVideoFilter() == original );
 	delete copy;
+}
+
+
+
+// the profile moves clips, which takes the lock of the scene again: it must not wait for itself
+void TestEditing::aNewFrameRateMovesTheClips()
+{
+	Clips t;
+	overlap( t.b, 0, 18 );
+	Scene *scene = get()->sampler->getCurrentScene();
+	Profile profile = scene->getProfile();
+	double frame = MICROSECOND / 30;
+	profile.setVideoFrameRate( 30 );
+	profile.setVideoFrameDuration( frame );
+	QVERIFY( get()->sampler->setProfile( profile ) );
+	foreach ( Clip *c, QList<Clip*>() << t.a << t.b << t.c ) {
+		double frames = c->position() / frame;
+		QVERIFY( qAbs( frames - qRound( frames ) ) < 1e-6 );
+	}
+	profile.setVideoFrameRate( 25 );
+	profile.setVideoFrameDuration( MICROSECOND / 25 );
+	get()->sampler->setProfile( profile );
+}
+
+
+
+// the tracks come and go while another thread reads them under the lock, as the composer does
+void TestEditing::tracksComeAndGoUnderTheLockOfTheScene()
+{
+	Clips t;
+	Scene *scene = get()->sampler->getCurrentScene();
+	int base = scene->tracks.count();
+	std::atomic<bool> done( false );
+	std::thread worker( [&]() {
+		for ( int i = 0; i < 3000; ++i ) {
+			scene->addTrack( base );
+			scene->removeTrack( base );
+		}
+		done = true;
+	} );
+	int bad = 0;
+	while ( !done ) {
+		QMutexLocker ml( &scene->mutex );
+		int n = scene->tracks.count();
+		if ( n < base || n > base + 1 )
+			++bad;
+		for ( int i = 0; i < n; ++i )
+			scene->tracks[i]->clipCount();
+	}
+	worker.join();
+	QCOMPARE( bad, 0 );
+	QCOMPARE( scene->tracks.count(), base );
 }

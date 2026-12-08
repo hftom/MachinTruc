@@ -5,6 +5,8 @@
 #include <QVector>
 #include <QDir>
 #include <QList>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QTimer>
 #include <QDateTime>
 
@@ -115,7 +117,7 @@ public:
 	static bool saveRaw( const QString &path, const StabilizeRaw &raw );
 	static bool loadRaw( const QString &path, StabilizeRaw &raw );
 	bool hasTransforms( QString fileName );
-	bool hasRunningJobs() { return stabDetect.count() > 0; }
+	bool hasRunningJobs() { QMutexLocker ml( &lock ); return stabDetect.count() > 0; }
 	static bool cdStabilizeDir( QDir &dir );
 	static QString pathToFileName( QString path );
 	
@@ -126,6 +128,8 @@ private:
 	StabilizeCollection();
 	StabilizeCollection( const StabilizeCollection& ) : QObject() {}
 
+	// the lists and the counts of use: asked for from the interface and from the threads which compose, which let go the last use
+	QMutex lock{ QMutex::Recursive };
 	QTimer checkDetectionTimer;
 	QList<StabilizeItem*> stabItems;
 	QList<StabMotionDetect*> stabDetect;

@@ -192,7 +192,7 @@ Correction faite (`composer.cpp`) : `RENDERUPDATE` copie le profil de l'image re
 Test `TestPlayback::redrawnPictureHasTheProfileOfTheProject` (change la cadence du projet après coup, redessine
 une image : échoue sans la correction).
 
-### M-Engine-7. Verrous manquants — plausible
+### M-Engine-7. Verrous manquants — plausible, CORRIGÉ
 - `Scene::addTrack` / `removeTrack` (`scene.cpp:1333-1355`), `Scene::setProfile` (`scene.cpp:78`),
   `Sampler::loadPreview` (`sampler.cpp:403`, `413`) ne prennent pas `scene->mutex` alors que le
   compositeur lit pistes, clips et profil sous ce verrou. Copie d'un `Profile` (QString) en
@@ -201,6 +201,15 @@ une image : échoue sans la correction).
   sans verrou, `refcount` entier simple, `releaseRaw` appelé depuis `~GLStabilize`, donc depuis le
   thread qui lâche la dernière référence (peut être le compositeur) ; `checkStabTimer.stop()` appelé
   hors du thread propriétaire du timer.
+
+Correction faite : `Scene::mutex` est récursif (les modifications qui s'appellent, comme le changement de
+profil qui déplace les clips, le reprennent) ; `setProfile`, `addTrack` et `removeTrack` le prennent, et
+`loadPreview` en profite par eux. `StabilizeCollection` a un verrou récursif sur ses listes et ses comptes
+(`getRaw`, `releaseRaw`, `checkDetectionThreads`, `hasRunningJobs`) ; son minuteur est démarré par un appel en
+file, au lieu d'être touché depuis un autre thread, et `~GLStabilize` ne l'arrête plus (il s'arrête avec son
+objet) : seul `filterRemoved()`, appelé de l'interface, le fait. Tests
+`TestEditing::tracksComeAndGoUnderTheLockOfTheScene` (plante 3 fois sur 3 sans le verrou) et
+`aNewFrameRateMovesTheClips` (une attente du verrou sur lui-même bloquerait).
 
 ### M-Input-1. Audio : un seul `receive_frame` par paquet, EAGAIN = paquet jeté — plausible
 `core/input/ffdecoder.cpp:826-834`. En FFmpeg 6, `send_packet` renvoie EAGAIN tant qu'un paquet

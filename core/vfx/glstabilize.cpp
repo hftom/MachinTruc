@@ -22,7 +22,8 @@ GLStabilize::GLStabilize( QString id, QString name ) : GLFilter( id, name ),
 
 GLStabilize::~GLStabilize()
 {
-	filterRemoved();
+	// not through filterRemoved(): this can run in a thread which is not the one of the timer, which stops with its object
+	giveBackData();
 	if (source) {
 		source->release();
 	}
@@ -35,7 +36,13 @@ void GLStabilize::filterRemoved()
 	if ( checkStabTimer.isActive() ) {
 		checkStabTimer.stop();
 	}
+	giveBackData();
+}
 
+
+
+void GLStabilize::giveBackData()
+{
 	QMutexLocker ml(&transformsMutex);
 	if ( raw ) {
 		StabilizeCollection::getGlobalInstance()->releaseRaw( raw );

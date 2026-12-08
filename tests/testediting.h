@@ -27,6 +27,8 @@ private slots:
 	void trackHeight();
 	void customEffectWithParametersSurvivesDuplicateAndSplit();
 	void aCopyOfATransitionIsNotTheOriginal();
+	void aNewFrameRateMovesTheClips();
+	void tracksComeAndGoUnderTheLockOfTheScene();
 	void addTransitionOnACut();
 	void addTransitionWithoutMuchMedia();
 	void addTransitionsOfASelectionOrAtThePlayhead();

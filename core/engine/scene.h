@@ -121,7 +121,8 @@ public:
 	bool shows( Scene *other );
 
 	QList<Track*> tracks;
-	QMutex mutex;
+	// recursive: the edits which call each other (the profile moves clips) take it each time
+	QMutex mutex{ QMutex::Recursive };
 	// The timelines which have had a clip of this one: the history of their edits holds clips of its source, which
 	// the deletion of this timeline frees. Pointers to compare only, they can be gone.
 	QSet<Scene*> shownIn;

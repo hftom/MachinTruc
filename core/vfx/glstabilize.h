@@ -73,6 +73,8 @@ public:
 	
 	void setSource( Source *aSource );
 	void filterRemoved();
+	// the raw data of the movement, given back to the collection
+	void giveBackData();
 
 private slots:
 	void checkStabData();
