@@ -35,7 +35,7 @@ construite avec l'autre shader.
 Correction faite : le descripteur contient le MD5 du texte du shader (calculé quand il change) ;
 `ok |=` devenu `ok &=` dans `process()`. Test : `TestEffects::customShadersHaveTheirOwnDescriptor`.
 
-### G2. Fichier projet : numéro de piste, cycles, valeurs — vérifié (piste)
+### G2. Fichier projet : numéro de piste, cycles, valeurs — vérifié (piste), CORRIGÉ
 `app/gui/projectfile.cpp:362-367` et `375-396`.
 - `Track<N>` n'est pas validé : `Track-1` donne `tracks[-1]` dans `Scene::canMove` →
   `checkPlacement` (crash) ; `Track999999999` alloue autant de pistes ; une scène sans `Track` a 0 piste.
@@ -43,7 +43,20 @@ Correction faite : le descripteur contient le MD5 du texte du shader (calculé q
   infinie dans `Scene::shows`, dépassement de pile. Identifiants de scène en double non contrôlés non plus.
 - Les valeurs numériques lues ne sont pas validées : NaN, durées négatives, vitesse, fps NaN qui
   passe les tests de plage.
-Correction : borner N (par exemple 0..99), vérifier les cycles au chargement, rejeter les NaN et valeurs négatives.
+Correction faite (`projectfile.cpp`, `xmlizer.cpp`) :
+- numéro de piste dans 0..255, sinon `readError` et la piste est ignorée ; une scène sans piste en reçoit une ;
+- `ProjectFile::breakTimelineCycles()` : parcours en profondeur après la lecture des scènes, les clips qui
+  ferment une boucle (y compris une timeline qui se montre elle-même) sont supprimés, `readError` est positionné ;
+- identifiant de scène déjà pris : `readError`, la scène en reçoit un nouveau à sa création comme source ;
+- `XMLizer::number()` : « nan » et « inf » ne sont plus lus comme des nombres (en-tête fps et sar, sources,
+  zones, filtres, paramètres PDOUBLE et PINPUTDOUBLE) ;
+- clip : position négative ou non finie, durée ≤ 0 ou non finie, début non fini → clip refusé ; vitesse bornée à ±10
+  (au moins 0,01 en valeur absolue), comme le menu ; transition de durée non finie ou négative refusée.
+Tests : `TestProject::headerNumbersMustBeNumbers`, `trackNumbersAreChecked`,
+`clipsWhichCannotBePlacedAreRefused`, `timelinesShowingThemselvesAreBroken`,
+`duplicateTimelineIdsAreMadeDifferent` (tous échouent avec l'ancien chargeur, l'un par un signal 11).
+Pas fait : les valeurs des autres types de paramètres, le SAR de la boîte de profil (M-GUI-3) et le shader
+Custom manquant (M-GUI-2).
 
 ### G3. Suppression d'une timeline : piles d'annulation des autres timelines
 `app/gui/topwindow.cpp:1742-1783` (`deleteTimeline`). Les piles d'annulation des autres timelines

@@ -29,6 +29,7 @@ private:
 	void readTrack( QDomElement &element, Scene *scene, int index );
 	void readClip( QDomElement &element, Scene *scene, int trackIndex );
 	void readTransition( QDomElement &element, Clip *clip );
+	void breakTimelineCycles();
 	
 	void writeSource( QDomNode &parent, Source *source );
 	void writeTracks( QDomNode &parent, Sampler *sampler );

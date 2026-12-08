@@ -2,10 +2,16 @@
 
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QSet>
+#include <cmath>
+#include <functional>
 
 #include "projectfile.h"
 
 namespace {
+// a file with more tracks than this is not one of ours
+const int MAXTRACKS = 256;
+
 void pumpUiEvents()
 {
 	QCoreApplication::processEvents( QEventLoop::AllEvents, 5 );
@@ -44,14 +50,16 @@ bool ProjectFile::loadProject( QString filename, QList<Source*> builtin )
 		return false;
 	projectProfile.setVideoHeight( s.toInt() );
 	s = rootElement.attribute( "sar" );
-	if ( s.isEmpty() || s.toDouble() < 0.3 || s.toDouble() >= 2 )
+	double sar = XMLizer::number( s );
+	if ( s.isEmpty() || sar < 0.3 || sar >= 2 )
 		return false;
-	projectProfile.setVideoSAR( s.toDouble() );
+	projectProfile.setVideoSAR( sar );
 	s = rootElement.attribute( "fps" );
-	if ( s.isEmpty() || s.toDouble() < 5 || s.toDouble() > 120 )
+	double fps = XMLizer::number( s );
+	if ( s.isEmpty() || fps < 5 || fps > 120 )
 		return false;
-	projectProfile.setVideoFrameRate( s.toDouble() );
-	projectProfile.setVideoFrameDuration( MICROSECOND / s.toDouble() );
+	projectProfile.setVideoFrameRate( fps );
+	projectProfile.setVideoFrameDuration( MICROSECOND / fps );
 	s = rootElement.attribute( "interlace" );
 	if ( s.isEmpty() )
 		return false;
@@ -107,8 +115,12 @@ bool ProjectFile::loadProject( QString filename, QList<Source*> builtin )
 		builtinSources.append( scene->source() );
 	for ( int i = 0; i < sceneElements.count(); ++i ) {
 		readScene( sceneElements[i], sceneList[i] );
+		// the views and the editing want a track
+		if ( sceneList[i]->tracks.isEmpty() )
+			sceneList[i]->tracks.append( new Track() );
 		pumpUiEvents();
 	}
+	breakTimelineCycles();
 	
 	if ( !sceneList.count() ) {
 		while ( !sourcesList.isEmpty() )
@@ -150,9 +162,9 @@ void ProjectFile::readSource( QDomElement &element )
 	type = element.attribute( "type" ).toInt();
 	if ( type < 1 || type >= InputBase::LAST )
 		type = 0;
-	duration = qMax( 1.0, element.attribute( "duration" ).toDouble() );
-	startTime = element.attribute( "startTime" ).toDouble();
-	fps = element.attribute( "fps" ).toDouble();
+	duration = qMax( 1.0, XMLizer::number( element.attribute( "duration" ) ) );
+	startTime = XMLizer::number( element.attribute( "startTime" ) );
+	fps = XMLizer::number( element.attribute( "fps" ) );
 	if ( fps < 1 || fps > 3000 )
 		fps = 0;
 	width = element.attribute( "width" ).toInt();
@@ -161,7 +173,7 @@ void ProjectFile::readSource( QDomElement &element )
 	height = element.attribute( "height" ).toInt();
 	if ( height < 2 || height > MAXPROJECTHEIGHT )
 		height = 0;
-	sar = element.attribute( "sar" ).toDouble();
+	sar = XMLizer::number( element.attribute( "sar" ) );
 	if ( sar < 0.5 || sar > 5 )
 		sar = 0;
 	ilace = element.attribute( "ilace" ).toInt() > 0;
@@ -273,7 +285,7 @@ void ProjectFile::readSource( QDomElement &element )
 	// the properties set by the user, kept even if the file is probed again
 	int forced = 0;
 	Profile values;
-	double osar = element.attribute( "o_sar" ).toDouble();
+	double osar = XMLizer::number( element.attribute( "o_sar" ) );
 	if ( osar >= 0.1 && osar <= 10 ) {
 		forced |= Profile::FORCE_SAR;
 		values.setVideoSAR( osar );
@@ -306,8 +318,8 @@ void ProjectFile::readSource( QDomElement &element )
 	source->setOverrides( forced, values );
 	// not set if the file has changed and is probed again
 	if ( source->getType() ) {
-		source->setInPoint( element.attribute( "in" ).toDouble() );
-		source->setOutPoint( element.attribute( "out" ).toDouble(), 0 );
+		source->setInPoint( XMLizer::number( element.attribute( "in" ) ) );
+		source->setOutPoint( XMLizer::number( element.attribute( "out" ) ), 0 );
 	}
 
 	for ( int i = 0; i < nodes.count(); ++i ) {
@@ -340,12 +352,22 @@ void ProjectFile::createScene( QDomElement &element )
 	Scene *scene = new Scene( projectProfile );
 	sceneList.append( scene );
 	scene->setName( element.attribute( "name" ) );
-	if ( element.hasAttribute( "id" ) )
-		scene->setId( element.attribute( "id" ) );
+	if ( element.hasAttribute( "id" ) ) {
+		// the clips name the timeline they show by its id: two of the same would be mixed up
+		// (the second one gets another when it is made a source)
+		QString id = element.attribute( "id" );
+		bool taken = false;
+		for ( int i = 0; i < sceneList.count() - 1; ++i )
+			taken |= sceneList[i]->id() == id;
+		if ( taken )
+			readError = true;
+		else
+			scene->setId( id );
+	}
 	if ( element.hasAttribute( "zoneIn" ) )
-		scene->setZoneIn( element.attribute( "zoneIn" ).toDouble() );
+		scene->setZoneIn( XMLizer::number( element.attribute( "zoneIn" ), -1 ) );
 	if ( element.hasAttribute( "zoneOut" ) )
-		scene->setZoneOut( element.attribute( "zoneOut" ).toDouble() );
+		scene->setZoneOut( XMLizer::number( element.attribute( "zoneOut" ), -1 ) );
 }
 
 
@@ -363,8 +385,10 @@ void ProjectFile::readScene( QDomElement &element, Scene *scene )
 			QString s = e.tagName().remove( "Track" );
 			bool ok;
 			int index = s.toInt( &ok );
-			if ( ok )
+			if ( ok && index >= 0 && index < MAXTRACKS )
 				readTrack( e, scene, index );
+			else
+				readError = true;
 		}
 		pumpUiEvents();
 	}
@@ -399,6 +423,41 @@ void ProjectFile::readTrack( QDomElement &element, Scene *scene, int index )
 		}
 		pumpUiEvents();
 	}
+}
+
+
+
+// A timeline which shows itself, directly or through others, would be read for ever: the clips
+// which close such a loop are removed, in the order of the file.
+void ProjectFile::breakTimelineCycles()
+{
+	QSet<Scene*> done;
+	QList<Scene*> path;
+	std::function<void( Scene* )> visit = [&]( Scene *scene ) {
+		if ( done.contains( scene ) )
+			return;
+		path.append( scene );
+		foreach ( Track *t, scene->tracks ) {
+			for ( int i = 0; i < t->clipCount(); ++i ) {
+				Clip *clip = t->clipAt( i );
+				Scene *inside = clip->getSource()->getTimeline();
+				if ( !inside )
+					continue;
+				if ( path.contains( inside ) ) {
+					scene->removeClip( clip );
+					delete clip;
+					readError = true;
+					--i;
+				}
+				else
+					visit( inside );
+			}
+		}
+		path.removeLast();
+		done.insert( scene );
+	};
+	foreach ( Scene *scene, sceneList )
+		visit( scene );
 }
 
 

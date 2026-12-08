@@ -12,6 +12,11 @@ private slots:
 	void unknownAndMissingParameters();
 	void oldShapeAndSelectionColor();
 	void unknownFilterIsReported();
+	void headerNumbersMustBeNumbers();
+	void trackNumbersAreChecked();
+	void clipsWhichCannotBePlacedAreRefused();
+	void timelinesShowingThemselvesAreBroken();
+	void duplicateTimelineIdsAreMadeDifferent();
 };
 
 DECLARE_TEST(TestProject)

@@ -12,6 +12,9 @@
 class XMLizer
 {
 public:
+	// a number of a file: the fallback if it is not a finite one ("nan" and "inf" are read as numbers)
+	static double number( const QString &text, double fallback = 0 );
+
 	static Clip* readClip( QDomElement &element, QList<Source*> *sourcesList, QList<Source*> *builtin, Scene *scene, bool &readError );
 	static void readTransition( QDomElement &element, Clip *clip, bool &readError );
 	static QSharedPointer<Filter> readFilter( QDomElement &element, bool audio, bool &readError, bool transition = false );

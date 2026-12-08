@@ -1,4 +1,14 @@
+#include <cmath>
+
 #include "xmlizer.h"
+
+
+
+double XMLizer::number( const QString &text, double fallback )
+{
+	double value = text.toDouble();
+	return std::isfinite( value ) ? value : fallback;
+}
 
 
 
@@ -14,9 +24,13 @@ Clip* XMLizer::readClip( QDomElement &element, QList<Source*> *sourcesList, QLis
 	bool okName = false, okPos = false, okStart = false, okLen = false;
 	Clip *clip = NULL;
 	
-	speed = element.attribute( "speed" ).toDouble();
+	speed = number( element.attribute( "speed" ) );
 	if ( speed == 0.0 )
 		speed = 1.0;
+	// what the speed menu allows
+	speed = qBound( -10.0, speed, 10.0 );
+	if ( qAbs( speed ) < 0.01 )
+		speed = speed < 0 ? -0.01 : 0.01;
 	
 	for ( int i = 0; i < nodes.count(); ++i ) {
 		QDomElement e = nodes.at( i ).toElement();
@@ -47,6 +61,11 @@ Clip* XMLizer::readClip( QDomElement &element, QList<Source*> *sourcesList, QLis
 	}
 	
 	if ( !( okName && okPos && okStart && okLen ) ) {
+		readError = true;
+		return clip;
+	}
+	// not a clip which can be placed: nothing is made of it
+	if ( !std::isfinite( posInTrack ) || posInTrack < 0 || !std::isfinite( startTime ) || !std::isfinite( length ) || length <= 0 ) {
 		readError = true;
 		return clip;
 	}
@@ -123,7 +142,7 @@ void XMLizer::readTransition( QDomElement &element, Clip *clip, bool &readError 
 		}
 	}
 	
-	if ( !okLen ) {
+	if ( !okLen || !std::isfinite( length ) || length < 0 ) {
 		readError = true;
 		return;
 	}
@@ -258,13 +277,13 @@ QSharedPointer<Filter> XMLizer::readFilter( QDomElement &element, bool audio, bo
 			continue;
 		
 		if ( e.tagName() == "PosInTrack" ) {
-			filter->setPosition( e.text().toDouble() );
+			filter->setPosition( number( e.text() ) );
 		}
 		else if ( e.tagName() == "PosOffset" ) {
-			filter->setPositionOffset( e.text().toDouble() );
+			filter->setPositionOffset( number( e.text() ) );
 		}
 		else if ( e.tagName() == "Length" ) {
-			filter->setLength( e.text().toDouble() );
+			filter->setLength( number( e.text() ) );
 		}
 		else if ( e.tagName() == "SnapMode" ) {
 			filter->setSnap( e.text().toInt() );
@@ -336,12 +355,12 @@ void XMLizer::readParameter( QDomElement &element, QSharedPointer<Filter> f )
 		return;
 	
 	if ( type == "double" ) {
-		if ( p->type != Parameter::PDOUBLE )
+		if ( p->type != Parameter::PDOUBLE || !std::isfinite( value.toDouble() ) )
 			return;
 		p->value = value.toDouble();
 	}
 	else if ( type == "inputdouble" ) {
-		if ( p->type != Parameter::PINPUTDOUBLE )
+		if ( p->type != Parameter::PINPUTDOUBLE || !std::isfinite( value.toDouble() ) )
 			return;
 		p->value = value.toDouble();
 	}

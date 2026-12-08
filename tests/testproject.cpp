@@ -1,6 +1,9 @@
 #include <QDomDocument>
 #include <QFont>
 
+#include <QTemporaryFile>
+
+#include "gui/projectfile.h"
 #include "gui/xmlizer.h"
 
 #include "testproject.h"
@@ -32,6 +35,41 @@ QSharedPointer<Filter> read( const QString &xml, bool audio = false )
 	bool readError = false;
 	return XMLizer::readFilter( element, audio, readError );
 }
+
+// a file which exists, the only source of the projects
+QString mediaName()
+{
+	static QTemporaryFile media( QDir::temp().filePath( "projecttest-XXXXXX.media" ) );
+	if ( !media.isOpen() ) {
+		media.open();
+		media.write( "x" );
+		media.flush();
+	}
+	return media.fileName();
+}
+
+// a clip of the media file, on a track
+QString clipText( double position, double length, const QString &extra = QString(), const QString &name = QString() )
+{
+	return QString( "<Clip %1><Name>%2</Name><PosInTrack>%3</PosInTrack><StartTime>0</StartTime><Length>%4</Length></Clip>" )
+		.arg( extra, name.isEmpty() ? mediaName() : name ).arg( position, 0, 'f', 0 ).arg( length, 0, 'f', 0 );
+}
+
+// a project file made of the given scenes, with a header which can be changed
+struct ProjectText
+{
+	ProjectText( const QString &scenes, const QString &header = QString() ) {
+		file.setFileTemplate( QDir::temp().filePath( "projecttest-XXXXXX.mct" ) );
+		QString text = QString( "<MachinTruc width=\"640\" height=\"360\" sar=\"1\" fps=\"25\" interlace=\"0\" tff=\"1\""
+			" samplerate=\"48000\" channels=\"2\" layout=\"3\" backup=\"\" %1>"
+			"<Source type=\"0\"><Name>%2</Name><Size>1</Size></Source>%3</MachinTruc>" )
+			.arg( header, mediaName(), scenes );
+		file.open();
+		file.write( text.toUtf8() );
+		file.flush();
+	}
+	QTemporaryFile file;
+};
 
 // a value which is not the default one, empty if this type is not tested
 QVariant otherValue( const Parameter *p )
@@ -241,4 +279,109 @@ void TestProject::unknownFilterIsReported()
 	bool readError = false;
 	QVERIFY( XMLizer::readFilter( element, false, readError ).isNull() );
 	QVERIFY( readError );
+}
+
+
+
+void TestProject::headerNumbersMustBeNumbers()
+{
+	// nan passes the tests of a range: it is not smaller nor larger than anything
+	const QStringList headers = QStringList() << "fps=\"nan\"" << "fps=\"inf\"" << "sar=\"nan\"";
+	for ( const QString &header : headers ) {
+		ProjectText t( "<Scene><Track0/></Scene>", header );
+		ProjectFile project;
+		QVERIFY2( !project.loadProject( t.file.fileName(), QList<Source*>() ), qPrintable( header ) );
+	}
+	ProjectText good( "<Scene><Track0/></Scene>" );
+	ProjectFile project;
+	QVERIFY( project.loadProject( good.file.fileName(), QList<Source*>() ) );
+}
+
+
+
+void TestProject::trackNumbersAreChecked()
+{
+	QString scene = QString( "<Scene><Track-1>%1</Track-1><Track999999999>%1</Track999999999><Track1000>%1</Track1000>"
+		"<Track1>%1</Track1></Scene><Scene></Scene>" ).arg( clipText( 0, 5000000 ) );
+	ProjectText p( scene );
+	ProjectFile project;
+	QVERIFY( project.loadProject( p.file.fileName(), QList<Source*>() ) );
+	QVERIFY( project.readError );
+	QCOMPARE( project.sceneList.count(), 2 );
+	// only the valid one is read
+	QCOMPARE( project.sceneList[0]->tracks.count(), 2 );
+	QCOMPARE( project.sceneList[0]->tracks[1]->clipCount(), 1 );
+	// a scene without a track gets one
+	QCOMPARE( project.sceneList[1]->tracks.count(), 1 );
+}
+
+
+
+void TestProject::clipsWhichCannotBePlacedAreRefused()
+{
+	const QString bad[] = {
+		"<Clip><Name>%1</Name><PosInTrack>nan</PosInTrack><StartTime>0</StartTime><Length>5000000</Length></Clip>",
+		"<Clip><Name>%1</Name><PosInTrack>-5000000</PosInTrack><StartTime>0</StartTime><Length>5000000</Length></Clip>",
+		"<Clip><Name>%1</Name><PosInTrack>0</PosInTrack><StartTime>inf</StartTime><Length>5000000</Length></Clip>",
+		"<Clip><Name>%1</Name><PosInTrack>0</PosInTrack><StartTime>0</StartTime><Length>nan</Length></Clip>",
+		"<Clip><Name>%1</Name><PosInTrack>0</PosInTrack><StartTime>0</StartTime><Length>-5000000</Length></Clip>",
+		"<Clip><Name>%1</Name><PosInTrack>0</PosInTrack><StartTime>0</StartTime><Length>0</Length></Clip>",
+	};
+	for ( const QString &clip : bad ) {
+		ProjectText p( "<Scene><Track0>" + QString( clip ).arg( mediaName() ) + "</Track0></Scene>" );
+		ProjectFile project;
+		QVERIFY2( project.loadProject( p.file.fileName(), QList<Source*>() ), qPrintable( clip ) );
+		QVERIFY2( project.readError, qPrintable( clip ) );
+		QCOMPARE( project.sceneList[0]->tracks[0]->clipCount(), 0 );
+	}
+	// the speed stays in what the menu allows, and not zero
+	ProjectText speeds( "<Scene><Track0>" + clipText( 0, 5000000, "speed=\"nan\"" ) + clipText( 6000000, 5000000, "speed=\"1e300\"" )
+		+ clipText( 12000000, 5000000, "speed=\"-1e-300\"" ) + "</Track0></Scene>" );
+	ProjectFile project;
+	QVERIFY( project.loadProject( speeds.file.fileName(), QList<Source*>() ) );
+	Track *track = project.sceneList[0]->tracks[0];
+	QCOMPARE( track->clipCount(), 3 );
+	QCOMPARE( track->clipAt( 0 )->getSpeed(), 1.0 );
+	QCOMPARE( track->clipAt( 1 )->getSpeed(), 10.0 );
+	QCOMPARE( track->clipAt( 2 )->getSpeed(), -0.01 );
+}
+
+
+
+void TestProject::timelinesShowingThemselvesAreBroken()
+{
+	// a shows b which shows a, and c shows itself: reading them used to go on for ever
+	auto scene = [&]( const QString &id, const QString &shows ) {
+		return QString( "<Scene id=\"%1\"><Track0>%2%3</Track0></Scene>" )
+			.arg( id, clipText( 0, 5000000 ), clipText( 6000000, 5000000, QString(), "timeline:" + shows ) );
+	};
+	ProjectText p( scene( "a", "b" ) + scene( "b", "a" ) + scene( "c", "c" ) + scene( "d", "a" ) );
+	ProjectFile project;
+	QVERIFY( project.loadProject( p.file.fileName(), QList<Source*>() ) );
+	QVERIFY( project.readError );
+	QCOMPARE( project.sceneList.count(), 4 );
+	Scene *a = project.sceneList[0], *b = project.sceneList[1], *c = project.sceneList[2], *d = project.sceneList[3];
+	// the clip which closes the loop is the one removed
+	QCOMPARE( a->tracks[0]->clipCount(), 2 );
+	QCOMPARE( b->tracks[0]->clipCount(), 1 );
+	QCOMPARE( c->tracks[0]->clipCount(), 1 );
+	// what does not make a loop is kept
+	QCOMPARE( d->tracks[0]->clipCount(), 2 );
+	QVERIFY( a->shows( b ) );
+	QVERIFY( !b->shows( a ) );
+	QVERIFY( !c->shows( c ) );
+	QVERIFY( d->shows( a ) && d->shows( b ) );
+}
+
+
+
+void TestProject::duplicateTimelineIdsAreMadeDifferent()
+{
+	ProjectText p( "<Scene id=\"same\"><Track0/></Scene><Scene id=\"same\"><Track0/></Scene>" );
+	ProjectFile project;
+	QVERIFY( project.loadProject( p.file.fileName(), QList<Source*>() ) );
+	QVERIFY( project.readError );
+	QCOMPARE( project.sceneList.count(), 2 );
+	QVERIFY( project.sceneList[0]->id() != project.sceneList[1]->id() );
+	QVERIFY( project.sceneList[0]->source()->getFileName() != project.sceneList[1]->source()->getFileName() );
 }
