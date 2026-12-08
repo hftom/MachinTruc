@@ -77,6 +77,21 @@ void Filter::prependLastParameter()
 
 
 
+void Filter::detachParameters( const QList<Parameter*> &params )
+{
+	for ( int i = 0; i < params.count(); ++i )
+		parameters.removeAll( params.at( i ) );
+}
+
+
+
+void Filter::adoptParameter( Parameter *param )
+{
+	parameters.append( param );
+}
+
+
+
 void Filter::removeParameters( QList<Parameter*> *params )
 {
 	for ( int i = 0; i < params->count(); ++i ) {

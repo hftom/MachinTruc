@@ -72,11 +72,16 @@ public:
 	virtual QList<Effect*> getMovitEffects();
 	
 	void setCustomParams( QString shader );
+	// the text of the shader, which is the value of the editor (the first of the parameters, the others are those of the text)
+	QString shaderText() { return getParamValue( editor ).toString(); }
 	static QString getDefaultShader();
 	
 private:
 	Parameter *editor;
 	QList<Parameter*> shaderParams;
+	// What the history of the edits of the effect holds are parameters: the ones which a new text of the shader takes away are
+	// kept here, and given back when the text has them again, so that what the history points to is always there.
+	QList<Parameter*> retired;
 	QString currentShader;
 	QString descriptor;
 	QString shaderName;

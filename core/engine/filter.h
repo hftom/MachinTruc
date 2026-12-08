@@ -82,6 +82,10 @@ protected:
 	Parameter* addBooleanParameter( QString id, QString name, QVariant def );
 	void prependLastParameter();
 	void removeParameters( QList<Parameter*> *params );
+	// out of the list of the filter, but not deleted: the one who calls keeps them
+	void detachParameters( const QList<Parameter*> &params );
+	// a parameter taken out by detachParameters, back at the end of the list
+	void adoptParameter( Parameter *param );
 
 	// The way the move of a transition is eased, for those which move by a hidden animation: it is smooth (the cosine) by
 	// default, or linear, or slow at the start, or slow at the end. It is added last, to be shown with the other parameters.

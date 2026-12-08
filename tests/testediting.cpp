@@ -603,3 +603,39 @@ void TestEditing::addTransitionsOfASelectionOrAtThePlayhead()
 	QVERIFY( !x->getTransition() && !y->getTransition() );
 	QCOMPARE( layout( 1 ), QString( "10+15(100) 25+10(50) 35+10(50) 60+20(100)" ) );
 }
+
+
+
+void TestEditing::customEffectWithParametersSurvivesDuplicateAndSplit()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	Scene *scene = get()->sampler->getCurrentScene();
+	timeline->addFilter( view( t.a ), "GLCustom" );
+	QCOMPARE( t.a->videoFilters.count(), 1 );
+	GLCustom *custom = (GLCustom*)t.a->videoFilters.at( 0 ).data();
+	const QString shader = "//PARAM:gain:Gain:float:1.0:0.0:2.0:TRUE\n//PARAM:tint:Tint:float:0.5:0.0:1.0:FALSE\nvec4 FUNCNAME( vec2 tc ) { return INPUT( tc ); }\n";
+	custom->getParameters().first()->value = shader;
+	custom->setCustomParams( shader );
+	QCOMPARE( custom->getParameters().count(), 3 );
+	foreach ( Parameter *p, custom->getParameters() ) {
+		if ( p->id == "gain" )
+			p->value = 1.5;
+	}
+	// a copy has the text of the shader, so its parameters, and their values
+	Clip *copy = scene->duplicateClip( t.a );
+	QCOMPARE( copy->videoFilters.count(), 1 );
+	GLCustom *other = (GLCustom*)copy->videoFilters.at( 0 ).data();
+	QCOMPARE( other->shaderText(), shader );
+	QCOMPARE( other->getParameters().count(), 3 );
+	QCOMPARE( other->getParameters().at( 1 )->id, QString( "gain" ) );
+	QCOMPARE( other->getParameters().at( 1 )->value.toDouble(), 1.5 );
+	delete copy;
+	// and the second part of a split too
+	Clip *second = scene->sceneSplitClip( t.a, 0, 10 * SECONDS );
+	QVERIFY( second );
+	QCOMPARE( second->videoFilters.count(), 1 );
+	GLCustom *part = (GLCustom*)second->videoFilters.at( 0 ).data();
+	QCOMPARE( part->shaderText(), shader );
+	QCOMPARE( part->getParameters().count(), 3 );
+}

@@ -192,13 +192,14 @@ Clip* Scene::duplicateClip(Clip *c)
 		for ( int j = 0; j < fc->videoFilters.count(); ++j ) {
 			if ( fc->videoFilters[ j ].identifier == f->getIdentifier() ) {
 				QSharedPointer<Filter> nf = fc->videoFilters[ j ].create();
-				f->duplicateFilter( nf );
 				GLFilter *gf = (GLFilter*)nf.data();
+				// the parameters of its text first, the values are copied by their places
 				if ( nf->getIdentifier() == "GLCustom" ) {
 					GLCustom *gc = (GLCustom*)gf;
-					gc->setCustomParams( f->getParameters().last()->value.toString() );
+					gc->setCustomParams( ((GLCustom*)f.data())->shaderText() );
 				}
-				else if ( nf->getIdentifier() == "GLStabilize"  ) {
+				f->duplicateFilter( nf );
+				if ( nf->getIdentifier() == "GLStabilize"  ) {
 					GLStabilize *gs = (GLStabilize*)gf;
 					gs->setSource( nc->getSource() );
 				}
@@ -288,7 +289,7 @@ Clip* Scene::sceneSplitClip( Clip *clip, int track, double pts )
 				GLFilter *gf = (GLFilter*)nf.data();
 				if ( nf->getIdentifier() == "GLCustom" ) {
 					GLCustom *gc = (GLCustom*)gf;
-					gc->setCustomParams( f->getParameters().last()->value.toString() );
+					gc->setCustomParams( ((GLCustom*)f.data())->shaderText() );
 				}
 				else if ( nf->getIdentifier() == "GLStabilize"  ) {
 					GLStabilize *gs = (GLStabilize*)gf;

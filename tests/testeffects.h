@@ -16,6 +16,7 @@ private slots:
 	void everyDemonstrationShowsSomething();
 	void everySoundDemonstrationHasItsFiles();
 	void wipeStartsAndEndsOnThePictures();
+	void customParametersOutliveTheTextOfTheShader();
 	void crossZoomStartsAndEndsOnThePictures();
 	void fadeGoesToTheColor();
 	void transitionCurve();

@@ -16,8 +16,8 @@
 #include "gui/xmlizer.h"
 
 #include "gui/effectdemo.h"
-#include "vfx/glcustom.h"
 #include "vfx/glstabilize.h"
+#include "vfx/glcustom.h"
 #include "input/input_ff.h"
 
 #include "testeffects.h"
@@ -285,6 +285,40 @@ void TestEffects::wipeStartsAndEndsOnThePictures()
 		}
 	}
 	QVERIFY( glGetError() == GL_NO_ERROR );
+}
+
+
+
+void TestEffects::customParametersOutliveTheTextOfTheShader()
+{
+	GLCustom f( "GLCustom", "Custom" );
+	const QString withGain = "//PARAM:gain:Gain:float:1.0:0.0:2.0:TRUE\nvec4 FUNCNAME( vec2 tc ) { return INPUT( tc ); }\n";
+	auto find = [&f]( const QString &id ) -> Parameter* {
+		foreach ( Parameter *p, f.getParameters() ) {
+			if ( p->id == id )
+				return p;
+		}
+		return NULL;
+	};
+	f.setCustomParams( withGain );
+	Parameter *gain = find( "gain" );
+	QVERIFY( gain );
+	gain->value = 1.5;
+	QCOMPARE( gain->name, QString( "Gain" ) );
+	// a text without it: it is not an parameter of the effect any more, but what the history of the edits holds is still there
+	f.setCustomParams( GLCustom::getDefaultShader() );
+	QVERIFY( !find( "gain" ) );
+	QCOMPARE( gain->id, QString( "gain" ) );
+	QCOMPARE( gain->name, QString( "Gain" ) );
+	// and it is the same one which comes back, with the properties of the new text
+	f.setCustomParams( QString( withGain ).replace( "Gain", "Level" ).replace( "2.0", "4.0" ) );
+	QVERIFY( find( "gain" ) == gain );
+	QCOMPARE( gain->name, QString( "Level" ) );
+	QCOMPARE( gain->max.toDouble(), 4.0 );
+	QCOMPARE( gain->value.toDouble(), 1.0 );
+	// the editor is still the first of the effect, whatever comes and goes
+	QCOMPARE( f.getParameters().first()->id, QString( "editor" ) );
+	QCOMPARE( f.getParameters().count(), 2 );
 }
 
 

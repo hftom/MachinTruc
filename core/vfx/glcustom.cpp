@@ -16,6 +16,7 @@ GLCustom::GLCustom( QString id, QString name ) : GLFilter( id, name )
 
 GLCustom::~GLCustom()
 {
+	qDeleteAll( retired );
 }
 
 
@@ -44,23 +45,47 @@ QString GLCustom::getFilterName()
 void GLCustom::setCustomParams( QString shader )
 {
 	QMutexLocker ml( &mutex );
-	removeParameters( &shaderParams );
+	// they leave the effect, not the memory: the history of the edits holds them
+	detachParameters( shaderParams );
+	retired += shaderParams;
 	shaderParams.clear();
+	// the one of the same name and type which was there, with the properties of the new text
+	auto take = [this]( const Parameter &p ) -> Parameter* {
+		for ( int i = 0; i < retired.count(); ++i ) {
+			Parameter *r = retired.at( i );
+			if ( r->id == p.id && r->type == p.type ) {
+				retired.removeAt( i );
+				r->name = p.name;
+				r->defValue = p.defValue;
+				r->min = p.min;
+				r->max = p.max;
+				r->keyframeable = p.keyframeable;
+				r->value = p.defValue;
+				r->graph.keys.clear();
+				adoptParameter( r );
+				return r;
+			}
+		}
+		return NULL;
+	};
 	int faulty;
 	QList<Parameter> list = Parameter::parseShaderParams( shader, faulty );
-	//for ( int i = list.count() - 1; i >= 0; --i ) {
 	for ( int i = 0; i < list.count(); ++i ) {
 		Parameter p = list.at(i);
 		if ( p.type == Parameter::PDOUBLE ) {
-			Parameter *sp = addParameter( p.id, p.name, p.type, p.defValue, p.min, p.max, p.keyframeable );
-			//prependLastParameter();
-			//shaderParams.prepend( sp );
+			Parameter *sp = take( p );
+			if ( !sp )
+				sp = addParameter( p.id, p.name, p.type, p.defValue, p.min, p.max, p.keyframeable );
 			shaderParams.append( sp );
 		}
 		else if ( p.type == Parameter::PRGBCOLOR || p.type == Parameter::PRGBACOLOR ) {
-			Parameter *sp = addParameter( p.id, p.name, p.type, p.defValue, p.defValue, p.defValue, false );
-			//prependLastParameter();
-			//shaderParams.prepend( sp );
+			// a color has no range: its limits are its default
+			Parameter colorLimits = p;
+			colorLimits.min = colorLimits.max = p.defValue;
+			colorLimits.keyframeable = false;
+			Parameter *sp = take( colorLimits );
+			if ( !sp )
+				sp = addParameter( p.id, p.name, p.type, p.defValue, p.defValue, p.defValue, false );
 			shaderParams.append( sp );
 		}
 	}

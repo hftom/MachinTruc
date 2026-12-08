@@ -58,7 +58,7 @@ Tests : `TestProject::headerNumbersMustBeNumbers`, `trackNumbersAreChecked`,
 Pas fait : les valeurs des autres types de paramètres, le SAR de la boîte de profil (M-GUI-3) et le shader
 Custom manquant (M-GUI-2).
 
-### G3. Suppression d'une timeline : piles d'annulation des autres timelines
+### G3. Suppression d'une timeline : piles d'annulation des autres timelines — vérifié, CORRIGÉ
 `app/gui/topwindow.cpp:1742-1783` (`deleteTimeline`). Les piles d'annulation des autres timelines
 gardent des `Clip*` dont la `Source` est libérée par `~Scene` (les clips ne tiennent pas de
 référence à la source, `Source::timeline` n'est jamais remis à NULL). Undo ou redo ensuite :
@@ -70,7 +70,7 @@ Correction faite : chaque `Scene` note dans `shownIn` les timelines qui ont eu u
 la scène. La suppression n'est pas annulable, la question le dit déjà. Test
 `TestTimelines::historyOfAnotherTimelineDoesNotKeepADeletedOne` (échoue sans la correction).
 
-### G4. Annulation des paramètres de l'effet Custom — confirmé (pointeurs pendants)
+### G4. Annulation des paramètres de l'effet Custom — confirmé (pointeurs pendants), CORRIGÉ
 `app/timeline/undoeffectanim.h:12-60`, `undoeffectparam.h:12-70`, `timeline.cpp:2998-3000` et
 `3020-3032`, avec `core/vfx/glcustom.cpp:42-47` et `core/engine/filter.cpp:80-91`.
 `UndoEffectAnim`, `UndoEffectParam` et `AnimItem::committed` gardent des `Parameter*` bruts.
@@ -82,6 +82,18 @@ l'édition ; Ctrl+Z encore : écriture dans de la mémoire libérée. `UndoEffec
 Correction : stocker l'identifiant (ou l'index) du paramètre et le filtre (pointeur partagé), et
 retrouver le `Parameter` à l'exécution de undo/redo ; ou faire que `setCustomParams` mette à jour
 sur place.
+
+Correction faite (`glcustom.cpp`, `filter.cpp`) : les paramètres qu'un nouveau texte de shader retire de
+l'effet ne sont plus détruits, ils vont dans `retired` (détruits avec l'effet) et reviennent, le même
+objet, quand le texte a de nouveau ce paramètre (même id et même type) ; ce que l'historique garde existe
+donc toujours. Test `TestEffects::customParametersOutliveTheTextOfTheShader`.
+
+Trouvé en la corrigeant : dupliquer un clip (ou couper un clip, `Scene::duplicateClip` et
+`sceneSplitClip`) qui porte un effet Custom avec des paramètres plantait (signal 11) : le texte du shader
+était pris dans `getParameters().last()`, qui est le dernier paramètre du texte et non l'éditeur, et les
+valeurs étaient copiées par rang vers un effet qui n'avait pas encore les paramètres. Le texte est
+maintenant lu dans l'éditeur (`GLCustom::shaderText()`) et posé avant la copie des valeurs. Test
+`TestEditing::customEffectWithParametersSurvivesDuplicateAndSplit` (signal 11 sans la correction).
 
 ### G5. Export qui plante après un aperçu en retard — plausible
 `core/engine/composer.cpp:92` (`discardFrame`), `518-524` et `541-565` (`skipFrame`),
