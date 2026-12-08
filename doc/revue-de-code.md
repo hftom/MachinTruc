@@ -325,6 +325,27 @@ Test `TestInterface::newKeyKeepsTheMarksOnTheirKeys` (échoue sans la correction
 
 ## Mineurs
 
+**Tous traités** (corrections et tests dans le commit « minor points of the review »). Ce qui reste tel quel : le seuil de
+100 ms de la dérive audio (en dessous, rien n'est corrigé ; seule la branche qui jette des échantillons est
+corrigée). Détail :
+
+- **Fuites** : `exif_data_unref`, l'`AudioFrame` de `probe()`, les images de `runRender` rendues quand la lecture du PBO
+  échoue, `addSelectionToTimeline` (clip qui ne tient pas : libéré, et dit), la copie de `Transition` du changement de
+  vitesse, la vue de transition d'un clip supprimé (et celle du clip suivant, que la recherche par la place ne
+  trouve pas très dézoomé), `wait()` dans `~InputImage` et `~OutputFF`.
+- **Concurrence** : `initFFmpeg()` sous verrou et `initDone` positionné à la fin, `Spectrum::window()` initialisé
+  par un statique, `InputFF::setProfile` différé quand le thread tourne (appliqué par `osp()` une fois arrêté).
+- **Décodage et son** : `swr_init` vérifié et rééchelonneur refait aussi pour un changement de format ou de fréquence,
+  décodeur vidé en fin de flux et reste du rééchelonneur daté, échantillons jetés par le début, image RGB888
+  copiée ligne par ligne (`InputImage::setImage`), `sourceName` de `InputGLSL` laissé intact, `MemChunk` en entiers
+  et chunk dédié pour une demande de plus de 128 tranches.
+- **Interface** : `lastImage()` et `ovdPoints`, nom de sortie (`RenderingDialog::withoutExtension`) et plage vide,
+  la boîte de profil du projet garde cadence et pixels qu'aucun préréglage n'a, celle de la source a toujours
+  ce que dit le fichier parmi ses choix, « Propriétés » agit sur la source cliquée, clé de cache des titres, texte
+  vide des effets de texte, noms réservés de `//PARAM`.
+- **Animation et timeline** : garde `lo <= hi` de `itemMove`, fin du glisser quand la clé tenue disparaît
+  (`forgetDrag`), conversions pixel/temps de la timeline avec le zoom montré (`currentZoom`) et non la cible.
+
 ### Fuites et durée de vie
 - `core/input/input_image.cpp:64-80` : `exif_data_new_from_file()` jamais libéré (`exif_data_unref`).
 - `core/input/ffdecoder.cpp:174-178` : `AudioFrame` de `probe()` fuit si `decodeAudio` échoue.

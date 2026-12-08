@@ -25,6 +25,7 @@ extern "C" {
 #include <libavfilter/buffersrc.h>
 }
 
+#include <QMutex>
 #include <QStringList>
 
 
@@ -74,6 +75,8 @@ public:
 private:
 	void probeEncoders();
 
+	// the lists are filled by the first one who asks, whatever the thread, the others wait for them
+	QMutex lock{ QMutex::Recursive };
 	bool initDone;
 	bool probed;
 	QStringList hevcCodecNames;

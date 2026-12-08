@@ -172,6 +172,12 @@ private:
 	SwrContext *swr;
 	int lastChannels;
 	int64_t lastLayout;
+	// what the resampler was made for: when one changes in the stream, it is made again
+	int lastSampleFormat = -1, lastSampleRate = 0;
+	// the end of the last sound decoded, where what the resampler holds back goes
+	double lastAudioEnd = 0;
+	// the decoder has been told there is no more of the sound
+	bool audioDrained = false;
 	const AVCodec *videoCodec;
 	const AVCodec *audioCodec;
 	int videoStream;

@@ -29,6 +29,7 @@ private slots:
 	void aCopyOfATransitionIsNotTheOriginal();
 	void aNewFrameRateMovesTheClips();
 	void tracksComeAndGoUnderTheLockOfTheScene();
+	void splitDuringTheZoomAnimationIsAtThePlayhead();
 	void addTransitionOnACut();
 	void addTransitionWithoutMuchMedia();
 	void addTransitionsOfASelectionOrAtThePlayhead();

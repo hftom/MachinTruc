@@ -339,6 +339,29 @@ void TestEffects::zoomTransitionWithoutItsEffectsDoesNothing()
 
 
 
+// a //PARAM line cannot take the name of the editor, nor one the effect gives the shader
+void TestEffects::customParameterWithAReservedNameIsLeftOut()
+{
+	GLCustom f( "GLCustom", "Custom" );
+	const QString shader = "//PARAM:editor:Editor:float:1.0:0.0:2.0:TRUE\n//PARAM:time:Time:float:1.0:0.0:2.0:TRUE\n"
+		"//PARAM:gain:Gain:float:1.0:0.0:2.0:TRUE\n//PARAM:gain:Gain again:float:0.5:0.0:2.0:TRUE\nvec4 FUNCNAME( vec2 tc ) { return INPUT( tc ); }\n";
+	f.setCustomParams( shader );
+	int editors = 0, times = 0, gains = 0;
+	foreach ( Parameter *p, f.getParameters() ) {
+		editors += p->id == "editor";
+		times += p->id == "time";
+		gains += p->id == "gain";
+	}
+	QCOMPARE( editors, 1 );
+	QCOMPARE( times, 0 );
+	QCOMPARE( gains, 1 );
+	// the editor is still the text of the shader
+	QCOMPARE( f.getParameters().first()->id, QString( "editor" ) );
+	QCOMPARE( f.getParameters().first()->type, (int)Parameter::PSHADEREDIT );
+}
+
+
+
 void TestEffects::customParametersOutliveTheTextOfTheShader()
 {
 	GLCustom f( "GLCustom", "Custom" );
@@ -369,6 +392,31 @@ void TestEffects::customParametersOutliveTheTextOfTheShader()
 	// the editor is still the first of the effect, whatever comes and goes
 	QCOMPARE( f.getParameters().first()->id, QString( "editor" ) );
 	QCOMPARE( f.getParameters().count(), 2 );
+}
+
+
+
+// a text effect which is given no text at all has nothing to draw, and must not fail for it
+void TestEffects::textWithoutTextRenders()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = picture();
+	foreach ( QString id, QStringList() << "GLText" << "GLVideoText" ) {
+		QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( id );
+		QVERIFY2( !f.isNull(), qPrintable( id ) );
+		f->setLength( 5 * MICROSECOND );
+		foreach ( Parameter *p, f->getParameters() ) {
+			if ( p->id == "text" || p->id == "editor" )
+				p->value = QString();
+		}
+		Chain chain( gl( f ), source );
+		for ( int k = 1; k <= 2; ++k ) {
+			chain.process( k * MICROSECOND );
+			chain.render();
+		}
+		QVERIFY2( glGetError() == GL_NO_ERROR, qPrintable( id ) );
+	}
 }
 
 

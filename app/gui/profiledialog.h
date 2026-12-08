@@ -37,15 +37,25 @@ public:
 			addChoice( interlaceCombo, tr("TFF"), 1, interlaceChoice( file ) );
 			addChoice( interlaceCombo, tr("BFF"), 2, interlaceChoice( file ) );
 			Profile names;
-			foreach ( int v, QList<int>() << Profile::SPC_709 << Profile::SPC_601_625 << Profile::SPC_601_525 ) {
+			// what the file says is always one of the choices: without it the first one would be shown as chosen
+			QList<int> spcs = QList<int>() << Profile::SPC_709 << Profile::SPC_601_625 << Profile::SPC_601_525;
+			if ( !spcs.contains( file.getVideoColorSpace() ) )
+				spcs.prepend( file.getVideoColorSpace() );
+			foreach ( int v, spcs ) {
 				names.setVideoColorSpace( v );
 				addChoice( spcCombo, names.colorSpaceName(), v, file.getVideoColorSpace() );
 			}
-			foreach ( int v, QList<int>() << Profile::PRI_709 << Profile::PRI_601_625 << Profile::PRI_601_525 ) {
+			QList<int> pris = QList<int>() << Profile::PRI_709 << Profile::PRI_601_625 << Profile::PRI_601_525;
+			if ( !pris.contains( file.getVideoColorPrimaries() ) )
+				pris.prepend( file.getVideoColorPrimaries() );
+			foreach ( int v, pris ) {
 				names.setVideoColorPrimaries( v );
 				addChoice( primCombo, names.colorPrimariesName(), v, file.getVideoColorPrimaries() );
 			}
-			foreach ( int v, QList<int>() << Profile::GAMMA_709 << Profile::GAMMA_601 << Profile::GAMMA_SRGB ) {
+			QList<int> gammas = QList<int>() << Profile::GAMMA_709 << Profile::GAMMA_601 << Profile::GAMMA_SRGB;
+			if ( !gammas.contains( file.getVideoGammaCurve() ) )
+				gammas.prepend( file.getVideoGammaCurve() );
+			foreach ( int v, gammas ) {
 				names.setVideoGammaCurve( v );
 				addChoice( gammaCombo, names.gammaCurveName(), v, file.getVideoGammaCurve() );
 			}

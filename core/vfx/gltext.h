@@ -42,6 +42,12 @@ public:
 		Effect::set_gl_state( glsl_program_num, prefix, sampler_num );
 
 		if ( reload ) {
+			// no text was given (an empty one is the first): a transparent point, and not the picture which is not there
+			if ( !currentImage ) {
+				currentImage = new QImage( 1, 1, QImage::Format_ARGB32_Premultiplied );
+				currentImage->fill( Qt::transparent );
+				imgWidth = imgHeight = 1;
+			}
 			glActiveTexture( GL_TEXTURE0 + *sampler_num );
 			glBindTexture( GL_TEXTURE_2D, texnum );
 			glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );

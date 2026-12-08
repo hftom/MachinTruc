@@ -534,3 +534,15 @@ void TestOutputFF::endOfAnExport()
 	QVERIFY( !QFile::exists( "full.mp4" ) );
 #endif
 }
+
+
+
+// what follows the last point of a name is not always an extension
+void TestOutputFF::outputNameKeepsWhatIsNotAnExtension()
+{
+	QCOMPARE( RenderingDialog::withoutExtension( "/tmp/clip_v1.2" ), QString( "/tmp/clip_v1.2" ) );
+	QCOMPARE( RenderingDialog::withoutExtension( "/tmp/clip.mp4" ), QString( "/tmp/clip" ) );
+	QCOMPARE( RenderingDialog::withoutExtension( "/tmp/Clip.MKV" ), QString( "/tmp/Clip" ) );
+	QCOMPARE( RenderingDialog::withoutExtension( "/tmp/a.b.mpg" ), QString( "/tmp/a.b" ) );
+	QCOMPARE( RenderingDialog::withoutExtension( "/tmp/plain" ), QString( "/tmp/plain" ) );
+}

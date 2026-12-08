@@ -310,7 +310,8 @@ void VideoWidget::showOSDTimer( bool b )
 
 QImage VideoWidget::lastImage()
 {
-	if ( !lastFrame )
+	// no picture, or one which is not a texture (it was dropped, or is the one of a source)
+	if ( !lastFrame || !lastFrame->fbo() )
 		return QImage();
 	
 	makeCurrent();
@@ -503,7 +504,7 @@ void VideoWidget::mouseMoveEvent( QMouseEvent * event )
 					}					
 				}
 				else {
-					if ( f->glOVD & FilterTransform::SCALE ) {
+					if ( (f->glOVD & FilterTransform::SCALE) && ovdPoints.count() >= 4 ) {
 						if ( qAbs((ovdPoints[0] - event->pos()).manhattanLength()) < CURSORDISTANCE ) {
 							setCursor( QCursor(Qt::SizeAllCursor) );
 							target = OVDTOPLEFT;

@@ -28,6 +28,8 @@ InputImage::InputImage() : InputBase(),
 
 InputImage::~InputImage()
 {
+	// a thread which is still running when its object goes is fatal, and it uses the semaphore
+	wait();
 	if ( buffer )
 		BufferPool::globalInstance()->releaseBuffer( buffer );
 
@@ -76,6 +78,7 @@ void InputImage::getOrientation()
 				orientation = orient;
 			}
 		}
+		exif_data_unref(ed);
 	}
 }
 
@@ -113,15 +116,35 @@ bool InputImage::open( QString fn )
 	if ( image.isNull() )
 		return false;
 
-	width = image.width();
-	height = image.height();
-	rgba = image.depth() == 32;
-	buffer = BufferPool::globalInstance()->getBuffer( image.sizeInBytes() );
-	memcpy( buffer->data(), image.constBits(), image.sizeInBytes() );
+	setImage( image );
 
 	getOrientation();
 
 	return true;
+}
+
+
+
+// The picture, as the frames have it.
+void InputImage::setImage( const QImage &image )
+{
+	if ( buffer ) {
+		BufferPool::globalInstance()->releaseBuffer( buffer );
+		buffer = NULL;
+	}
+	width = image.width();
+	height = image.height();
+	rgba = image.depth() == 32;
+	if ( rgba ) {
+		buffer = BufferPool::globalInstance()->getBuffer( image.sizeInBytes() );
+		memcpy( buffer->data(), image.constBits(), image.sizeInBytes() );
+	}
+	else {
+		// the lines of the picture of Qt are padded to 4 bytes, those of the frame are not: line by line
+		buffer = BufferPool::globalInstance()->getBuffer( width * height * 3 );
+		for ( int y = 0; y < height; ++y )
+			memcpy( buffer->data() + (size_t)y * width * 3, image.constScanLine( y ), width * 3 );
+	}
 }
 
 

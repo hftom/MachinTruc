@@ -150,7 +150,10 @@ bool GLTitle::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 		.arg( s.size ).arg( s.textColor.rgba() ).arg( s.accentColor.rgba() ).arg( s.xOffset ).arg( s.yOffset )
 		+ QString( "|%1|%2|%3|%4" ).arg( src->glWidth ).arg( src->glHeight ).arg( src->glSAR )
 		.arg( TitleRenderer::state( s, time, length ), 0, 'g', 17 );
-	key += QString::number( s.reveal ) + s.caption + (s.style == TitleSpec::CREDITS ? s.credits + QString::number( length ) : QString());
+	// the times of the appearance and of the leaving, and the length: for some styles the state is only the time, which would
+	// not tell that one of them has changed while the picture stays at the same time
+	key += QString::number( s.reveal ) + s.caption + (s.style == TitleSpec::CREDITS ? s.credits : QString())
+		+ QString( "|%1|%2|%3" ).arg( s.inDuration, 0, 'g', 17 ).arg( s.outDuration, 0, 'g', 17 ).arg( length, 0, 'g', 17 );
 
 	QRect area;
 	QRectF layout;

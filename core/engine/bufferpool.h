@@ -5,6 +5,8 @@
 #include <math.h>
 
 #include <QList>
+#include <vector>
+
 #include <QMutex>
 #include <QTime>
 
@@ -64,17 +66,21 @@ private:
 class MemChunk
 {
 public:
-	MemChunk( int ssize ) : sliceSize(ssize), freeSlices(128) {
-		buf = (uint8_t*)malloc( 128 * sliceSize );
-		memset( used, 0, sizeof(bool) * 128 );
+	// a chunk of 128 slices, or of what a request bigger than that needs
+	MemChunk( int ssize, int nslices = 128 ) : sliceSize(ssize), freeSlices(nslices), totalSlices(nslices), used(nslices, 0) {
+		buf = (uint8_t*)malloc( (size_t)nslices * sliceSize );
+	}
+	~MemChunk() {
+		free( buf );
 	}
 	Buffer *getBuffer( int size ) {
 		int i, j;
-		int n = qMax( 1, (int)ceil( (float)size / (float)sliceSize ) );
+		// whole slices, in integers: a float is wrong above 16 MiB
+		int n = qMax( 1, (int)(((qint64)size + sliceSize - 1) / sliceSize) );
 		if ( n > freeSlices )
 			return NULL;
 
-		for ( i = 0; i < 128 - n + 1; ++i ) {
+		for ( i = 0; i < totalSlices - n + 1; ++i ) {
 			if ( !used[i] ) {
 				bool u = false;
 				for ( j = 1; j < n; ++j ) {
@@ -84,7 +90,8 @@ public:
 					}
 				}
 				if ( !u ) {
-					memset( &used[i], 1, n * sizeof(bool) );
+					for ( j = 0; j < n; ++j )
+						used[i + j] = 1;
 					freeSlices -= n;
 					return new Buffer( buf + (i * sliceSize), i, n, this );
 				}
@@ -93,14 +100,16 @@ public:
 		return NULL;
 	}
 	void release( Buffer *buffer ) {
-		memset( &used[buffer->posInChunk], 0, buffer->numSlices * sizeof(bool) );
+		for ( int j = 0; j < buffer->numSlices; ++j )
+			used[buffer->posInChunk + j] = 0;
 		freeSlices += buffer->numSlices;
 	}
 	
 	uint8_t *buf;
 	int sliceSize;
 	int freeSlices;
-	bool used[128];
+	int totalSlices;
+	std::vector<char> used;
 };
 
 
@@ -112,6 +121,7 @@ public:
 	~BufferPool();
 	
 	Buffer* getBuffer( int size );
+	Buffer* newChunkBuffer( int list, int sliceSize, int size );
 	Buffer* enlargeBuffer( Buffer *buf, int size );
 	void releaseBuffer( Buffer *buf );
 	void useBuffer( Buffer *buf );

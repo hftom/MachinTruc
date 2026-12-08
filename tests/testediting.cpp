@@ -743,3 +743,21 @@ void TestEditing::tracksComeAndGoUnderTheLockOfTheScene()
 	QCOMPARE( bad, 0 );
 	QCOMPARE( scene->tracks.count(), base );
 }
+
+
+
+// During the animation of the zoom the target is not the scale of what is shown: the time of the playhead is its position at the
+// scale which is shown
+void TestEditing::splitDuringTheZoomAnimationIsAtThePlayhead()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	select( t.a );
+	placeAt( 10 );
+	double shown = timeline->currentZoom;
+	// the target of a zoom which has just begun
+	timeline->zoom = shown * 2;
+	timeline->splitCurrentClip();
+	timeline->zoom = shown;
+	CHECK_LAYOUT( "0+10(100) 10+10(110) 20+20(100) 50+20(100)", START1 );
+}

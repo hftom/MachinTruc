@@ -237,6 +237,21 @@ void RenderingDialog::heightChanged( int val )
 
 
 
+// The path of the output without the extension which is replaced by the one of the format. What follows the last point is
+// an extension only if it is one of a video file: "clip_v1.2" is a name.
+QString RenderingDialog::withoutExtension( const QString &path )
+{
+	static const QStringList known = QStringList() << "mp4" << "mkv" << "mpg" << "mpeg" << "m4v" << "mov" << "avi" << "ts" << "webm" << "mts";
+	QFileInfo fi( path );
+	QString suffix = fi.suffix();
+	QString result = fi.absoluteFilePath();
+	if ( !suffix.isEmpty() && known.contains( suffix.toLower() ) )
+		result.truncate( result.length() - suffix.length() - 1 );
+	return result;
+}
+
+
+
 void RenderingDialog::openFile()
 {
 	QFileDialog dialog( this, tr("Render to file") );
@@ -246,13 +261,7 @@ void RenderingDialog::openFile()
 		return;
 	QString file = dialog.selectedFiles().value( 0 );
 	if ( !file.isEmpty() ) {
-		QFileInfo fi( file );
-		QString suffix = fi.suffix();
-		QString path = fi.absoluteFilePath();
-		if ( !suffix.isEmpty() ) {
-			path.truncate( path.length() - suffix.length() - 1 );
-		}
-		filenameLE->setText( path );
+		filenameLE->setText( withoutExtension( file ) );
 	}
 }
 
@@ -284,10 +293,11 @@ void RenderingDialog::startRender()
 	}
 	
 	QFileInfo fi( filenameLE->text() );
-	QString suffix = fi.suffix();
-	QString filePath = fi.absoluteFilePath();
-	if ( !suffix.isEmpty() ) {
-		filePath.truncate( filePath.length() - suffix.length() - 1 );
+	QString filePath = withoutExtension( filenameLE->text() );
+	// nothing between the start and the end: no picture to make, and an estimate of the time which would be infinite
+	if ( encodeLength <= 0 ) {
+		QMessageBox::warning( this, tr("Error"), tr("There is nothing to export in this range.") );
+		return;
 	}
 	if ( !fi.dir().exists() || fi.fileName().isEmpty() ) {
 		QMessageBox::warning( this, tr("Error"), tr("Invalid file name.") );

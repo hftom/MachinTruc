@@ -95,6 +95,7 @@ private slots:
 	void sourceItemActivated( QListWidgetItem *item, QListWidgetItem *prev );
 	void sourceItemClicked( QListWidgetItem *item );
 	void showSourceProperties();
+	void showSourcePropertiesOf( Source *source );
 	void showSourceFilters();
 	void clearInOutPoints();
 

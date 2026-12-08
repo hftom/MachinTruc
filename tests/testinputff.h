@@ -21,6 +21,9 @@ private slots:
 	void resampleHalfFrameRate();
 	void memLeakTest();
 	void decoderStartsWithNothing();
+	void imageOfAnyWidthIsNotSkewed();
+	void hugeBufferHasItsOwnChunk();
+	void profileGivenWhileRunningIsUsedAtTheNextStart();
 	void lastReadOfASoundIsBounded();
 	void aFileWhichMovedIsReadBackwardWithoutWaiting();
 };

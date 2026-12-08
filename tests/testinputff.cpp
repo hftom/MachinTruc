@@ -1,4 +1,6 @@
 #include "input/input_ff.h"
+#include "input/input_image.h"
+#include "engine/bufferpool.h"
 
 #include "testinputff.h"
 
@@ -410,4 +412,79 @@ void TestInputFF::lastReadOfASoundIsBounded()
 	QCOMPARE( (int)out[200 * list.getBytesPerSample()], 0xee );
 	QCOMPARE( list.readUpTo( out.data(), 250 ), 100 );
 	QCOMPARE( list.readUpTo( out.data(), 250 ), 0 );
+}
+
+
+
+// a profile given to an input which is running is not lost: it is the one it plays with after the next start
+void TestInputFF::profileGivenWhileRunningIsUsedAtTheNextStart()
+{
+	InputFF *in = new InputFF();
+	Profile prof;
+	QVERIFY( in->probe( VIDEOTEST, &prof ) );
+	in->setProfile( prof, prof );
+	in->openSeekPlay( VIDEOTEST, prof.getStreamStartTime() );
+	Frame *f = in->getVideoFrame();
+	QVERIFY( f );
+	delete f;
+	Profile other = prof;
+	other.setVideoFrameRate( 50 );
+	other.setVideoFrameDuration( MICROSECOND / 50 );
+	in->setProfile( prof, other );
+	in->openSeekPlay( VIDEOTEST, prof.getStreamStartTime() );
+	f = in->getVideoFrame();
+	QVERIFY( f );
+	delete f;
+	QVERIFY( qAbs( in->outProfile.getVideoFrameRate() - 50 ) < 1e-6 );
+	in->play( false );
+	delete in;
+}
+
+
+
+// a picture of 24 bits has its lines padded to 4 bytes by Qt: the width of 5 gives 15 bytes a line, which are 16 in the picture
+void TestInputFF::imageOfAnyWidthIsNotSkewed()
+{
+	QImage image( 5, 3, QImage::Format_RGB888 );
+	QCOMPARE( image.bytesPerLine(), 16 );
+	for ( int y = 0; y < 3; ++y )
+		for ( int x = 0; x < 5; ++x )
+			image.setPixel( x, y, qRgb( 10 * x + 1, 20 * y + 2, 100 ) );
+	InputImage in;
+	in.setImage( image );
+	QVERIFY( !in.rgba );
+	QVERIFY( in.buffer );
+	const uint8_t *d = in.buffer->data();
+	for ( int y = 0; y < 3; ++y )
+		for ( int x = 0; x < 5; ++x ) {
+			const uint8_t *p = d + ( y * 5 + x ) * 3;
+			QCOMPARE( (int)p[0], 10 * x + 1 );
+			QCOMPARE( (int)p[1], 20 * y + 2 );
+			QCOMPARE( (int)p[2], 100 );
+		}
+}
+
+
+
+// a buffer bigger than a chunk holds is not left without memory
+void TestInputFF::hugeBufferHasItsOwnChunk()
+{
+	BufferPool *pool = BufferPool::globalInstance();
+	// a chunk of the big slices is of 128 MiB: this is more
+	const int size = 140 * 1024 * 1024;
+	Buffer *b = pool->getBuffer( size );
+	QVERIFY( b );
+	QVERIFY( b->data() );
+	// the end is there to write
+	b->data()[size - 1] = 7;
+	pool->releaseBuffer( b );
+	// a bigger count of slices than a float tells: the exact number
+	MemChunk chunk( 1000, 128 );
+	Buffer *c = chunk.getBuffer( 16 * 1024 * 1024 + 1 );
+	QVERIFY( !c );
+	Buffer *d = chunk.getBuffer( 100 * 1000 );
+	QVERIFY( d );
+	QCOMPARE( d->numSlices, 100 );
+	chunk.release( d );
+	delete d;
 }

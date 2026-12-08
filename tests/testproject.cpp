@@ -6,6 +6,7 @@
 #include "gui/projectfile.h"
 #include "gui/xmlizer.h"
 #include "gui/projectprofiledialog.h"
+#include "gui/profiledialog.h"
 #include "engine/filtercollection.h"
 #include "vfx/glcustom.h"
 
@@ -440,4 +441,47 @@ void TestProject::profileDialogKeepsAPixelShapeWhichLoads()
 	dialog.heightSpinBox->setValue( 576 );
 	dialog.ratioCombo->setCurrentIndex( 0 );
 	QVERIFY( qAbs( dialog.getCurrentProfile().getVideoSAR() - 576.0 * 16.0 / 9.0 / 720.0 ) < 1e-9 );
+}
+
+
+
+// the profile of a project which no preset has is not replaced by a preset when OK is clicked
+void TestProject::profileDialogKeepsWhatNoPresetHas()
+{
+	Profile start;
+	start.setVideoWidth( 1920 );
+	start.setVideoHeight( 1080 );
+	start.setVideoSAR( 1.0667 );
+	start.setVideoFrameRate( 23.0 );
+	start.setVideoFrameDuration( MICROSECOND / 23.0 );
+	ProjectProfileDialog dialog( NULL, start, WARNNO );
+	Profile p = dialog.getCurrentProfile();
+	QVERIFY( qAbs( p.getVideoFrameRate() - 23.0 ) < 1e-6 );
+	QVERIFY( qAbs( p.getVideoSAR() - 1.0667 ) < 1e-9 );
+	// a size which is changed does not keep the shape of the pixels
+	dialog.widthSpinBox->setValue( 1280 );
+	QVERIFY( qAbs( dialog.getCurrentProfile().getVideoSAR() - 1.0 ) < 1e-9 );
+	// and a preset of the cadence is still taken
+	dialog.framerateCombo->setCurrentIndex( 2 );
+	QVERIFY( qAbs( dialog.getCurrentProfile().getVideoFrameRate() - 25.0 ) < 1e-9 );
+}
+
+
+
+// what the file says is a choice of the list, so OK does not take the first one for a change of the user
+void TestProject::sourcePropertiesKeepWhatTheFileSays()
+{
+	Profile file;
+	file.setHasVideo( true );
+	file.setVideoWidth( 640 );
+	file.setVideoHeight( 360 );
+	file.setVideoFrameRate( 25 );
+	file.setVideoColorSpace( Profile::SPC_SRGB );
+	file.setVideoColorPrimaries( Profile::PRI_SRGB );
+	file.setVideoGammaCurve( Profile::GAMMA_SRGB );
+	Source source( InputBase::FFMPEG, "/no/such/file.mp4", file );
+	ProfileDialog dialog( NULL, &source );
+	Profile values;
+	// nothing was touched: no override
+	QCOMPARE( dialog.overrides( values ), 0 );
 }

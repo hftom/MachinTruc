@@ -19,6 +19,8 @@ private slots:
 	void duplicateTimelineIdsAreMadeDifferent();
 	void customShaderIsKeptByTheProject();
 	void profileDialogKeepsAPixelShapeWhichLoads();
+	void profileDialogKeepsWhatNoPresetHas();
+	void sourcePropertiesKeepWhatTheFileSays();
 };
 
 DECLARE_TEST(TestProject)

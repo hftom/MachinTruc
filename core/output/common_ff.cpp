@@ -20,8 +20,8 @@ FFmpegCommon::FFmpegCommon()
 
 bool FFmpegCommon::initFFmpeg()
 {
+	QMutexLocker ml( &lock );
 	if ( !initDone ) {
-		initDone = true;
 		
 		/*const AVCodecDescriptor *desc = NULL;
 		desc = avcodec_descriptor_next( desc );
@@ -56,6 +56,8 @@ bool FFmpegCommon::initFFmpeg()
 				}
 			}
 		}
+		// told when the lists are full, not before: another thread would take them for done
+		initDone = true;
 	}
 
 	return initDone;
@@ -84,9 +86,9 @@ static bool encoderOpens( const QString &name )
 
 void FFmpegCommon::probeEncoders()
 {
+	QMutexLocker ml( &lock );
 	if ( probed )
 		return;
-	probed = true;
 	initFFmpeg();
 
 	// the failures are expected
@@ -100,6 +102,7 @@ void FFmpegCommon::probeEncoders()
 		}
 	}
 	av_log_set_level( level );
+	probed = true;
 }
 
 

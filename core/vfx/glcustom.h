@@ -20,6 +20,14 @@ public:
 
 
 
+// The names which a //PARAM line cannot take: the editor is a parameter of the effect, the others are given to the shader.
+inline bool customParamIdReserved( const QString &id )
+{
+	return id == "editor" || id == "time" || id == "texelSize";
+}
+
+
+
 class MCustomEffect : public Effect
 {
 public:
@@ -31,6 +39,8 @@ public:
 		QList<Parameter> list = Parameter::parseShaderParams( shader, faulty );
 		for ( int i = 0; i < list.count(); ++i ) {
 			Parameter p = list.at(i);
+			if ( customParamIdReserved( p.id ) )
+				continue;
 			if ( p.type == Parameter::PDOUBLE ) {
 				dynParams.append( DynamicParam() );
 				register_float( p.id.toLatin1().data(), &dynParams.last().f[0] );

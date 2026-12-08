@@ -889,6 +889,7 @@ void AnimItem::keyReleased()
 void AnimItem::removeGraph()
 {
 	if ( currentParam ) {
+		forgetDrag();
 		while ( !currentParam->graph.keys.isEmpty() )
 			currentParam->graph.keys.takeFirst();
 		while ( !keys.isEmpty() )
@@ -1030,6 +1031,7 @@ void AnimItem::keyValueChanged( Parameter *p, QVariant val )
 // Creates the key items from the graph of the current parameter (a flat one if it has none yet).
 void AnimItem::buildKeys()
 {
+	forgetDrag();
 	while ( !keys.isEmpty() )
 		delete keys.takeFirst();
 	marked.clear();
@@ -1332,7 +1334,9 @@ void AnimItem::itemMove( KeyItem *it, QPointF mouse, QPointF startPos, QPointF s
 			lo = qMax( lo, ok[others[i].second - 1].x + eps );
 			hi = qMin( hi, ok[others[i].second + 1].x - eps );
 		}
-		newX = qMax( lo, qMin( hi, snapTime( xToTime( center.x() ), w ) ) );
+		// neighbors closer than the room it needs: the key does not move in time, or the order of the keys would break
+		if ( lo <= hi )
+			newX = qMax( lo, qMin( hi, snapTime( xToTime( center.x() ), w ) ) );
 	}
 
 	key.x = newX;
@@ -1492,8 +1496,22 @@ void AnimItem::keyDeleteRequested( KeyItem *it )
 
 
 // Removes a key (and the synchronized ones at the same time), without an undo step.
+// A key which is held is a pointer: where the keys are deleted or built again (Del, Ctrl+X, Ctrl+Z) the drag is over, or it would go on
+// with a key which is not there and freeze the cursor of the editor.
+void AnimItem::forgetDrag()
+{
+	draggingKey = false;
+	draggedKey = NULL;
+	groupDrag = false;
+	timeDragged = false;
+	dragBase.clear();
+}
+
+
+
 void AnimItem::removeKey( int index )
 {
+	forgetDrag();
 	QList< QPair<Parameter*, int> > others = syncedKeysAt( currentParam->graph.keys[index].x, true );
 
 	delete keys.takeAt( index );

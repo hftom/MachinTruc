@@ -17,6 +17,8 @@ public:
 	InputImage();
 	~InputImage();
 	bool open( QString fn );
+	// takes the pixels of a picture of 24 or 32 bits
+	void setImage( const QImage &image );
 	void openSeekPlay( QString fn, double p, bool backward = false );
 	void close() {}
 	void flush() {}

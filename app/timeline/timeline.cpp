@@ -376,7 +376,7 @@ ClipViewItem* Timeline::getSelectedClip()
 
 void Timeline::trackPressed( QPointF p )
 {
-	double pts = p.x() * zoom;
+	double pts = p.x() * currentZoom;
 	qint64 i = pts / scene->getProfile().getVideoFrameDuration();
 	pts = i;
 	emit seekTo( pts * scene->getProfile().getVideoFrameDuration() );
@@ -442,7 +442,7 @@ void Timeline::trackSelectWindowRelease(bool extend)
 
 void Timeline::playheadMoved( double p )
 {
-	double pts = p * zoom;
+	double pts = p * currentZoom;
 	double d = scene->getProfile().getVideoFrameDuration();
 	qint64 i = pts / d;
 	pts = i;
@@ -453,7 +453,7 @@ void Timeline::playheadMoved( double p )
 	pts = i * d;
 	// before the seek, which lets the events in: a later move may come meanwhile,
 	// and its position must not be overridden by this one
-	cursor->setX( qBound(0.0, pts / zoom, scene->getDuration() / zoom) );
+	cursor->setX( qBound(0.0, pts / currentZoom, scene->getDuration() / currentZoom) );
 	emit seekTo( seek );
 	emit overviewChanged();
 }
@@ -466,7 +466,7 @@ void Timeline::setCursorPos( double pts, bool isPlaying )
 	qint64 i = ( pts + ( d / 2.0 ) ) / d;
 	pts = i * d;
 	if (!cursor->cursorIsMoving()) {
-		cursor->setX( pts / zoom );
+		cursor->setX( pts / currentZoom );
 	}
 	emit overviewChanged();
 	if ((isPlaying || forceEnsureVisible) && !viewHeld) {
@@ -480,7 +480,7 @@ void Timeline::setCursorPos( double pts, bool isPlaying )
 
 void Timeline::nextEdge()
 {
-	double pts = cursor->x() * zoom;
+	double pts = cursor->x() * currentZoom;
 	double spts = scene->nextEdge(pts);
 	
 	if (effectItem) {
@@ -512,7 +512,7 @@ void Timeline::nextEdge()
 
 void Timeline::previousEdge()
 {
-	double pts = cursor->x() * zoom;
+	double pts = cursor->x() * currentZoom;
 	double spts = scene->previousEdge(pts);
 	
 	if (effectItem) {
@@ -630,7 +630,7 @@ void Timeline::showEffect( bool isVideo, int index )
 		f = cv->getClip()->videoFilters.at( index );
 	else
 		f = cv->getClip()->audioFilters.at( index );
-	effectItem = new ClipEffectViewItem( cv->getClip(), f->getFilterName(), isVideo, index, zoom );
+	effectItem = new ClipEffectViewItem( cv->getClip(), f->getFilterName(), isVideo, index, currentZoom );
 	effectItem->setParentItem( tracks.at( getTrack( cv->sceneBoundingRect().topLeft() ) ) );
 }
 
@@ -719,10 +719,13 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 			scene->changed();
 			UndoClipSpeed *u = new UndoClipSpeed(this, c, track, oldSpeed, speed, oldLength, c->length(), oldTail, scene->getTailTransition(c, track), true);
 			undoStack->push(u);
+			// the command has its own copy
+			delete oldTail;
 			QTimer::singleShot ( 1, this, SIGNAL(updateFrame()) );
 			QTimer::singleShot ( 1, this, SLOT(updateLength()) );
 		}
 		else {
+			delete oldTail;
 			QMessageBox::warning( topParent, tr("Warning"), tr("There is not enougth room to resize this clip. Move next clips and try again.") );
 			c->setSpeed( oldSpeed );
 		}
@@ -746,10 +749,10 @@ void Timeline::previewEffect()
 
 void Timeline::effectCanMove( QPointF mouse, double clipStartPos, QPointF clipStartMouse, bool unsnap )
 {
-	double newPos = ( mouse.x() * zoom ) - ( (clipStartMouse.x() * zoom) - clipStartPos );
+	double newPos = ( mouse.x() * currentZoom ) - ( (clipStartMouse.x() * currentZoom) - clipStartPos );
 		
 	if ( !unsnap )
-		snapMove( effectItem, newPos, mouse.x(), ( clipStartMouse.x() - (clipStartPos / zoom) ), false );
+		snapMove( effectItem, newPos, mouse.x(), ( clipStartMouse.x() - (clipStartPos / currentZoom) ), false );
 
 	if ( scene->effectCanMove( effectItem->getClip(), newPos, effectItem->isVideoEffect(), effectItem->getIndex() ) ) {
 		effectItem->setPosition( newPos );
@@ -786,18 +789,18 @@ void Timeline::effectMoved( QPointF clipMouseStart )
 void Timeline::effectCanResize( int way, QPointF mouse, double clipStartPos, double clipStartLen, QPointF clipStartMouse, bool unsnap )
 {
 	if ( way == 2 ) {
-		double newLength = clipStartLen + ( mouse.x() * zoom ) - ( clipStartMouse.x() * zoom);
+		double newLength = clipStartLen + ( mouse.x() * currentZoom ) - ( clipStartMouse.x() * currentZoom);
 		if ( !unsnap )
-			snapResize( effectItem, way, newLength, mouse.x(), ( clipStartMouse.x() - ((effectItem->getPosition() + clipStartLen) / zoom) ) );
+			snapResize( effectItem, way, newLength, mouse.x(), ( clipStartMouse.x() - ((effectItem->getPosition() + clipStartLen) / currentZoom) ) );
 		if ( scene->effectCanResize( effectItem->getClip(), newLength, effectItem->isVideoEffect(), effectItem->getIndex() ) ) {
 			effectItem->setLength( newLength );
 			previewEffect();
 		}
 	}
 	else {
-		double newPos = ( mouse.x() * zoom ) - ( (clipStartMouse.x() * zoom) - clipStartPos );
+		double newPos = ( mouse.x() * currentZoom ) - ( (clipStartMouse.x() * currentZoom) - clipStartPos );
 		if ( !unsnap )
-			snapResize( effectItem, way, newPos, mouse.x(), ( clipStartMouse.x() - ( clipStartPos / zoom ) ) );
+			snapResize( effectItem, way, newPos, mouse.x(), ( clipStartMouse.x() - ( clipStartPos / currentZoom ) ) );
 		if ( newPos < 0 )
 			newPos = 0;
 		double endPos = clipStartPos + clipStartLen;
@@ -854,7 +857,7 @@ void Timeline::updateTransitions( ClipViewItem *clip, bool remove )
 	}
 	// end
 	QPointF p = clip->mapToScene( clip->rect().topRight() );
-	p.rx() -= scene->getProfile().getVideoFrameDuration() / 2.0 / zoom;
+	p.rx() -= scene->getProfile().getVideoFrameDuration() / 2.0 / currentZoom;
 	list = items( p, Qt::IntersectsItemBoundingRect, Qt::AscendingOrder );
 	for ( int i = 0; i < list.count(); ++i ) {
 		QGraphicsItem *it = list.at( i );
@@ -920,10 +923,10 @@ void Timeline::clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipSt
 	if ( allTracks && movingItems.isEmpty() )
 		collectMovingItems( clip->getPosition() );
 
-	double newPos = ( mouse.x() * zoom ) - ( (clipStartMouse.x() * zoom) - clipStartPos );
+	double newPos = ( mouse.x() * currentZoom ) - ( (clipStartMouse.x() * currentZoom) - clipStartPos );
 		
 	if ( !unsnap )
-		snapMove( clip, newPos, mouse.x(), ( clipStartMouse.x() - (clipStartPos / zoom) ), multiMove );
+		snapMove( clip, newPos, mouse.x(), ( clipStartMouse.x() - (clipStartPos / currentZoom) ), multiMove );
 		
 	int itemTrack = getTrack( clip->sceneBoundingRect().topLeft() );
 	if ( newPos < 0 )
@@ -1033,9 +1036,9 @@ void Timeline::clipItemCanResize( ClipViewItem *clip, int way, QPointF mouse, do
 	int track = getTrack( clip->sceneBoundingRect().topLeft() );
 	
 	if ( way == 2 ) {
-		double newLength = clipStartLen + ( mouse.x() * zoom ) - ( clipStartMouse.x() * zoom);
+		double newLength = clipStartLen + ( mouse.x() * currentZoom ) - ( clipStartMouse.x() * currentZoom);
 		if ( !unsnap )
-			snapResize( clip, way, newLength, mouse.x(), ( clipStartMouse.x() - ((clip->getPosition() + clipStartLen) / zoom) ) );
+			snapResize( clip, way, newLength, mouse.x(), ( clipStartMouse.x() - ((clip->getPosition() + clipStartLen) / currentZoom) ) );
 		if ( scene->canResize( clip->getClip(), newLength, track ) ) {
 			updateTransitions( clip, true );
 			clip->setLength( newLength );
@@ -1043,9 +1046,9 @@ void Timeline::clipItemCanResize( ClipViewItem *clip, int way, QPointF mouse, do
 		}
 	}
 	else {
-		double newPos = ( mouse.x() * zoom ) - ( (clipStartMouse.x() * zoom) - clipStartPos );
+		double newPos = ( mouse.x() * currentZoom ) - ( (clipStartMouse.x() * currentZoom) - clipStartPos );
 		if ( !unsnap )
-			snapResize( clip, way, newPos, mouse.x(), ( clipStartMouse.x() - ( clipStartPos / zoom ) ) );
+			snapResize( clip, way, newPos, mouse.x(), ( clipStartMouse.x() - ( clipStartPos / currentZoom ) ) );
 		if ( newPos < 0 )
 			newPos = 0;
 		double endPos = clipStartPos + clipStartLen;
@@ -1134,13 +1137,13 @@ void Timeline::snapResize( AbstractViewItem *item, int way, double &poslen, doub
 			QRectF dst( cursor->x(), 0, 0, 0 );
 			if ( way == 2 ) {
 				if ( (dst.left() > src.right() - SNAPWIDTH) && (dst.left() < src.right() + SNAPWIDTH) ) {
-					poslen = (dst.left() * zoom) - item->getPosition() + (scene->getProfile().getVideoFrameDuration() / 4.0);
+					poslen = (dst.left() * currentZoom) - item->getPosition() + (scene->getProfile().getVideoFrameDuration() / 4.0);
 					return;
 				}				
 			}
 			else {
 				if ( (dst.left() > src.left() - SNAPWIDTH) && (dst.left() < src.left() + SNAPWIDTH) ) {
-					poslen = (dst.left() * zoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
+					poslen = (dst.left() * currentZoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
 					return;
 				}
 			}
@@ -1191,11 +1194,11 @@ void Timeline::snapMove( AbstractViewItem *item, double &pos, double mouseX, dou
 		else if ( it->data( DATAITEMTYPE ).toInt() == TYPECURSOR ) {
 			QRectF dst( cursor->x(), 0, 0, 0 );
 			if ( (dst.left() > src.left() - SNAPWIDTH) && (dst.left() < src.left() + SNAPWIDTH) ) {
-				pos = (dst.left() * zoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
+				pos = (dst.left() * currentZoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
 				return;
 			}
 			else if ( (dst.left() > src.right() - SNAPWIDTH) && (dst.left() < src.right() + SNAPWIDTH) ) {
-				pos = (dst.left() * zoom) - item->getLength() + (scene->getProfile().getVideoFrameDuration() / 4.0);
+				pos = (dst.left() * currentZoom) - item->getLength() + (scene->getProfile().getVideoFrameDuration() / 4.0);
 				return;
 			}
 		}
@@ -1371,7 +1374,7 @@ void Timeline::setScene( Scene *s )
 		Track *t = s->tracks[i];
 		for ( j = 0; j < t->clipCount(); ++j ) {
 			Clip *c = t->clipAt( j );
-			ClipViewItem *it = new ClipViewItem( c, zoom );
+			ClipViewItem *it = new ClipViewItem( c, currentZoom );
 			it->setParentItem( tracks.at( i ) );
 			Transition *trans = c->getTransition();
 			if ( trans )
@@ -1550,7 +1553,7 @@ void Timeline::editPaste(ClipBoard *clipboard)
 		else {
 			cursorPos = cursor->x();
 		}
-		cursorPos = (cursorPos * zoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
+		cursorPos = (cursorPos * currentZoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
 		double offset = cursorPos - oldPos;
 		QList<Clip*> added;
 		for (int i = 0; i < list->count(); ++i) {
@@ -1579,7 +1582,7 @@ void Timeline::editPaste(ClipBoard *clipboard)
 			QList<Clip*> *track = list->at(i);
 			for (int j = 0; j < track->count(); ++j) {
 				Clip *clip = track->at(j);
-				ClipViewItem *cv = new ClipViewItem( clip, zoom );
+				ClipViewItem *cv = new ClipViewItem( clip, currentZoom );
 				cv->setParentItem( tracks.at( trackBase + i ) );
 
 				updateStabilize(clip, NULL, false);
@@ -1636,7 +1639,7 @@ void Timeline::addSelectionToTimeline()
 	
 	int activeTrack = cursor->getActiveTrack();
 	double clipPos = cursor->x();
-	clipPos = (clipPos * zoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
+	clipPos = (clipPos * currentZoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
 	
 	FilterCollection *fc = FilterCollection::getGlobalInstance();
 	
@@ -1659,11 +1662,14 @@ void Timeline::addSelectionToTimeline()
 			added.append(c);
 		}
 		else {
+			// none is added: the one which does not fit is not kept either, and it is said
+			delete c;
 			while (!added.isEmpty()) {
 				Clip *dc = added.takeFirst();
 				scene->removeClip(dc);
 				delete dc;
 			}
+			topParent->showStatus( tr("No room to add the clips here.") );
 			return;
 		}
 	}
@@ -1679,7 +1685,7 @@ void Timeline::clipsAdded( const QList<Clip*> &added, int activeTrack, bool empt
 	int n = 0;
 	for (int j = 0; j < added.count(); ++j) {
 		Clip *clip = added.at(j);
-		ClipViewItem *cv = new ClipViewItem( clip, zoom );
+		ClipViewItem *cv = new ClipViewItem( clip, currentZoom );
 		cv->setParentItem( tracks.at( activeTrack ) );
 		
 		updateStabilize(clip, NULL, false);
@@ -1717,7 +1723,7 @@ bool Timeline::insertTimeline( Scene *other )
 
 	bool empty = topParent->getSampler()->isProjectEmpty();
 	int activeTrack = cursor->getActiveTrack();
-	double clipPos = (cursor->x() * zoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
+	double clipPos = (cursor->x() * currentZoom) + (scene->getProfile().getVideoFrameDuration() / 4.0);
 	Source *source = other->source();
 	Clip *c = scene->createClip( source, clipPos, source->getTrimStart(), source->getTrimLength() );
 	if ( !scene->canMove( c, c->length(), clipPos, activeTrack ) ) {
@@ -1824,11 +1830,11 @@ void Timeline::clipItemCanTrim( ClipViewItem *clip, int way, QPointF mouse, doub
 			movingOrigins.append( av->getPosition() );
 	}
 
-	double move = ( mouse.x() - clipStartMouse.x() ) * zoom;
+	double move = ( mouse.x() - clipStartMouse.x() ) * currentZoom;
 	// the start of the clip stays where it is: its left side moves backward
 	double newLength = way == 2 ? clipStartLen + move : clipStartLen - move;
 	if ( way == 2 && !unsnap )
-		snapResize( clip, way, newLength, mouse.x(), ( clipStartMouse.x() - ((clip->getPosition() + clipStartLen) / zoom) ) );
+		snapResize( clip, way, newLength, mouse.x(), ( clipStartMouse.x() - ((clip->getPosition() + clipStartLen) / currentZoom) ) );
 	if ( !scene->canTrim( c, track, way != 2, newLength, allTracks ) )
 		return;
 
@@ -1886,7 +1892,7 @@ bool Timeline::canCutAt( int track, double pts )
 
 void Timeline::moveCursor( double pts )
 {
-	cursor->setX( pts / zoom );
+	cursor->setX( pts / currentZoom );
 	emit overviewChanged();
 }
 
@@ -1905,7 +1911,7 @@ QString Timeline::placeSource( Source *source, bool overwrite, bool allTracks )
 	double margin = frame / 4.0;
 	bool empty = topParent->getSampler()->isProjectEmpty();
 	int track = qBound( 0, cursor->getActiveTrack(), tracks.count() - 1 );
-	double playhead = qMax( cursor->x() * zoom, 0.0 );
+	double playhead = qMax( cursor->x() * currentZoom, 0.0 );
 	double start = nearestPTS( playhead, frame );
 	double length = qMax( nearestPTS( source->getTrimLength(), frame ), frame );
 	double end = start + length;
@@ -1991,11 +1997,11 @@ void Timeline::clipItemCanRoll( ClipViewItem *clip, int way, QPointF mouse, QPoi
 		movingItems.append( other );
 	Clip *left = way == 2 ? c : partner, *right = way == 2 ? partner : c;
 
-	double delta = ( mouse.x() - clipStartMouse.x() ) * zoom;
+	double delta = ( mouse.x() - clipStartMouse.x() ) * currentZoom;
 	if ( !unsnap ) {
 		// the dragged end snaps, but not on the neighbour which follows
 		double edge = ( way == 2 ? c->length() : c->position() ) + delta;
-		double itemX = clipStartMouse.x() - ( (way == 2 ? c->position() + c->length() : c->position()) / zoom );
+		double itemX = clipStartMouse.x() - ( (way == 2 ? c->position() + c->length() : c->position()) / currentZoom );
 		snapResize( clip, way, edge, mouse.x(), itemX );
 		delta = edge - ( way == 2 ? c->length() : c->position() );
 	}
@@ -2052,7 +2058,7 @@ void Timeline::clipItemSlip( ClipViewItem *clip, QPointF mouse, QPointF clipStar
 		slipOrigin = c->start();
 	}
 	c->setStart( slipOrigin );
-	double start = scene->slipStart( c, ( mouse.x() - clipStartMouse.x() ) * zoom );
+	double start = scene->slipStart( c, ( mouse.x() - clipStartMouse.x() ) * currentZoom );
 	// the waveform and the pictures of the clip follow at once
 	c->setStart( start );
 	clip->update();
@@ -2111,7 +2117,7 @@ void Timeline::splitCurrentClip()
 {
 	ClipViewItem *cv = getSelectedClip();
 	if ( cv )
-		splitClip( cv, cursor->x() * zoom );
+		splitClip( cv, cursor->x() * currentZoom );
 }
 
 
@@ -2150,10 +2156,10 @@ void Timeline::splitClip( ClipViewItem *cv, double cursor_pts )
 	if (startTrans) {
 		delete startTrans;
 	}
-	ClipViewItem *cv1 = new ClipViewItem( dup, zoom );
+	ClipViewItem *cv1 = new ClipViewItem( dup, currentZoom );
 	cv1->setParentItem( tracks.at( t ) );
 	updateTransitions(cv1, false);
-	ClipViewItem *cv2 = new ClipViewItem( c, zoom );
+	ClipViewItem *cv2 = new ClipViewItem( c, currentZoom );
 	cv2->setParentItem( tracks.at( t ) );
 	updateTransitions(cv2, false);
 	itemSelected( cv2 );
@@ -2322,15 +2328,15 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 			Source* source = topParent->getDroppedCut( index, mimeData->formats().at( 0 ), filename, start, len, title );
 			if ( source ) {
 				if ( !droppedCut.clip ) {
-					double newPos = event->scenePos().x() * zoom;
+					double newPos = event->scenePos().x() * currentZoom;
 					if ( newPos < 0 )
 						newPos = 0;
 					
 					droppedCut.clip = scene->createClip( source, newPos, start, len );
 					if ( title >= 0 )
 						addTitle( droppedCut.clip, title );
-					droppedCut.clipItem = new ClipViewItem( droppedCut.clip, zoom );
-					droppedCut.enterPos = event->scenePos().x() - ( droppedCut.clipItem->getPosition() / zoom );
+					droppedCut.clipItem = new ClipViewItem( droppedCut.clip, currentZoom );
+					droppedCut.enterPos = event->scenePos().x() - ( droppedCut.clipItem->getPosition() / currentZoom );
 					snapMove( droppedCut.clipItem, newPos, event->scenePos().x(), droppedCut.enterPos );
 					if ( newPos < 0 )
 						newPos = 0;
@@ -2364,7 +2370,7 @@ void Timeline::dragMoveEvent( QGraphicsSceneDragDropEvent *event )
 		return;
 	}
 	if ( droppedCut.clip ) {
-		double newPos = event->scenePos().x() * zoom;
+		double newPos = event->scenePos().x() * currentZoom;
 		
 		snapMove( droppedCut.clipItem, newPos, event->scenePos().x(), droppedCut.enterPos );
 		
@@ -2460,7 +2466,7 @@ bool Timeline::startGroupDrag( const QString &rows, const QString &mime, const Q
 			continue;
 		DroppedCut cut;
 		cut.clip = scene->createClip( source, 0, start, len );
-		cut.clipItem = new ClipViewItem( cut.clip, zoom );
+		cut.clipItem = new ClipViewItem( cut.clip, currentZoom );
 		droppedGroup.append( cut );
 	}
 	if ( droppedGroup.isEmpty() )
@@ -2475,7 +2481,7 @@ void Timeline::moveGroupDrag( const QPointF &scenePos )
 {
 	DroppedCut &first = droppedGroup[0];
 	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
-	double newPos = qMax( scenePos.x() * zoom, 0.0 );
+	double newPos = qMax( scenePos.x() * currentZoom, 0.0 );
 
 	// no snapping on the other clips of the group
 	for ( int i = 1; i < droppedGroup.count(); ++i )
@@ -2624,7 +2630,7 @@ void Timeline::commandAddClip(QList<Clip*> clips, QList<int> ltracks, QList<Tran
 		int track = ltracks.at(i);
 		Clip *clip = clips.at(i);
 		
-		ClipViewItem *cv = new ClipViewItem( clip, zoom );
+		ClipViewItem *cv = new ClipViewItem( clip, currentZoom );
 		cvs.append(cv);
 		cv->setParentItem( tracks.at( track ) );
 		scene->addClip( clip, track );
@@ -2666,8 +2672,15 @@ void Timeline::commandRemoveClip(QList<Clip*> clips, QList<int> ltracks)
 		ClipViewItem *cv = getClipViewItem(clip, track);
 		if (cv) {
 			updateStabilize(clip, NULL, true);
+			// the views of its transition and of the one of the clip after it, which updateTransitions() looks for by their place:
+			// far zoomed out they are not found
+			Clip *nextClip = scene->getTailClip( clip, track );
+			ClipViewItem *next = nextClip ? getClipViewItem( nextClip, track ) : NULL;
 			if ( scene->removeClip( cv->getClip() ) ) {
 				updateTransitions( cv, true );
+				cv->updateTransition( 0 );
+				if ( next && !nextClip->getTransition() )
+					next->updateTransition( 0 );
 				removeItem( cv );
 				delete cv;
 			}
@@ -2793,10 +2806,10 @@ void Timeline::commandSplitClip(Clip *c, Clip *c1, Clip *c2, int track, Transiti
 			Clip *next = scene->getTailClip(c2, track);
 			next->setTransition(new Transition(tail));
 		}
-		ClipViewItem *cv1 = new ClipViewItem( c1, zoom );
+		ClipViewItem *cv1 = new ClipViewItem( c1, currentZoom );
 		cv1->setParentItem( tracks.at( track ) );
 		updateTransitions( cv1, false );
-		ClipViewItem *cv2 = new ClipViewItem( c2, zoom );
+		ClipViewItem *cv2 = new ClipViewItem( c2, currentZoom );
 		cv2->setParentItem( tracks.at( track ) );
 		updateTransitions( cv2, false );
 		itemSelected(cv2);
@@ -2827,7 +2840,7 @@ void Timeline::commandSplitClip(Clip *c, Clip *c1, Clip *c2, int track, Transiti
 			Clip *next = scene->getTailClip(c, track);
 			next->setTransition(new Transition(tail));
 		}
-		ClipViewItem *cv = new ClipViewItem( c, zoom );
+		ClipViewItem *cv = new ClipViewItem( c, currentZoom );
 		cv->setParentItem( tracks.at( track ) );
 		updateTransitions( cv, false );
 		itemSelected(cv);

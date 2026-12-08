@@ -24,6 +24,8 @@ private slots:
 	void wheelDoesNotChangeTheSettingsOfAnEffect();
 	void transitionDialogShowsTheTransitionWhichIsThere();
 	void newKeyKeepsTheMarksOnTheirKeys();
+	void keyBetweenCloseKeysDoesNotBreakTheOrder();
+	void deletingTheKeyWhichIsHeldEndsTheDrag();
 };
 
 DECLARE_TEST(TestInterface)

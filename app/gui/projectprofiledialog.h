@@ -20,6 +20,10 @@ public:
 	ProjectProfileDialog( QWidget *parent, Profile &p, int warn );
 	Profile getCurrentProfile();
 	
+private:
+	int originalWidth = 0, originalHeight = 0;
+	double originalSar = 1.0, customFps = 25.0;
+
 private slots:
 	void presetChanged( int index );
 	void done( int r );

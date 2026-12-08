@@ -3,6 +3,7 @@
 
 #include <math.h>
 #include <complex>
+#include <vector>
 
 
 
@@ -16,13 +17,13 @@ namespace Spectrum
 
 	// square root of a periodic Hann window
 	inline float window( int i ) {
-		static float w[SIZE];
-		static bool ready = false;
-		if ( !ready ) {
+		// filled once, whatever the thread which comes first (a static is initialized once, the others wait for it)
+		static const std::vector<float> w = []() {
+			std::vector<float> v( SIZE );
 			for ( int k = 0; k < SIZE; ++k )
-				w[k] = sqrt( 0.5 - 0.5 * cos( 2.0 * M_PI * k / SIZE ) );
-			ready = true;
-		}
+				v[k] = sqrt( 0.5 - 0.5 * cos( 2.0 * M_PI * k / SIZE ) );
+			return v;
+		}();
 		return w[i];
 	}
 

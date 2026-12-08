@@ -33,6 +33,9 @@ OutputFF::OutputFF( MQueue<Frame*> *vf, MQueue<Frame*> *af )
 
 OutputFF::~OutputFF()
 {
+	// the thread uses what close() frees
+	running = false;
+	wait();
 	close();
 }
 

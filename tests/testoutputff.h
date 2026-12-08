@@ -24,6 +24,7 @@ private slots:
 	void exportFromThePlayhead();
 	void sourcesAreNotWrittenOver();
 
+	void outputNameKeepsWhatIsNotAnExtension();
 };
 
 DECLARE_TEST(TestOutputFF)

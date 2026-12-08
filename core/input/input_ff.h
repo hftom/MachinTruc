@@ -228,15 +228,26 @@ public:
 
 	bool probe( QString fn, Profile *prof );
 
+	// While the thread of the decoding runs it reads the profiles: they are given when it is stopped, by osp()
 	void setProfile( const Profile &in, const Profile &out ) {
-		InputBase::setProfile( in, out );
-		decoder->setProfile( in, out );
-		audioFrameList.reset( out );
+		if ( isRunning() ) {
+			QMutexLocker ml( &profileMutex );
+			pendingIn = in;
+			pendingOut = out;
+			profilePending = true;
+			return;
+		}
+		applyProfile( in, out );
 	}
 
 	void osp( QString fn, double p, bool backward );
 
 protected:
+	void applyProfile( const Profile &in, const Profile &out ) {
+		InputBase::setProfile( in, out );
+		decoder->setProfile( in, out );
+		audioFrameList.reset( out );
+	}
 	void run();
 
 private:
@@ -275,6 +286,10 @@ private:
 
 	// told by the thread which decodes, read by the ones which ask for the pictures and the sounds
 	std::atomic<bool> eofVideo, eofAudio;
+	// the profiles asked for while the thread was running
+	QMutex profileMutex;
+	Profile pendingIn, pendingOut;
+	bool profilePending = false;
 };
 
 #endif // INPUTFF_H

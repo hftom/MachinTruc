@@ -15,6 +15,8 @@ public:
 	RenderingDialog( QWidget *parent, Profile p, double playhead,
 		double sceneLen, MQueue<Frame*> *af, MQueue<Frame*> *vf );
 	~RenderingDialog();
+	// the path without the extension of a video file, which the format gives its own
+	static QString withoutExtension( const QString &path );
 	// files which must not be written over
 	void setSourceFiles( const QStringList &files ) { sourceFiles = files; }
 	bool isSourceFile( const QString &file ) const;

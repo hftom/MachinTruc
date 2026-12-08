@@ -18,7 +18,9 @@ private slots:
 	void wipeStartsAndEndsOnThePictures();
 	void resizeIsThereForAPictureTallerThanTheProject();
 	void zoomTransitionWithoutItsEffectsDoesNothing();
+	void customParameterWithAReservedNameIsLeftOut();
 	void customParametersOutliveTheTextOfTheShader();
+	void textWithoutTextRenders();
 	void crossZoomStartsAndEndsOnThePictures();
 	void fadeGoesToTheColor();
 	void transitionCurve();

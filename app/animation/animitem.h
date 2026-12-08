@@ -122,6 +122,8 @@ private:
 	bool timeDragged; // the dragged key moved in time: at the release the cursor and the video go to it
 	int dragIndex;
 	KeyItem *draggedKey;
+	// the drag of a key is over: it goes with the keys which are deleted or built again
+	void forgetDrag();
 	bool draggingKey; // frames of the previous position still come back after a seek: the cursor ignores them while dragging
 	QElapsedTimer dragEnd;
 	double frameDuration; // microseconds: a key within a frame of the cursor is at the cursor

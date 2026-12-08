@@ -276,7 +276,9 @@ void ProjectSourcesPage::sourceItemMenu( const QPoint &pos )
 	if (sourceListWidget->selectedItems().count() > 1) {
 		menu.addAction( tr("Add selection to track..."), this, SIGNAL(addSelectionToTimeline()) );
 	}
-	menu.addAction( tr("Source properties"), this, SLOT(showSourceProperties()) );
+	// of the source which was clicked, not of the one which is current when several are selected
+	Source *clicked = item->getSource();
+	menu.addAction( tr("Source properties"), this, [this, clicked](){ showSourcePropertiesOf( clicked ); } );
 	foreach ( Source *source, getSelectedSources() << item->getSource() ) {
 		if ( source->isTrimmed() ) {
 			menu.addAction( tr("Clear in and out points"), this, SLOT(clearInOutPoints()) );
@@ -296,7 +298,13 @@ void ProjectSourcesPage::showSourceProperties()
 	if ( !item )
 		return;
 
-	Source *source = item->getSource();
+	showSourcePropertiesOf( item->getSource() );
+}
+
+
+
+void ProjectSourcesPage::showSourcePropertiesOf( Source *source )
+{
 	ProfileDialog box( this, source );
 	box.move( QCursor::pos() );
 	if ( box.exec() != QDialog::Accepted )

@@ -184,6 +184,14 @@ void threadOpenSeekPlay( InputFF *that, QString fn, double p, bool backward )
 void InputFF::osp( QString fn, double p, bool backward )
 {
 	play( false );
+	// the thread is stopped: the profiles which were asked for can be given
+	{
+		QMutexLocker ml( &profileMutex );
+		if ( profilePending ) {
+			profilePending = false;
+			applyProfile( pendingIn, pendingOut );
+		}
+	}
 	seekAndPlayPTS = p;
 	seekAndPlayPath = fn;
 	seekAndPlay = true;
@@ -305,8 +313,11 @@ void InputFF::runForward()
 					}
 					else if ( dpts < -AUDIODRIFTMAX ) {
 						qDebug() << "Dropping samples to compensate audio pts drift : expected" << expectedPts << "got" << af->bufPts;
+						// the first ones are those which are late: the frame starts after them
 						int ns = qMin( -dpts * oasr / MICROSECOND, (double)af->available );
+						af->bufOffset += ns * af->bytesPerSample;
 						af->available -= ns;
+						af->bufPts += (double)ns * MICROSECOND / oasr;
 						audioFrameList.append( af );
 						forwardAudioSamples += af->available;
 					}

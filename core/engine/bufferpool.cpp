@@ -30,6 +30,22 @@ BufferPool::~BufferPool()
 
 
 
+// in a new chunk; more than a chunk holds (128 slices) has a chunk of its own, made for it
+Buffer* BufferPool::newChunkBuffer( int list, int sliceSize, int size )
+{
+	MemChunk *m = new MemChunk( sliceSize );
+	Buffer *b = m->getBuffer( size );
+	if ( !b ) {
+		delete m;
+		m = new MemChunk( size, 1 );
+		b = m->getBuffer( size );
+	}
+	chunkList[list]->append( m );
+	return b;
+}
+
+
+
 Buffer* BufferPool::getBuffer( int size )
 {
 	QMutexLocker ml( &mutex );
@@ -50,9 +66,7 @@ Buffer* BufferPool::getBuffer( int size )
 			return b;
 	}
 
-	MemChunk *m = new MemChunk( s );
-	chunkList[list]->append( m );
-	return m->getBuffer( size );
+	return newChunkBuffer( list, s, size );
 }
 
 
@@ -77,11 +91,8 @@ Buffer* BufferPool::enlargeBuffer( Buffer *buf, int size )
 		if ( b )
 			break;
 	}
-	if ( !b ) {
-		MemChunk *m = new MemChunk( s );
-		chunkList[list]->append( m );
-		b = m->getBuffer( size );
-	}
+	if ( !b )
+		b = newChunkBuffer( list, s, size );
 
 	memcpy( b->data(), buf->data(), buf->numSlices * buf->chunk->sliceSize );
 	if ( buf->release() ) {

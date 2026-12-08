@@ -776,3 +776,68 @@ void TestInterface::newKeyKeepsTheMarksOnTheirKeys()
 	item->clearMarks();
 	item->currentParam = NULL;
 }
+
+
+
+// keys closer than two pixels leave no room to move the one between them: they stay in order
+void TestInterface::keyBetweenCloseKeysDoesNotBreakTheOrder()
+{
+	AnimItem *item = get()->animEditor->animItem;
+	Parameter param;
+	param.min = 0.0;
+	param.max = 1.0;
+	// the key at 0.50001 has neighbors at 0.5 and 0.50002: no room for it between them
+	param.graph.keys << AnimationKey( AnimationKey::LINEAR, 0, 0 ) << AnimationKey( AnimationKey::LINEAR, 0.5, 0.5 )
+		<< AnimationKey( AnimationKey::LINEAR, 0.50001, 0.5 ) << AnimationKey( AnimationKey::LINEAR, 0.50002, 0.5 )
+		<< AnimationKey( AnimationKey::LINEAR, 1, 1 );
+	item->currentParam = &param;
+	KeyItem a( item ), b( item ), c( item ), d( item ), e( item );
+	item->keys << &a << &b << &c << &d << &e;
+	double w = item->plotWidth();
+	item->itemMove( &c, QPointF( w * 0.5 + 40, 20 ), QPointF( w * 0.5, 20 ), QPointF( w * 0.5, 20 ) );
+	for ( int i = 1; i < param.graph.keys.count(); ++i )
+		QVERIFY2( param.graph.keys[i].x >= param.graph.keys[i - 1].x, qPrintable( QString::number( i ) ) );
+	// it stayed where it was
+	QCOMPARE( param.graph.keys[2].x, 0.50001 );
+
+	item->keys.clear();
+	a.setParentItem( NULL );
+	b.setParentItem( NULL );
+	c.setParentItem( NULL );
+	d.setParentItem( NULL );
+	e.setParentItem( NULL );
+	item->clearMarks();
+	item->currentParam = NULL;
+}
+
+
+
+// a key which is deleted while it is held: the drag is over, no pointer to it stays
+void TestInterface::deletingTheKeyWhichIsHeldEndsTheDrag()
+{
+	AnimItem *item = get()->animEditor->animItem;
+	Parameter param;
+	param.min = 0.0;
+	param.max = 1.0;
+	param.graph.keys << AnimationKey( AnimationKey::LINEAR, 0, 0 ) << AnimationKey( AnimationKey::LINEAR, 0.4, 0.5 )
+		<< AnimationKey( AnimationKey::LINEAR, 1, 1 );
+	item->currentParam = &param;
+	item->keys << new KeyItem( item ) << new KeyItem( item ) << new KeyItem( item );
+	item->draggedKey = item->keys[1];
+	item->draggingKey = true;
+	item->removeKey( 1 );
+	QVERIFY( !item->draggingKey );
+	QVERIFY( !item->draggedKey );
+	QCOMPARE( item->keys.count(), 2 );
+	// and the keys built again
+	item->draggedKey = item->keys[0];
+	item->draggingKey = true;
+	item->buildKeys();
+	QVERIFY( !item->draggingKey );
+	QVERIFY( !item->draggedKey );
+
+	while ( !item->keys.isEmpty() )
+		delete item->keys.takeFirst();
+	item->clearMarks();
+	item->currentParam = NULL;
+}

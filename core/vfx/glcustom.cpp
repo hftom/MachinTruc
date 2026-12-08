@@ -70,8 +70,13 @@ void GLCustom::setCustomParams( QString shader )
 	};
 	int faulty;
 	QList<Parameter> list = Parameter::parseShaderParams( shader, faulty );
+	QStringList seen;
 	for ( int i = 0; i < list.count(); ++i ) {
 		Parameter p = list.at(i);
+		// a name of the effect, or one already taken by the text: it is left out
+		if ( customParamIdReserved( p.id ) || seen.contains( p.id ) )
+			continue;
+		seen << p.id;
 		if ( p.type == Parameter::PDOUBLE ) {
 			Parameter *sp = take( p );
 			if ( !sp )

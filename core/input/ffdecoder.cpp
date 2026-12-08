@@ -175,10 +175,10 @@ bool FFDecoder::probe( QString fn, Profile *prof )
 			int loop = 0;
 			double pts = f.pts();
 			AudioFrame *af = new AudioFrame( Profile::bytesPerChannel( &outProfile ) * outProfile.getAudioChannels(), outProfile.getAudioSampleRate() );
-			if ( !decodeAudio( af, DECODEAUDIOPROBE, &pts ) ) {
-				return haveAudio;
-			}
+			bool decoded = decodeAudio( af, DECODEAUDIOPROBE, &pts );
 			delete af;
+			if ( !decoded )
+				return haveAudio;
 			while ( pts > f.pts() && loop++ < 250 ) {
 				if ( !seekDecodeNext( &f ) ) {
 					return haveAudio;
@@ -279,6 +279,7 @@ bool FFDecoder::ffOpen( QString fn )
 	// from the start: a file which does not open must not leave what the former one had
 	videoStream = audioStream = -1;
 	haveVideo = haveAudio = false;
+	audioDrained = false;
 
 	if ( avformat_open_input( &formatCtx, fn.toLocal8Bit().data(), NULL, NULL ) != 0 )
 		return false;
@@ -356,6 +357,8 @@ void FFDecoder::resetAudioResampler()
 		swr_free( &swr );
 
 	lastChannels = audioCodecCtx->ch_layout.nb_channels;
+	lastSampleFormat = audioCodecCtx->sample_fmt;
+	lastSampleRate = audioCodecCtx->sample_rate;
 	lastLayout = 0;
 	AVChannelLayout outChLayout = {};
 	av_channel_layout_from_mask( &outChLayout, FFmpegCommon::getGlobalInstance()->convertProfileAudioLayout( outProfile.getAudioLayout() ) );
@@ -363,7 +366,12 @@ void FFDecoder::resetAudioResampler()
 					 FFmpegCommon::getGlobalInstance()->convertProfileSampleFormat( outProfile.getAudioFormat() ),
 					 outProfile.getAudioSampleRate(), &audioCodecCtx->ch_layout, audioCodecCtx->sample_fmt, audioCodecCtx->sample_rate, 0, NULL );
 	av_channel_layout_uninit( &outChLayout );
-	swr_init( swr );
+	// a resampler which does not start would be used all the same: no sound is better than a crash
+	if ( !swr || swr_init( swr ) < 0 ) {
+		if ( swr )
+			swr_free( &swr );
+		haveAudio = false;
+	}
 }
 
 
@@ -394,6 +402,7 @@ bool FFDecoder::seek( double t )
 			avcodec_flush_buffers( videoCodecCtx );
 		if ( haveAudio )
 			avcodec_flush_buffers( audioCodecCtx );
+		audioDrained = false;
 
 		if ( currentAudioPacket.packet )
 			freeCurrentAudioPacket();
@@ -834,18 +843,28 @@ bool FFDecoder::decodeAudio( AudioFrame *f, int sync, double *pts )
 		if ( got < 0 ) {
 			// it needs a packet
 			if ( !currentAudioPacket.packet ) {
+				bool justDrained = false;
 				while ( audioPackets.isEmpty() ) {
 					if ( !getPacket() ) {
+						// the decoder keeps frames back: it is told there is no more, and gives them
+						if ( !audioDrained ) {
+							audioDrained = true;
+							avcodec_send_packet( audioCodecCtx, NULL );
+							justDrained = true;
+							break;
+						}
 						// get the last few samples
 						int n = swr_get_delay( swr, outProfile.getAudioSampleRate() ) * outProfile.getAudioChannels();
 						uint8_t* dst = f->write( writtenSamples, n );
 						writtenSamples += swr_convert( swr, &dst, n, 0, 0 );
 						if ( writtenSamples )
-							f->writeDone( 0, writtenSamples );
+							f->writeDone( lastAudioEnd, writtenSamples );
 						endOfFile |= EofAudio;
 						return false;
 					}
 				}
+				if ( justDrained )
+					continue;
 				currentAudioPacket.set( audioPackets.dequeue() );
 			}
 			int sent = avcodec_send_packet( audioCodecCtx, currentAudioPacket.packet );
@@ -878,11 +897,13 @@ bool FFDecoder::decodeAudio( AudioFrame *f, int sync, double *pts )
 
 		// audio channels and layout may have changed
 		// if so, we flush swr internal buffer and reset
-		if ( audioCodecCtx->ch_layout.nb_channels != lastChannels ) {
+		if ( audioCodecCtx->ch_layout.nb_channels != lastChannels || (int)audioCodecCtx->sample_fmt != lastSampleFormat || audioCodecCtx->sample_rate != lastSampleRate ) {
 			int n = swr_get_delay( swr, outProfile.getAudioSampleRate() ) * outProfile.getAudioChannels();
 			uint8_t* dst = f->write( writtenSamples, n );
 			writtenSamples += swr_convert( swr, &dst, n, 0, 0 );
 			resetAudioResampler();
+			if ( !haveAudio )
+				return false;
 		}
 
 		// We have to convert in order to get the exact number of out samples
@@ -892,6 +913,7 @@ bool FFDecoder::decodeAudio( AudioFrame *f, int sync, double *pts )
 		uint8_t* dst = f->write( writtenSamples, outSamples );
 		outSamples = swr_convert( swr, &dst, outSamples, (const uint8_t**)audioAvframe->extended_data, audioAvframe->nb_samples );
 		writtenSamples += outSamples;
+		lastAudioEnd = vpts + (double)outSamples * MICROSECOND / outProfile.getAudioSampleRate();
 		if ( sync ) {
 			if ( sync == DECODEAUDIOPROBE ) {
 				*pts = vpts;

@@ -72,7 +72,8 @@ void InputGLSL::upload( Frame *f )
 	f->mmi = mmi;
 	f->mmiProvider = mmiProvider;
 	f->setVideoFrame( Frame::GLSL, outProfile.getVideoWidth(), outProfile.getVideoHeight(), outProfile.getVideoSAR(), false, false, currentVideoPTS, outProfile.getVideoFrameDuration() );
-	f->profile.setVideoCodecName(sourceName.replace("GLSL_", ""));
+	// on a copy: the name of the source is kept
+	f->profile.setVideoCodecName( QString( sourceName ).replace( "GLSL_", "" ) );
 	mmiIncrement();
 	currentVideoPTS += outProfile.getVideoFrameDuration();
 }

@@ -131,11 +131,22 @@ ProjectProfileDialog::ProjectProfileDialog( QWidget *parent, Profile &p, int war
 	else
 		ratioCombo->setCurrentIndex( 2 );
 	
+	// what the project has is kept when OK is clicked: a cadence or a pixel shape which no preset has is not replaced in silence
+	originalWidth = p.getVideoWidth();
+	originalHeight = p.getVideoHeight();
+	originalSar = p.getVideoSAR();
+	customFps = p.getVideoFrameRate() * (p.getVideoInterlaced() ? 2 : 1);
+	bool found = false;
 	for ( int i = 0; i < nfpspresets; ++i ) {
-		if ( qAbs( p.getVideoFrameRate() * (p.getVideoInterlaced() ? 2 : 1) - fpsPresets[i] ) < 1e-3 ) {
+		if ( qAbs( customFps - fpsPresets[i] ) < 1e-3 ) {
 			framerateCombo->setCurrentIndex( i );
+			found = true;
 			break;
 		}
+	}
+	if ( !found && customFps >= 1 ) {
+		framerateCombo->addItem( QString::number( customFps, 'f', 2 ) );
+		framerateCombo->setCurrentIndex( nfpspresets );
 	}
 	
 	scanningCombo->setEnabled( false );
@@ -202,6 +213,11 @@ Profile ProjectProfileDialog::getCurrentProfile()
 		r = 4. / 3.;
 	
 	double sar = (double)h * r / (double)w;
+	// the size and the shape of the pixels of the project, untouched: the pixels stay what they were (a ratio which is not a
+	// usual one is "Size", which would make them square)
+	if ( ratioCombo->currentIndex() == ratioCombo->count() - 1 && w == originalWidth - originalWidth % 2 && h == originalHeight - originalHeight % 2
+		&& originalSar >= MINPROJECTSAR && originalSar < MAXPROJECTSAR )
+		sar = originalSar;
 	// A project with a pixel shape which the loading does not take could not be opened again (a portrait size with the ratio
 	// of a landscape one): the pixels are square, and what is shown says so.
 	if ( sar < MINPROJECTSAR || sar >= MAXPROJECTSAR ) {
@@ -210,7 +226,8 @@ Profile ProjectProfileDialog::getCurrentProfile()
 	}
 	p.setVideoSAR( sar );
 	
-	p.setVideoFrameRate( fpsPresets[ framerateCombo->currentIndex() ] );
+	int fpsIndex = framerateCombo->currentIndex();
+	p.setVideoFrameRate( fpsIndex >= nfpspresets ? customFps : fpsPresets[ qMax( fpsIndex, 0 ) ] );
 	p.setVideoFrameDuration( MICROSECOND / p.getVideoFrameRate() );
 	
 	return p;

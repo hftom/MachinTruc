@@ -443,11 +443,16 @@ void Metronom::runRender()
 
 					if ( item->rgbData )
 						pendingRgbFrames.enqueue( item );
-					else
+					else {
+						// the picture is lost, but not its buffers: without them the composer runs out of free frames
+						pendingFrame->release();
 						delete item;
+					}
 				}
-				else
+				else {
 					glUnmapBuffer(GL_PIXEL_PACK_BUFFER_ARB);
+					pendingFrame->release();
+				}
 
 				glBindBuffer(GL_PIXEL_PACK_BUFFER_ARB, 0);
 			}
@@ -478,10 +483,12 @@ void Metronom::runRender()
 				pendingRgbFrames.enqueue( item );
 			} else {
 				glUnmapBuffer(GL_PIXEL_PACK_BUFFER_ARB);
+				pendingFrame->release();
 				delete item;
 			}
 		} else {
 			glUnmapBuffer(GL_PIXEL_PACK_BUFFER_ARB);
+			pendingFrame->release();
 		}
 		glBindBuffer(GL_PIXEL_PACK_BUFFER_ARB, 0);
 	}
