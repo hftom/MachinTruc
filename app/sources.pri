@@ -112,6 +112,7 @@ HEADERS += \
 	$$PWD/timeline/timelineoverview.h \
 	$$PWD/selectionrect.h \
 	$$PWD/gui/ask.h \
+	$$PWD/gui/wheelguard.h \
 	$$PWD/timeline/selectwindowitem.h \
 	$$PWD/timeline/undoclipadd.h \
 	$$PWD/timeline/undoclipmove.h \

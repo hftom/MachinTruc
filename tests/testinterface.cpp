@@ -7,6 +7,8 @@
 #include <QGraphicsSceneHoverEvent>
 #include <QGraphicsSceneMouseEvent>
 #include <QMouseEvent>
+#include <QDoubleSpinBox>
+#include <QWheelEvent>
 #include <QTest>
 #include <QScrollArea>
 #include <QFileInfo>
@@ -23,6 +25,8 @@
 #include "gui/effectdemo.h"
 #include "gui/fxpage.h"
 #include "gui/graph.h"
+#include "gui/wheelguard.h"
+#include "gui/filter/filterwidget.h"
 #include "gui/grapheffectitem.h"
 #include "videoout/videowidget.h"
 
@@ -690,4 +694,32 @@ void TestInterface::scopesAreStackedWhenChecked()
 	panel->setTypes( QList<int>() << 7 );
 	QCOMPARE( panel->types(), QList<int>() << ScopeView::HISTOGRAM );
 	delete panel;
+}
+
+
+
+void TestInterface::wheelDoesNotChangeTheSettingsOfAnEffect()
+{
+	WheelGuard guard;
+	qApp->installEventFilter( &guard );
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLBlur" );
+	QVERIFY( !f.isNull() );
+	FilterWidget fw( 0, 0, f );
+	QList<QDoubleSpinBox*> spins = fw.findChildren<QDoubleSpinBox*>();
+	QVERIFY( !spins.isEmpty() );
+	QDoubleSpinBox *spin = spins.first();
+	spin->setFocusPolicy( Qt::WheelFocus );
+	double before = spin->value();
+	QWheelEvent wheel( QPointF( 3, 3 ), QPointF( 3, 3 ), QPoint(), QPoint( 0, 120 ), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false );
+	QApplication::sendEvent( spin, &wheel );
+	QCOMPARE( spin->value(), before );
+
+	// the same field outside of the effects is turned by the wheel
+	QDoubleSpinBox alone;
+	alone.setRange( 0, 100 );
+	alone.setValue( 50 );
+	QWheelEvent wheel2( QPointF( 3, 3 ), QPointF( 3, 3 ), QPoint(), QPoint( 0, 120 ), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false );
+	QApplication::sendEvent( &alone, &wheel2 );
+	QVERIFY( alone.value() > 50 );
+	qApp->removeEventFilter( &guard );
 }
