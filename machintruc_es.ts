@@ -4371,10 +4371,12 @@ Esta acción no se puede deshacer.</translation>
         <location filename="app/gui/vumeter.cpp" line="25"/>
         <source>Peak level (dBFS) and loudness (LUFS)
 M: momentary, S: short-term
-LIM: the limiter is reducing the level</source>
+LIM: the limiter is reducing the level
+The red light above a bar: the peaks have reached the limit. Click to clear it.</source>
         <translation>Nivel de pico (dBFS) y sonoridad (LUFS)
 M: momentánea, S: a corto plazo
-LIM: el limitador está reduciendo el nivel</translation>
+LIM: el limitador está reduciendo el nivel
+La luz roja sobre una barra: los picos han llegado al límite. Haga clic para apagarla.</translation>
     </message>
 </context>
 <context>

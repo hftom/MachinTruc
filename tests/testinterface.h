@@ -26,6 +26,7 @@ private slots:
 	void newKeyKeepsTheMarksOnTheirKeys();
 	void keyBetweenCloseKeysDoesNotBreakTheOrder();
 	void deletingTheKeyWhichIsHeldEndsTheDrag();
+	void vuMeterLightsStayOnUntilClicked();
 };
 
 DECLARE_TEST(TestInterface)

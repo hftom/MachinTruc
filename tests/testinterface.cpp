@@ -26,6 +26,7 @@
 #include "gui/fxpage.h"
 #include "gui/graph.h"
 #include "gui/addtransitiondialog.h"
+#include "gui/vumeter.h"
 #include "gui/wheelguard.h"
 #include "gui/filter/filterwidget.h"
 #include "gui/grapheffectitem.h"
@@ -840,4 +841,36 @@ void TestInterface::deletingTheKeyWhichIsHeldEndsTheDrag()
 		delete item->keys.takeFirst();
 	item->clearMarks();
 	item->currentParam = NULL;
+}
+
+
+
+// the lights above the bars tell that the peaks reached the limit, until the meter is clicked
+void TestInterface::vuMeterLightsStayOnUntilClicked()
+{
+	AudioMeter meter;
+	VuMeter vu( &meter );
+	vu.resize( 64, 300 );
+	vu.show();
+	// a second of sound, the left channel at -6 dBFS and the right one at the limit
+	QVector<float> samples( 48000 * 2 );
+	for ( int i = 0; i < 48000; ++i ) {
+		samples[i * 2] = 0.5f;
+		samples[i * 2 + 1] = 0.99f;
+	}
+	meter.process( samples.constData(), 48000, 2, 48000 );
+	QMetaObject::invokeMethod( &vu, "refresh" );
+	// the lights are above the bars, at x 5 and 20
+	auto light = [&]( int bar ) { return QColor( vu.grab().toImage().pixel( 11 + bar * 15, 17 ) ); };
+	QVERIFY( light( 1 ).red() > 200 );
+	QVERIFY( light( 0 ).red() < 100 );
+	// still on when the sound has stopped
+	QMetaObject::invokeMethod( &vu, "refresh" );
+	QVERIFY( light( 1 ).red() > 200 );
+	QTest::mouseClick( &vu, Qt::LeftButton );
+	QVERIFY( light( 1 ).red() < 100 );
+	// and on again at the next peak
+	meter.process( samples.constData(), 48000, 2, 48000 );
+	QMetaObject::invokeMethod( &vu, "refresh" );
+	QVERIFY( light( 1 ).red() > 200 );
 }
