@@ -896,6 +896,9 @@ void TestInterface::vuMeterColorsCanBeChosen()
 	QVERIFY( bottom().blue() > bottom().green() );
 	alone.setPalette( VuMeter::NATURAL );
 	QVERIFY( bottom().green() > bottom().blue() );
+	// copper: more red than blue
+	alone.setPalette( VuMeter::AMBER );
+	QVERIFY( bottom().red() > bottom().blue() + 50 && bottom().red() > bottom().green() );
 	alone.setPalette( 99 );
 	QCOMPARE( alone.palette(), int( VuMeter::PALETTES ) - 1 );
 
@@ -911,6 +914,16 @@ void TestInterface::vuMeterColorsCanBeChosen()
 	QCOMPARE( vu->palette(), int( VuMeter::NATURAL ) );
 	QVERIFY( natural->isChecked() );
 	// back to the default for the next ones
+	foreach ( QAction *a, get()->findChildren<QAction*>() ) {
+		if ( a->text() == QObject::tr( "Ice to fire" ) )
+			a->trigger();
+	}
+	QCOMPARE( vu->palette(), int( VuMeter::ICEFIRE ) );
+	foreach ( QAction *a, get()->findChildren<QAction*>() ) {
+		if ( a->text() == QObject::tr( "Amber" ) && a->isCheckable() )
+			a->trigger();
+	}
+	QCOMPARE( vu->palette(), int( VuMeter::AMBER ) );
 	foreach ( QAction *a, get()->findChildren<QAction*>() ) {
 		if ( a->text() == QObject::tr( "Ice to fire" ) )
 			a->trigger();

@@ -454,8 +454,8 @@ TopWindow::TopWindow()
 	menuPlayer->addAction( scrubAction );
 	QMenu *meterMenu = menuPlayer->addMenu( tr("Level meter colors") );
 	QActionGroup *meterColors = new QActionGroup( this );
-	const QString meterNames[] = { tr("Ice to fire"), tr("Natural") };
-	for ( int i = 0; i < 2; ++i ) {
+	const QString meterNames[] = { tr("Ice to fire"), tr("Natural"), tr("Amber") };
+	for ( int i = 0; i < 3; ++i ) {
 		meterColorActions[i] = meterMenu->addAction( meterNames[i] );
 		meterColorActions[i]->setCheckable( true );
 		meterColorActions[i]->setActionGroup( meterColors );
@@ -508,7 +508,7 @@ TopWindow::TopWindow()
 	scopeAction->setChecked( appConfig.value("scopesVisible").toBool() );
 	scrubAction->setChecked( appConfig.value("scrubSound", true).toBool() );
 	{
-		int colors = qBound( 0, appConfig.value("meterColors", 0).toInt(), 1 );
+		int colors = qBound( 0, appConfig.value("meterColors", 0).toInt(), 2 );
 		meterColorActions[colors]->setChecked( true );
 		vuMeter->setPalette( colors );
 	}

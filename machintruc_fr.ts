@@ -4294,6 +4294,11 @@ Maintenez la touche ALT et faites glisser un clip pour montrer un autre passage 
         <translation>Naturel</translation>
     </message>
     <message>
+        <location filename="app/gui/topwindow.cpp" line="394"/>
+        <source>Amber</source>
+        <translation>Ambre</translation>
+    </message>
+    <message>
         <location filename="app/gui/topwindow.cpp" line="419"/>
         <source>Audio waveforms</source>
         <translation>Formes d&apos;onde audio</translation>

@@ -17,7 +17,7 @@ class VuMeter : public QWidget
 	Q_OBJECT
 public:
 	// the colors of the bars
-	enum Palette { ICEFIRE, NATURAL, PALETTES };
+	enum Palette { ICEFIRE, NATURAL, AMBER, PALETTES };
 
 	VuMeter( AudioMeter *m, QWidget *parent = 0 );
 

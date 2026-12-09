@@ -323,7 +323,7 @@ private:
 	QAction *scopeAction;
 	QAction *scrubAction;
 	VuMeter *vuMeter;
-	QAction *meterColorActions[2];
+	QAction *meterColorActions[3];
 	QAction *waveformAction;
 	QAction *filmstripAction;
 	Sampler *sampler;

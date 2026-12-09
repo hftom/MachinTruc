@@ -122,6 +122,7 @@ int VuMeter::toY( float db, const QRect &r ) const
 // ICEFIRE: cold at the bottom, turquoise then icy white around the usual levels, then warm
 // orange and red where the signal gets close to the limit.
 // NATURAL: green, then yellow, orange and red.
+// AMBER: copper, orange and yellow like the old meters, cream near the limit, then red.
 QColor VuMeter::colorAt( float db ) const
 {
 	struct Stop { float db; int r, g, b; };
@@ -133,7 +134,11 @@ QColor VuMeter::colorAt( float db ) const
 		{ FLOORDB, 40, 170, 90 }, { -20.0f, 70, 205, 85 }, { -10.0f, 225, 210, 55 },
 		{ -4.0f, 240, 145, 45 }, { 0.0f, 235, 60, 55 }
 	};
-	const Stop *stops = colors == NATURAL ? natural : ice;
+	static const Stop amber[] = {
+		{ FLOORDB, 120, 70, 10 }, { -24.0f, 215, 130, 20 }, { -12.0f, 255, 185, 50 },
+		{ -4.0f, 255, 225, 140 }, { 0.0f, 255, 90, 60 }
+	};
+	const Stop *stops = colors == NATURAL ? natural : (colors == AMBER ? amber : ice);
 	const int n = 5;
 	if ( db <= stops[0].db )
 		return QColor( stops[0].r, stops[0].g, stops[0].b );
