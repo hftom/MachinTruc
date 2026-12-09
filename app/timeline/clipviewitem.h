@@ -51,9 +51,6 @@ private:
 	void updateLater();
 
 	QString filename;
-	QPen normalPen, selectionPen, currentPen;
-	QBrush normalBrush, selectionBrush, currentBrush;
-	QBrush titleNormalBrush, titleSelectionBrush, titleCurrentBrush;
 	Clip *clip;
 	
 	double moveStartPosition;

@@ -15,10 +15,11 @@ TrackViewItem::TrackViewItem()
 	
 	QLinearGradient grad( QPointF(0, 0), QPointF(0, 1) );
 	grad.setCoordinateMode( QGradient::ObjectBoundingMode );
-	grad.setColorAt( 0, "#8E8E8E" );
-	grad.setColorAt( 1, "#ECECEC" );
+	// dark, the clips are what is to be seen
+	grad.setColorAt( 0, "#2c2f36" );
+	grad.setColorAt( 1, "#23262c" );
 
-	setPen( QColor( "#ECECEC" ) );
+	setPen( QColor( "#23262c" ) );
 	setBrush( QBrush( grad ) );
 }
 
@@ -29,7 +30,7 @@ void TrackViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *op
 	QGraphicsRectItem::paint( painter, option, widget );
 	
 	QRectF r = rect();
-	painter->setPen( QColor(0,0,0) );
+	painter->setPen( QColor( 0, 0, 0, 160 ) );
 	painter->drawLine( r.topLeft(), r.topRight() );
 }
 

@@ -61,44 +61,10 @@ ClipViewItem::ClipViewItem( Clip *c, double scale ) : AbstractViewItem(),
 	
 	setCuts( clip->position(), clip->length(), scale );
 
-	normalPen.setJoinStyle( Qt::MiterJoin );
-	normalPen.setColor( "blue" );
-	
-	selectionPen.setJoinStyle( Qt::MiterJoin );
-	selectionPen.setColor( "purple" );
-	
-	currentPen.setJoinStyle( Qt::MiterJoin );
-	currentPen.setColor( "red" );
+	// drawn by paint()
+	setPen( Qt::NoPen );
+	setBrush( Qt::NoBrush );
 
-	QLinearGradient grad( QPointF(0, 0), QPointF(0, 1) );
-	grad.setCoordinateMode( QGradient::ObjectBoundingMode );
-	grad.setColorAt( 0, QColor(135,206,250,180) );
-	grad.setColorAt( 1, QColor(0,0,89,180) );
-	normalBrush = QBrush( grad );
-	
-	grad.setColorAt( 0, QColor(193,182,255,180) );
-	grad.setColorAt( 1, QColor(44,0,44,180) );
-	selectionBrush = QBrush( grad );
-	
-	grad.setColorAt( 0, QColor(255,182,193,180) );
-	grad.setColorAt( 1, QColor(89,0,0,180) );
-	currentBrush = QBrush( grad );
-	
-	grad.setColorAt( 1, "#2A2AA5" );
-	grad.setColorAt( 0, "#000060" );
-	titleNormalBrush = QBrush( grad );
-
-	grad.setColorAt( 1, "#A000A0" );
-	grad.setColorAt( 0, "#300030" );
-	titleSelectionBrush = QBrush( grad );
-	
-	grad.setColorAt( 1, "brown" );
-	grad.setColorAt( 0, "#600000" );
-	titleCurrentBrush = QBrush( grad );
-	
-	setPen( normalPen );
-	setBrush( normalBrush );
-	
 	lastTime = QDateTime::currentDateTime();
 }
 
@@ -268,6 +234,8 @@ void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
 	}
 
 	painter->save();
+	// the lines have square ends, which go beyond the clip by half a pixel: under the frame of the state, they would be seen
+	painter->setClipRect( rect(), Qt::IntersectClip );
 	// cut: what would be heard, faint
 	Timeline *timeline = (Timeline*)scene();
 	if ( timeline && timeline->clipMuted( clip, false ) )
@@ -339,21 +307,48 @@ void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
 
 
 
-void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget )
+void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget * )
 {
-	QGraphicsRectItem::paint( painter, option, widget );
+	const QRectF all = rect();
+	if ( all.width() < 1 )
+		return;
+	// the clips are drawn as rounded plates; the space which the next one leaves (the clips are a pixel apart) is the dark of the track
+	const double radius = qMin( 4.0, all.width() / 2.0 );
+	QPainterPath plate;
+	plate.addRoundedRect( all, radius, radius );
+	painter->setRenderHint( QPainter::Antialiasing );
 
-	QRectF inside = rect();
-	inside.moveLeft( inside.x() + 1 );
-	inside.moveTop( inside.y() + 1 );
-	inside.setWidth( inside.width() - 2 );
-	inside.setHeight( inside.height() - 2 );
-	QString label = QFileInfo(filename).fileName();
-	if ( clip->getSource()->getType() == InputBase::TIMELINE ) {
-		// another timeline: named as its tab, over a tint
-		label = clip->getSource()->getDisplayName();
-		painter->fillRect( inside, QColor( 0, 170, 150, 70 ) );
+	Timeline *timeline = (Timeline*)scene();
+	bool pictureCut = timeline && timeline->clipMuted( clip, true );
+	bool soundCut = timeline && timeline->clipMuted( clip, false );
+
+	painter->save();
+	painter->setClipPath( plate );
+	// the color of the plate tells what the clip is, and is far from the one of the track where there are no thumbnails
+	QColor top( 76, 116, 184 ), bottom( 42, 68, 122 );
+	switch ( clip->getSource()->getType() ) {
+		case InputBase::FFMPEG:
+			// a sound alone
+			if ( !clip->getSource()->getProfile().hasVideo() ) {
+				top = QColor( 62, 148, 124 );
+				bottom = QColor( 32, 88, 74 );
+			}
+			break;
+		case InputBase::IMAGE: top = QColor( 168, 124, 66 ); bottom = QColor( 104, 72, 38 ); break;
+		case InputBase::GLSL: top = QColor( 128, 90, 178 ); bottom = QColor( 74, 50, 116 ); break;
+		case InputBase::TIMELINE: top = QColor( 52, 150, 160 ); bottom = QColor( 28, 88, 98 ); break;
+		default: break;
 	}
+	QLinearGradient base( all.topLeft(), all.bottomLeft() );
+	base.setColorAt( 0, top );
+	base.setColorAt( 1, bottom );
+	painter->fillRect( all, base );
+
+	QRectF inside = all;
+	QString label = QFileInfo(filename).fileName();
+	// another timeline: named as its tab
+	if ( clip->getSource()->getType() == InputBase::TIMELINE )
+		label = clip->getSource()->getDisplayName();
 	if ( clip->getSource()->getType() == InputBase::GLSL ) {
 		for ( int i = 0; i < clip->videoFilters.count(); ++i ) {
 			GLTitle *title = dynamic_cast<GLTitle*>( clip->videoFilters.at( i ).data() );
@@ -362,11 +357,6 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 				break;
 			}
 		}
-	}
-	QRectF r = painter->boundingRect( inside, Qt::AlignHCenter, label );
-	if ( r.width() > inside.width() ) {
-		r.setX( inside.x() );
-		r.setWidth( inside.width() );
 	}
 
 	// draw thumbs
@@ -403,57 +393,75 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 			painter->drawImage( ir, startThumb );
 	}
 
-	Timeline *timeline = (Timeline*)scene();
-	bool pictureCut = timeline && timeline->clipMuted( clip, true );
-	bool soundCut = timeline && timeline->clipMuted( clip, false );
 	// the picture which is not shown: dark, over the thumbnails
 	if ( pictureCut && w > 1 )
 		painter->fillRect( inside, QColor( 20, 20, 20, 170 ) );
 
 	if ( showWaveforms )
 		drawWaveform( painter, option->exposedRect );
-	
-	// draw title
-	painter->setPen( QColor(0,0,0,0) );
-	if (selected == 2) {
-		painter->setBrush( titleCurrentBrush );
-	}
-	else if ( selected == 1)
-		painter->setBrush( titleSelectionBrush );
-	else
-		painter->setBrush( titleNormalBrush );
-	
-	if ( r.width() > 0 ) {
-		painter->drawRect( r );
-		painter->setPen( QColor(255,255,255) );
-		painter->setFont( QFont( "Sans", 8 ) );
-		painter->drawText( r, Qt::AlignHCenter, label );
-	}
+
+	// a veil from the top, for the title to be read over any picture, and a light edge
+	QLinearGradient veil( all.topLeft(), QPointF( all.left(), all.top() + 24 ) );
+	veil.setColorAt( 0, QColor( 0, 0, 0, 170 ) );
+	veil.setColorAt( 1, QColor( 0, 0, 0, 0 ) );
+	painter->fillRect( QRectF( all.left(), all.top(), all.width(), qMin( 24.0, all.height() ) ), veil );
+	painter->setPen( QColor( 255, 255, 255, 60 ) );
+	painter->drawLine( QPointF( all.left() + radius, all.top() + 0.5 ), QPointF( all.right() - radius, all.top() + 0.5 ) );
 
 	// what is cut, at the right of the title
-	if ( (pictureCut || soundCut) && inside.height() > 2 * TITLEHEIGHT ) {
-		double size = TITLEHEIGHT;
-		double x = inside.right() - 2;
-		painter->setBrush( QColor( 0, 0, 0, 150 ) );
+	bool badges = (pictureCut || soundCut) && all.height() > 2 * TITLEHEIGHT;
+	const double size = TITLEHEIGHT - 2;
+	double badgesWidth = badges ? (pictureCut ? size + 2 : 0) + (soundCut ? size + 2 : 0) : 0;
+
+	// the title, at the start of the clip, with a shadow
+	QFont font( "Sans", 8 );
+	font.setBold( selected != 0 );
+	painter->setFont( font );
+	QString shown = painter->fontMetrics().elidedText( label, Qt::ElideMiddle, qMax( 0, (int)(all.width() - badgesWidth - 14) ) );
+	QRectF text( all.left() + 7, all.top() + 3, all.width() - badgesWidth - 12, TITLEHEIGHT );
+	if ( !shown.isEmpty() && text.width() > 0 ) {
+		painter->setPen( QColor( 0, 0, 0, 190 ) );
+		painter->drawText( text.translated( 1, 1 ), Qt::AlignLeft | Qt::AlignVCenter, shown );
+		painter->setPen( QColor( 255, 255, 255 ) );
+		painter->drawText( text, Qt::AlignLeft | Qt::AlignVCenter, shown );
+	}
+
+	if ( badges ) {
+		double x = all.right() - 4;
 		painter->setPen( Qt::NoPen );
-		if ( pictureCut ) {
+		painter->setBrush( QColor( 0, 0, 0, 150 ) );
+		for ( int kind = 0; kind < 2; ++kind ) {
+			bool video = kind == 0;
+			if ( !(video ? pictureCut : soundCut) )
+				continue;
 			x -= size;
-			QRectF box( x, inside.top() + 1, size, size );
-			if ( box.left() > inside.left() ) {
-				painter->drawRoundedRect( box, 2, 2 );
-				MuteIcons::eye( painter, box.adjusted( 1, 1, -1, -1 ), QColor( 255, 255, 255 ) );
+			QRectF box( x, all.top() + 3, size, size );
+			if ( box.left() > all.left() ) {
+				painter->drawRoundedRect( box, 3, 3 );
+				if ( video )
+					MuteIcons::eye( painter, box.adjusted( 1, 1, -1, -1 ), QColor( 255, 255, 255 ) );
+				else
+					MuteIcons::speaker( painter, box.adjusted( 1, 1, -1, -1 ), true, QColor( 255, 255, 255 ) );
 				MuteIcons::cut( painter, box.adjusted( 1, 1, -1, -1 ) );
 			}
+			x -= 2;
 		}
-		if ( soundCut ) {
-			x -= size + 1;
-			QRectF box( x, inside.top() + 1, size, size );
-			if ( box.left() > inside.left() ) {
-				painter->drawRoundedRect( box, 2, 2 );
-				MuteIcons::speaker( painter, box.adjusted( 1, 1, -1, -1 ), true, QColor( 255, 255, 255 ) );
-				MuteIcons::cut( painter, box.adjusted( 1, 1, -1, -1 ) );
-			}
-		}
+	}
+	painter->restore();
+
+	// the state, outside everything: orange around the selected clips (as the effects), red around the current one; a faint line otherwise
+	painter->setBrush( Qt::NoBrush );
+	if ( selected != 0 ) {
+		painter->setPen( QPen( selected == 2 ? QColor( 235, 40, 40 ) : QColor( 255, 128, 0 ), 2 ) );
+		QPainterPath frame;
+		frame.addRoundedRect( all.adjusted( 1, 1, -1, -1 ), qMax( 0.0, radius - 1 ), qMax( 0.0, radius - 1 ) );
+		painter->drawPath( frame );
+	}
+	else {
+		painter->setPen( QPen( QColor( 255, 255, 255, 70 ), 1 ) );
+		QPainterPath frame;
+		frame.addRoundedRect( all.adjusted( 0.5, 0.5, -0.5, -0.5 ), radius, radius );
+		painter->drawPath( frame );
 	}
 }
 
@@ -464,18 +472,12 @@ void ClipViewItem::setSelected( int i )
 	selected = i;
 	if ( selected == 2 ) {
 		setZValue( ZCLIPCURRENT );
-		setBrush( currentBrush );
-		setPen( currentPen );
 	}
 	else if ( selected == 1 ) {
 		setZValue( ZCLIPSELECTED );
-		setBrush( selectionBrush );
-		setPen( selectionPen );
 	}
 	else {
 		setZValue( ZCLIP );
-		setPen( normalPen );
-		setBrush( normalBrush );
 	}
 	update();
 }

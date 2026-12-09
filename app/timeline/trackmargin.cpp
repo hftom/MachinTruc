@@ -70,11 +70,11 @@ void TrackMargin::paintEvent( QPaintEvent *event )
 		QRectF track = timeline->trackRect( i );
 		double top = view->mapFromScene( track.topLeft() ).y();
 		double h = track.height();
-		painter.fillRect( QRectF( 0, top + 1, width() - 1, h - 1 ), QColor( "#505050" ) );
+		painter.fillRect( QRectF( 0, top + 1, width() - 1, h - 1 ), QColor( "#32353c" ) );
 		for ( int kind = 0; kind < 2; ++kind ) {
 			bool video = kind == 1, off = timeline->trackMuted( i, video );
 			QRectF b = button( i, video );
-			painter.fillRect( b, off ? QColor( "#3a2424" ) : QColor( "#3c3c3c" ) );
+			painter.fillRect( b, off ? QColor( "#3a2424" ) : QColor( "#262930" ) );
 			QRectF icon = b.adjusted( 1, 1, -1, -1 );
 			if ( video )
 				MuteIcons::eye( &painter, icon, off ? QColor( 150, 150, 150 ) : QColor( 235, 235, 235 ) );
