@@ -93,6 +93,8 @@ Clip* XMLizer::readClip( QDomElement &element, QList<Source*> *sourcesList, QLis
 	
 	// a timeline is not shown at another speed
 	clip->setSpeed( clip->getSource()->getType() == InputBase::TIMELINE ? 1.0 : speed );
+	clip->setAudioMuted( element.attribute( "audioMuted" ).toInt() != 0 );
+	clip->setVideoMuted( element.attribute( "videoMuted" ).toInt() != 0 );
 	
 	for ( int i = 0; i < nodes.count(); ++i ) {
 		QDomElement e = nodes.at( i ).toElement();
@@ -520,6 +522,10 @@ void XMLizer::writeClip( QDomDocument &document, QDomNode &parent, Clip *clip )
 
 	if ( clip->getSpeed() != 1.0 )
 		n1.setAttribute( "speed", QString::number( clip->getSpeed(), 'e', 17 ) );
+	if ( clip->audioMuted() )
+		n1.setAttribute( "audioMuted", 1 );
+	if ( clip->videoMuted() )
+		n1.setAttribute( "videoMuted", 1 );
 	XMLizer::createText( document, n1, "Name", clip->sourcePath() );
 	XMLizer::createDouble( document, n1, "PosInTrack", clip->position() );
 	XMLizer::createDouble( document, n1, "StartTime", clip->start() );

@@ -23,7 +23,14 @@ public:
 	int clipCount();
 	Clip* clipAt( int i );
 
+	// The sound or the picture of all the clips of the track left out of the mix.
+	bool audioMuted() const { return soundOff; }
+	void setAudioMuted( bool b ) { soundOff = b; }
+	bool videoMuted() const { return pictureOff; }
+	void setVideoMuted( bool b ) { pictureOff = b; }
+
 private:
 	QList<Clip*> clips;
+	bool soundOff = false, pictureOff = false;
 };
 #endif //TRACK_H

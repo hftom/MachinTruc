@@ -2304,6 +2304,30 @@
         <source>put the source on the timeline</source>
         <translation>poner la fuente en la línea de tiempo</translation>
     </message>
+    <message>
+        <source>M</source>
+        <translation>M</translation>
+    </message>
+    <message>
+        <source>Shift+M</source>
+        <translation>Mayús+M</translation>
+    </message>
+    <message>
+        <source>mute the sound</source>
+        <translation>silenciar el sonido</translation>
+    </message>
+    <message>
+        <source>mute the picture</source>
+        <translation>ocultar la imagen</translation>
+    </message>
+    <message>
+        <source>Click the speaker or the eye</source>
+        <translation>Clic en el altavoz o en el ojo</translation>
+    </message>
+    <message>
+        <source>mute or unmute the sound or the picture of the track</source>
+        <translation>silenciar o restablecer el sonido o la imagen de la pista</translation>
+    </message>
 </context>
 <context>
     <name>KeyItem</name>
@@ -3125,6 +3149,38 @@
         <source>Enable effect</source>
         <translation>Activar el efecto</translation>
     </message>
+    <message>
+        <source>Mute sound</source>
+        <translation>Silenciar el sonido</translation>
+    </message>
+    <message>
+        <source>Unmute sound</source>
+        <translation>Restablecer el sonido</translation>
+    </message>
+    <message>
+        <source>Mute picture</source>
+        <translation>Ocultar la imagen</translation>
+    </message>
+    <message>
+        <source>Unmute picture</source>
+        <translation>Restablecer la imagen</translation>
+    </message>
+    <message>
+        <source>Mute track sound</source>
+        <translation>Silenciar el sonido de la pista</translation>
+    </message>
+    <message>
+        <source>Unmute track sound</source>
+        <translation>Restablecer el sonido de la pista</translation>
+    </message>
+    <message>
+        <source>Mute track picture</source>
+        <translation>Ocultar la imagen de la pista</translation>
+    </message>
+    <message>
+        <source>Unmute track picture</source>
+        <translation>Restablecer la imagen de la pista</translation>
+    </message>
 </context>
 <context>
     <name>RenderDialog</name>
@@ -3808,6 +3864,38 @@ Do you want to overwrite?</source>
         <source>The transition is already as asked.</source>
         <translation>La transición ya está como se pidió.</translation>
     </message>
+    <message>
+        <source>Mute sound</source>
+        <translation>Silenciar el sonido</translation>
+    </message>
+    <message>
+        <source>Unmute sound</source>
+        <translation>Restablecer el sonido</translation>
+    </message>
+    <message>
+        <source>Mute picture</source>
+        <translation>Ocultar la imagen</translation>
+    </message>
+    <message>
+        <source>Unmute picture</source>
+        <translation>Restablecer la imagen</translation>
+    </message>
+    <message>
+        <source>Mute sound of the track</source>
+        <translation>Silenciar el sonido de la pista</translation>
+    </message>
+    <message>
+        <source>Unmute sound of the track</source>
+        <translation>Restablecer el sonido de la pista</translation>
+    </message>
+    <message>
+        <source>Mute picture of the track</source>
+        <translation>Ocultar la imagen de la pista</translation>
+    </message>
+    <message>
+        <source>Unmute picture of the track</source>
+        <translation>Restablecer la imagen de la pista</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -4376,6 +4464,26 @@ Esta acción no se puede deshacer.</translation>
         <source>Between the clips selected which follow each other, or on the cut at the playhead</source>
         <translation>Entre los clips seleccionados que se siguen, o en el corte bajo el cabezal</translation>
     </message>
+    <message>
+        <source>Mute or unmute the sound</source>
+        <translation>Silenciar o restablecer el sonido</translation>
+    </message>
+    <message>
+        <source>Mute or unmute the picture</source>
+        <translation>Ocultar o restablecer la imagen</translation>
+    </message>
+    <message>
+        <source>M</source>
+        <translation>M</translation>
+    </message>
+    <message>
+        <source>Shift+M</source>
+        <translation>Mayús+M</translation>
+    </message>
+    <message>
+        <source>Of the selected clips, or of the active track if no clip is selected</source>
+        <translation>De los clips seleccionados, o de la pista activa si no hay ningún clip seleccionado</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>
@@ -4564,6 +4672,25 @@ La luz roja sobre una barra: los picos han llegado al límite. Haga clic para ap
         <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
         <source>Change the transition</source>
         <translation>Cambiar la transición</translation>
+    </message>
+</context>
+<context>
+    <name>TrackMargin</name>
+    <message>
+        <source>Mute the sound of the track</source>
+        <translation>Silenciar el sonido de la pista</translation>
+    </message>
+    <message>
+        <source>Unmute the sound of the track</source>
+        <translation>Restablecer el sonido de la pista</translation>
+    </message>
+    <message>
+        <source>Mute the picture of the track</source>
+        <translation>Ocultar la imagen de la pista</translation>
+    </message>
+    <message>
+        <source>Unmute the picture of the track</source>
+        <translation>Restablecer la imagen de la pista</translation>
     </message>
 </context>
 </TS>

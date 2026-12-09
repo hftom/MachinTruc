@@ -136,6 +136,15 @@ public:
 	QRectF trackRect( int index ) const { return tracks.at( index )->sceneBoundingRect().adjusted( 0, 0.5, 0, -0.5 ); }
 	int activeTrack() const { return qBound( 0, cursor->getActiveTrack(), qMax( 0, tracks.count() - 1 ) ); }
 	void trackPressedRightBtn( TrackViewItem *t, QPoint p );
+	// The sound or the picture cut, or given back: of clips, or of all those of a track, in one step of the history.
+	void muteClips( const QList<Clip*> &clips, bool video, bool mute );
+	void muteTrack( int track, bool video, bool mute );
+	bool trackMuted( int track, bool video ) const;
+	// the sound or the picture of a clip is cut, itself or by its track
+	bool clipMuted( Clip *c, bool video ) const;
+	// of the selected clips, or of the active track if none is selected: cut, unless all are cut already
+	void toggleMute( bool video );
+	QList<Clip*> selectedClips();
 	void trackSelectWindow( QPointF p );
 	void trackSelectWindowMove( QPointF p );
 	void trackSelectWindowRelease(bool extend);
@@ -174,6 +183,8 @@ public:
 	void commandEffectResize(Clip *c, bool resizeStart, double offset, double position, double length, bool video, int effectIndex);
 	void commandEffectBypass(Clip *c, const QList< QSharedPointer<Filter> > &filters, bool bypass);
 	void commandEffectReorder(Clip *c, int track, int oldIndex, int newIndex, bool isVideo);
+	void commandClipMute(const QList<Clip*> &clips, bool video, bool mute);
+	void commandTrackMute(int track, bool video, bool mute);
 	void commandEffectParam(QSharedPointer<Filter> filter, Parameter *param, QVariant value);
 	void refreshSelection() { itemSelected( getSelectedClip() ); }
 	ClipViewItem* selectedClip() { return getSelectedClip(); }

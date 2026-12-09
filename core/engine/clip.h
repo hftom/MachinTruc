@@ -44,6 +44,12 @@ public:
 	
 	void setFrameDuration( double d );
 
+	// The sound or the picture left out of the mix, the clip staying where it is with its effects.
+	bool audioMuted() const { return soundOff; }
+	void setAudioMuted( bool b ) { soundOff = b; }
+	bool videoMuted() const { return pictureOff; }
+	void setVideoMuted( bool b ) { pictureOff = b; }
+
 private:
 	void newLength( Filter *f );
 	
@@ -55,6 +61,7 @@ private:
 	Transition *transition;
 	
 	double speed;
+	bool soundOff, pictureOff;
 };
 
 #endif //CLIP_H

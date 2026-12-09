@@ -941,7 +941,13 @@ void Sampler::getVideoTracks( Frame *dst, Scene *scene, ScenePlayer *player, boo
 			player->setClipIndex( t, i );
 			if ( !(in = player->input( c )) )
 				in = getClipInput( c, player->pts, scene, player, playBackward );
+			// the picture of a clip left out is read all the same, its input has to follow the playback
+			bool hidden = t->videoMuted() || c->videoMuted();
 			f = in->getVideoFrame();
+			if ( f && hidden ) {
+				delete f;
+				f = NULL;
+			}
 			if ( f ) {
 				fs->frame = f;
 				fs->videoFilters = c->getSource()->videoFilters.copy();
@@ -954,6 +960,11 @@ void Sampler::getVideoTracks( Frame *dst, Scene *scene, ScenePlayer *player, boo
 					if ( !(in = player->input( ct )) )
 						in = getClipInput( ct, player->pts, scene, player, playBackward );
 					f = in->getVideoFrame();
+					// a transition with a picture left out does not show
+					if ( f && (hidden || t->videoMuted() || ct->videoMuted()) ) {
+						delete f;
+						f = NULL;
+					}
 					if ( f ) {
 						if ( !playBackward ) {
 							fs->transitionFrame.frame = f;
@@ -1019,6 +1030,11 @@ int Sampler::updateVideoFrame( Frame *dst )
 		}
 		if ( c && c->getProfile().hasVideo() ) {
 			FrameSample *fs = dst->sample->frames.at( j );
+			if ( t->videoMuted() || c->videoMuted() ) {
+				// left out since the picture was made
+				fs->clear();
+				continue;
+			}
 			if ( !fs->frame )
 				return 0;
 			++nframes;
@@ -1029,6 +1045,11 @@ int Sampler::updateVideoFrame( Frame *dst )
 			if ( playBackward ? i > 0 : i < t->clipCount() - 1 ) {
 				Clip *ct = playBackward ? t->clipAt( i - 1 ) : t->clipAt( i + 1 );
 				if ( (ct->position() - margin) <= dst->pts() && (ct->position() + ct->length() - margin) > dst->pts() ) {
+					if ( ct->videoMuted() ) {
+						// no transition with a picture left out
+						fs->transitionFrame.clear( true );
+						continue;
+					}
 					if ( !fs->transitionFrame.frame )
 						return 0;
 					if ( !playBackward ) {
@@ -1140,7 +1161,13 @@ void Sampler::getAudioTracks( Frame *dst, int nSamples, Scene *scene, ScenePlaye
 			player->setClipIndexAudio( t, i );
 			if ( !(in = player->input( c )) )
 				in = getClipInput( c, player->ptsAudio, scene, player, playBackward );
+			bool muted = t->audioMuted() || c->audioMuted();
 			f = in->getAudioFrame( nSamples );
+			// read all the same, its input has to follow the playback
+			if ( f && muted ) {
+				delete f;
+				f = NULL;
+			}
 			if ( f ) {
 				f->setPts( player->ptsAudio );
 				fs->frame = f;
@@ -1156,6 +1183,10 @@ void Sampler::getAudioTracks( Frame *dst, int nSamples, Scene *scene, ScenePlaye
 					if ( !(in = player->input( ct )) )
 						in = getClipInput( ct, player->ptsAudio, scene, player, playBackward );
 					f = in->getAudioFrame( nSamples );
+					if ( f && (muted || t->audioMuted() || ct->audioMuted()) ) {
+						delete f;
+						f = NULL;
+					}
 					if ( f )
 						f->setPts( player->ptsAudio );
 					if ( !playBackward ) {
@@ -1209,6 +1240,10 @@ void Sampler::updateAudioFrame( Frame *dst )
 		}
 		if ( c && c->getProfile().hasAudio() ) {
 			FrameSample *fs = dst->sample->frames.at( j );
+			if ( t->audioMuted() || c->audioMuted() ) {
+				fs->clear();
+				continue;
+			}
 			if ( !fs->frame )
 				return;
 			fs->clear( false );
@@ -1220,6 +1255,10 @@ void Sampler::updateAudioFrame( Frame *dst )
 				Clip *ct = playBackward ? t->clipAt( i - 1 ) : t->clipAt( i + 1 );
 				Transition *trans = playBackward ? c->getTransition() : ct->getTransition();
 				if ( trans && (ct->position() - margin) <= dst->pts() && (ct->position() + ct->length() - margin) > dst->pts() ) {
+					if ( ct->audioMuted() ) {
+						fs->transitionFrame.clear( true );
+						continue;
+					}
 					if ( !playBackward ) {
 						fs->transitionFrame.audioFilters = ct->getSource()->audioFilters.copy();
 						fs->transitionFrame.audioFilters.append( ct->audioFilters.getCurrentFilters( dst->pts(), margin * 4 ) );

@@ -6,6 +6,10 @@
 #include "typeitem.h"
 #include "gui/hintbar.h"
 #include "trackmargin.h"
+#include "muteicons.h"
+
+#include <QHelpEvent>
+#include <QToolTip>
 
 
 
@@ -14,6 +18,38 @@ TrackMargin::TrackMargin( QGraphicsView *v )
 	view( v )
 {
 	setCursor( Qt::PointingHandCursor );
+	setMouseTracking( true );
+}
+
+
+
+QRectF TrackMargin::button( int track, bool video ) const
+{
+	Timeline *timeline = (Timeline*)view->scene();
+	QRectF area = timeline->trackRect( track );
+	double top = view->mapFromScene( area.topLeft() ).y();
+	double h = qMin( 16.0, (area.height() - 3) / 2 );
+	double x = TRACKMARKWIDTH + (TRACKMARGINWIDTH - TRACKMARKWIDTH - 16) / 2.0;
+	double y = top + (area.height() - 2 * h - 1) / 2.0 + (video ? h + 1 : 0);
+	return QRectF( x, y, 16, h );
+}
+
+
+
+int TrackMargin::buttonAt( const QPoint &p, bool &video ) const
+{
+	Timeline *timeline = (Timeline*)view->scene();
+	if ( !timeline || p.y() < RULERHEIGHT )
+		return -1;
+	for ( int i = 0; i < timeline->trackCount(); ++i ) {
+		for ( int kind = 0; kind < 2; ++kind ) {
+			if ( button( i, kind == 1 ).contains( p ) ) {
+				video = kind == 1;
+				return i;
+			}
+		}
+	}
+	return -1;
 }
 
 
@@ -35,6 +71,18 @@ void TrackMargin::paintEvent( QPaintEvent *event )
 		double top = view->mapFromScene( track.topLeft() ).y();
 		double h = track.height();
 		painter.fillRect( QRectF( 0, top + 1, width() - 1, h - 1 ), QColor( "#505050" ) );
+		for ( int kind = 0; kind < 2; ++kind ) {
+			bool video = kind == 1, off = timeline->trackMuted( i, video );
+			QRectF b = button( i, video );
+			painter.fillRect( b, off ? QColor( "#3a2424" ) : QColor( "#3c3c3c" ) );
+			QRectF icon = b.adjusted( 1, 1, -1, -1 );
+			if ( video )
+				MuteIcons::eye( &painter, icon, off ? QColor( 150, 150, 150 ) : QColor( 235, 235, 235 ) );
+			else
+				MuteIcons::speaker( &painter, icon, off, off ? QColor( 150, 150, 150 ) : QColor( 235, 235, 235 ) );
+			if ( off )
+				MuteIcons::cut( &painter, icon );
+		}
 		if ( i != timeline->activeTrack() )
 			continue;
 
@@ -54,8 +102,45 @@ void TrackMargin::paintEvent( QPaintEvent *event )
 void TrackMargin::mousePressEvent( QMouseEvent *event )
 {
 	Timeline *timeline = (Timeline*)view->scene();
-	if ( timeline && event->button() == Qt::LeftButton )
-		timeline->chooseTrack( view->mapToScene( 0, event->pos().y() ) );
+	if ( timeline && event->button() == Qt::LeftButton ) {
+		bool video = false;
+		int track = buttonAt( event->pos(), video );
+		if ( track >= 0 )
+			timeline->muteTrack( track, video, !timeline->trackMuted( track, video ) );
+		else
+			timeline->chooseTrack( view->mapToScene( 0, event->pos().y() ) );
+	}
+}
+
+
+
+void TrackMargin::mouseMoveEvent( QMouseEvent *event )
+{
+	bool video = false;
+	setCursor( buttonAt( event->pos(), video ) >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor );
+	QWidget::mouseMoveEvent( event );
+}
+
+
+
+bool TrackMargin::event( QEvent *e )
+{
+	if ( e->type() == QEvent::ToolTip && view->scene() ) {
+		Timeline *timeline = (Timeline*)view->scene();
+		bool video = false;
+		QHelpEvent *help = (QHelpEvent*)e;
+		int track = buttonAt( help->pos(), video );
+		if ( track >= 0 ) {
+			bool off = timeline->trackMuted( track, video );
+			QString text = video ? (off ? QCoreApplication::translate( "TrackMargin", "Unmute the picture of the track" ) : QCoreApplication::translate( "TrackMargin", "Mute the picture of the track" ))
+				: (off ? QCoreApplication::translate( "TrackMargin", "Unmute the sound of the track" ) : QCoreApplication::translate( "TrackMargin", "Mute the sound of the track" ));
+			QToolTip::showText( help->globalPos(), text, this );
+		}
+		else
+			QToolTip::hideText();
+		return true;
+	}
+	return QWidget::event( e );
 }
 
 

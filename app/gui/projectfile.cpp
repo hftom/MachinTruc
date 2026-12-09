@@ -405,6 +405,8 @@ void ProjectFile::readTrack( QDomElement &element, Scene *scene, int index )
 {	
 	for ( int i = scene->tracks.count(); i <= index; ++i )
 		scene->tracks.append( new Track() );
+	scene->tracks[index]->setAudioMuted( element.attribute( "audioMuted" ).toInt() != 0 );
+	scene->tracks[index]->setVideoMuted( element.attribute( "videoMuted" ).toInt() != 0 );
 	
 	QDomNodeList nodes = element.childNodes();
 	
@@ -600,6 +602,10 @@ void ProjectFile::writeTracks( QDomNode &parent, Sampler *sampler )
 			QDomElement n1 = document.createElement( "Track" + QString::number( i ) );
 			n.appendChild( n1 );
 			Track *track = scene->tracks[i];
+			if ( track->audioMuted() )
+				n1.setAttribute( "audioMuted", 1 );
+			if ( track->videoMuted() )
+				n1.setAttribute( "videoMuted", 1 );
 			for ( int j = 0; j < track->clipCount(); ++j )
 				XMLizer::writeClip( document, n1, track->clipAt( j ) );
 		}

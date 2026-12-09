@@ -20,6 +20,8 @@ private slots:
 	void updateRightAfterSwitchingKeepsThePosition();
 	void timelineInsideAnotherShowsAsItsPictures();
 	void soundOfATimelineInsideAnother();
+	void mutedPictureIsNotShown();
+	void mutedSoundIsNotHeard();
 	void movingThePlayheadIsHeard();
 	void theLastPositionAskedWins();
 	void latePicturesToldTooLateAreNotCounted();

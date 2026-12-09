@@ -2337,6 +2337,30 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>put the source on the timeline</source>
         <translation>poser la source sur la timeline</translation>
     </message>
+    <message>
+        <source>M</source>
+        <translation>M</translation>
+    </message>
+    <message>
+        <source>Shift+M</source>
+        <translation>Maj+M</translation>
+    </message>
+    <message>
+        <source>mute the sound</source>
+        <translation>couper le son</translation>
+    </message>
+    <message>
+        <source>mute the picture</source>
+        <translation>couper l&apos;image</translation>
+    </message>
+    <message>
+        <source>Click the speaker or the eye</source>
+        <translation>Clic sur le haut-parleur ou l&apos;œil</translation>
+    </message>
+    <message>
+        <source>mute or unmute the sound or the picture of the track</source>
+        <translation>couper ou rétablir le son ou l&apos;image de la piste</translation>
+    </message>
 </context>
 <context>
     <name>KeyItem</name>
@@ -3158,6 +3182,38 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Enable effect</source>
         <translation>Activer l&apos;effet</translation>
     </message>
+    <message>
+        <source>Mute sound</source>
+        <translation>Couper le son</translation>
+    </message>
+    <message>
+        <source>Unmute sound</source>
+        <translation>Rétablir le son</translation>
+    </message>
+    <message>
+        <source>Mute picture</source>
+        <translation>Couper l&apos;image</translation>
+    </message>
+    <message>
+        <source>Unmute picture</source>
+        <translation>Rétablir l&apos;image</translation>
+    </message>
+    <message>
+        <source>Mute track sound</source>
+        <translation>Couper le son de la piste</translation>
+    </message>
+    <message>
+        <source>Unmute track sound</source>
+        <translation>Rétablir le son de la piste</translation>
+    </message>
+    <message>
+        <source>Mute track picture</source>
+        <translation>Couper l&apos;image de la piste</translation>
+    </message>
+    <message>
+        <source>Unmute track picture</source>
+        <translation>Rétablir l&apos;image de la piste</translation>
+    </message>
 </context>
 <context>
     <name>RenderDialog</name>
@@ -3841,6 +3897,38 @@ Voulez-vous le remplacer ?</translation>
         <source>The transition is already as asked.</source>
         <translation>La transition est déjà comme demandé.</translation>
     </message>
+    <message>
+        <source>Mute sound</source>
+        <translation>Couper le son</translation>
+    </message>
+    <message>
+        <source>Unmute sound</source>
+        <translation>Rétablir le son</translation>
+    </message>
+    <message>
+        <source>Mute picture</source>
+        <translation>Couper l&apos;image</translation>
+    </message>
+    <message>
+        <source>Unmute picture</source>
+        <translation>Rétablir l&apos;image</translation>
+    </message>
+    <message>
+        <source>Mute sound of the track</source>
+        <translation>Couper le son de la piste</translation>
+    </message>
+    <message>
+        <source>Unmute sound of the track</source>
+        <translation>Rétablir le son de la piste</translation>
+    </message>
+    <message>
+        <source>Mute picture of the track</source>
+        <translation>Couper l&apos;image de la piste</translation>
+    </message>
+    <message>
+        <source>Unmute picture of the track</source>
+        <translation>Rétablir l&apos;image de la piste</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -4409,6 +4497,26 @@ Cette action ne peut pas être annulée.</translation>
         <source>Between the clips selected which follow each other, or on the cut at the playhead</source>
         <translation>Entre les clips sélectionnés qui se suivent, ou sur la coupure sous la tête de lecture</translation>
     </message>
+    <message>
+        <source>Mute or unmute the sound</source>
+        <translation>Couper ou rétablir le son</translation>
+    </message>
+    <message>
+        <source>Mute or unmute the picture</source>
+        <translation>Couper ou rétablir l&apos;image</translation>
+    </message>
+    <message>
+        <source>M</source>
+        <translation>M</translation>
+    </message>
+    <message>
+        <source>Shift+M</source>
+        <translation>Maj+M</translation>
+    </message>
+    <message>
+        <source>Of the selected clips, or of the active track if no clip is selected</source>
+        <translation>Des clips sélectionnés, ou de la piste active si aucun clip n&apos;est sélectionné</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>
@@ -4597,6 +4705,25 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
         <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
         <source>Change the transition</source>
         <translation>Modifier la transition</translation>
+    </message>
+</context>
+<context>
+    <name>TrackMargin</name>
+    <message>
+        <source>Mute the sound of the track</source>
+        <translation>Couper le son de la piste</translation>
+    </message>
+    <message>
+        <source>Unmute the sound of the track</source>
+        <translation>Rétablir le son de la piste</translation>
+    </message>
+    <message>
+        <source>Mute the picture of the track</source>
+        <translation>Couper l&apos;image de la piste</translation>
+    </message>
+    <message>
+        <source>Unmute the picture of the track</source>
+        <translation>Rétablir l&apos;image de la piste</translation>
     </message>
 </context>
 </TS>

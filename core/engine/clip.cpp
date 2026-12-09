@@ -10,7 +10,9 @@ Clip::Clip( Source *src, double posInTrackPTS, double strt, double len )
 	clipLength( len ),
 	frameDuration( MICROSECOND / 25.0 ),
 	transition( NULL ),
-	speed( 1 )
+	speed( 1 ),
+	soundOff( false ),
+	pictureOff( false )
 {
 }
 

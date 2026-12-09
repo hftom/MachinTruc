@@ -34,6 +34,8 @@ private slots:
 	void addTransitionAlreadyAsAskedChangesNothing();
 	void addTransitionWithoutMuchMedia();
 	void addTransitionsOfASelectionOrAtThePlayhead();
+	void soundAndPictureCanBeCut();
+	void cutSoundAndPictureAreSavedAndCopied();
 };
 
 DECLARE_TEST(TestEditing)

@@ -185,6 +185,8 @@ Clip* Scene::duplicateClip(Clip *c)
 	Clip *nc = createClip( c->getSource(), c->position(), c->start(), c->length() );
 	nc->setFrameDuration( profile.getVideoFrameDuration() );
 	nc->setSpeed( c->getSpeed() );
+	nc->setAudioMuted( c->audioMuted() );
+	nc->setVideoMuted( c->videoMuted() );
 	Transition *t = c->getTransition();
 	// its own transition: the copy is not tied to the original
 	nc->setTransition( t ? t->clone() : NULL );
@@ -283,6 +285,8 @@ Clip* Scene::sceneSplitClip( Clip *clip, int track, double pts )
 	Clip *nc = createClip( clip->getSource(), pts, clip->start() + newLength, oldLength - newLength );
 	double newPos = nc->position();
 	nc->setPosition( newPos );
+	nc->setAudioMuted( clip->audioMuted() );
+	nc->setVideoMuted( clip->videoMuted() );
 	FilterCollection *fc = FilterCollection::getGlobalInstance();
 	for ( int i = 0; i < clip->videoFilters.count(); ++i ) {
 		QSharedPointer<GLFilter> f = clip->videoFilters.at( i );

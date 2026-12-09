@@ -780,3 +780,97 @@ void TestEditing::splitDuringTheZoomAnimationIsAtThePlayhead()
 	timeline->zoom = shown;
 	CHECK_LAYOUT( "0+10(100) 10+10(110) 20+20(100) 50+20(100)", START1 );
 }
+
+
+
+// the sound or the picture of clips and tracks cut and given back, in the history, in the project file
+void TestEditing::soundAndPictureCanBeCut()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	Scene *scene = get()->sampler->getCurrentScene();
+
+	timeline->muteClips( QList<Clip*>() << t.a << t.b, false, true );
+	QVERIFY( t.a->audioMuted() && t.b->audioMuted() );
+	QVERIFY( !t.a->videoMuted() && !t.c->audioMuted() );
+	undo();
+	QVERIFY( !t.a->audioMuted() && !t.b->audioMuted() );
+	redo();
+	QVERIFY( t.a->audioMuted() && t.b->audioMuted() );
+	// what is cut already is not a step of the history
+	int steps = get()->undoGroup.activeStack()->count();
+	timeline->muteClips( QList<Clip*>() << t.a << t.b, false, true );
+	QCOMPARE( get()->undoGroup.activeStack()->count(), steps );
+	// one of the two is changed
+	timeline->muteClips( QList<Clip*>() << t.a << t.c, false, true );
+	QVERIFY( t.c->audioMuted() );
+	undo();
+	QVERIFY( t.a->audioMuted() && !t.c->audioMuted() );
+
+	timeline->muteTrack( 1, true, true );
+	QVERIFY( scene->tracks[1]->videoMuted() && !scene->tracks[1]->audioMuted() && !scene->tracks[0]->videoMuted() );
+	QVERIFY( timeline->clipMuted( t.d, true ) && !timeline->clipMuted( t.d, false ) && !timeline->clipMuted( t.a, true ) );
+	undo();
+	QVERIFY( !scene->tracks[1]->videoMuted() );
+
+	// the shortcut: the selected clips, all cut or given back; the active track if none is selected
+	select( t.c );
+	timeline->toggleMute( true );
+	QVERIFY( t.c->videoMuted() );
+	timeline->toggleMute( true );
+	QVERIFY( !t.c->videoMuted() );
+	select( t.a );
+	select( t.c, true );
+	timeline->toggleMute( false );
+	QVERIFY( t.a->audioMuted() && t.c->audioMuted() );
+	timeline->toggleMute( false );
+	QVERIFY( !t.a->audioMuted() && !t.c->audioMuted() );
+	timeline->itemSelected( NULL );
+	int active = timeline->activeTrack();
+	timeline->toggleMute( false );
+	QVERIFY( scene->tracks[active]->audioMuted() );
+	timeline->toggleMute( false );
+	QVERIFY( !scene->tracks[active]->audioMuted() );
+
+	// the buttons of the margin
+	TrackMargin *margin = get()->timelineView->margin;
+	QVERIFY( margin );
+	QTest::mouseClick( margin, Qt::LeftButton, Qt::NoModifier, margin->button( 1, true ).center().toPoint() );
+	QVERIFY( scene->tracks[1]->videoMuted() && !scene->tracks[1]->audioMuted() );
+	QTest::mouseClick( margin, Qt::LeftButton, Qt::NoModifier, margin->button( 1, false ).center().toPoint() );
+	QVERIFY( scene->tracks[1]->audioMuted() );
+	undo();
+	undo();
+	QVERIFY( !scene->tracks[1]->audioMuted() && !scene->tracks[1]->videoMuted() );
+}
+
+
+
+void TestEditing::cutSoundAndPictureAreSavedAndCopied()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	Scene *scene = get()->sampler->getCurrentScene();
+	timeline->muteClips( QList<Clip*>() << t.b, false, true );
+	timeline->muteClips( QList<Clip*>() << t.e, true, true );
+	timeline->muteTrack( 1, false, true );
+	timeline->muteTrack( 0, true, true );
+
+	// copies and splits
+	Clip *copy = scene->duplicateClip( t.b );
+	QVERIFY( copy->audioMuted() && !copy->videoMuted() );
+	delete copy;
+
+	QString file = QDir::currentPath() + "/muted.mct";
+	QVERIFY( get()->writeProject( file ) );
+	get()->savedState = get()->projectState();
+	reset();
+	QVERIFY( load( file ) );
+	scene = get()->sampler->getCurrentScene();
+	QVERIFY( !scene->tracks[0]->audioMuted() && scene->tracks[0]->videoMuted() );
+	QVERIFY( scene->tracks[1]->audioMuted() && !scene->tracks[1]->videoMuted() );
+	QVERIFY( !scene->tracks[0]->clipAt( 0 )->audioMuted() );
+	QVERIFY( scene->tracks[0]->clipAt( 1 )->audioMuted() && !scene->tracks[0]->clipAt( 1 )->videoMuted() );
+	QVERIFY( scene->tracks[1]->clipAt( 1 )->videoMuted() && !scene->tracks[1]->clipAt( 1 )->audioMuted() );
+	QVERIFY( viewsAgree() );
+}

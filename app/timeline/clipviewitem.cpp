@@ -11,6 +11,7 @@
 #include "clipviewitem.h"
 
 #include "clipeffectviewitem.h"
+#include "muteicons.h"
 
 #include <QStyleOptionGraphicsItem>
 #include <QTimer>
@@ -267,6 +268,10 @@ void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
 	}
 
 	painter->save();
+	// cut: what would be heard, faint
+	Timeline *timeline = (Timeline*)scene();
+	if ( timeline && timeline->clipMuted( clip, false ) )
+		painter->setOpacity( 0.3 );
 	painter->fillRect( QRectF( first, area.top(), last - first + 1, area.height() ), QColor( 0, 0, 0, 130 ) );
 	painter->setRenderHint( QPainter::Antialiasing, false );
 
@@ -398,6 +403,13 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 			painter->drawImage( ir, startThumb );
 	}
 
+	Timeline *timeline = (Timeline*)scene();
+	bool pictureCut = timeline && timeline->clipMuted( clip, true );
+	bool soundCut = timeline && timeline->clipMuted( clip, false );
+	// the picture which is not shown: dark, over the thumbnails
+	if ( pictureCut && w > 1 )
+		painter->fillRect( inside, QColor( 20, 20, 20, 170 ) );
+
 	if ( showWaveforms )
 		drawWaveform( painter, option->exposedRect );
 	
@@ -416,6 +428,32 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 		painter->setPen( QColor(255,255,255) );
 		painter->setFont( QFont( "Sans", 8 ) );
 		painter->drawText( r, Qt::AlignHCenter, label );
+	}
+
+	// what is cut, at the right of the title
+	if ( (pictureCut || soundCut) && inside.height() > 2 * TITLEHEIGHT ) {
+		double size = TITLEHEIGHT;
+		double x = inside.right() - 2;
+		painter->setBrush( QColor( 0, 0, 0, 150 ) );
+		painter->setPen( Qt::NoPen );
+		if ( pictureCut ) {
+			x -= size;
+			QRectF box( x, inside.top() + 1, size, size );
+			if ( box.left() > inside.left() ) {
+				painter->drawRoundedRect( box, 2, 2 );
+				MuteIcons::eye( painter, box.adjusted( 1, 1, -1, -1 ), QColor( 255, 255, 255 ) );
+				MuteIcons::cut( painter, box.adjusted( 1, 1, -1, -1 ) );
+			}
+		}
+		if ( soundCut ) {
+			x -= size + 1;
+			QRectF box( x, inside.top() + 1, size, size );
+			if ( box.left() > inside.left() ) {
+				painter->drawRoundedRect( box, 2, 2 );
+				MuteIcons::speaker( painter, box.adjusted( 1, 1, -1, -1 ), true, QColor( 255, 255, 255 ) );
+				MuteIcons::cut( painter, box.adjusted( 1, 1, -1, -1 ) );
+			}
+		}
 	}
 }
 

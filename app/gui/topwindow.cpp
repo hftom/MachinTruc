@@ -354,6 +354,17 @@ TopWindow::TopWindow()
 	QShortcut *addTransitionKey = new QShortcut( QKeySequence( "Ctrl+T" ), this );
 	connect( addTransitionKey, &QShortcut::activated, [this](){ timeline->addTransition(); } );
 	menuTimeline->insertAction( next, addTransitionAction );
+	// the sound or the picture of the selected clips, or of the active track
+	QAction *muteSoundAction = new QAction( tr("Mute or unmute the sound") + "\t" + tr("M"), this );
+	muteSoundAction->setStatusTip( tr("Of the selected clips, or of the active track if no clip is selected") );
+	connect( muteSoundAction, &QAction::triggered, [this](){ timeline->toggleMute( false ); } );
+	QAction *mutePictureAction = new QAction( tr("Mute or unmute the picture") + "\t" + tr("Shift+M"), this );
+	mutePictureAction->setStatusTip( tr("Of the selected clips, or of the active track if no clip is selected") );
+	connect( mutePictureAction, &QAction::triggered, [this](){ timeline->toggleMute( true ); } );
+	new QShortcut( QKeySequence( "M" ), this, SLOT(muteSound()) );
+	new QShortcut( QKeySequence( "Shift+M" ), this, SLOT(mutePicture()) );
+	menuTimeline->insertAction( next, muteSoundAction );
+	menuTimeline->insertAction( next, mutePictureAction );
 	menuTimeline->insertAction( next, moveAll );
 	menuTimeline->insertAction( next, moveFree );
 	menuTimeline->insertAction( next, trim );
@@ -1509,6 +1520,20 @@ void TopWindow::playPause( bool playing )
 	if ( demo )
 		demoLoop->setRunning( playing );
 	sampler->play( playing );
+}
+
+
+
+void TopWindow::muteSound()
+{
+	timeline->toggleMute( false );
+}
+
+
+
+void TopWindow::mutePicture()
+{
+	timeline->toggleMute( true );
 }
 
 

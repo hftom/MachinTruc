@@ -967,6 +967,125 @@ void TestPlayback::soundOfATimelineInsideAnother()
 
 
 
+// the picture of a clip or of a track which is cut is not shown, and comes back when it is given back
+void TestPlayback::mutedPictureIsNotShown()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	sampler->switchMode( true );
+	Scene *scene = sampler->getCurrentScene();
+	p->readCorner = true;
+
+	// the picture, which has a color, is in the second quarter of the width and of the height
+	auto shownBlue = [&]() -> int {
+		p->quarters[0] = 0;
+		p->shown.clear();
+		sampler->slideSeek( 5 * SECONDS );
+		p->waitFrames( 1 );
+		QTest::qWait( 100 );
+		return qBlue( p->quarters[0] );
+	};
+	auto cut = [&]( bool track, bool on ) {
+		for ( int t = 0; t < scene->tracks.count(); ++t ) {
+			if ( track )
+				scene->tracks[t]->setVideoMuted( on );
+			else
+				scene->tracks[t]->clipAt( 0 )->setVideoMuted( on );
+		}
+		scene->changed();
+	};
+
+	QVERIFY2( shownBlue() > 60, "the picture is not there to begin with" );
+	for ( int byTrack = 0; byTrack < 2; ++byTrack ) {
+		cut( byTrack, true );
+		int cutBlue = shownBlue();
+		// played too, the pictures coming from the composer ahead
+		p->quarters[0] = qRgb( 255, 255, 255 );
+		sampler->play( true );
+		p->waitFrames( 8 );
+		sampler->play( false );
+		QTest::qWait( 200 );
+		int playedBlue = qBlue( p->quarters[0] );
+		cut( byTrack, false );
+		int backBlue = shownBlue();
+		QVERIFY2( cutBlue < 20, qPrintable( QString( "%1 cut: %2" ).arg( byTrack ? "track" : "clip" ).arg( cutBlue ) ) );
+		QVERIFY2( playedBlue < 20, qPrintable( QString( "%1 cut, played: %2" ).arg( byTrack ? "track" : "clip" ).arg( playedBlue ) ) );
+		QVERIFY2( backBlue > 60, qPrintable( QString( "%1 given back: %2" ).arg( byTrack ? "track" : "clip" ).arg( backBlue ) ) );
+	}
+	p->readCorner = false;
+}
+
+
+
+// the same for the sound, heard where the playhead is put
+void TestPlayback::mutedSoundIsNotHeard()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	AudioOutSDL &ao = sampler->getMetronom()->ao;
+	sampler->switchMode( true );
+	QTest::qWait( 300 );
+
+	SoundDemo sound;
+	QVERIFY( soundDemo( "AudioVolume", sound ) );
+	InputFF input;
+	Profile voiceProfile;
+	QVERIFY( input.probe( demoFile( sound.voice ), &voiceProfile ) );
+	Source *voice = new Source( InputBase::FFMPEG, demoFile( sound.voice ), voiceProfile );
+	QVERIFY( voiceProfile.hasAudio() );
+	const double length = qMin( voiceProfile.getStreamDuration(), 6 * SECONDS );
+
+	Scene *scene = sampler->addTimeline();
+	Clip *clip = scene->createClip( voice, 0, voice->getTrimStart(), length );
+	scene->addClip( clip, 1 );
+	QVERIFY( sampler->selectTimeline( sampler->getSceneList().indexOf( scene ), 0 ) );
+
+	auto peak = [&]() -> float {
+		ao.mutex.lock();
+		ao.scrubData.clear();
+		ao.scrubOffset = 0;
+		ao.mutex.unlock();
+		sampler->slideSeek( 1 * SECONDS );
+		QTest::qWait( 700 );
+		ao.mutex.lock();
+		QByteArray data = ao.scrubData;
+		ao.mutex.unlock();
+		const float *samples = (const float*)data.constData();
+		float top = 0;
+		for ( int i = 0; i < (int)(data.size() / sizeof( float )); ++i )
+			top = qMax( top, qAbs( samples[i] ) );
+		return top;
+	};
+
+	QVERIFY2( peak() > 0.01f, "there is no sound to begin with" );
+	clip->setAudioMuted( true );
+	scene->changed();
+	QVERIFY2( peak() < 0.0001f, "the sound of the clip is heard" );
+	clip->setAudioMuted( false );
+	scene->changed();
+	QVERIFY2( peak() > 0.01f, "the sound of the clip does not come back" );
+	scene->tracks[1]->setAudioMuted( true );
+	scene->changed();
+	QVERIFY2( peak() < 0.0001f, "the sound of the track is heard" );
+	// the picture of the clip is not the sound
+	scene->tracks[1]->setAudioMuted( false );
+	clip->setVideoMuted( true );
+	scene->changed();
+	QVERIFY2( peak() > 0.01f, "cutting the picture cuts the sound" );
+
+	QVERIFY( sampler->selectTimeline( 0, 0 ) );
+	while ( sampler->getSceneList().count() > 1 )
+		sampler->removeTimeline( 1 );
+}
+
+
+
 // the late pictures are told by an event, which can come after the playback has stopped
 void TestPlayback::latePicturesToldTooLateAreNotCounted()
 {

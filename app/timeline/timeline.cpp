@@ -20,6 +20,7 @@
 #include "undoeffectresize.h"
 #include "undoeffectreorder.h"
 #include "undoeffectbypass.h"
+#include "undomute.h"
 #include "undoeffectparam.h"
 #include "undoeffectanim.h"
 #include "undotransitionchanged.h"
@@ -544,6 +545,8 @@ void Timeline::previousEdge()
 #define ADDABOVE 100
 #define ADDBELOW 101
 #define RMTRACK 102
+#define MUTETRACKSOUND 103
+#define MUTETRACKPICTURE 104
 void Timeline::trackPressedRightBtn( TrackViewItem *t, QPoint p )
 {
 	QMenu menu;
@@ -553,6 +556,13 @@ void Timeline::trackPressedRightBtn( TrackViewItem *t, QPoint p )
 	action->setData( ADDBELOW );
 	action = menu.addAction( tr("Delete track") );
 	action->setData( RMTRACK );
+	menu.addSeparator();
+	int index = tracks.indexOf( t );
+	bool soundOff = index >= 0 && trackMuted( index, false ), pictureOff = index >= 0 && trackMuted( index, true );
+	action = menu.addAction( soundOff ? tr("Unmute sound of the track") : tr("Mute sound of the track") );
+	action->setData( MUTETRACKSOUND );
+	action = menu.addAction( pictureOff ? tr("Unmute picture of the track") : tr("Mute picture of the track") );
+	action->setData( MUTETRACKPICTURE );
 	action = menu.exec( p );
 	
 	if ( !action )
@@ -562,6 +572,8 @@ void Timeline::trackPressedRightBtn( TrackViewItem *t, QPoint p )
 		if ( tracks[i] == t ) {
 			int what = action->data().toInt();
 			switch ( what ) {
+				case MUTETRACKSOUND: muteTrack( i, false, !soundOff ); break;
+				case MUTETRACKPICTURE: muteTrack( i, true, !pictureOff ); break;
 				case ADDABOVE: emit trackRequest( false, i + 1 ); break;
 				case ADDBELOW: emit trackRequest( false, i ); break;
 				case RMTRACK: {
@@ -670,12 +682,29 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 	// the files of a timeline would go by at their own speed: it is shown as it is
 	speedAction->setEnabled( cv->getClip()->getType() != InputBase::TIMELINE );
 	menu.addSeparator();
+	// all the selected clips: cut unless they all are cut already
+	QList<Clip*> chosen = selectedClips();
+	bool soundCut = true, pictureCut = true;
+	foreach ( Clip *chosenClip, chosen ) {
+		soundCut = soundCut && chosenClip->audioMuted();
+		pictureCut = pictureCut && chosenClip->videoMuted();
+	}
+	QAction *muteSound = menu.addAction( soundCut ? tr("Unmute sound") : tr("Mute sound") );
+	QAction *mutePicture = menu.addAction( pictureCut ? tr("Unmute picture") : tr("Mute picture") );
+	menu.addSeparator();
 	QAction *del = menu.addAction( tr("Delete") + "\t" + tr("Del") );
 	menu.addAction( tr("Delete and close the gap") + "\t" + tr("Shift+Del") );
 	QAction *rippleAll = menu.addAction( tr("Delete and close the gap on all tracks") + "\t" + tr("Ctrl+Shift+Del") );
 	QAction *action = menu.exec( QCursor::pos() );
 	if ( !action )
 		return;
+	if ( action == muteSound || action == mutePicture ) {
+		// later: the clip is still handling the click
+		bool video = action == mutePicture;
+		bool mute = !(video ? pictureCut : soundCut);
+		QTimer::singleShot( 0, this, [this, chosen, video, mute](){ muteClips( chosen, video, mute ); } );
+		return;
+	}
 	if ( action == transitionStart || action == transitionEnd ) {
 		QList<Cut> cuts;
 		cuts << ( action == transitionStart ? before : after );
@@ -2981,6 +3010,119 @@ void Timeline::commandEffectBypass(Clip *c, const QList< QSharedPointer<Filter> 
 		itemSelected( cv );
 	}
 	updateAfterEdit(true, false);
+}
+
+
+
+QList<Clip*> Timeline::selectedClips()
+{
+	QList<Clip*> list;
+	foreach ( AbstractViewItem *av, selectedItems ) {
+		if ( av->data( DATAITEMTYPE ).toInt() == TYPECLIP )
+			list.append( ((ClipViewItem*)av)->getClip() );
+	}
+	return list;
+}
+
+
+
+bool Timeline::trackMuted( int track, bool video ) const
+{
+	if ( track < 0 || track >= scene->tracks.count() )
+		return false;
+	return video ? scene->tracks.at( track )->videoMuted() : scene->tracks.at( track )->audioMuted();
+}
+
+
+
+bool Timeline::clipMuted( Clip *c, bool video ) const
+{
+	if ( video ? c->videoMuted() : c->audioMuted() )
+		return true;
+	foreach ( Track *t, scene->tracks ) {
+		if ( t->indexOf( c ) >= 0 )
+			return video ? t->videoMuted() : t->audioMuted();
+	}
+	return false;
+}
+
+
+
+void Timeline::muteClips( const QList<Clip*> &clips, bool video, bool mute )
+{
+	QList<Clip*> changed;
+	foreach ( Clip *c, clips ) {
+		if ( (video ? c->videoMuted() : c->audioMuted()) != mute )
+			changed.append( c );
+	}
+	if ( !changed.isEmpty() )
+		undoStack->push( new UndoClipMute( this, changed, video, mute ) );
+}
+
+
+
+void Timeline::muteTrack( int track, bool video, bool mute )
+{
+	if ( track >= 0 && track < scene->tracks.count() && trackMuted( track, video ) != mute )
+		undoStack->push( new UndoTrackMute( this, track, video, mute ) );
+}
+
+
+
+void Timeline::toggleMute( bool video )
+{
+	QList<Clip*> clips = selectedClips();
+	if ( clips.isEmpty() ) {
+		int track = activeTrack();
+		muteTrack( track, video, !trackMuted( track, video ) );
+		return;
+	}
+	bool allCut = true;
+	foreach ( Clip *c, clips )
+		allCut = allCut && (video ? c->videoMuted() : c->audioMuted());
+	muteClips( clips, video, !allCut );
+}
+
+
+
+void Timeline::commandClipMute( const QList<Clip*> &clips, bool video, bool mute )
+{
+	{
+		QMutexLocker ml( &scene->mutex );
+		foreach ( Clip *c, clips ) {
+			if ( video )
+				c->setVideoMuted( mute );
+			else
+				c->setAudioMuted( mute );
+		}
+		scene->changed();
+	}
+	foreach ( Clip *c, clips ) {
+		ClipViewItem *cv = getClipViewItem( c, -1 );
+		if ( cv )
+			cv->update();
+	}
+	updateAfterEdit( true, false );
+}
+
+
+
+void Timeline::commandTrackMute( int track, bool video, bool mute )
+{
+	if ( track < 0 || track >= scene->tracks.count() )
+		return;
+	{
+		QMutexLocker ml( &scene->mutex );
+		if ( video )
+			scene->tracks.at( track )->setVideoMuted( mute );
+		else
+			scene->tracks.at( track )->setAudioMuted( mute );
+		scene->changed();
+	}
+	// the margin and the clips
+	emit tracksShownChanged();
+	update();
+	updateAfterEdit( true, false );
 }
 
 

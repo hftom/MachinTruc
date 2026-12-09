@@ -98,6 +98,8 @@ QList<HintBar::Hint> HintBar::hints() const
 				<< Hint( Qt::AltModifier, tr("Alt"), tr("slip the content") )
 				<< Hint( ctrl, tr("Ctrl"), tr("without snapping") )
 				<< Hint( ctrl, tr("Ctrl+click"), tr("select several clips") )
+				<< Hint( none, tr("M"), tr("mute the sound") )
+				<< Hint( shift, tr("Shift+M"), tr("mute the picture") )
 				<< Hint( none, tr("Del"), tr("delete") )
 				<< Hint( shift, tr("Shift+Del"), tr("delete and close the gap") )
 				<< Hint( ctrl | shift, tr("Ctrl+Shift+Del"), tr("on all tracks") );
@@ -161,7 +163,8 @@ QList<HintBar::Hint> HintBar::hints() const
 				<< Hint( ctrl, tr("Ctrl+wheel"), tr("zoom") );
 			break;
 		case TRACKMARGIN:
-			list << Hint( none, tr("Click"), tr("choose the active track") );
+			list << Hint( none, tr("Click"), tr("choose the active track") )
+				<< Hint( none, tr("Click the speaker or the eye"), tr("mute or unmute the sound or the picture of the track") );
 			break;
 		case OVERVIEW:
 			list << Hint( none, tr("Drag the frame"), tr("scroll") )
