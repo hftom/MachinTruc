@@ -7,6 +7,7 @@
 #include <QFileSystemModel>
 #include <QMessageBox>
 #include <QInputDialog>
+#include <QActionGroup>
 #include <QMenu>
 #include <QShortcut>
 #include <QStyle>
@@ -107,7 +108,8 @@ TopWindow::TopWindow()
 
 	sampler = new Sampler();
 	// audio levels, on the right of the video
-	gridLayout_3->addWidget( new VuMeter( sampler->getMetronom()->getAudioMeter(), baseVideoWidget ), 0, 1 );
+	vuMeter = new VuMeter( sampler->getMetronom()->getAudioMeter(), baseVideoWidget );
+	gridLayout_3->addWidget( vuMeter, 0, 1 );
 	timeline = new Timeline( this, undoStackOf( sampler->getCurrentScene() ) );
 
 	timelineView = new TimelineGraphicsView( 0 );
@@ -450,6 +452,16 @@ TopWindow::TopWindow()
 	scrubAction->setChecked( true );
 	connect( scrubAction, &QAction::toggled, [this]( bool b ){ sampler->getMetronom()->setScrubSound( b ); } );
 	menuPlayer->addAction( scrubAction );
+	QMenu *meterMenu = menuPlayer->addMenu( tr("Level meter colors") );
+	QActionGroup *meterColors = new QActionGroup( this );
+	const QString meterNames[] = { tr("Ice to fire"), tr("Natural") };
+	for ( int i = 0; i < 2; ++i ) {
+		meterColorActions[i] = meterMenu->addAction( meterNames[i] );
+		meterColorActions[i]->setCheckable( true );
+		meterColorActions[i]->setActionGroup( meterColors );
+		connect( meterColorActions[i], &QAction::triggered, [this, i]() { vuMeter->setPalette( i ); } );
+	}
+	meterColorActions[0]->setChecked( true );
 	connect( actionRenderToFile, SIGNAL(triggered()), this, SLOT(renderDialog()) );
 
 	clipboard = new ClipBoard(actionCopy, actionCut, actionPaste);
@@ -495,6 +507,11 @@ TopWindow::TopWindow()
 	}
 	scopeAction->setChecked( appConfig.value("scopesVisible").toBool() );
 	scrubAction->setChecked( appConfig.value("scrubSound", true).toBool() );
+	{
+		int colors = qBound( 0, appConfig.value("meterColors", 0).toInt(), 1 );
+		meterColorActions[colors]->setChecked( true );
+		vuMeter->setPalette( colors );
+	}
 	waveformAction->setChecked( appConfig.value("waveforms", true).toBool() );
 	filmstripAction->setChecked( appConfig.value("filmstrip", true).toBool() );
 	timeline->setTrackHeight( appConfig.value("trackHeight", TRACKHEIGHTDEFAULT).toInt() );
@@ -729,6 +746,7 @@ void TopWindow::closeEvent( QCloseEvent *event )
 	}
 	appConfig.setValue( "scopesVisible", scopeAction->isChecked() );
 	appConfig.setValue( "scrubSound", scrubAction->isChecked() );
+	appConfig.setValue( "meterColors", vuMeter->palette() );
 	appConfig.setValue( "waveforms", waveformAction->isChecked() );
 	appConfig.setValue( "filmstrip", filmstripAction->isChecked() );
 	appConfig.setValue( "trackHeight", trackHeight() );

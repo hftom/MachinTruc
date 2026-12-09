@@ -4246,6 +4246,21 @@ Mantenga pulsada la tecla ALT y arrastre un clip para mostrar otra parte de su a
         <translation>Sonido al mover el cabezal de reproducción</translation>
     </message>
     <message>
+        <location filename="app/gui/topwindow.cpp" line="394"/>
+        <source>Level meter colors</source>
+        <translation>Colores del vúmetro</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="394"/>
+        <source>Ice to fire</source>
+        <translation>Hielo y fuego</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="394"/>
+        <source>Natural</source>
+        <translation>Natural</translation>
+    </message>
+    <message>
         <location filename="app/gui/topwindow.cpp" line="419"/>
         <source>Audio waveforms</source>
         <translation>Formas de onda de audio</translation>

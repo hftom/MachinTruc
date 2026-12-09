@@ -24,7 +24,8 @@ VuMeter::VuMeter( AudioMeter *m, QWidget *parent ) : QWidget( parent ),
 	lastTick( 0 ),
 	momentary( AudioMeter::silence() ),
 	shortTerm( AudioMeter::silence() ),
-	serial( 0 )
+	serial( 0 ),
+	colors( ICEFIRE )
 {
 	for ( int i = 0; i < 2; ++i ) {
 		level[i] = hold[i] = AudioMeter::silence();
@@ -82,6 +83,14 @@ void VuMeter::refresh()
 
 
 
+void VuMeter::setPalette( int p )
+{
+	colors = qBound( 0, p, int( PALETTES ) - 1 );
+	update();
+}
+
+
+
 void VuMeter::mousePressEvent( QMouseEvent *event )
 {
 	clipped[0] = clipped[1] = false;
@@ -110,16 +119,22 @@ int VuMeter::toY( float db, const QRect &r ) const
 
 
 
-// cold at the bottom, turquoise then icy white around the usual levels, then warm
-// orange and red where the signal gets close to the limit
-QColor VuMeter::colorAt( float db )
+// ICEFIRE: cold at the bottom, turquoise then icy white around the usual levels, then warm
+// orange and red where the signal gets close to the limit.
+// NATURAL: green, then yellow, orange and red.
+QColor VuMeter::colorAt( float db ) const
 {
 	struct Stop { float db; int r, g, b; };
-	static const Stop stops[] = {
+	static const Stop ice[] = {
 		{ FLOORDB, 40, 110, 190 }, { -24.0f, 70, 190, 220 }, { -12.0f, 235, 240, 245 },
 		{ -5.0f, 255, 190, 60 }, { 0.0f, 255, 70, 40 }
 	};
-	const int n = sizeof( stops ) / sizeof( stops[0] );
+	static const Stop natural[] = {
+		{ FLOORDB, 40, 170, 90 }, { -20.0f, 70, 205, 85 }, { -10.0f, 225, 210, 55 },
+		{ -4.0f, 240, 145, 45 }, { 0.0f, 235, 60, 55 }
+	};
+	const Stop *stops = colors == NATURAL ? natural : ice;
+	const int n = 5;
 	if ( db <= stops[0].db )
 		return QColor( stops[0].r, stops[0].g, stops[0].b );
 	for ( int i = 1; i < n; ++i ) {

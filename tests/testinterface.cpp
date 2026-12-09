@@ -874,3 +874,46 @@ void TestInterface::vuMeterLightsStayOnUntilClicked()
 	QMetaObject::invokeMethod( &vu, "refresh" );
 	QVERIFY( light( 1 ).red() > 200 );
 }
+
+
+
+// ice to fire or natural colors, from the menu of the player, and kept
+void TestInterface::vuMeterColorsCanBeChosen()
+{
+	VuMeter *vu = get()->findChild<VuMeter*>();
+	QVERIFY( vu );
+	vu->resize( 64, 300 );
+	AudioMeter meter;
+	VuMeter alone( &meter );
+	alone.resize( 64, 300 );
+	alone.show();
+	QVector<float> samples( 48000 * 2, 0.5f );
+	meter.process( samples.constData(), 48000, 2, 48000 );
+	QMetaObject::invokeMethod( &alone, "refresh" );
+	// the lowest segment: blue in the ice, green in the natural colors
+	auto bottom = [&]() { return QColor( alone.grab().toImage().pixel( 11, 255 ) ); };
+	QCOMPARE( alone.palette(), int( VuMeter::ICEFIRE ) );
+	QVERIFY( bottom().blue() > bottom().green() );
+	alone.setPalette( VuMeter::NATURAL );
+	QVERIFY( bottom().green() > bottom().blue() );
+	alone.setPalette( 99 );
+	QCOMPARE( alone.palette(), int( VuMeter::PALETTES ) - 1 );
+
+	// the choice of the menu goes to the meter of the window
+	QAction *natural = NULL;
+	foreach ( QAction *a, get()->findChildren<QAction*>() ) {
+		if ( a->text() == QObject::tr( "Natural" ) && a->isCheckable() )
+			natural = a;
+	}
+	QVERIFY( natural );
+	QCOMPARE( vu->palette(), int( VuMeter::ICEFIRE ) );
+	natural->trigger();
+	QCOMPARE( vu->palette(), int( VuMeter::NATURAL ) );
+	QVERIFY( natural->isChecked() );
+	// back to the default for the next ones
+	foreach ( QAction *a, get()->findChildren<QAction*>() ) {
+		if ( a->text() == QObject::tr( "Ice to fire" ) )
+			a->trigger();
+	}
+	QCOMPARE( vu->palette(), int( VuMeter::ICEFIRE ) );
+}

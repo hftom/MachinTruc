@@ -16,7 +16,13 @@ class VuMeter : public QWidget
 {
 	Q_OBJECT
 public:
+	// the colors of the bars
+	enum Palette { ICEFIRE, NATURAL, PALETTES };
+
 	VuMeter( AudioMeter *m, QWidget *parent = 0 );
+
+	void setPalette( int p );
+	int palette() const { return colors; }
 
 protected:
 	void paintEvent( QPaintEvent* );
@@ -27,7 +33,7 @@ private slots:
 
 private:
 	int toY( float db, const QRect &r ) const;
-	static QColor colorAt( float db );
+	QColor colorAt( float db ) const;
 	QRect barArea() const;
 
 	AudioMeter *meter;
@@ -38,6 +44,7 @@ private:
 	bool clipped[2];
 	float momentary, shortTerm;
 	quint32 serial;
+	int colors;
 };
 
 #endif // VUMETER_H

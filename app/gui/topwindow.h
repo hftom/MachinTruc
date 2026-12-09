@@ -161,6 +161,7 @@ class Thumbnailer;
 class ScopePanel;
 class TimelineOverview;
 class DemoLoop;
+class VuMeter;
 
 
 
@@ -321,6 +322,8 @@ private:
 	ScopePanel *scopePanel;
 	QAction *scopeAction;
 	QAction *scrubAction;
+	VuMeter *vuMeter;
+	QAction *meterColorActions[2];
 	QAction *waveformAction;
 	QAction *filmstripAction;
 	Sampler *sampler;

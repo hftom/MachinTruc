@@ -4279,6 +4279,21 @@ Maintenez la touche ALT et faites glisser un clip pour montrer un autre passage 
         <translation>Son au déplacement de la tête de lecture</translation>
     </message>
     <message>
+        <location filename="app/gui/topwindow.cpp" line="394"/>
+        <source>Level meter colors</source>
+        <translation>Couleurs du vumètre</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="394"/>
+        <source>Ice to fire</source>
+        <translation>Glace et feu</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="394"/>
+        <source>Natural</source>
+        <translation>Naturel</translation>
+    </message>
+    <message>
         <location filename="app/gui/topwindow.cpp" line="419"/>
         <source>Audio waveforms</source>
         <translation>Formes d&apos;onde audio</translation>
