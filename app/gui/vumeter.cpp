@@ -21,9 +21,9 @@
 
 VuMeter::VuMeter( AudioMeter *m, QWidget *parent ) : QWidget( parent ),
 	meter( m ),
+	lastTick( 0 ),
 	momentary( AudioMeter::silence() ),
 	shortTerm( AudioMeter::silence() ),
-	lastTick( 0 ),
 	serial( 0 )
 {
 	for ( int i = 0; i < 2; ++i ) {
