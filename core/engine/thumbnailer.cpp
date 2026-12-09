@@ -248,8 +248,8 @@ void Thumbnailer::makeThumb( ThumbRequest &request )
 			}
 		}
 		// twice the icon size: tracks can be high
+		// getSourceThumb() takes the frame and frees it
 		request.thumb = getSourceThumb( f, false, 2 );
-		delete f;
 		if ( !request.thumb.isNull() ) {
 			if ( cdThumbDir( dir ) ) {
 				request.thumb.save( dir.filePath( filename ) );

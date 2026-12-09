@@ -9,6 +9,7 @@
 #include "testplayback.h"
 #include "testwindow.h"
 #include "engine/sampler.h"
+#include "engine/thumbnailer.h"
 #include "engine/metronom.h"
 #include "audioout/ao_sdl.h"
 #include "input/input_image.h"
@@ -1144,4 +1145,37 @@ void TestPlayback::steppingBackInANestedTimeline()
 		sampler->removeTimeline( 1 );
 	sampler->slideSeek( 10 * SECONDS, false );
 	p->waitFrames( 1 );
+}
+
+
+
+// the thumbnail of a source frees its picture once: a second time is a crash in the thread of the thumbnails
+void TestPlayback::thumbnailsOfSourcesAreMadeOnce()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	QImage picture( 160, 90, QImage::Format_RGB32 );
+	picture.fill( Qt::darkMagenta );
+	QVERIFY( picture.save( "thumbsource.png" ) );
+	InputImage image;
+	Profile imageProfile;
+	QVERIFY( image.probe( "thumbsource.png", &imageProfile ) );
+	QFile::copy( "test.mp4", "thumbvideo.mp4" );
+	InputFF video;
+	Profile videoProfile;
+	QVERIFY( video.probe( "thumbvideo.mp4", &videoProfile ) );
+
+	Thumbnailer thumbnailer;
+	p->reader->makeCurrent();
+	for ( int round = 0; round < 3; ++round ) {
+		ThumbRequest first( NULL, InputBase::IMAGE, "thumbsource.png", imageProfile, 0 );
+		thumbnailer.makeThumb( first );
+		QVERIFY( !first.thumb.isNull() );
+		ThumbRequest second( NULL, InputBase::FFMPEG, "thumbvideo.mp4", videoProfile, videoProfile.getStreamStartTime() + 5 * videoProfile.getVideoFrameDuration() );
+		thumbnailer.makeThumb( second );
+		QVERIFY( !second.thumb.isNull() );
+	}
+	p->reader->doneCurrent();
 }

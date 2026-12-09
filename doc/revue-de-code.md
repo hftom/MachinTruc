@@ -154,8 +154,8 @@ clés d'animation à celles que le nouvel effet a déjà par défaut (clés doub
 tampon plein format dans le pool. Correction : `delete f` avant de réaffecter.
 
 Correction faite (`thumbnailer.cpp`) : chaque image passée de la boucle est libérée, la dernière image reçue est
-gardée (une réponse vide ne l'efface plus), et l'image est libérée après la vignette (elle ne l'était jamais,
-même sans repli).
+gardée (une réponse vide ne l'efface plus). `getSourceThumb()` prend l'image et la libère elle-même : une première
+version de cette correction la libérait aussi après l'appel (double libération, plantage dans `makeThumb`, corrigé).
 
 ### M-Engine-4. `Composer::isPlaying()` : `lastMsg` masqué — vérifié, CORRIGÉ
 `core/engine/composer.h:139` et `composer.cpp:99-102`, `222`. La variable locale `lastMsg` de
