@@ -28,6 +28,7 @@ private slots:
 	void steppingBackInANestedTimeline();
 	void soundIsFinishedWhenThePicturesEnd();
 	void redrawnPictureHasTheProfileOfTheProject();
+	void pictureDrawnAgainWhilePausedIsTheOneShown();
 };
 
 DECLARE_TEST(TestPlayback)

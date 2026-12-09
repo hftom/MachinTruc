@@ -344,7 +344,10 @@ void Composer::run()
 					dst->setVideoFrame( f );
 					if ( sampler->fromComposerUpdateFrame( dst ) ) {
 						sampler->getMetronom()->unlockLastFrame();
-						movitRender( dst, true, mainContext() );
+						// at the time of the picture on screen: the playback position is ahead of it, by what was composed and not shown
+						RenderContext rc = mainContext();
+						rc.pts = dst->pts();
+						movitRender( dst, true, rc );
 						if ( dst->fence() )
 							glClientWaitSync( dst->fence()->fence(), 0, GL_TIMEOUT_IGNORED );
 						dst->isDuplicate = true;

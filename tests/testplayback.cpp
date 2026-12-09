@@ -15,6 +15,7 @@
 #include "input/input_image.h"
 #include "input/input_ff.h"
 #include "gui/effectdemo.h"
+#include "vfx/gltest.h"
 
 
 
@@ -142,6 +143,22 @@ private:
 		w->doneCurrent();
 		return w;
 	}
+};
+
+// A filter which keeps the time it is given
+class PtsRecorder : public GLTest
+{
+public:
+	PtsRecorder() : GLTest( "PtsRecorder", "PtsRecorder" ) {}
+	bool process( const QList<Effect*> &el, double pts, Frame *src, Profile *p ) {
+		{
+			QMutexLocker ml( &mutex );
+			seen << pts;
+		}
+		return GLTest::process( el, pts, src, p );
+	}
+	QList<double> seen;
+	QMutex mutex;
 };
 
 Player* player()
@@ -1178,4 +1195,45 @@ void TestPlayback::thumbnailsOfSourcesAreMadeOnce()
 		QVERIFY( !second.thumb.isNull() );
 	}
 	p->reader->doneCurrent();
+}
+
+
+
+// The picture drawn again while paused is the one on screen, not the one which the composer, ahead of it, is about to make: for what
+// moves with the time (the rolling credits) the screen would jump forward when pausing, then back when playing again.
+void TestPlayback::pictureDrawnAgainWhilePausedIsTheOneShown()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+
+	QSharedPointer<PtsRecorder> recorder( new PtsRecorder() );
+	Clip *clip = p->sampler->getCurrentScene()->tracks[0]->clipAt( 0 );
+	recorder->setPosition( 0 );
+	recorder->setPositionOffset( 0 );
+	recorder->setLength( 60 * SECONDS );
+	clip->videoFilters.append( recorder );
+	// the filter is taken away whatever happens
+	struct Away {
+		Clip *clip;
+		QSharedPointer<PtsRecorder> filter;
+		~Away() { clip->videoFilters.remove( filter ); }
+	} away = { clip, recorder };
+
+	p->sampler->slideSeek( 10 * SECONDS );
+	p->waitFrames( 1 );
+	p->play( false );
+	// what is on screen, the composer being ahead of it
+	Frame *shown = p->sampler->getMetronom()->getLastFrame();
+	QVERIFY( shown );
+	double shownPts = shown->pts();
+	QVERIFY( p->sampler->currentPTS() > shownPts + shown->profile.getVideoFrameDuration() );
+
+	recorder->seen.clear();
+	p->sampler->updateFrame();
+	p->waitFrames( 1 );
+	QTest::qWait( 100 );
+	QVERIFY( !recorder->seen.isEmpty() );
+	QCOMPARE( recorder->seen.last(), shownPts );
 }
