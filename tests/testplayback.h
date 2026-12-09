@@ -26,6 +26,7 @@ private slots:
 	void theLastPositionAskedWins();
 	void latePicturesToldTooLateAreNotCounted();
 	void playingAskedIsPlaying();
+	void engineReadsTheTracksWithoutDetachingThem();
 	void thumbnailsOfSourcesAreMadeOnce();
 	void steppingBackInANestedTimeline();
 	void soundIsFinishedWhenThePicturesEnd();

@@ -321,14 +321,15 @@ void Metronom::readData( Frame **data, double time, void *userdata )
 			int chunkSize = sampleSize * keep;
 			uint8_t *end = buf + sampleSize * f->audioSamples();
 			int nSamples = 0;
+			// faster, the sound is moved in its own buffer: the ranges can overlap
 			while ( buf + chunkSize < end ) {
-				memcpy( dst, buf, chunkSize );
+				memmove( dst, buf, chunkSize );
 				dst += chunkSize;
 				buf += sampleSize * offset;
 				nSamples += keep;
 			}
 			if ( buf < end ) {
-				memcpy( dst, buf, end - buf );
+				memmove( dst, buf, end - buf );
 				nSamples += (end - buf) / sampleSize;
 			}
 			if ( buffer ) {

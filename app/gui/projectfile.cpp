@@ -405,8 +405,8 @@ void ProjectFile::readTrack( QDomElement &element, Scene *scene, int index )
 {	
 	for ( int i = scene->tracks.count(); i <= index; ++i )
 		scene->tracks.append( new Track() );
-	scene->tracks[index]->setAudioMuted( element.attribute( "audioMuted" ).toInt() != 0 );
-	scene->tracks[index]->setVideoMuted( element.attribute( "videoMuted" ).toInt() != 0 );
+	scene->tracks.at(index)->setAudioMuted( element.attribute( "audioMuted" ).toInt() != 0 );
+	scene->tracks.at(index)->setVideoMuted( element.attribute( "videoMuted" ).toInt() != 0 );
 	
 	QDomNodeList nodes = element.childNodes();
 	
@@ -601,7 +601,7 @@ void ProjectFile::writeTracks( QDomNode &parent, Sampler *sampler )
 		for ( int i = 0; i < scene->tracks.count(); ++i ) {
 			QDomElement n1 = document.createElement( "Track" + QString::number( i ) );
 			n.appendChild( n1 );
-			Track *track = scene->tracks[i];
+			Track *track = scene->tracks.at(i);
 			if ( track->audioMuted() )
 				n1.setAttribute( "audioMuted", 1 );
 			if ( track->videoMuted() )

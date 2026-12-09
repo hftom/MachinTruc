@@ -1062,7 +1062,7 @@ void Composer::duckTracks( QList<T> &tracks, int nSamples, Profile *profile, dou
 {
 	bool needed = false;
 	for ( int i = 0; i < tracks.count(); ++i )
-		needed |= tracks[i].ducker != NULL;
+		needed |= tracks.at(i).ducker != NULL;
 	if ( !needed )
 		return;
 
@@ -1070,15 +1070,15 @@ void Composer::duckTracks( QList<T> &tracks, int nSamples, Profile *profile, dou
 	int channels = profile->getAudioChannels();
 	std::vector<float> key( nSamples * channels, 0.0f );
 	for ( int i = 0; i < tracks.count(); ++i ) {
-		if ( tracks[i].ducker )
+		if ( tracks.at(i).ducker )
 			continue;
-		const float *data = (const float*)tracks[i].buffer->data();
+		const float *data = (const float*)tracks.at(i).buffer->data();
 		for ( int k = 0; k < nSamples * channels; ++k )
 			key[k] += data[k];
 	}
 	for ( int i = 0; i < tracks.count(); ++i ) {
-		if ( tracks[i].ducker )
-			tracks[i].ducker->duck( (float*)tracks[i].buffer->data(), key.data(), nSamples, channels, profile->getAudioSampleRate(), pts );
+		if ( tracks.at(i).ducker )
+			tracks.at(i).ducker->duck( (float*)tracks.at(i).buffer->data(), key.data(), nSamples, channels, profile->getAudioSampleRate(), pts );
 	}
 }
 
@@ -1150,14 +1150,14 @@ bool Composer::renderAudioFrame( Frame *dst, int nSamples, const AudioContext &a
 		duckTracks( tracks, nSamples, &profile, ac.pts );
 
 	// mix
-	Frame *f = tracks[0].frame;
+	Frame *f = tracks.at(0).frame;
 	dst->setAudioFrame( f->profile.getAudioChannels(), f->profile.getAudioSampleRate(), f->profile.bytesPerChannel( &f->profile ), nSamples, f->pts() );
-	memcpy( dst->data(), tracks[0].buffer->data(), nSamples * bps );
+	memcpy( dst->data(), tracks.at(0).buffer->data(), nSamples * bps );
 	AudioMix am;
 	for ( int k = 1; k < tracks.count(); ++k )
-		am.process( tracks[k].frame, tracks[k].buffer, dst, dst->getBuffer(), dst->getBuffer(), &profile );
+		am.process( tracks.at(k).frame, tracks.at(k).buffer, dst, dst->getBuffer(), dst->getBuffer(), &profile );
 	for ( int k = 0; k < tracks.count(); ++k )
-		BufferPool::globalInstance()->releaseBuffer( tracks[k].buffer );
+		BufferPool::globalInstance()->releaseBuffer( tracks.at(k).buffer );
 
 	// the limiter is the one of the output
 	if ( !ac.nested && profile.getAudioFormat() == Profile::SAMPLE_FMT_32F )

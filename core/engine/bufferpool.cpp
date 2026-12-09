@@ -49,6 +49,15 @@ Buffer* BufferPool::newChunkBuffer( int list, int sliceSize, int size )
 Buffer* BufferPool::getBuffer( int size )
 {
 	QMutexLocker ml( &mutex );
+#ifdef __SANITIZE_ADDRESS__
+	// With the address sanitizer each buffer is a memory of its own, freed when it is released: a write beyond it or a use after
+	// its release is seen, which the slices of a big chunk hide.
+	{
+		Buffer *b = new Buffer( (uint8_t*)malloc( qMax( size, 1 ) ), 0, 1, NULL );
+		b->sanitizedSize = size;
+		return b;
+	}
+#endif
 
 	int list = 0, s = SMALLSLICE;
 	if ( size >= MEDIUMMAX ) {
@@ -74,6 +83,18 @@ Buffer* BufferPool::getBuffer( int size )
 Buffer* BufferPool::enlargeBuffer( Buffer *buf, int size )
 {
 	QMutexLocker ml( &mutex );
+#ifdef __SANITIZE_ADDRESS__
+	{
+		Buffer *b = new Buffer( (uint8_t*)malloc( qMax( size, 1 ) ), 0, 1, NULL );
+		b->sanitizedSize = size;
+		memcpy( b->data(), buf->data(), qMin( size, buf->sanitizedSize ) );
+		if ( buf->release() ) {
+			free( buf->buf );
+			delete buf;
+		}
+		return b;
+	}
+#endif
 
 	int list = 0, s = SMALLSLICE;
 	if ( size >= MEDIUMMAX ) {
@@ -108,6 +129,13 @@ void BufferPool::releaseBuffer( Buffer *buf )
 {
 	QMutexLocker ml( &mutex );
 
+#ifdef __SANITIZE_ADDRESS__
+	if ( buf->release() ) {
+		free( buf->buf );
+		delete buf;
+	}
+	return;
+#endif
 	if ( buf->release() ) {
 		buf->chunk->release( buf );
 		delete buf;

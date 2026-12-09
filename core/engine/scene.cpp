@@ -58,8 +58,8 @@ void Scene::animationKeysToAlign( const Profile &p, int &moved, int &merged )
 		return;
 
 	for ( int i = 0; i < tracks.count(); ++i ) {
-		for ( int j = 0; j < tracks[i]->clipCount(); ++j ) {
-			Clip *c = tracks[i]->clipAt( j );
+		for ( int j = 0; j < tracks.at(i)->clipCount(); ++j ) {
+			Clip *c = tracks.at(i)->clipAt( j );
 			QList<Filter*> filters = clipFilters( c );
 			for ( int k = 0; k < filters.count(); ++k ) {
 				Filter *f = filters[k];
@@ -88,7 +88,7 @@ bool Scene::setProfile( Profile &p )
 	if ( duration != profile.getVideoFrameDuration() ) {
 		duration = profile.getVideoFrameDuration();
 		for ( int i = 0; i < tracks.count(); ++i ) {
-			Track *t = tracks[i];
+			Track *t = tracks.at(i);
 			for ( int j = 0; j < t->clipCount(); ++j ) {
 				Clip *c = t->clipAt( j );
 				QList<Filter*> filters = clipFilters( c );
@@ -240,7 +240,7 @@ bool Scene::canSplitClip(Clip *clip, int track, double pts)
 		start += clip->getTransition()->length();
 	}
 	double end = clip->position() + clip->length();
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int cc = t->clipCount();
 	int index = t->indexOf(clip);
 	if (index > -1 && index < cc - 1) {
@@ -265,7 +265,7 @@ Clip* Scene::sceneSplitClip( Clip *clip, int track, double pts )
 		start += clip->getTransition()->length();
 	}
 	double end = clip->position() + clip->length();
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int cc = t->clipCount();
 	int index = t->indexOf(clip);
 	Transition *tail = NULL;
@@ -485,7 +485,7 @@ void Scene::resizeStart( Clip *clip, double newPos, double newLength, int track 
 	
 	double margin = profile.getVideoFrameDuration() / 4.0;
 	int insert, self = 0;
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	insert = t->clipCount();
 	for ( int i = 0; i < t->clipCount(); ++i ) {
 		Clip *c = t->clipAt( i );
@@ -522,7 +522,7 @@ QList<Clip*> Scene::rippleFollowers( Clip *clip, int track, bool allTracks, QLis
 	QList<Clip*> list;
 	ltracks.clear();
 	for ( int i = 0; i < tracks.count(); ++i ) {
-		Track *t = tracks[i];
+		Track *t = tracks.at(i);
 		int first = t->clipCount();
 		if ( i == track )
 			first = t->indexOf( clip ) + 1;
@@ -557,10 +557,10 @@ double Scene::rippleLimit( const QList<Clip*> &followers, const QList<int> &ltra
 		if ( t == track || t == done )
 			continue;
 		done = t;
-		int index = tracks[t]->indexOf( followers[i] );
+		int index = tracks.at(t)->indexOf( followers[i] );
 		double room = followers[i]->position();
 		if ( index > 0 ) {
-			Clip *previous = tracks[t]->clipAt( index - 1 );
+			Clip *previous = tracks.at(t)->clipAt( index - 1 );
 			room -= previous->position() + previous->length();
 		}
 		delta = qMax( delta, -qMax( room, 0.0 ) );
@@ -572,7 +572,7 @@ double Scene::rippleLimit( const QList<Clip*> &followers, const QList<int> &ltra
 
 double Scene::rippleDeleteDelta( Clip *clip, int track )
 {
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int index = t->indexOf( clip );
 	double start = clip->position();
 	double end = start + clip->length();
@@ -602,7 +602,7 @@ void Scene::shiftClips( const QList<Clip*> &clips, double delta )
 double Scene::minLength( Clip *clip, int track )
 {
 	double frame = profile.getVideoFrameDuration();
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int index = t->indexOf( clip );
 	// the transitions keep their length
 	double shared = 0;
@@ -635,7 +635,7 @@ double Scene::maxLength( Clip *clip, bool atStart )
 Clip* Scene::rollPartner( Clip *clip, int track, bool atStart )
 {
 	double margin = profile.getVideoFrameDuration() / 4.0;
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int index = t->indexOf( clip );
 	int left = atStart ? index - 1 : index;
 	if ( index < 0 || left < 0 || left + 1 >= t->clipCount() )
@@ -763,7 +763,7 @@ void Scene::resize( Clip *clip, double newLength, int track )
 		return;
 	
 	double margin = profile.getVideoFrameDuration() / 4.0;
-	removeTransitions( clip, track, track, tracks[track]->indexOf( clip ), clip->position(), newLength, margin );
+	removeTransitions( clip, track, track, tracks.at(track)->indexOf( clip ), clip->position(), newLength, margin );
 	double old = clip->position() + clip->length();
 	if ( clip->getSource()->isTimed() && clip->getSpeed() < 0 )
 		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
@@ -792,7 +792,7 @@ void Scene::move( Clip *clip, int clipTrack, double newPos, int newTrack )
 	
 	double margin = profile.getVideoFrameDuration() / 4.0;
 	int insert, self = 0;
-	Track *t = tracks[newTrack];
+	Track *t = tracks.at(newTrack);
 	insert = t->clipCount();
 	for ( int i = 0; i < t->clipCount(); ++i ) {
 		Clip *c = t->clipAt( i );
@@ -808,7 +808,7 @@ void Scene::move( Clip *clip, int clipTrack, double newPos, int newTrack )
 			
 	insert -= self;
 	removeTransitions( clip, clipTrack, newTrack, insert, newPos, clip->length(), margin );
-	tracks[clipTrack]->removeClip( clip );
+	tracks.at(clipTrack)->removeClip( clip );
 	t->insertClipAt( clip, insert );
 	clip->setPosition( newPos );
 	updateTransitions( clip, newTrack, margin );
@@ -822,7 +822,7 @@ bool Scene::canMoveMulti( Clip *clip, double clipLength, double &newPos, int tra
 {
 	newPos = nearestPTS( newPos, profile.getVideoFrameDuration() );
 	double margin = profile.getVideoFrameDuration() / 4.0;
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int count = t->clipCount();
 	
 	if ( newPos >= clip->position() )
@@ -879,8 +879,8 @@ QList<Clip*> Scene::firstClipsFrom( double pts )
 	QList<Clip*> list;
 	for ( int i = 0; i < tracks.count(); ++i ) {
 		Clip *first = NULL;
-		for ( int j = 0; j < tracks[i]->clipCount(); ++j ) {
-			Clip *c = tracks[i]->clipAt( j );
+		for ( int j = 0; j < tracks.at(i)->clipCount(); ++j ) {
+			Clip *c = tracks.at(i)->clipAt( j );
 			if ( c->position() > pts - margin ) {
 				first = c;
 				break;
@@ -902,9 +902,9 @@ bool Scene::canMoveAllTracks( Clip *clip, int track, double &newPos )
 	for ( int i = 0; i < tracks.count(); ++i ) {
 		if ( i == track || !firsts[i] )
 			continue;
-		int index = tracks[i]->indexOf( firsts[i] );
+		int index = tracks.at(i)->indexOf( firsts[i] );
 		if ( index > 0 ) {
-			Clip *previous = tracks[i]->clipAt( index - 1 );
+			Clip *previous = tracks.at(i)->clipAt( index - 1 );
 			// 0 if they already overlap
 			double limit = qMin( previous->position() + previous->length() - firsts[i]->position(), 0.0 );
 			delta = qMax( delta, limit );
@@ -927,7 +927,7 @@ void Scene::moveMulti( Clip *clip, int clipTrack, double newPos )
 	
 	double delta = newPos - clip->position();
 	double margin = profile.getVideoFrameDuration() / 4.0;
-	Track *t = tracks[clipTrack];
+	Track *t = tracks.at(clipTrack);
 	int count = t->clipCount();
 	int clipIndex = 0;
 	int k = 0;
@@ -958,7 +958,7 @@ void Scene::moveMulti( Clip *clip, int clipTrack, double newPos )
 bool Scene::checkPlacement( Clip *clip, int track, double clipPos, double clipLength )
 {
 	double margin = profile.getVideoFrameDuration() / 4.0;
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int count = t->clipCount();
 	
 	// no clip in track yet
@@ -1035,7 +1035,7 @@ bool Scene::checkPlacement( Clip *clip, int track, double clipPos, double clipLe
 
 void Scene::updateTransitions( Clip *clip, int track, double margin )
 {
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int index = t->indexOf( clip );
 	
 	if ( index > 0 ) {
@@ -1054,7 +1054,7 @@ void Scene::updateTransitions( Clip *clip, int track, double margin )
 
 void Scene::removeTransitions( Clip *clip, int oldTrack, int newTrack, int newIndex, double clipPos, double clipLength, double margin, bool multi )
 {
-	Track *ot = tracks[oldTrack];
+	Track *ot = tracks.at(oldTrack);
 
 	int index = ot->indexOf( clip );
 	if ( newTrack != oldTrack || index != newIndex ) {
@@ -1179,9 +1179,9 @@ double Scene::nextEdge(double pts)
 	double npts = 0, max = 0;
 	
 	for ( int i = 0; i < tracks.count(); ++i ) {
-		if ( !tracks[ i ]->clipCount() )
+		if ( !tracks.at( i )->clipCount() )
 			continue;
-		Clip *c = tracks[ i ]->clipAt( tracks[ i ]->clipCount() - 1 );
+		Clip *c = tracks.at( i )->clipAt( tracks.at( i )->clipCount() - 1 );
 		double d = c->position() + c->length();
 		if ( d > max )
 			max = d;
@@ -1190,7 +1190,7 @@ double Scene::nextEdge(double pts)
 	npts = max;
 	
 	for ( int i = 0; i < tracks.count(); ++i ) {
-		Track *t = tracks[ i ];
+		Track *t = tracks.at( i );
 		for ( int j = 0; j < t->clipCount(); ++j ) {
 			Clip *c = t->clipAt( j );
 			double pos = c->position() - margin;
@@ -1222,7 +1222,7 @@ double Scene::previousEdge(double pts)
 	double npts = 0;
 	
 	for ( int i = 0; i < tracks.count(); ++i ) {
-		Track *t = tracks[ i ];
+		Track *t = tracks.at( i );
 		for ( int j = t->clipCount() -1; j > -1; --j ) {
 			Clip *c = t->clipAt( j );
 			double pos = c->position() + c->length() + margin;
@@ -1254,7 +1254,7 @@ void Scene::addClip( Clip *clip, int track )
 	if ( Scene *inside = clip->getSource()->getTimeline() )
 		inside->shownIn.insert( this );
 	double margin = profile.getVideoFrameDuration() / 4.0;
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int i = 0, cc = t->clipCount();
 	while ( i < cc ) {
 		Clip *c = t->clipAt( i );
@@ -1277,7 +1277,7 @@ bool Scene::removeClip( Clip *clip )
 	QMutexLocker ml( &mutex );
 	int i, j;
 	for ( i = 0; i < tracks.count(); ++i ) {
-		Track *t = tracks[ i ];
+		Track *t = tracks.at( i );
 		for ( j = 0; j < t->clipCount(); ++j ) {
 			if ( clip == t->clipAt( j ) ) {
 				if ( j < t->clipCount() - 1 )
@@ -1300,7 +1300,7 @@ bool Scene::removeClip( Clip *clip )
 
 Transition* Scene::getTailTransition(Clip *clip, int track)
 {
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int cc = t->clipCount();
 	int index = t->indexOf( clip );
 	if (index > -1 && index < cc - 1) {
@@ -1313,7 +1313,7 @@ Transition* Scene::getTailTransition(Clip *clip, int track)
 
 Clip* Scene::getTailClip(Clip *clip, int track)
 {
-	Track *t = tracks[track];
+	Track *t = tracks.at(track);
 	int cc = t->clipCount();
 	int index = t->indexOf( clip );
 	if (index > -1 && index < cc - 1) {
@@ -1328,7 +1328,7 @@ void Scene::drain()
 {
 	QMutexLocker ml( &mutex );
 	for ( int i = 0; i < tracks.count(); ++i ) {
-		Track *t = tracks[ i ];
+		Track *t = tracks.at( i );
 		while ( t->clipCount() ) {
 			Clip *c = t->removeClip( 0 );
 			forgetInput( c );
@@ -1346,7 +1346,7 @@ bool Scene::removeTrack( int index )
 	if ( index < 0 || index >= tracks.count() )
 		return false;
 	
-	if ( tracks[index]->clipCount() )
+	if ( tracks.at(index)->clipCount() )
 		return false;
 	delete tracks.takeAt( index );
 	changed();

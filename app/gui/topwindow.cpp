@@ -1992,7 +1992,7 @@ void TopWindow::thumbResultReady( ThumbRequest result )
 			for ( int k = 0; k < projectLoader->sceneList.count(); ++k ) {
 				Scene *scene = projectLoader->sceneList[k];
 				for ( int i = 0; i < scene->tracks.count(); ++i ) {
-					Track *t = scene->tracks[i];
+					Track *t = scene->tracks.at(i);
 					for ( int j = 0; j < t->clipCount(); ++j ) {
 						Clip *c = t->clipAt( j );
 						if ( c->sourcePath() == source->getFileName() ) {

@@ -94,7 +94,7 @@ bool Sampler::isProjectEmpty()
 	for ( int i = 0; i < sceneList.count(); ++i ) {
 		Scene *s = sceneList[i];
 		for ( int j = 0; j < s->tracks.count(); ++j ) {
-			if ( s->tracks[j]->clipCount() )
+			if ( s->tracks.at(j)->clipCount() )
 				return false;
 		}
 	}
@@ -161,7 +161,7 @@ Scene* Sampler::addTimeline( int copyOf )
 		Scene *src = sceneList[copyOf];
 		s->setName( src->name() );
 		for ( int i = 0; i < src->tracks.count(); ++i ) {
-			Track *t = src->tracks[i];
+			Track *t = src->tracks.at(i);
 			s->tracks.append( new Track() );
 			for ( int j = 0; j < t->clipCount(); ++j )
 				s->addClip( s->duplicateClip( t->clipAt( j ) ), i );
@@ -373,7 +373,7 @@ void Sampler::setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &
 {
 	loadPreview( source, length );
 	demoShown = true;
-	Clip *clip = preview->tracks[0]->clipAt( 0 );
+	Clip *clip = preview->tracks.at(0)->clipAt( 0 );
 	foreach ( const QSharedPointer<GLFilter> &filter, filters )
 		clip->videoFilters.append( filter );
 	for ( int i = 0; i < sounds.count(); ++i ) {
@@ -930,7 +930,7 @@ void Sampler::getVideoTracks( Frame *dst, Scene *scene, ScenePlayer *player, boo
 
 	for ( j = 0; j < scene->tracks.count(); ++j ) {
 		c = NULL;
-		Track *t = scene->tracks[j];
+		Track *t = scene->tracks.at(j);
 		if ( player->update )
 			player->resetIndexes( t, playBackward );
 		// find the clip at player->pts
@@ -1019,7 +1019,7 @@ int Sampler::updateVideoFrame( Frame *dst )
 
 	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
 		c = NULL;
-		Track *t = currentScene->tracks[j];
+		Track *t = currentScene->tracks.at(j);
 		if ( reading->update )
 			return 0;
 
@@ -1098,7 +1098,7 @@ int Sampler::requestAudioAnalyses()
 	int pending = 0;
 	for ( int i = 0; i < sceneList.count(); ++i ) {
 		for ( int j = 0; j < sceneList[i]->tracks.count(); ++j ) {
-			Track *t = sceneList[i]->tracks[j];
+			Track *t = sceneList[i]->tracks.at(j);
 			for ( int k = 0; k < t->clipCount(); ++k ) {
 				Clip *c = t->clipAt( k );
 				// not a file
@@ -1150,7 +1150,7 @@ void Sampler::getAudioTracks( Frame *dst, int nSamples, Scene *scene, ScenePlaye
 
 	for ( j = 0; j < scene->tracks.count(); ++j ) {
 		c = NULL;
-		Track *t = scene->tracks[j];
+		Track *t = scene->tracks.at(j);
 		if ( player->update )
 			player->resetIndexes( t, playBackward );
 		// find the clip at player->ptsAudio
@@ -1230,7 +1230,7 @@ void Sampler::updateAudioFrame( Frame *dst )
 
 	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
 		c = NULL;
-		Track *t = currentScene->tracks[j];
+		Track *t = currentScene->tracks.at(j);
 		if ( reading->update )
 			return;
 		// find the clip at reading->ptsAudio
@@ -1309,7 +1309,7 @@ void Sampler::prepareInputs()
 	QMutexLocker ml( &currentScene->mutex );
 
 	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
-		Track *t = currentScene->tracks[j];
+		Track *t = currentScene->tracks.at(j);
 		if ( reading->update )
 			reading->resetIndexes( t, playBackward );
 
@@ -1365,7 +1365,7 @@ void Sampler::prepareInputsBackward()
 	QMutexLocker ml( &currentScene->mutex );
 
 	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
-		Track *t = currentScene->tracks[j];
+		Track *t = currentScene->tracks.at(j);
 		if ( reading->update )
 			reading->resetIndexes( t, playBackward );
 

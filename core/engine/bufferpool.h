@@ -43,7 +43,8 @@ private:
 		numSlices( ns ),
 		buf(b),
 		chunk(mchunk),
-		refCount(1) {
+		refCount(1),
+		sanitizedSize(0) {
 	}
 	~Buffer() {
 	}
@@ -59,6 +60,8 @@ private:
 	uint8_t *buf;
 	MemChunk *chunk;
 	int refCount;
+	// the size asked, kept where each buffer is a memory of its own (address sanitizer)
+	int sanitizedSize;
 };
 
 

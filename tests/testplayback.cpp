@@ -1356,3 +1356,31 @@ void TestPlayback::pictureDrawnAgainWhilePausedIsTheOneShown()
 	QVERIFY( !recorder->seen.isEmpty() );
 	QCOMPARE( recorder->seen.last(), shownPts );
 }
+
+
+
+// The engine reads the tracks while the interface walks them (it takes a copy of the list to draw the clips): the list is shared then,
+// and a read which could write (the operator[] of a list which is not const detaches it) would free what the interface is reading.
+void TestPlayback::engineReadsTheTracksWithoutDetachingThem()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	p->play( false );
+	Scene *scene = p->sampler->getCurrentScene();
+	QList<Track*> held = scene->tracks;
+	QVERIFY( held.d == scene->tracks.d );
+	// what the composer does for each picture
+	p->sampler->prepareInputs();
+	QVERIFY( held.d == scene->tracks.d );
+	Frame frame;
+	p->sampler->getVideoTracks( &frame );
+	QVERIFY( held.d == scene->tracks.d );
+	p->sampler->getAudioTracks( &frame, 1920 );
+	QVERIFY( held.d == scene->tracks.d );
+	p->sampler->updateVideoFrame( &frame );
+	QVERIFY( held.d == scene->tracks.d );
+	p->sampler->slideSeek( 10 * SECONDS );
+	p->waitFrames( 1 );
+}
