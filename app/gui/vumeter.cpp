@@ -110,13 +110,14 @@ int VuMeter::toY( float db, const QRect &r ) const
 
 
 
-// green, then yellow, orange and red where the signal gets close to the limit
+// cold at the bottom, turquoise then icy white around the usual levels, then warm
+// orange and red where the signal gets close to the limit
 QColor VuMeter::colorAt( float db )
 {
 	struct Stop { float db; int r, g, b; };
 	static const Stop stops[] = {
-		{ FLOORDB, 40, 170, 90 }, { -20.0f, 70, 205, 85 }, { -10.0f, 225, 210, 55 },
-		{ -4.0f, 240, 145, 45 }, { 0.0f, 235, 60, 55 }
+		{ FLOORDB, 40, 110, 190 }, { -24.0f, 70, 190, 220 }, { -12.0f, 235, 240, 245 },
+		{ -5.0f, 255, 190, 60 }, { 0.0f, 255, 70, 40 }
 	};
 	const int n = sizeof( stops ) / sizeof( stops[0] );
 	if ( db <= stops[0].db )
