@@ -8,6 +8,7 @@
 Sampler::Sampler()
 	: playBackward( false ),
 	demoShown( false ),
+	patternTime( 0 ),
 	bufferedPlaybackPts( -1 ),
 	composerAhead( false ),
 	sliding( false ),
@@ -369,9 +370,9 @@ void Sampler::setSource( Source *source, double pts )
 
 
 void Sampler::setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters,
-	const QList<PreviewSound> &sounds, double length )
+	const QList<PreviewSound> &sounds, double length, double start )
 {
-	loadPreview( source, length );
+	loadPreview( source, length, start );
 	demoShown = true;
 	Clip *clip = preview->tracks.at(0)->clipAt( 0 );
 	foreach ( const QSharedPointer<GLFilter> &filter, filters )
@@ -392,13 +393,14 @@ void Sampler::setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &
 
 
 
-void Sampler::loadPreview( Source *source, double length )
+void Sampler::loadPreview( Source *source, double length, double start )
 {
 	stopComposer();
 	metronom->flush();
 
 	preview->drain();
 	demoShown = false;
+	patternTime = start;
 	// the tracks of the sounds of a demonstration
 	while ( preview->tracks.count() > 1 && preview->removeTrack( preview->tracks.count() - 1 ) ) {}
 	Profile p = source->getProfile();

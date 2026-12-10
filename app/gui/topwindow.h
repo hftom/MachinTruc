@@ -239,6 +239,9 @@ private slots:
 	void modeSwitched();
 	// the player shows what this effect does on a picture of its own
 	void showDemo( QString identifier, QString name );
+	// the player shows a pattern, or a ready made title by its preset, as it would be in the timeline
+	void showPattern( Source *source );
+	void showTitle( int preset );
 
 	void setInPoint();
 	void setOutPoint();
@@ -343,6 +346,11 @@ private:
 	bool demo, timelineBeforeDemo;
 	DemoLoop *demoLoop;
 	QString demoName;
+	// what is written over the picture at each start of the demonstration
+	QString demoMessage;
+	// the player shows this source with these effects, looping, in place of the media
+	void startDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters,
+		const QList<PreviewSound> &sounds, double length, bool still, double start = 0 );
 	SeekSlider *seekSlider;	
 	
 	QString openSourcesCurrentDir, openProjectCurrentDir, currentProjectFile;

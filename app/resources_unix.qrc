@@ -31,15 +31,15 @@
     <file>shaders/blank_input.frag</file>
     <file>shaders/border.frag</file>
     <file>shaders/clouds_input.frag</file>
-    <file>shaders/aurora_input.frag</file>
-    <file>shaders/synthwave_input.frag</file>
-    <file>shaders/fractal_zoom_input.frag</file>
-    <file>shaders/galaxy_input.frag</file>
     <file>shaders/chladni_input.frag</file>
     <file>shaders/caustics_input.frag</file>
     <file>shaders/marbling_input.frag</file>
-    <file>shaders/truchet_input.frag</file>
-    <file>shaders/opart_input.frag</file>
+    <file>shaders/mesh_gradient_input.frag</file>
+    <file>shaders/magma_input.frag</file>
+    <file>shaders/bokeh_input.frag</file>
+    <file>shaders/oil_slick_input.frag</file>
+    <file>shaders/ink_input.frag</file>
+    <file>shaders/light_rays_input.frag</file>
     <file>shaders/colorbars_input.frag</file>
     <file>shaders/zoneplate_input.frag</file>
     <file>shaders/siemens_input.frag</file>

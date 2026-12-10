@@ -3029,26 +3029,6 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Aurora</source>
-        <translation>Aurore boréale</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Synthwave</source>
-        <translation>Synthwave</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Fractal zoom</source>
-        <translation>Zoom fractal</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Galaxy</source>
-        <translation>Galaxie</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="50"/>
         <source>Chladni figures</source>
         <translation>Figures de Chladni</translation>
     </message>
@@ -3064,13 +3044,33 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Truchet tiles</source>
-        <translation>Pavage de Truchet</translation>
+        <source>Fluid gradient</source>
+        <translation>Dégradé fluide</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Op art</source>
-        <translation>Op art</translation>
+        <source>Magma</source>
+        <translation>Magma</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Bokeh</source>
+        <translation>Bokeh</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Oil on water</source>
+        <translation>Huile sur l&apos;eau</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Ink in water</source>
+        <translation>Encre dans l&apos;eau</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Light rays in dust</source>
+        <translation>Rayons dans la poussière</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="50"/>
@@ -4409,6 +4409,16 @@ Continuer quand même ?</translation>
         <location filename="app/gui/topwindow.cpp" line="259"/>
         <source>Demonstration: %1</source>
         <translation>Démonstration : %1</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1150"/>
+        <source>Pattern: %1</source>
+        <translation>Mire : %1</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1150"/>
+        <source>Title: %1</source>
+        <translation>Titre : %1</translation>
     </message>
     <message>
         <location filename="app/gui/topwindow.cpp" line="291"/>

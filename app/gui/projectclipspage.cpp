@@ -1,3 +1,4 @@
+#include <QApplication>
 #include <QMenu>
 #include <QPainter>
 #include <QLineEdit>
@@ -43,6 +44,18 @@ ProjectSourcesPage::ProjectSourcesPage( Sampler *samp )
 	
 	//titlesListWidget->setViewMode(QListView::IconMode);
 	titlesListWidget->setType("TITLE");
+	// like a media: choosing a pattern or a title shows it in the player
+	foreach ( SourceListWidget *list, QList<SourceListWidget*>() << patternsListWidget << titlesListWidget ) {
+		// the keys move the current item; with the mouse, the press does it all, once,
+		// even on the item already current
+		connect( list, &QListWidget::currentItemChanged, this, [this]( QListWidgetItem *item ){
+			if ( QApplication::mouseButtons() == Qt::NoButton )
+				previewItem( item );
+		} );
+		connect( list, &QListWidget::itemPressed, this, [this]( QListWidgetItem *item ){
+			previewItem( item );
+		} );
+	}
 
 	connect( openClipToolButton, SIGNAL(clicked()), this, SIGNAL(openSourcesBtnClicked()) );
 	buildToolbar();
@@ -260,15 +273,15 @@ void ProjectSourcesPage::populateBuiltins()
 	patternsBuiltins["GLSL_Warp"] = tr("Warp");
 	patternsBuiltins["GLSL_Warp2"] = tr("Warp2");
 	patternsBuiltins["GLSL_Clouds"] = tr("Clouds");
-	patternsBuiltins["GLSL_Aurora"] = tr("Aurora");
-	patternsBuiltins["GLSL_Synthwave"] = tr("Synthwave");
-	patternsBuiltins["GLSL_FractalZoom"] = tr("Fractal zoom");
-	patternsBuiltins["GLSL_Galaxy"] = tr("Galaxy");
 	patternsBuiltins["GLSL_Chladni"] = tr("Chladni figures");
 	patternsBuiltins["GLSL_Caustics"] = tr("Caustics");
 	patternsBuiltins["GLSL_Marbling"] = tr("Marbling");
-	patternsBuiltins["GLSL_Truchet"] = tr("Truchet tiles");
-	patternsBuiltins["GLSL_OpArt"] = tr("Op art");
+	patternsBuiltins["GLSL_MeshGradient"] = tr("Fluid gradient");
+	patternsBuiltins["GLSL_Magma"] = tr("Magma");
+	patternsBuiltins["GLSL_Bokeh"] = tr("Bokeh");
+	patternsBuiltins["GLSL_OilSlick"] = tr("Oil on water");
+	patternsBuiltins["GLSL_Ink"] = tr("Ink in water");
+	patternsBuiltins["GLSL_LightRays"] = tr("Light rays in dust");
 	patternsBuiltins["GLSL_ColorBars"] = tr("Color bars");
 	patternsBuiltins["GLSL_ZonePlate"] = tr("Zone plate");
 	patternsBuiltins["GLSL_Siemens"] = tr("Siemens star");
@@ -484,6 +497,18 @@ void ProjectSourcesPage::clearInOutPoints()
 		it->getSource()->clearInOutPoints();
 	}
 	emit inOutPointsCleared();
+}
+
+
+
+void ProjectSourcesPage::previewItem( QListWidgetItem *item )
+{
+	if ( !item )
+		return;
+	if ( item->listWidget() == patternsListWidget )
+		emit patternPreviewed( ((SourceListItem*)item)->getSource() );
+	else
+		emit titlePreviewed( titlesListWidget->row( item ) );
 }
 
 

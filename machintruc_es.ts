@@ -2996,26 +2996,6 @@
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Aurora</source>
-        <translation>Aurora boreal</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Synthwave</source>
-        <translation>Synthwave</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Fractal zoom</source>
-        <translation>Zoom fractal</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Galaxy</source>
-        <translation>Galaxia</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="50"/>
         <source>Chladni figures</source>
         <translation>Figuras de Chladni</translation>
     </message>
@@ -3031,13 +3011,33 @@
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Truchet tiles</source>
-        <translation>Teselas de Truchet</translation>
+        <source>Fluid gradient</source>
+        <translation>Degradado fluido</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="50"/>
-        <source>Op art</source>
-        <translation>Op art</translation>
+        <source>Magma</source>
+        <translation>Magma</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Bokeh</source>
+        <translation>Bokeh</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Oil on water</source>
+        <translation>Aceite sobre el agua</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Ink in water</source>
+        <translation>Tinta en el agua</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Light rays in dust</source>
+        <translation>Rayos de luz en el polvo</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="50"/>
@@ -4376,6 +4376,16 @@ Continue anyway?</source>
         <location filename="app/gui/topwindow.cpp" line="259"/>
         <source>Demonstration: %1</source>
         <translation>Demostración: %1</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1150"/>
+        <source>Pattern: %1</source>
+        <translation>Patrón: %1</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1150"/>
+        <source>Title: %1</source>
+        <translation>Título: %1</translation>
     </message>
     <message>
         <location filename="app/gui/topwindow.cpp" line="291"/>

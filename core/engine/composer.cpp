@@ -955,7 +955,8 @@ void Composer::movitRender( Frame *dst, bool update, const RenderContext &rc )
 
 		// input and filters
 		MovitBranch *branch = movitChain.branches[ j++ ];
-		branch->input->process( f, pts, &gl );
+		// a pattern of the preview may begin later than its first moment
+		branch->input->process( f, f->type() == Frame::GLSL && !rc.nested ? pts + sampler->previewPatternTime() : pts, &gl );
 		int vf = 0;
 		FrameSample *sample = dst->sample->frames[i - 1];
 		for ( int k = 0; k < branch->filters.count(); ++k ) {

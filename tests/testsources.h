@@ -19,6 +19,7 @@ private slots:
 	void activeTrackStays();
 	void dragFromThePlayer();
 	void clickTheSourceToSeeItAgain();
+	void patternsAndTitlesAreShownInThePlayer();
 	void outPointAtTheFrameRateOfTheSource();
 	void properties();
 	void unsavedChanges();

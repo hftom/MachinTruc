@@ -95,6 +95,8 @@ public:
 	bool previewMode() { return currentScene == preview; }
 	// a demonstration is shown on a checkerboard; read by the composer thread
 	bool checkerShown() { return demoShown && previewMode(); }
+	// added to the time of the patterns of the preview
+	double previewPatternTime() { return previewMode() ? patternTime : 0; }
 	
 	// called from composer thread
 	void fromComposerSeekTo( double p, bool backward = false, bool seek = true );
@@ -110,9 +112,11 @@ public slots:
 	void switchMode( bool down );
 	void setSource( Source *source, double pts );
 	// The preview of a source with these effects on it, from its start. Other
-	// tracks can be heard under it; length 0 for the one of the source.
+	// tracks can be heard under it; length 0 for the one of the source. Start is
+	// the time a pattern has reached when it begins: the pictures it draws
+	// depend on it.
 	void setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters,
-		const QList<PreviewSound> &sounds = QList<PreviewSound>(), double length = 0 );
+		const QList<PreviewSound> &sounds = QList<PreviewSound>(), double length = 0, double start = 0 );
 	void wheelSeek( int a );
 	// sound: to be heard, unless this is no move of the user
 	void slideSeek( double p, bool sound = true );
@@ -122,8 +126,8 @@ public slots:
 
 private:
 	void flushQueuedFrames();
-	// replaces what the preview shows, without seeking
-	void loadPreview( Source *source, double length = 0 );
+	// replaces what the preview shows, without seeking; start: see setDemo
+	void loadPreview( Source *source, double length = 0, double start = 0 );
 	void requestSeek( double p, bool backward = false, bool sound = false );
 	void seekAfterShownFrame( bool sound = false );
 	void drainScenes();
@@ -154,6 +158,7 @@ private:
 	bool playBackward;
 	// the preview holds a demonstration
 	bool demoShown;
+	double patternTime;
 	PlaybackBuffer playbackBuffer;
 	double bufferedPlaybackPts;
 	// the position of the composer is not the one following the shown frame

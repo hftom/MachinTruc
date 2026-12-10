@@ -201,6 +201,9 @@ signals:
 	void sourceActivated();
 	// the source already selected has been clicked
 	void activeSourceClicked();
+	// a pattern, or a ready made title by its preset, is chosen to be seen
+	void patternPreviewed( Source *source );
+	void titlePreviewed( int preset );
 	void inOutPointsCleared();
 	void sourcePropertiesChanged( Source *source );
 	void openSourcesBtnClicked();
@@ -210,6 +213,7 @@ signals:
 private:
 	Sampler *sampler;
 	SourceListItem *activeSource;
+	void previewItem( QListWidgetItem *item );
 	
 	QMap<QString,QString> patternsBuiltins;
 	// the search, the sort and the view of the lists

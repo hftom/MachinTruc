@@ -1392,8 +1392,8 @@ void TestPlayback::engineReadsTheTracksWithoutDetachingThem()
 void TestPlayback::everyPatternDraws_data()
 {
 	QTest::addColumn<QString>( "name" );
-	foreach ( QString name, QStringList() << "Blank" << "OpticalFiber" << "LaserGrid" << "Warp" << "Warp2" << "Clouds" << "Aurora" << "Synthwave"
-		<< "FractalZoom" << "Galaxy" << "Chladni" << "Caustics" << "Marbling" << "Truchet" << "OpArt" << "ColorBars" << "ZonePlate" << "Siemens" )
+	foreach ( QString name, QStringList() << "Blank" << "OpticalFiber" << "LaserGrid" << "Warp" << "Warp2" << "Clouds"
+		<< "Chladni" << "Caustics" << "Marbling" << "MeshGradient" << "Magma" << "Bokeh" << "OilSlick" << "Ink" << "LightRays" << "ColorBars" << "ZonePlate" << "Siemens" )
 		QTest::newRow( qPrintable( name ) ) << name;
 }
 

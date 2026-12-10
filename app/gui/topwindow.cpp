@@ -2,6 +2,7 @@
 #include "gui/ask.h"
 #include <QDrag>
 #include <QApplication>
+#include <QRandomGenerator>
 #include <QFileDialog>
 #include <QFileIconProvider>
 #include <QFileSystemModel>
@@ -15,6 +16,7 @@
 #include "timeline/typeitem.h"
 #include "gui/vumeter.h"
 #include "vfx/titlerenderer.h"
+#include "vfx/gltitle.h"
 #include "gui/scopes.h"
 #include "timeline/clipviewitem.h"
 #include "engine/util.h"
@@ -182,6 +184,8 @@ TopWindow::TopWindow()
 	connect( sourcePage, SIGNAL(requestBuiltinThumb(QString,int)), this, SLOT(requestBuiltinThumb(QString,int)));
 	connect( sourcePage, SIGNAL(sourceActivated()), this, SLOT(sourceActivated()) );
 	connect( sourcePage, SIGNAL(activeSourceClicked()), this, SLOT(showActiveSource()) );
+	connect( sourcePage, SIGNAL(patternPreviewed(Source*)), this, SLOT(showPattern(Source*)) );
+	connect( sourcePage, SIGNAL(titlePreviewed(int)), this, SLOT(showTitle(int)) );
 	connect( sourcePage, SIGNAL(openSourcesBtnClicked()), this, SLOT(openSources()) );
 	connect( sourcePage, SIGNAL(addSelectionToTimeline()), timeline, SLOT(addSelectionToTimeline()) );
 	sourcePage->populateBuiltins();
@@ -276,7 +280,7 @@ TopWindow::TopWindow()
 	demoLoop = new DemoLoop( sampler, this );
 	demoLoop->restarted = [this](){
 		composerPaused( false );
-		vw->showOSDMessage( tr("Demonstration: %1").arg( demoName ), demoLength / MICROSECOND );
+		vw->showOSDMessage( demoMessage, demoLength / MICROSECOND );
 	};
 	connect( switchButton, SIGNAL(toggled(bool)), sampler, SLOT(switchMode(bool)) );
 	connect( switchButton, &QAbstractButton::toggled, this, [this]( bool timelineShown ){
@@ -1137,17 +1141,68 @@ void TopWindow::showDemo( QString identifier, QString name )
 		demoSource = new Source( InputBase::IMAGE, DEMOPICTURE, profile );
 	}
 
+	demoName = name;
+	demoMessage = tr("Demonstration: %1").arg( name );
+	startDemo( demoSource, filters, sounds, length, still );
+}
+
+
+
+void TopWindow::showPattern( Source *source )
+{
+	if ( !source )
+		return;
+	demoName = source->getDisplayName();
+	demoMessage = tr("Pattern: %1").arg( demoName );
+	// Not from the start: many patterns are still empty or alike then. A different
+	// moment at each time, of those the pattern goes through when put in a long clip.
+	double start = QRandomGenerator::global()->bounded( 5, 120 ) * MICROSECOND;
+	// the length of a pattern put in the timeline
+	startDemo( source, QList< QSharedPointer<GLFilter> >(), QList<PreviewSound>(), source->getTrimLength(), false, start );
+}
+
+
+
+void TopWindow::showTitle( int preset )
+{
+	Source *blank = sourcePage->getBlankSource();
+	if ( !blank )
+		return;
+	// the length it gets once dropped on the timeline
+	double length = blank->getTrimLength();
+	if ( preset == TitleSpec::PRESETCREDITS )
+		length = 20 * MICROSECOND;
+	else if ( preset == TitleSpec::PRESETSUBTITLES )
+		length = 60 * MICROSECOND;
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLTitle" );
+	if ( f.isNull() )
+		return;
+	((GLTitle*)f.data())->applyPreset( preset );
+	f->setPosition( 0 );
+	f->setPositionOffset( 0 );
+	f->setLength( length );
+	QList< QSharedPointer<GLFilter> > filters;
+	filters << f.staticCast<GLFilter>();
+	demoName = ((GLTitle*)f.data())->titleText();
+	demoMessage = tr("Title: %1").arg( demoName );
+	startDemo( blank, filters, QList<PreviewSound>(), length, false );
+}
+
+
+
+void TopWindow::startDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters,
+	const QList<PreviewSound> &sounds, double length, bool still, double start )
+{
 	if ( !demo ) {
 		timelineBeforeDemo = switchButton->isChecked();
 		// to the preview, which then gets the picture
 		switchButton->setChecked( false );
 		demo = true;
 	}
-	demoName = name;
 	demoLoop->setRunning( false );
 	demoLength = length;
 	demoLoop->setLength( length );
-	sampler->setDemo( demoSource, filters, sounds, length );
+	sampler->setDemo( source, filters, sounds, length, start );
 	if ( still ) {
 		composerPaused( true );
 		vw->showOSDMessage( "", 0 );

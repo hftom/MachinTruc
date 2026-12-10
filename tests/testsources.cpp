@@ -15,6 +15,7 @@
 
 #include "gui/profiledialog.h"
 #include "gui/projectclipspage.h"
+#include "vfx/titlerenderer.h"
 #include "videoout/videowidget.h"
 
 #include <QGraphicsSceneWheelEvent>
@@ -569,6 +570,76 @@ void TestSources::clickTheSourceToSeeItAgain()
 	QCOMPARE( w->sampler->currentScene, w->sampler->preview );
 	sourceList()->itemClicked( sourceList()->item( 0 ) );
 	QVERIFY( !w->switchButton->isChecked() );
+}
+
+
+
+// choosing a pattern or a title shows it in the player, as a media is
+void TestSources::patternsAndTitlesAreShownInThePlayer()
+{
+	TopWindow *w = get();
+	QListWidget *patterns = w->sourcePage->findChild<QListWidget*>( "patternsListWidget" );
+	QListWidget *titles = w->sourcePage->findChild<QListWidget*>( "titlesListWidget" );
+	if ( !w->sourcePage->getBlankSource() ) {
+		QPixmap pixmap( 40, 30 );
+		pixmap.fill( Qt::gray );
+		w->sourcePage->addBuiltin( "GLSL_Blank", pixmap );
+	}
+	QVERIFY( patterns->count() > 0 );
+	QCOMPARE( titles->count(), (int)TitleSpec::PRESETCOUNT );
+	Source *media = addSource( "media", 12 );
+	selectSource( media );
+	QVERIFY( !w->demo );
+
+	w->switchButton->setChecked( true );
+	patterns->setCurrentRow( -1 );
+	patterns->setCurrentRow( 0 );
+	QVERIFY( w->demo );
+	QVERIFY( !w->switchButton->isChecked() );
+	QCOMPARE( w->sampler->currentScene, w->sampler->preview );
+	Clip *shown = w->sampler->preview->tracks.at( 0 )->clipAt( 0 );
+	QCOMPARE( shown->getSource(), ((SourceListItem*)patterns->item( 0 ))->getSource() );
+	QCOMPARE( shown->videoFilters.count(), 0 );
+	// a pattern does not begin at its first moment, where many are still empty
+	QVERIFY( w->sampler->previewPatternTime() >= 5 * SECONDS );
+
+	titles->setCurrentRow( TitleSpec::PRESETCREDITS );
+	QVERIFY( w->demo );
+	shown = w->sampler->preview->tracks.at( 0 )->clipAt( 0 );
+	QCOMPARE( shown->getSource(), w->sourcePage->getBlankSource() );
+	QCOMPARE( shown->videoFilters.count(), 1 );
+	QCOMPARE( shown->length(), 20 * SECONDS );
+	QCOMPARE( w->sampler->previewPatternTime(), 0.0 );
+	QCOMPARE( w->demoLength, 20 * SECONDS );
+	// nothing to cut in what is shown
+	QVERIFY( !w->inButton->isEnabled() );
+
+	// the media again, and back on the timeline
+	selectSource( media );
+	QVERIFY( !w->demo );
+	// pressing a title shows it, the one already current as the others
+	w->switchButton->setChecked( true );
+	titles->itemPressed( titles->item( TitleSpec::PRESETBAR ) );
+	QVERIFY( w->demo );
+	QVERIFY( !w->switchButton->isChecked() );
+	w->switchButton->setChecked( true );
+	QVERIFY( !w->demo );
+	titles->itemPressed( titles->item( TitleSpec::PRESETBAR ) );
+	QVERIFY( w->demo );
+	QVERIFY( !w->switchButton->isChecked() );
+
+	// a click starts it once, whether the item is already current or not (the
+	// press moves the current item, and the release must not start it again)
+	QSignalSpy started( w->sourcePage, SIGNAL(titlePreviewed(int)) );
+	titles->setCurrentRow( -1 );
+	started.clear();
+	QWidget *viewport = titles->viewport();
+	QRect where = titles->visualItemRect( titles->item( TitleSpec::PRESETUNDERLINE ) );
+	QTest::mouseClick( viewport, Qt::LeftButton, Qt::NoModifier, where.center() );
+	QCOMPARE( started.count(), 1 );
+	QCOMPARE( started.last().at( 0 ).toInt(), (int)TitleSpec::PRESETUNDERLINE );
+	QTest::mouseClick( viewport, Qt::LeftButton, Qt::NoModifier, where.center() );
+	QCOMPARE( started.count(), 2 );
 }
 
 
