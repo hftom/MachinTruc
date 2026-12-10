@@ -84,22 +84,19 @@ void PREFIX(addDrop)( inout vec3 col, vec2 p, vec4 drop, vec3 fog ) {
 	col = mix( col, PREFIX(lens)( p, drop.xy, drop.z, drop.w, fog ), 1.0 - smoothstep( 1.0 - edge, 1.0 + edge, q ) );
 }
 
-// A thread of water: rv is the position across it in half widths, its half width, and how much of it
-// is there. It bends the light sideways, and is dark on one side and bright on the other.
+// The trail of a drop: it wipes the mist off the glass, and shows the picture as it is, sharp, in a clear strip
+// (rv is the position across it in half widths, its half width, and how much of it is there). The edge is
+// a little darker, where the mist is pushed aside. The mist comes back later, from the edges.
 void PREFIX(addThread)( inout vec3 col, vec2 p, vec3 rv, float aspect ) {
 	if ( rv.z <= 0.0 )
 		return;
-	float s = rv.x;
-	float inside = 1.0 - smoothstep( 0.70, 1.0, abs( s ) );
+	float s = abs( rv.x );
+	float inside = 1.0 - smoothstep( 0.72, 1.0, s );
 	if ( inside <= 0.0 )
 		return;
-	// the water of a thread is thin: it bends the light little, however wide it is
-	vec2 at = p + vec2( -s * min( rv.y, 0.006 ) * 2.5, 0.0 );
-	// the glass is in front of the background which is out of focus: a thread shows it only a little sharper
-	vec3 seen = mix( PREFIX(seen)( at ).rgb, INPUT2( vec2( clamp( at.x / aspect, 0.002, 0.998 ), clamp( at.y, 0.002, 0.998 ) ) ).rgb, 0.65 );
-	vec3 line = seen * ( 0.92 - 0.50 * smoothstep( 0.35, 1.0, abs( s ) ) * ( 0.6 + 0.4 * s ) );
-	line += vec3( 0.20 ) * smoothstep( 0.45, 0.0, abs( s + 0.45 ) );
-	col = mix( col, line, inside * rv.z );
+	vec3 clear = PREFIX(seen)( p ).rgb;
+	clear *= 1.0 - 0.10 * smoothstep( 0.55, 0.95, s );
+	col = mix( col, clear, inside * rv.z );
 }
 
 // the side to side wandering of a thread, as a function of the height
@@ -107,26 +104,61 @@ float PREFIX(meander)( float y, vec2 id, float amp ) {
 	float f1 = 8.0 + 7.0 * PREFIX(hash)( id + vec2( 1.1, 2.2 ) );
 	float f2 = 19.0 + 11.0 * PREFIX(hash)( id + vec2( 3.3, 4.4 ) );
 	float f3 = 70.0 + 30.0 * PREFIX(hash)( id + vec2( 9.9, 1.7 ) );
-	return amp * ( 0.60 * sin( y * f1 + 6.2831 * PREFIX(hash)( id + vec2( 5.5, 6.6 ) ) )
+	// some threads are almost straight, others wander; each leans its own way
+	float wild = 0.15 + 1.9 * pow( PREFIX(hash)( id + vec2( 11.1, 12.2 ) ), 1.5 );
+	float lean = ( PREFIX(hash)( id + vec2( 13.3, 14.4 ) ) - 0.5 ) * 0.9 * ( y - 0.5 );
+	return amp * ( wild * ( 0.60 * sin( y * f1 + 6.2831 * PREFIX(hash)( id + vec2( 5.5, 6.6 ) ) )
 		+ 0.40 * sin( y * f2 + 6.2831 * PREFIX(hash)( id + vec2( 7.7, 8.8 ) ) )
-		+ 0.22 * sin( y * f3 + 6.2831 * PREFIX(hash)( id + vec2( 2.9, 3.1 ) ) ) );
+		+ 0.22 * sin( y * f3 + 6.2831 * PREFIX(hash)( id + vec2( 2.9, 3.1 ) ) ) ) + lean * 28.0 );
 }
 
-// The way a drop goes down, from 0 to 1 as u does: it never goes back, and its speed wanders a little
-// around the mean, as the glass holds it here and there. f is the two frequencies and the two phases.
-float PREFIX(wander)( float u, vec4 f ) {
-	return u + 0.35 / f.x * ( cos( f.z ) - cos( f.x * u + f.z ) ) + 0.20 / f.y * ( cos( f.w ) - cos( f.y * u + f.w ) );
+// A drop goes down without ever stopping, but at the end of a short fall: at the speed its weight allows
+// against the rubbing on the glass, slowed by each drop it meets, which it takes along, and which turns it
+// a little aside. meeting() gives the place in time of one of those meetings, how long it lasts, how much
+// it slows the drop, and the side it turns it to.
+vec4 PREFIX(meeting)( int k, vec2 id, float fj, float count ) {
+	vec2 q = id + vec2( fj + float( k ), 0.0 );
+	float h = PREFIX(hash)( q + vec2( 0.0, 31.0 + float( k ) ) );
+	float h2 = PREFIX(hash)( q + vec2( 0.0, 41.0 + float( k ) ) );
+	float h3 = PREFIX(hash)( q + vec2( 0.0, 47.0 + float( k ) ) );
+	float h4 = PREFIX(hash)( q + vec2( 0.0, 59.0 + float( k ) ) );
+	return vec4( ( float( k ) + 0.5 + ( h - 0.5 ) * 0.6 ) / count, 0.03 + 0.035 * h2, 0.55 + 0.30 * h3, ( h4 - 0.5 ) * 2.0 );
 }
 
-// The fall of a drop, from 0 to 1 as u does: it starts from rest, quickly reaches the speed that the
-// weight allows against the rubbing on the glass, then slows down as the drop loses its water, until
-// it stops. The speed is (1 - exp( -u / tau )) * ( 1 - c u ).
-float PREFIX(fall)( float u ) {
-	const float tau = 0.10, c = 0.85;
-	float k = tau * ( 1.0 - tau * c );
-	float s = u - 0.5 * c * u * u + tau * exp( -u / tau ) * ( 1.0 - tau * c - c * u ) - k;
-	float s1 = 1.0 - 0.5 * c + tau * exp( -1.0 / tau ) * ( 1.0 - tau * c - c ) - k;
-	return s / s1;
+// the distance gone through at the time u (from 0 to 1) of a fall: the integral of the speed, which is 1
+// but for the dips, bumps of cosine, of the meetings, of the start, and of the end of a short fall
+float PREFIX(slowed)( float u, vec2 id, float fj, float count, float ends ) {
+	float lost = 0.0;
+	for ( int k = 0; k < 4; ++k ) {
+		if ( float( k ) >= count )
+			break;
+		vec4 m = PREFIX(meeting)( k, id, fj, count );
+		float x = clamp( ( u - m.x ) / m.y, -1.0, 1.0 );
+		lost += m.z * m.y * ( 0.5 * ( x + sin( 3.14159 * x ) / 3.14159 ) + 0.5 );
+	}
+	float x1 = clamp( ( u - 1.0 ) / 0.12, -1.0, 0.0 );
+	lost += ends * 0.7 * 0.12 * ( 0.5 * ( x1 + sin( 3.14159 * x1 ) / 3.14159 ) + 0.5 );
+	float x0 = clamp( u / 0.10, 0.0, 1.0 );
+	lost += 0.75 * 0.10 * ( 0.5 * ( x0 + sin( 3.14159 * x0 ) / 3.14159 ) );
+	return u - lost;
+}
+
+// the same, as a share of the whole fall
+float PREFIX(progress)( float u, vec2 id, float fj, float count, float ends ) {
+	return clamp( PREFIX(slowed)( u, id, fj, count, ends ) / PREFIX(slowed)( 1.0, id, fj, count, ends ), 0.0, 1.0 );
+}
+
+// the shift to the side the meetings have left to a drop which has gone through a share of its fall
+float PREFIX(aside)( float share, vec2 id, float fj, float count, float ends, float colw ) {
+	float sum = 0.0;
+	for ( int k = 0; k < 4; ++k ) {
+		if ( float( k ) >= count )
+			break;
+		vec4 m = PREFIX(meeting)( k, id, fj, count );
+		float at = PREFIX(progress)( m.x, id, fj, count, ends );
+		sum += smoothstep( at - 0.02, at + 0.04, share ) * m.w * colw * 0.12;
+	}
+	return sum;
 }
 
 // One life of a drop in the column of p. A drop splashes on the glass, other drops fall on it and make
@@ -135,8 +167,9 @@ float PREFIX(fall)( float u ) {
 // small. Other drops make it grow again, and it falls again, five times. Then it dries. A life is in
 // one bucket of time (back = 0) and the end of it in the next one (back = 1). It gives the drop, the
 // thread at p, and how much it wipes of the drops at rest.
-float PREFIX(event)( vec2 p, float colw, float rbase, float seed, float back, out vec4 drop, out vec3 thread ) {
+float PREFIX(event)( vec2 p, float colw, float rbase, float seed, float back, out vec4 drop, out vec3 thread, out vec4 hit ) {
 	drop = vec4( 0.0 );
+	hit = vec4( 0.0 );
 	thread = vec3( 0.0 );
 	float col = floor( p.x / colw );
 	vec2 cid = vec2( col + seed * 37.0, 0.0 );
@@ -154,7 +187,7 @@ float PREFIX(event)( vec2 p, float colw, float rbase, float seed, float back, ou
 	float y0 = 0.55 + 0.45 * PREFIX(hash)( id + vec2( 4.4, 8.1 ) );
 	float x0 = ( col + 0.5 + ( PREFIX(hash)( id + vec2( 2.2, 8.8 ) ) - 0.5 ) * 0.25 ) * colw;
 	float amp = colw * 0.035;
-	float xt = x0 + PREFIX(meander)( p.y, id, amp );
+	float kx = 0.0;
 	float dry = 1.0 - smoothstep( 1.10, 1.25, fr );
 	float width = 0.0;
 	float along = 0.0;
@@ -162,22 +195,26 @@ float PREFIX(event)( vec2 p, float colw, float rbase, float seed, float back, ou
 	float vis = 1.0;
 	float thin = 1.0;
 
-	// some drops fall in one go, to the bottom, without stopping
+	// some drops fall to the bottom, the others only a part of it
 	bool runner = PREFIX(hash)( id + vec2( 7.7, 8.8 ) ) < PREFIX(runs);
 	float yj = y0;
 	float rprev = 0.3 * r0;
 	float rcur = 0.0, ycur = y0, tail = 0.0;
+	float share = 0.0, count = 2.0, ends = 0.0;
 	for ( int j = 0; j < 5; ++j ) {
-		if ( runner && j > 0 )
+		if ( j > 0 )
 			break;
 		float fj = float( j );
 		vec3 h = vec3( PREFIX(hash)( id + vec2( fj, 51.0 ) ), PREFIX(hash)( id + vec2( fj, 52.0 ) ), PREFIX(hash)( id + vec2( fj, 53.0 ) ) );
 		float aj = 0.02 + 0.17 * fj;
 		float bj = aj + 0.08 + 0.03 * h.x;
 		float rj = r0 * ( 1.0 - 0.12 * fj ) * ( 0.90 + 0.20 * h.y );
-		float Sj = runner ? yj + 0.08 : min( 0.06 + 0.16 * h.z, yj + 0.08 );
-		// the heavier, the faster
-		float Dj = clamp( Sj / ( 14.0 * PREFIX(fallspeed) * rj * Pb ), 0.004, 0.055 );
+		float Sj = runner ? yj + 0.08 : min( 0.30 + 0.45 * h.z, yj + 0.08 );
+		ends = runner ? 0.0 : 1.0;
+		count = 2.0 + floor( 3.0 * PREFIX(hash)( id + vec2( fj, 54.0 ) ) );
+		// a drop crosses the screen in 4 or 5 seconds
+		float Tj = Sj / ( 0.22 * PREFIX(fallspeed) * ( 0.8 + 0.4 * h.y ) );
+		float Dj = clamp( Tj / P, 0.01, 0.9 );
 		float cj = bj + Dj;
 		float rend = 0.45 * rj;
 		float prog = 0.0;
@@ -191,12 +228,8 @@ float PREFIX(event)( vec2 p, float colw, float rbase, float seed, float back, ou
 				tail = 0.0;
 			}
 			else if ( fr < cj ) {
-				vec4 wf = vec4( 6.2831 * ( 2.0 + 2.0 * PREFIX(hash)( id + vec2( fj, 13.1 ) ) ),
-					6.2831 * ( 5.0 + 4.0 * PREFIX(hash)( id + vec2( fj, 14.1 ) ) ),
-					6.2831 * PREFIX(hash)( id + vec2( fj, 15.1 ) ),
-					6.2831 * PREFIX(hash)( id + vec2( fj, 16.1 ) ) );
 				float u = ( fr - bj ) / Dj;
-				prog = PREFIX(fall)( PREFIX(wander)( u, wf ) / PREFIX(wander)( 1.0, wf ) );
+				prog = PREFIX(progress)( u, id, fj, count, ends );
 				rcur = rj * ( 1.0 - 0.55 * prog );
 				ycur = yj - Sj * prog;
 				tail = smoothstep( 0.0, 0.05, u );
@@ -210,20 +243,20 @@ float PREFIX(event)( vec2 p, float colw, float rbase, float seed, float back, ou
 			// the thread of this fall, from where it began to where the drop is now
 			if ( prog > 0.0 && p.y <= yj && p.y >= yj - Sj * prog && ( j > 0 || p.y < y0 ) ) {
 				float pp = ( yj - p.y ) / Sj;
-				// the water of the thread runs down: it goes from the top to the bottom, in 1 to 3 s,
-				// a little after the drop is gone
-				float ef = clamp( ( fr - cj - ( 0.2 + 0.8 * PREFIX(hash)( id + vec2( fj, 61.0 ) ) ) / Pb )
-					/ ( ( 1.0 + 2.0 * PREFIX(hash)( id + vec2( fj, 62.0 ) ) ) / Pb ), 0.0, 1.0 );
-				vis = smoothstep( ef * 1.08 - 0.08, ef * 1.08, pp );
-				// as the water runs down, the thread gets thinner, most at the top which empties first
-				thin = ( 1.0 - 0.5 * ef ) * mix( 1.0, smoothstep( 0.0, 0.6, pp - ef ), min( ef * 4.0, 1.0 ) );
-				// about as wide as the drop was there, which was getting smaller
+				kx = PREFIX(aside)( pp, id, fj, count, ends, colw );
+				// how long ago the drop wiped this place: the mist comes back, from the edges toward the middle
+				float age = ( prog - pp ) * Tj + max( fr - cj, 0.0 ) * P;
+				float back = clamp( age / ( 7.0 + 6.0 * PREFIX(hash)( id + vec2( fj, 62.0 ) ) ), 0.0, 1.0 );
+				vis = 1.0 - smoothstep( 0.75, 1.0, back );
+				thin = pow( 1.0 - back, 0.6 );
+				// as wide as the drop was there, which was getting smaller
 				float wr = rj * ( 1.0 - 0.55 * pp );
-				// the thread does not jump in width when the drop, grown again, starts to fall again
-				if ( j > 0 )
-					wr = mix( rprev, wr, smoothstep( 0.0, 0.25, pp ) );
-				width = 0.85 * wr * ( 1.0 + 0.12 * sin( p.y * 53.0 + id.x ) * sin( p.y * 17.0 + id.y ) );
-				along = 1.0;
+				float thick = 0.75 + 0.45 * PREFIX(hash)( id + vec2( fj, 71.0 ) );
+				float swell = 0.05 + 0.15 * PREFIX(hash)( id + vec2( fj, 72.0 ) );
+				float m = sin( p.y * ( 25.0 + 45.0 * PREFIX(hash)( id + vec2( fj, 73.0 ) ) ) + 6.2831 * PREFIX(hash)( id + vec2( fj, 74.0 ) ) )
+					* sin( p.y * ( 8.0 + 14.0 * PREFIX(hash)( id + vec2( fj, 75.0 ) ) ) + 6.2831 * PREFIX(hash)( id + vec2( fj, 76.0 ) ) );
+				width = 0.95 * wr * thick * ( 1.0 + swell * m );
+				along = 0.9 + 0.1 * PREFIX(hash)( id + vec2( fj, 77.0 ) );
 				// the thread begins thin and rounded, where the drop began to fall
 				if ( j == 0 ) {
 					float tip = clamp( ( y0 - p.y ) / ( 3.0 * width ), 0.0, 1.0 );
@@ -231,18 +264,42 @@ float PREFIX(event)( vec2 p, float colw, float rbase, float seed, float back, ou
 				}
 			}
 		}
+		share = prog;
+		// the drops it will meet are on the glass before: the one closest to this place is given back, and it
+		// is taken in when the falling drop touches it, which then grows
+		float absorbed = 0.0;
+		float rdrop = rj * ( 1.0 - 0.55 * prog );
+		float best = 1.0;
+		for ( int k = 0; k < 4; ++k ) {
+			if ( float( k ) >= count )
+				break;
+			vec4 m = PREFIX(meeting)( k, id, fj, count );
+			float at = PREFIX(progress)( m.x, id, fj, count, ends );
+			float rk = rj * ( 0.22 + 0.20 * PREFIX(hash)( id + vec2( float( k ), 63.0 ) ) ) * ( 1.0 - 0.55 * at );
+			float atc = at - ( rk + rj * ( 1.0 - 0.55 * at ) ) / Sj;
+			absorbed += 0.10 * rj * smoothstep( atc, at, prog );
+			float yk = yj - Sj * at;
+			if ( abs( p.y - yk ) < best && fr < cj ) {
+				best = abs( p.y - yk );
+				float xk = x0 + PREFIX(meander)( yk, id, amp ) + PREFIX(aside)( atc - 0.01, id, fj, count, ends, colw );
+				float rt = rk * ( 1.0 - smoothstep( atc, at, prog ) ) * smoothstep( 0.0, 0.05, fr );
+				hit = vec4( xk, yk, rt, PREFIX(shape)( 0.0, PREFIX(hash)( id + vec2( float( k ), 65.0 ) ) ) );
+			}
+		}
+		rcur += absorbed * step( bj, fr );
 		yj -= Sj;
 		rprev = rend;
 	}
 	// the splash, and the end: the drop dries
 	rcur *= smoothstep( 0.02, 0.05, fr ) * ( 1.0 - smoothstep( 0.90, 1.05, fr ) );
-	drop = vec4( x0 + PREFIX(meander)( ycur, id, amp ), ycur, rcur, PREFIX(shape)( tail, PREFIX(hash)( id + vec2( 1.9, 6.1 ) ) ) );
+	drop = vec4( x0 + PREFIX(meander)( ycur, id, amp ) + PREFIX(aside)( share, id, 0.0, count, ends, colw ), ycur, rcur, PREFIX(shape)( tail, PREFIX(hash)( id + vec2( 1.9, 6.1 ) ) ) );
 
 	if ( along <= 0.0 )
 		return 0.0;
 	width = max( max( width, 1.6 / PREFIX(size).y ) * cap * thin, 0.4 / PREFIX(size).y ) * ( 1.0 - 0.7 * smoothstep( 1.10, 1.25, fr ) );
 	// no thread under the drop which is at its end
 	along *= smoothstep( rcur * 0.4, rcur * 0.9, p.y - ycur );
+	float xt = x0 + PREFIX(meander)( p.y, id, amp ) + kx;
 	thread = vec3( ( p.x - xt ) / width, width, along * vis * dry * ( 0.25 + 0.75 * PREFIX(trails) ) );
 	// the drops at rest which touch it are drawn in
 	return ( 1.0 - smoothstep( width, width * 1.7, abs( p.x - xt ) ) ) * along * vis * dry;
@@ -277,11 +334,11 @@ vec4 FUNCNAME( vec2 tc ) {
 	fog *= mix( vec3( 1.0 ), vec3( 0.82, 0.93, 1.06 ), PREFIX(tint) );
 
 	// the drops which slide, with their threads
-	vec4 dA0, dA1, dB0, dB1;
+	vec4 dA0, dA1, dB0, dB1, hA0, hA1, hB0, hB1;
 	vec3 tA0, tA1, tB0, tB1;
 	float wipe = max(
-		max( PREFIX(event)( p, 0.09, 0.022, 1.0, 0.0, dA0, tA0 ), PREFIX(event)( p, 0.09, 0.022, 1.0, 1.0, dA1, tA1 ) ),
-		max( PREFIX(event)( p, 0.055, 0.012, 5.0, 0.0, dB0, tB0 ), PREFIX(event)( p, 0.055, 0.012, 5.0, 1.0, dB1, tB1 ) ) );
+		max( PREFIX(event)( p, 0.09, 0.022, 1.0, 0.0, dA0, tA0, hA0 ), PREFIX(event)( p, 0.09, 0.022, 1.0, 1.0, dA1, tA1, hA1 ) ),
+		max( PREFIX(event)( p, 0.055, 0.012, 5.0, 0.0, dB0, tB0, hB0 ), PREFIX(event)( p, 0.055, 0.012, 5.0, 1.0, dB1, tB1, hB1 ) ) );
 
 	vec3 col = fog;
 	// the fine droplets, the drops at rest, the threads, then the sliding drops
@@ -291,6 +348,11 @@ vec4 FUNCNAME( vec2 tc ) {
 	PREFIX(addThread)( col, p, tB0, aspect );
 	PREFIX(addThread)( col, p, tA1, aspect );
 	PREFIX(addThread)( col, p, tA0, aspect );
+	// the drops the sliding ones will meet
+	PREFIX(addDrop)( col, p, hB0, fog );
+	PREFIX(addDrop)( col, p, hB1, fog );
+	PREFIX(addDrop)( col, p, hA0, fog );
+	PREFIX(addDrop)( col, p, hA1, fog );
 	PREFIX(addDrop)( col, p, dB0, fog );
 	PREFIX(addDrop)( col, p, dB1, fog );
 	PREFIX(addDrop)( col, p, dA0, fog );
