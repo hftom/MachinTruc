@@ -665,6 +665,11 @@
         <source>Old film</source>
         <translation>Película antigua</translation>
     </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="36"/>
+        <source>Rain on glass</source>
+        <translation>Lluvia en el cristal</translation>
+    </message>
 </context>
 <context>
     <name>FiltersDlg</name>
@@ -1751,6 +1756,59 @@
         <location filename="core/vfx/gloldfilm.cpp" line="38"/>
         <source>Film speed (images per second):</source>
         <translation>Velocidad de la película (imágenes por segundo):</translation>
+    </message>
+</context>
+<context>
+    <name>GLRainOnGlass</name>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="57"/>
+        <source>Rain:</source>
+        <translation>Lluvia:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="58"/>
+        <source>Size of the drops:</source>
+        <translation>Tamaño de las gotas:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="59"/>
+        <source>Speed:</source>
+        <translation>Velocidad:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="60"/>
+        <source>Speed of the falls:</source>
+        <translation>Velocidad de las caídas:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="61"/>
+        <source>Drops falling without stopping:</source>
+        <translation>Gotas que caen sin detenerse:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="62"/>
+        <source>Fog:</source>
+        <translation>Vaho:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="61"/>
+        <source>Refraction:</source>
+        <translation>Refracción:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="62"/>
+        <source>Trails:</source>
+        <translation>Rastros:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="63"/>
+        <source>Fine droplets:</source>
+        <translation>Gotitas finas:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glrainonglass.cpp" line="64"/>
+        <source>Cold tint:</source>
+        <translation>Tono frío:</translation>
     </message>
 </context>
 <context>

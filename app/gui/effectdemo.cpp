@@ -199,6 +199,8 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 			<< with( "top", QVariant( 8.0 ) ) << with( "bottom", QVariant( 18.0 ) );
 	else if ( id == "GLVignette" )
 		v << with( "radius", QVariant( 1.05 ) ) << with( "softness", QVariant( 0.55 ) );
+	else if ( id == "GLRainOnGlass" )
+		v << with( "amount", QVariant( 0.75 ) ) << with( "droplets", QVariant( 0.7 ) );
 	else if ( id == "GLOldFilm" )
 		v << with( "grain", QVariant( 0.7 ) ) << with( "scratches", QVariant( 0.8 ) ) << with( "dust", QVariant( 0.8 ) );
 	else if ( id == "GLText" || id == "GLVideoText" )

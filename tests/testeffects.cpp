@@ -1155,3 +1155,38 @@ void TestEffects::oldFilm()
 		c.save( QString( "%1/OldFilm_2.png" ).arg( dir ) );
 	}
 }
+
+
+
+void TestEffects::rainOnGlass()
+{
+	QImage photo = QImage( DEMOPICTURE ).scaled( W, H ).convertToFormat( QImage::Format_ARGB32 );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QSharedPointer<Filter> f = fc->createVideoFilter( "GLRainOnGlass" );
+	QVERIFY( !f.isNull() );
+	f->setLength( 60 * MICROSECOND );
+	QImage a = renderOnce( f, photo, 6 * MICROSECOND ), b = renderOnce( f, photo, 14 * MICROSECOND ), c = renderOnce( f, photo, 25 * MICROSECOND );
+	// fogged: far from the picture
+	QVERIFY( maxDifference( a, photo ) > 40 );
+	// the drops go on moving
+	QVERIFY( maxDifference( a, b ) > 30 );
+	QVERIFY( maxDifference( b, c ) > 30 );
+	// the same moment, the same picture, whatever was drawn before it
+	QCOMPARE( maxDifference( a, renderOnce( f, photo, 6 * MICROSECOND ) ), 0 );
+	// without rain nor droplets only the fog is left: no drop, and a picture far less detailed
+	set( *f, "amount", 0.0 );
+	set( *f, "droplets", 0.0 );
+	QImage fog = renderOnce( f, photo, 6 * MICROSECOND );
+	set( *f, "amount", 1.0 );
+	set( *f, "droplets", 1.0 );
+	QImage rain = renderOnce( f, photo, 6 * MICROSECOND );
+	QVERIFY( maxDifference( fog, rain ) > 40 );
+	const char *dir = getenv( "MIRES_DIR" );
+	if ( dir ) {
+		a.save( QString( "%1/Rain_0.png" ).arg( dir ) );
+		b.save( QString( "%1/Rain_1.png" ).arg( dir ) );
+		c.save( QString( "%1/Rain_2.png" ).arg( dir ) );
+		fog.save( QString( "%1/Rain_fog.png" ).arg( dir ) );
+		rain.save( QString( "%1/Rain_full.png" ).arg( dir ) );
+	}
+}

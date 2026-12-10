@@ -76,6 +76,7 @@
     <file>shaders/optical_fiber_input.frag</file>
     <file>shaders/orientation.frag</file>
     <file>shaders/pixelize.frag</file>
+    <file>shaders/rain_on_glass.frag</file>
     <file>shaders/push.frag</file>
     <file>shaders/resize_opaque.frag</file>
     <file>shaders/rgb_to_hsv.frag</file>
@@ -240,6 +241,7 @@
     <file>icons/fx/GLVideoText.png</file>
     <file>icons/fx/GLVignette.png</file>
     <file>icons/fx/GLOldFilm.png</file>
+    <file>icons/fx/GLRainOnGlass.png</file>
     <file>icons/fx/GLWater.png</file>
     <file>icons/fx/GLWhiteBalance.png</file>
     <file>icons/colors.png</file>
