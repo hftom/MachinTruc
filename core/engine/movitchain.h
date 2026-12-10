@@ -36,6 +36,18 @@ public:
 		else if (shaderName == "Warp") s = "warp";
 		else if (shaderName == "Warp2") s = "warp2";
 		else if (shaderName == "Clouds") s = "clouds";
+		else if (shaderName == "Aurora") s = "aurora";
+		else if (shaderName == "Synthwave") s = "synthwave";
+		else if (shaderName == "FractalZoom") s = "fractal_zoom";
+		else if (shaderName == "Galaxy") s = "galaxy";
+		else if (shaderName == "Chladni") s = "chladni";
+		else if (shaderName == "Caustics") s = "caustics";
+		else if (shaderName == "Marbling") s = "marbling";
+		else if (shaderName == "Truchet") s = "truchet";
+		else if (shaderName == "OpArt") s = "opart";
+		else if (shaderName == "ColorBars") s = "colorbars";
+		else if (shaderName == "ZonePlate") s = "zoneplate";
+		else if (shaderName == "Siemens") s = "siemens";
 		else s = "blank";
 		return GLFilter::getShader(s + "_input.frag");
 	}

@@ -2942,6 +2942,66 @@
         <translation>Nubes</translation>
     </message>
     <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Aurora</source>
+        <translation>Aurora boreal</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Synthwave</source>
+        <translation>Synthwave</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Fractal zoom</source>
+        <translation>Zoom fractal</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Galaxy</source>
+        <translation>Galaxia</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Chladni figures</source>
+        <translation>Figuras de Chladni</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Caustics</source>
+        <translation>Cáusticas</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Marbling</source>
+        <translation>Marmoleado</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Truchet tiles</source>
+        <translation>Teselas de Truchet</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Op art</source>
+        <translation>Op art</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Color bars</source>
+        <translation>Barras de color</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Zone plate</source>
+        <translation>Placa zonal</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="50"/>
+        <source>Siemens star</source>
+        <translation>Estrella de Siemens</translation>
+    </message>
+    <message>
         <location filename="app/gui/projectclipspage.cpp" line="68"/>
         <source>Name with accent bar</source>
         <translation>Rótulo con barra de color</translation>
@@ -2995,6 +3055,106 @@
         <location filename="app/gui/projectclipspage.cpp" line="282"/>
         <source>Clear in and out points</source>
         <translation>Borrar los puntos de entrada y salida</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Search...</source>
+        <translation>Buscar...</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Search by name. Several words must all be found.</source>
+        <translation>Búsqueda por nombre. Deben encontrarse todas las palabras.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Kind of medias shown</source>
+        <translation>Tipo de medios mostrados</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>All</source>
+        <translation>Todos</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Videos</source>
+        <translation>Vídeos</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Pictures</source>
+        <translation>Fotos</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Sounds</source>
+        <translation>Sonidos</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Timelines</source>
+        <translation>Montajes</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Sort the medias</source>
+        <translation>Ordenar los medios</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Name</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Date</source>
+        <translation>Fecha</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Duration</source>
+        <translation>Duración</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>File size</source>
+        <translation>Tamaño del archivo</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Kind</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Resolution</source>
+        <translation>Resolución</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Ascending or descending order</source>
+        <translation>Orden ascendente o descendente</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Thumbnails or list</source>
+        <translation>Miniaturas o lista</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>Size of the thumbnails</source>
+        <translation>Tamaño de las miniaturas</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>%1 items</source>
+        <translation>%1 elementos</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="1"/>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
     </message>
 </context>
 <context>

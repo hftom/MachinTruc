@@ -20,6 +20,10 @@
 
 #define THUMB_DIR "thumb"
 #define THUMB_EXTENSION ".png"
+// the thumbnails of the media are twice the icon size, for the grid of the sources; the smaller ones
+// of the older versions are left aside
+#define MEDIA_THUMB_SCALE 2
+#define MEDIA_THUMB_SUFFIX ".x2"
 
 
 
@@ -159,7 +163,7 @@ void Thumbnailer::probe( ThumbRequest &request )
 {
 	QDir dir;
 	if ( request.inputType != InputBase::UNDEF && cdThumbDir( dir ) ) {
-		QString s = QCryptographicHash::hash( request.filePath.toUtf8(), QCryptographicHash::Sha256 ).toHex();
+		QString s = QCryptographicHash::hash( request.filePath.toUtf8(), QCryptographicHash::Sha256 ).toHex() + MEDIA_THUMB_SUFFIX;
 		if ( QFile::exists( dir.filePath( s + THUMB_EXTENSION ) ) ) {
 			request.thumb = QImage( dir.filePath( s + THUMB_EXTENSION ) );
 			if ( !request.thumb.isNull() ) {
@@ -185,19 +189,20 @@ void Thumbnailer::probe( ThumbRequest &request )
 	if ( probed ) {
 		if ( request.profile.hasVideo() ) {
 			input->seekTo( request.profile.getStreamStartTime() + request.profile.getStreamDuration() / 10.0 );
-			request.thumb = getSourceThumb( input->getVideoFrame(), true );
+			request.thumb = getSourceThumb( input->getVideoFrame(), true, MEDIA_THUMB_SCALE );
 			if ( !request.thumb.isNull() ) {
 				if ( cdThumbDir( dir ) ) {
-					QString s = QCryptographicHash::hash( request.filePath.toUtf8(), QCryptographicHash::Sha256 ).toHex();
+					QString s = QCryptographicHash::hash( request.filePath.toUtf8(), QCryptographicHash::Sha256 ).toHex() + MEDIA_THUMB_SUFFIX;
 					request.thumb.save( dir.filePath( s + THUMB_EXTENSION ) );
 				}
 			}
 		}
 		else {
-			request.thumb = QImage( ICONSIZEWIDTH + 4, ICONSIZEHEIGHT + 4, QImage::Format_ARGB32 );
+			request.thumb = QImage( ICONSIZEWIDTH * MEDIA_THUMB_SCALE + 4, ICONSIZEHEIGHT * MEDIA_THUMB_SCALE + 4, QImage::Format_ARGB32 );
 			request.thumb.fill( QColor(0,0,0,0) );
 			QPainter p(&request.thumb);
-			p.drawImage( 2, 2, QImage(":/images/icons/sound.png") );
+			QImage sound( ":/images/icons/sound.png" );
+			p.drawImage( ( request.thumb.width() - sound.width() ) / 2, ( request.thumb.height() - sound.height() ) / 2, sound );
 		}			
 		request.inputType = input->getType();
 	}
@@ -406,10 +411,10 @@ QImage Thumbnailer::getSourceThumb( Frame *f, bool border, int scale )
 	
 	QImage img;
 	if ( border ) {
-		img = QImage( ICONSIZEWIDTH + 4, ICONSIZEHEIGHT + 4, QImage::Format_ARGB32 );
+		img = QImage( boxWidth + 4, boxHeight + 4, QImage::Format_ARGB32 );
 		img.fill( QColor(0,0,0,0) );
 		QPainter p(&img);
-		p.drawImage( (ICONSIZEWIDTH - iw) / 2 + 2, (ICONSIZEHEIGHT - ih) / 2 + 2, QImage( data, iw, ih, QImage::Format_ARGB32 ) );
+		p.drawImage( (boxWidth - iw) / 2 + 2, (boxHeight - ih) / 2 + 2, QImage( data, iw, ih, QImage::Format_ARGB32 ) );
 	}
 	else {
 		img = QImage( boxWidth, boxHeight, QImage::Format_ARGB32 );

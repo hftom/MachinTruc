@@ -24,6 +24,7 @@ private slots:
 	void unsavedChanges();
 	void titleOnlyProject();
 	void recentProjects();
+	void searchAndSortTheMedias();
 };
 
 DECLARE_TEST(TestSources)

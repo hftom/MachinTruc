@@ -6,7 +6,10 @@
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QGraphicsSceneDragDropEvent>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QSlider>
+#include <QToolButton>
 #include <QMouseEvent>
 #include <QPushButton>
 
@@ -752,3 +755,56 @@ void TestSources::recentProjects()
 	QCOMPARE( entries(), QString() );
 }
 
+
+
+
+void TestSources::searchAndSortTheMedias()
+{
+	TopWindow *w = get();
+	ProjectSourcesPage *page = w->sourcePage;
+	addSource( "IMG_10", 5 );
+	addSource( "IMG_2", 30 );
+	addSource( "holiday", 10 );
+	auto names = [&]( bool onlyShown ) {
+		QStringList list;
+		for ( int i = 0; i < sourceList()->count(); ++i ) {
+			if ( !onlyShown || !sourceList()->item( i )->isHidden() )
+				list << ((SourceListItem*)sourceList()->item( i ))->getName();
+		}
+		return list.join( "," );
+	};
+	// by name, the numbers being compared as numbers
+	QCOMPARE( names( false ), QString( "holiday.mp4,IMG_2.mp4,IMG_10.mp4" ) );
+	// by duration, the longest first
+	page->sortCombo->setCurrentIndex( page->sortCombo->findData( SourceListItem::BYDURATION ) );
+	QCOMPARE( names( false ), QString( "IMG_10.mp4,holiday.mp4,IMG_2.mp4" ) );
+	page->orderButton->setChecked( true );
+	QCOMPARE( names( false ), QString( "IMG_2.mp4,holiday.mp4,IMG_10.mp4" ) );
+	page->orderButton->setChecked( false );
+	page->sortCombo->setCurrentIndex( 0 );
+	// the search hides the others, and unselects them
+	sourceList()->item( 0 )->setSelected( true );
+	page->searchEdit->setText( "img" );
+	QCOMPARE( names( true ), QString( "IMG_2.mp4,IMG_10.mp4" ) );
+	QVERIFY( page->getSelectedSources().isEmpty() );
+	// the words are all searched
+	page->searchEdit->setText( "img 10" );
+	QCOMPARE( names( true ), QString( "IMG_10.mp4" ) );
+	// a source added while searching follows the search
+	addSource( "IMG_3", 8 );
+	QCOMPARE( names( true ), QString( "IMG_10.mp4" ) );
+	QCOMPARE( names( false ), QString( "holiday.mp4,IMG_2.mp4,IMG_3.mp4,IMG_10.mp4" ) );
+	page->searchEdit->setText( "" );
+	// a kind
+	page->kindCombo->setCurrentIndex( page->kindCombo->findData( SourceListItem::PICTURES ) );
+	QCOMPARE( names( true ), QString() );
+	page->kindCombo->setCurrentIndex( page->kindCombo->findData( SourceListItem::VIDEOS ) );
+	QCOMPARE( sourceList()->count(), 4 );
+	QCOMPARE( names( true ), names( false ) );
+	page->kindCombo->setCurrentIndex( 0 );
+	// the thumbnails or the list
+	page->gridButton->setChecked( false );
+	QCOMPARE( sourceList()->viewMode(), QListView::ListMode );
+	page->gridButton->setChecked( true );
+	QCOMPARE( sourceList()->viewMode(), QListView::IconMode );
+}

@@ -6,6 +6,8 @@
 #include <QFileInfo>
 #include <QTime>
 #include <QMimeData>
+#include <QCollator>
+#include <QDateTime>
 
 #include "ui_projectclipspage.h"
 
@@ -18,9 +20,24 @@
 
 
 
+class QLineEdit;
+class QComboBox;
+class QSlider;
+class QToolButton;
+class QLabel;
+
+
+
 class SourceListItem : public QListWidgetItem
 {
 public:
+	// how the list of the medias is sorted
+	enum SortMode { BYNAME, BYDATE, BYDURATION, BYSIZE, BYTYPE, BYRESOLUTION };
+	// what is shown of the medias
+	enum Kind { ALLKINDS, VIDEOS, PICTURES, SOUNDS, TIMELINES };
+	static SortMode sortMode;
+	static bool sortDescending;
+
 	SourceListItem( QPixmap pix, Source *src ) : QListWidgetItem(),
 		source( src ) // takes ownership of src.
 	{
@@ -43,7 +60,81 @@ public:
 		setText( text );
 		setIcon( pix );
 		currentPts = 0;
+		if ( source->getType() != InputBase::GLSL ) {
+			QFileInfo info( source->getFileName() );
+			name = info.fileName();
+			QString tip = source->getType() == InputBase::TIMELINE ? source->getDisplayName() : info.absoluteFilePath();
+			if ( p.hasVideo() )
+				tip += "\n" + QString( "%1 x %2" ).arg( p.getVideoWidth() ).arg( p.getVideoHeight() );
+			if ( source->isTimed() )
+				tip += "\n" + QTime( hours, mins, secs ).toString("hh:mm:ss");
+			if ( source->getSize() > 0 )
+				tip += "\n" + QString( "%1 MB" ).arg( source->getSize() / 1048576.0, 0, 'f', 1 );
+			setToolTip( tip );
+			modified = info.lastModified();
+			if ( source->getType() == InputBase::TIMELINE )
+				name = source->getDisplayName();
+		}
+		else
+			name = source->getDisplayName();
 	}
+
+	// the sort of the list, in the order wanted
+	bool operator<( const QListWidgetItem &other ) const
+	{
+		const SourceListItem *o = dynamic_cast<const SourceListItem*>( &other );
+		if ( !o || !sortedByMode )
+			return QListWidgetItem::operator<( other );
+		int c = 0;
+		const Profile &a = source->getProfile(), &b = o->source->getProfile();
+		switch ( sortMode ) {
+			case BYDATE:
+				c = modified < o->modified ? -1 : modified > o->modified ? 1 : 0;
+				break;
+			case BYDURATION:
+				c = a.getStreamDuration() < b.getStreamDuration() ? -1 : a.getStreamDuration() > b.getStreamDuration() ? 1 : 0;
+				break;
+			case BYSIZE:
+				c = source->getSize() < o->source->getSize() ? -1 : source->getSize() > o->source->getSize() ? 1 : 0;
+				break;
+			case BYTYPE:
+				c = kind() - o->kind();
+				break;
+			case BYRESOLUTION: {
+				qint64 pa = (qint64)a.getVideoWidth() * a.getVideoHeight(), pb = (qint64)b.getVideoWidth() * b.getVideoHeight();
+				c = pa < pb ? -1 : pa > pb ? 1 : 0;
+				break;
+			}
+			default:
+				break;
+		}
+		if ( c == 0 ) {
+			// the numbers of the names are compared as numbers: IMG_2 before IMG_10
+			QCollator collator;
+			collator.setNumericMode( true );
+			collator.setCaseSensitivity( Qt::CaseInsensitive );
+			c = collator.compare( name, o->name );
+			if ( sortDescending && sortMode != BYNAME )
+				c = -c;
+		}
+		return sortDescending ? c > 0 : c < 0;
+	}
+
+	Kind kind() const
+	{
+		switch ( source->getType() ) {
+			case InputBase::IMAGE:
+				return PICTURES;
+			case InputBase::TIMELINE:
+				return TIMELINES;
+			default:
+				return source->getProfile().hasVideo() ? VIDEOS : SOUNDS;
+		}
+	}
+
+	const QString & getName() const { return name; }
+	// the medias are sorted as the user wants, the others by name
+	void setSortedByMode( bool b ) { sortedByMode = b; }
 
 	const QString & getFileName() { return source->getFileName(); }
 	const Profile & getProfile() { return source->getProfile(); }
@@ -58,6 +149,9 @@ public:
 private:
 	Source *source;
 	double currentPts;
+	QString name;
+	QDateTime modified;
+	bool sortedByMode = false;
 };
 
 
@@ -91,6 +185,10 @@ public:
 	Profile activeSourceGetProfile() { return activeSource->getProfile(); }
 
 private slots:
+	void applyFilter();
+	void applySort();
+	void applyView();
+	void currentTabChanged();
 	void sourceItemMenu( const QPoint &pos );
 	void sourceItemActivated( QListWidgetItem *item, QListWidgetItem *prev );
 	void sourceItemClicked( QListWidgetItem *item );
@@ -114,6 +212,17 @@ private:
 	SourceListItem *activeSource;
 	
 	QMap<QString,QString> patternsBuiltins;
+	// the search, the sort and the view of the lists
+	QLineEdit *searchEdit;
+	QComboBox *kindCombo, *sortCombo;
+	QToolButton *orderButton, *gridButton;
+	QSlider *sizeSlider;
+	QLabel *countLabel;
+	void buildToolbar();
+	bool matches( QListWidgetItem *item, bool medias );
+	void updateCount();
+	SourceListWidget* currentList();
+	void setupList( SourceListWidget *list );
 	void populateTitles();
 };
 #endif // PROJECTCLIPSPAGE_H

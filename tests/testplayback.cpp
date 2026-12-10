@@ -10,6 +10,7 @@
 #include "testwindow.h"
 #include "engine/sampler.h"
 #include "engine/thumbnailer.h"
+#include "input/input_glsl.h"
 #include "engine/metronom.h"
 #include "audioout/ao_sdl.h"
 #include "input/input_image.h"
@@ -1383,4 +1384,59 @@ void TestPlayback::engineReadsTheTracksWithoutDetachingThem()
 	QVERIFY( held.d == scene->tracks.d );
 	p->sampler->slideSeek( 10 * SECONDS );
 	p->waitFrames( 1 );
+}
+
+
+
+// every pattern of the sources draws something, at several times (the images are saved where MIRES_DIR says)
+void TestPlayback::everyPatternDraws_data()
+{
+	QTest::addColumn<QString>( "name" );
+	foreach ( QString name, QStringList() << "Blank" << "OpticalFiber" << "LaserGrid" << "Warp" << "Warp2" << "Clouds" << "Aurora" << "Synthwave"
+		<< "FractalZoom" << "Galaxy" << "Chladni" << "Caustics" << "Marbling" << "Truchet" << "OpArt" << "ColorBars" << "ZonePlate" << "Siemens" )
+		QTest::newRow( qPrintable( name ) ) << name;
+}
+
+
+
+void TestPlayback::everyPatternDraws()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	QFETCH( QString, name );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Thumbnailer thumbnailer;
+	p->reader->makeCurrent();
+	QString dir = qEnvironmentVariable( "MIRES_DIR" );
+	double times[] = { 0.0, 2.5, 7.0 };
+	for ( int k = 0; k < 3; ++k ) {
+		InputGLSL in;
+		Profile profile;
+		QVERIFY( in.probe( "GLSL_" + name, &profile ) );
+		in.setProfile( profile, profile );
+		in.open( "GLSL_" + name );
+		in.seekTo( times[k] * MICROSECOND );
+		Frame *f = in.getVideoFrame();
+		QVERIFY( f );
+		// the pictures of the thumbnails of the sources are 640 x 360 here
+		QImage image = thumbnailer.getSourceThumb( f, false, 8 );
+		QVERIFY( !image.isNull() );
+		if ( !dir.isEmpty() )
+			image.save( QString( "%1/%2_%3.png" ).arg( dir ).arg( name ).arg( k ) );
+		// not one color: it varies
+		double sum = 0, sum2 = 0;
+		int n = 0;
+		for ( int y = 0; y < image.height(); y += 3 )
+			for ( int x = 0; x < image.width(); x += 3 ) {
+				double l = qGray( image.pixel( x, y ) );
+				sum += l;
+				sum2 += l * l;
+				++n;
+			}
+		double mean = sum / n, var = sum2 / n - mean * mean;
+		if ( name != "Blank" )
+			QVERIFY2( var > 4.0, qPrintable( QString( "%1 at %2 s: variance %3" ).arg( name ).arg( times[k] ).arg( var ) ) );
+	}
+	p->reader->doneCurrent();
 }

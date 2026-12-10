@@ -1,5 +1,12 @@
 #include <QMenu>
 #include <QPainter>
+#include <QLineEdit>
+#include <QComboBox>
+#include <QSlider>
+#include <QToolButton>
+#include <QLabel>
+#include <QHBoxLayout>
+#include <QSettings>
 
 #include <movit/resample_effect.h>
 #include "engine/movitchain.h"
@@ -15,13 +22,17 @@
 
 
 
+SourceListItem::SortMode SourceListItem::sortMode = SourceListItem::BYNAME;
+bool SourceListItem::sortDescending = false;
+
+
+
 ProjectSourcesPage::ProjectSourcesPage( Sampler *samp )
 	: sampler( samp ),
 	activeSource( NULL )
 {	
 	setupUi( this );
 	
-	sourceListWidget->setIconSize( QSize( ICONSIZEWIDTH + 4, ICONSIZEHEIGHT + 4 ) );
 	sourceListWidget->setContextMenuPolicy( Qt::CustomContextMenu );
 	connect( sourceListWidget, SIGNAL(customContextMenuRequested(const QPoint&)), this, SLOT(sourceItemMenu(const QPoint&)) );
 	connect( sourceListWidget, SIGNAL(currentItemChanged(QListWidgetItem*,QListWidgetItem*)), this, SLOT(sourceItemActivated(QListWidgetItem*,QListWidgetItem*)) );
@@ -29,13 +40,214 @@ ProjectSourcesPage::ProjectSourcesPage( Sampler *samp )
 	
 	//patternsListWidget->setViewMode(QListView::IconMode);
 	patternsListWidget->setType("GLSL");
-	patternsListWidget->setIconSize( QSize( ICONSIZEWIDTH + 4, ICONSIZEHEIGHT + 4 ) );
 	
 	//titlesListWidget->setViewMode(QListView::IconMode);
 	titlesListWidget->setType("TITLE");
-	titlesListWidget->setIconSize( QSize( ICONSIZEWIDTH + 4, ICONSIZEHEIGHT + 4 ) );
 
 	connect( openClipToolButton, SIGNAL(clicked()), this, SIGNAL(openSourcesBtnClicked()) );
+	buildToolbar();
+}
+
+
+
+// above the tabs: the search, what is shown, the sort and the view of the lists
+void ProjectSourcesPage::buildToolbar()
+{
+	QWidget *bar = new QWidget( this );
+	QVBoxLayout *rows = new QVBoxLayout( bar );
+	rows->setContentsMargins( 6, 6, 6, 2 );
+	rows->setSpacing( 4 );
+
+	searchEdit = new QLineEdit( bar );
+	searchEdit->setClearButtonEnabled( true );
+	searchEdit->setPlaceholderText( tr("Search...") );
+	searchEdit->setToolTip( tr("Search by name. Several words must all be found.") );
+	rows->addWidget( searchEdit );
+
+	QHBoxLayout *line = new QHBoxLayout();
+	line->setSpacing( 4 );
+	kindCombo = new QComboBox( bar );
+	kindCombo->setToolTip( tr("Kind of medias shown") );
+	kindCombo->addItem( tr("All"), SourceListItem::ALLKINDS );
+	kindCombo->addItem( tr("Videos"), SourceListItem::VIDEOS );
+	kindCombo->addItem( tr("Pictures"), SourceListItem::PICTURES );
+	kindCombo->addItem( tr("Sounds"), SourceListItem::SOUNDS );
+	kindCombo->addItem( tr("Timelines"), SourceListItem::TIMELINES );
+	line->addWidget( kindCombo );
+
+	sortCombo = new QComboBox( bar );
+	sortCombo->setToolTip( tr("Sort the medias") );
+	sortCombo->addItem( tr("Name"), SourceListItem::BYNAME );
+	sortCombo->addItem( tr("Date"), SourceListItem::BYDATE );
+	sortCombo->addItem( tr("Duration"), SourceListItem::BYDURATION );
+	sortCombo->addItem( tr("File size"), SourceListItem::BYSIZE );
+	sortCombo->addItem( tr("Kind"), SourceListItem::BYTYPE );
+	sortCombo->addItem( tr("Resolution"), SourceListItem::BYRESOLUTION );
+	line->addWidget( sortCombo );
+
+	orderButton = new QToolButton( bar );
+	orderButton->setCheckable( true );
+	orderButton->setAutoRaise( true );
+	orderButton->setFocusPolicy( Qt::NoFocus );
+	orderButton->setText( QString::fromUtf8( "\u2191" ) );
+	orderButton->setToolTip( tr("Ascending or descending order") );
+	line->addWidget( orderButton );
+
+	line->addStretch();
+	gridButton = new QToolButton( bar );
+	gridButton->setCheckable( true );
+	gridButton->setAutoRaise( true );
+	gridButton->setFocusPolicy( Qt::NoFocus );
+	gridButton->setText( QString::fromUtf8( "\u25A6" ) );
+	gridButton->setToolTip( tr("Thumbnails or list") );
+	line->addWidget( gridButton );
+	sizeSlider = new QSlider( Qt::Horizontal, bar );
+	sizeSlider->setRange( 60, 240 );
+	sizeSlider->setFixedWidth( 90 );
+	sizeSlider->setFocusPolicy( Qt::NoFocus );
+	sizeSlider->setToolTip( tr("Size of the thumbnails") );
+	line->addWidget( sizeSlider );
+	rows->addLayout( line );
+
+	countLabel = new QLabel( bar );
+	countLabel->setStyleSheet( "color: gray" );
+	rows->addWidget( countLabel );
+
+	QVBoxLayout *main = qobject_cast<QVBoxLayout*>( layout() );
+	main->insertWidget( 0, bar );
+
+	QSettings settings;
+	gridButton->setChecked( settings.value( "sources/grid", true ).toBool() );
+	sizeSlider->setValue( settings.value( "sources/thumbSize", 120 ).toInt() );
+	sortCombo->setCurrentIndex( qBound( 0, settings.value( "sources/sort", 0 ).toInt(), sortCombo->count() - 1 ) );
+	orderButton->setChecked( settings.value( "sources/descending", false ).toBool() );
+	orderButton->setText( QString::fromUtf8( orderButton->isChecked() ? "\u2193" : "\u2191" ) );
+	SourceListItem::sortMode = (SourceListItem::SortMode)sortCombo->currentData().toInt();
+	SourceListItem::sortDescending = orderButton->isChecked();
+
+	connect( searchEdit, SIGNAL(textChanged(QString)), this, SLOT(applyFilter()) );
+	connect( kindCombo, SIGNAL(currentIndexChanged(int)), this, SLOT(applyFilter()) );
+	connect( sortCombo, SIGNAL(currentIndexChanged(int)), this, SLOT(applySort()) );
+	connect( orderButton, SIGNAL(toggled(bool)), this, SLOT(applySort()) );
+	connect( gridButton, SIGNAL(toggled(bool)), this, SLOT(applyView()) );
+	connect( sizeSlider, SIGNAL(valueChanged(int)), this, SLOT(applyView()) );
+	connect( tabWidget, SIGNAL(currentChanged(int)), this, SLOT(currentTabChanged()) );
+	applyView();
+	currentTabChanged();
+}
+
+
+
+SourceListWidget* ProjectSourcesPage::currentList()
+{
+	QWidget *tab = tabWidget->currentWidget();
+	return tab ? tab->findChild<SourceListWidget*>() : NULL;
+}
+
+
+
+// the sort and the kind are those of the medias only
+void ProjectSourcesPage::currentTabChanged()
+{
+	bool medias = currentList() == sourceListWidget;
+	kindCombo->setEnabled( medias );
+	sortCombo->setEnabled( medias );
+	orderButton->setEnabled( medias );
+	applyFilter();
+}
+
+
+
+// whether the search and the kind let the item be seen
+bool ProjectSourcesPage::matches( QListWidgetItem *item, bool medias )
+{
+	const QStringList words = searchEdit->text().simplified().split( ' ', QString::SkipEmptyParts );
+	SourceListItem *source = dynamic_cast<SourceListItem*>( item );
+	QString text = source && medias ? source->getName() + " " + source->toolTip() : item->text();
+	foreach ( const QString &word, words ) {
+		if ( !text.contains( word, Qt::CaseInsensitive ) )
+			return false;
+	}
+	const int kind = kindCombo->currentData().toInt();
+	return !( medias && kind != SourceListItem::ALLKINDS && source && source->kind() != kind );
+}
+
+
+
+void ProjectSourcesPage::updateCount()
+{
+	SourceListWidget *list = currentList();
+	if ( !list )
+		return;
+	int shown = 0;
+	for ( int i = 0; i < list->count(); ++i )
+		shown += list->item( i )->isHidden() ? 0 : 1;
+	countLabel->setText( shown == list->count() ? tr("%1 items").arg( list->count() ) : tr("%1 of %2").arg( shown ).arg( list->count() ) );
+}
+
+
+
+void ProjectSourcesPage::applyFilter()
+{
+	foreach ( SourceListWidget *list, QList<SourceListWidget*>() << sourceListWidget << patternsListWidget << titlesListWidget ) {
+		for ( int i = 0; i < list->count(); ++i ) {
+			QListWidgetItem *item = list->item( i );
+			bool shown = matches( item, list == sourceListWidget );
+			item->setHidden( !shown );
+			// a hidden source must not be moved or added without being seen
+			if ( !shown && item->isSelected() )
+				item->setSelected( false );
+		}
+	}
+	updateCount();
+}
+
+
+
+void ProjectSourcesPage::applySort()
+{
+	SourceListItem::sortMode = (SourceListItem::SortMode)sortCombo->currentData().toInt();
+	SourceListItem::sortDescending = orderButton->isChecked();
+	orderButton->setText( QString::fromUtf8( orderButton->isChecked() ? "\u2193" : "\u2191" ) );
+	QSettings settings;
+	settings.setValue( "sources/sort", sortCombo->currentIndex() );
+	settings.setValue( "sources/descending", orderButton->isChecked() );
+	// the order of the list is the one the sources are dragged by
+	sourceListWidget->sortItems( Qt::AscendingOrder );
+	if ( sourceListWidget->currentItem() )
+		sourceListWidget->scrollToItem( sourceListWidget->currentItem() );
+}
+
+
+
+void ProjectSourcesPage::applyView()
+{
+	const bool grid = gridButton->isChecked();
+	const int w = sizeSlider->value(), h = qRound( w * ICONSIZEHEIGHT / ICONSIZEWIDTH ) + 4;
+	QSettings settings;
+	settings.setValue( "sources/grid", grid );
+	settings.setValue( "sources/thumbSize", w );
+	foreach ( SourceListWidget *list, QList<SourceListWidget*>() << sourceListWidget << patternsListWidget << titlesListWidget ) {
+		list->setIconSize( QSize( w + 4, h ) );
+		if ( grid ) {
+			list->setViewMode( QListView::IconMode );
+			list->setMovement( QListView::Static );
+			list->setResizeMode( QListView::Adjust );
+			list->setWordWrap( true );
+			list->setUniformItemSizes( true );
+			list->setSpacing( 4 );
+			// the room of a name of two lines under the thumbnail
+			list->setGridSize( QSize( w + 20, h + 2 * list->fontMetrics().lineSpacing() + 14 ) );
+		}
+		else {
+			list->setViewMode( QListView::ListMode );
+			list->setMovement( QListView::Static );
+			list->setGridSize( QSize() );
+			list->setSpacing( 1 );
+			list->setWordWrap( false );
+			list->setUniformItemSizes( false );
+		}
+	}
 }
 
 
@@ -48,6 +260,18 @@ void ProjectSourcesPage::populateBuiltins()
 	patternsBuiltins["GLSL_Warp"] = tr("Warp");
 	patternsBuiltins["GLSL_Warp2"] = tr("Warp2");
 	patternsBuiltins["GLSL_Clouds"] = tr("Clouds");
+	patternsBuiltins["GLSL_Aurora"] = tr("Aurora");
+	patternsBuiltins["GLSL_Synthwave"] = tr("Synthwave");
+	patternsBuiltins["GLSL_FractalZoom"] = tr("Fractal zoom");
+	patternsBuiltins["GLSL_Galaxy"] = tr("Galaxy");
+	patternsBuiltins["GLSL_Chladni"] = tr("Chladni figures");
+	patternsBuiltins["GLSL_Caustics"] = tr("Caustics");
+	patternsBuiltins["GLSL_Marbling"] = tr("Marbling");
+	patternsBuiltins["GLSL_Truchet"] = tr("Truchet tiles");
+	patternsBuiltins["GLSL_OpArt"] = tr("Op art");
+	patternsBuiltins["GLSL_ColorBars"] = tr("Color bars");
+	patternsBuiltins["GLSL_ZonePlate"] = tr("Zone plate");
+	patternsBuiltins["GLSL_Siemens"] = tr("Siemens star");
 	
 	QMapIterator<QString, QString> pb(patternsBuiltins);
 	while (pb.hasNext()) {
@@ -88,10 +312,11 @@ void ProjectSourcesPage::populateTitles()
 			icon = icon.copy( 160, 180, 320, 180 );
 		else if ( spec.style != TitleSpec::CENTERED && spec.style != TitleSpec::CREDITS )
 			icon = icon.copy( 0, 180, 320, 180 );
-		QListWidgetItem *it = new QListWidgetItem( QPixmap::fromImage( icon.scaled( ICONSIZEWIDTH, ICONSIZEHEIGHT,
+		QListWidgetItem *it = new QListWidgetItem( QPixmap::fromImage( icon.scaled( ICONSIZEWIDTH * 2, ICONSIZEHEIGHT * 2,
 			Qt::IgnoreAspectRatio, Qt::SmoothTransformation ) ), names[preset] );
 		titlesListWidget->addItem( it );
 	}
+	applyFilter();
 }
 
 
@@ -116,6 +341,8 @@ void ProjectSourcesPage::addBuiltin( QString name, QPixmap pix )
 		input.probe(name, &p);
 		SourceListItem *it = new SourceListItem( pix, new Source(InputBase::GLSL, name, p, patternsBuiltins[name]) );
 		patternsListWidget->addItem( it );
+		it->setHidden( !matches( it, false ) );
+		updateCount();
 	}
 }
 
@@ -124,7 +351,10 @@ void ProjectSourcesPage::addBuiltin( QString name, QPixmap pix )
 void ProjectSourcesPage::addSource( QPixmap pix, Source *src )
 {
 	SourceListItem *it = new SourceListItem( pix, src );
+	it->setSortedByMode( true );
 	sourceListWidget->addItem( it );
+	it->setHidden( !matches( it, true ) );
+	updateCount();
 }
 
 
@@ -178,6 +408,7 @@ void ProjectSourcesPage::clearAllSources()
 	}
 	activeSource = NULL;
 	sourceListWidget->clear();
+	applyFilter();
 }
 
 
