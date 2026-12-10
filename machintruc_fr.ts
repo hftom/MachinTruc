@@ -670,6 +670,11 @@
         <source>Rain on glass</source>
         <translation>Pluie sur vitre</translation>
     </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="37"/>
+        <source>Snow</source>
+        <translation>Neige</translation>
+    </message>
 </context>
 <context>
     <name>FiltersDlg</name>
@@ -1840,6 +1845,49 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
     </message>
     <message>
         <location filename="core/vfx/glrainonglass.cpp" line="64"/>
+        <source>Cold tint:</source>
+        <translation>Teinte froide :</translation>
+    </message>
+</context>
+<context>
+    <name>GLSnow</name>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Snow:</source>
+        <translation>Neige :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Size of the flakes:</source>
+        <translation>Taille des flocons :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Speed:</source>
+        <translation>Vitesse :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Wind:</source>
+        <translation>Vent :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Flutter:</source>
+        <translation>Tournoiement :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Blur of the flakes:</source>
+        <translation>Flou des flocons :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Mist:</source>
+        <translation>Brume :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
         <source>Cold tint:</source>
         <translation>Teinte froide :</translation>
     </message>

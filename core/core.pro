@@ -62,6 +62,7 @@ SOURCES = \
 	vfx/glvignette.cpp \
 	vfx/gloldfilm.cpp \
 	vfx/glrainonglass.cpp \
+	vfx/glsnow.cpp \
 	vfx/glblur.cpp \
 	vfx/gllensblur.cpp \
 	vfx/glglow.cpp \
@@ -184,6 +185,7 @@ HEADERS = \
 	vfx/glvignette.h \
 	vfx/gloldfilm.h \
 	vfx/glrainonglass.h \
+	vfx/glsnow.h \
 	vfx/glblur.h \
 	vfx/gllensblur.h \
 	vfx/glglow.h \

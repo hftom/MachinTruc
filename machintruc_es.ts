@@ -670,6 +670,11 @@
         <source>Rain on glass</source>
         <translation>Lluvia en el cristal</translation>
     </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="37"/>
+        <source>Snow</source>
+        <translation>Nieve</translation>
+    </message>
 </context>
 <context>
     <name>FiltersDlg</name>
@@ -1807,6 +1812,49 @@
     </message>
     <message>
         <location filename="core/vfx/glrainonglass.cpp" line="64"/>
+        <source>Cold tint:</source>
+        <translation>Tono frío:</translation>
+    </message>
+</context>
+<context>
+    <name>GLSnow</name>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Snow:</source>
+        <translation>Nieve:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Size of the flakes:</source>
+        <translation>Tamaño de los copos:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Speed:</source>
+        <translation>Velocidad:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Wind:</source>
+        <translation>Viento:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Flutter:</source>
+        <translation>Aleteo:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Blur of the flakes:</source>
+        <translation>Desenfoque de los copos:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
+        <source>Mist:</source>
+        <translation>Bruma:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="40"/>
         <source>Cold tint:</source>
         <translation>Tono frío:</translation>
     </message>

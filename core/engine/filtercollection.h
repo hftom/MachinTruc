@@ -46,6 +46,7 @@
 #include "vfx/glvignette.h"
 #include "vfx/gloldfilm.h"
 #include "vfx/glrainonglass.h"
+#include "vfx/glsnow.h"
 #include "vfx/glwater.h"
 #include "vfx/glwhitebalance.h"
 #include "vfx/gltest.h"

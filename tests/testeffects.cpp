@@ -1190,3 +1190,53 @@ void TestEffects::rainOnGlass()
 		rain.save( QString( "%1/Rain_full.png" ).arg( dir ) );
 	}
 }
+
+void TestEffects::snow()
+{
+	QImage photo = QImage( DEMOPICTURE ).scaled( W, H ).convertToFormat( QImage::Format_ARGB32 );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QSharedPointer<Filter> f = fc->createVideoFilter( "GLSnow" );
+	QVERIFY( !f.isNull() );
+	f->setLength( 60 * MICROSECOND );
+	// no snow, no mist, no tint: the picture is left as it is
+	set( *f, "amount", 0.0 );
+	set( *f, "mist", 0.0 );
+	set( *f, "tint", 0.0 );
+	QImage none = renderOnce( f, photo, 6 * MICROSECOND );
+	if ( getenv( "MIRES_DIR" ) )
+		none.save( QString( "%1/Snow_none.png" ).arg( getenv( "MIRES_DIR" ) ) );
+	QVERIFY2( maxDifference( none, photo ) <= 3, qPrintable( QString::number( maxDifference( none, photo ) ) ) );
+	set( *f, "amount", 0.5 );
+	set( *f, "mist", 0.3 );
+	set( *f, "tint", 0.2 );
+	QImage a = renderOnce( f, photo, 6 * MICROSECOND ), b = renderOnce( f, photo, 6.5 * MICROSECOND ), c = renderOnce( f, photo, 20 * MICROSECOND );
+	QVERIFY( maxDifference( a, photo ) > 40 );
+	// the flakes go on falling
+	QVERIFY( maxDifference( a, b ) > 30 );
+	QVERIFY( maxDifference( b, c ) > 30 );
+	// the same moment, the same picture, whatever was drawn before it
+	QCOMPARE( maxDifference( a, renderOnce( f, photo, 6 * MICROSECOND ) ), 0 );
+	// there are flakes still after a long time
+	QImage late = renderOnce( f, photo, 36000 * MICROSECOND );
+	QVERIFY( maxDifference( late, photo ) > 40 );
+	// more snow, more flakes
+	auto whiter = [&]( const QImage &img ) {
+		int n = 0;
+		for ( int y = 0; y < H; ++y )
+			for ( int x = 0; x < W; ++x )
+				if ( qGray( img.pixel( x, y ) ) > qGray( photo.pixel( x, y ) ) + 25 )
+					++n;
+		return n;
+	};
+	set( *f, "amount", 0.2 );
+	int few = whiter( renderOnce( f, photo, 6 * MICROSECOND ) );
+	set( *f, "amount", 1.0 );
+	int many = whiter( renderOnce( f, photo, 6 * MICROSECOND ) );
+	QVERIFY2( many > few * 2 && few > 100, qPrintable( QString( "%1 flakes pixels, then %2" ).arg( few ).arg( many ) ) );
+	const char *dir = getenv( "MIRES_DIR" );
+	if ( dir ) {
+		a.save( QString( "%1/Snow_0.png" ).arg( dir ) );
+		b.save( QString( "%1/Snow_1.png" ).arg( dir ) );
+		c.save( QString( "%1/Snow_2.png" ).arg( dir ) );
+	}
+}

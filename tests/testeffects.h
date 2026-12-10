@@ -16,6 +16,7 @@ private slots:
 	void everyDemonstrationShowsSomething();
 	void oldFilm();
 	void rainOnGlass();
+	void snow();
 	void everySoundDemonstrationHasItsFiles();
 	void wipeStartsAndEndsOnThePictures();
 	void resizeIsThereForAPictureTallerThanTheProject();
