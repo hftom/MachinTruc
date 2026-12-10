@@ -1891,6 +1891,16 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Cold tint:</source>
         <translation>Teinte froide :</translation>
     </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="46"/>
+        <source>Snow on the ground:</source>
+        <translation>Neige au sol :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="47"/>
+        <source>Build-up time (s):</source>
+        <translation>Durée d'accumulation (s) :</translation>
+    </message>
 </context>
 <context>
     <name>GLVignette</name>

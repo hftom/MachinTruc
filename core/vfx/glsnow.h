@@ -30,7 +30,7 @@ public:
 
 private:
 	float iwidth, iheight;
-	float time, amount, flake, speed, wind, flutter, blur, mist, tint;
+	float time, amount, flake, speed, wind, flutter, blur, mist, tint, ground, buildup;
 };
 
 
@@ -46,7 +46,7 @@ public:
 	QList<Effect*> getMovitEffects();
 
 private:
-	Parameter *amount, *flake, *speed, *wind, *flutter, *blur, *mist, *tint;
+	Parameter *amount, *flake, *speed, *wind, *flutter, *blur, *mist, *tint, *ground, *buildup;
 };
 
 #endif // GLSNOW_H

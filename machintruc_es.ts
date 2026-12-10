@@ -1858,6 +1858,16 @@
         <source>Cold tint:</source>
         <translation>Tono frío:</translation>
     </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="46"/>
+        <source>Snow on the ground:</source>
+        <translation>Nieve en el suelo:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/glsnow.cpp" line="47"/>
+        <source>Build-up time (s):</source>
+        <translation>Tiempo de acumulación (s):</translation>
+    </message>
 </context>
 <context>
     <name>GLVignette</name>

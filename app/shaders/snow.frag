@@ -102,6 +102,44 @@ void PREFIX(layer)( inout vec3 col, vec2 p, float d, float seed, float vf, float
 	col = mix( col, flakeColor, a );
 }
 
+// The height of the snow on the ground at x, from the bottom of the picture. It builds up with the
+// time: first patches, then a cover with dunes and little bumps.
+float PREFIX(surface)( float x ) {
+	float grow = ( 1.0 - exp( -2.5 * PREFIX(time) / max( PREFIX(buildup), 1.0 ) ) ) * min( 1.0, PREFIX(amount) * 3.0 );
+	float dunes = PREFIX(noise)( vec2( x * 2.5, 1.7 ) ) * 0.7 + PREFIX(noise)( vec2( x * 7.0, 5.3 ) ) * 0.3;
+	float bumps = PREFIX(noise)( vec2( x * 13.0, 4.1 ) ) * 0.35 + PREFIX(noise)( vec2( x * 34.0, 8.8 ) ) * 0.08;
+	float shape = mix( dunes * 1.5 - 0.35, 0.45 + 0.9 * dunes, smoothstep( 0.2, 0.7, grow ) );
+	return PREFIX(ground) * 0.30 * grow * max( shape + 0.25 * bumps, 0.0 );
+}
+
+// The snow on the ground, drawn over col: lit on top, bluish in its depth, a little grainy, with
+// glints here and there.
+void PREFIX(pile)( inout vec3 col, vec2 p, vec2 tc, float aspect ) {
+	float s = PREFIX(surface)( p.x );
+	float px = 1.0 / PREFIX(size).y;
+	float depth = s - p.y;
+	float cover = smoothstep( -1.5 * px, 1.5 * px, depth ) * smoothstep( 0.0, 0.003, s );
+	if ( cover <= 0.0 )
+		return;
+	// as bright as the light around, which does not change from one place to the next
+	float lum = 0.0;
+	for ( int i = 0; i < 5; ++i )
+		lum += 0.2 * dot( INPUT( vec2( 0.1 + 0.2 * float( i ), 0.15 ) ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+	vec3 base = mix( vec3( 0.22, 0.25, 0.32 ), vec3( 0.95, 0.97, 1.0 ), clamp( lum * 5.0, 0.0, 1.0 ) );
+	// the top catches the light, the slopes which face it more; deeper, it is in the shade
+	float slope = ( PREFIX(surface)( p.x + 0.004 ) - PREFIX(surface)( p.x - 0.004 ) ) / 0.008;
+	float top = exp( -max( depth, 0.0 ) / 0.012 );
+	vec3 c = base * ( 1.0 + 0.30 * top - 0.30 * clamp( slope * 3.0, -1.0, 1.0 ) * top );
+	c *= mix( vec3( 1.0 ), vec3( 0.84, 0.90, 1.0 ), smoothstep( 0.0, 0.10, depth ) );
+	// the drifts: long soft waves, and the grain of the snow
+	c *= 0.80 + 0.30 * PREFIX(noise)( vec2( p.x * 4.0, p.y * 16.0 + 3.0 ) ) + 0.16 * PREFIX(noise)( vec2( p.x * 9.0, p.y * 40.0 ) );
+	c *= 0.96 + 0.06 * PREFIX(noise)( p * 120.0 ) + 0.04 * PREFIX(noise)( p * 300.0 );
+	// the glints of the ice, which go on and off
+	float g = PREFIX(hash)( floor( p / ( 2.0 * px ) ) );
+	c += vec3( 0.9 ) * step( 0.9965, g ) * ( 0.5 + 0.5 * sin( PREFIX(time) * 2.5 + g * 900.0 ) ) * top;
+	col = mix( col, c, cover );
+}
+
 vec4 FUNCNAME( vec2 tc ) {
 	float aspect = PREFIX(size).x / PREFIX(size).y;
 	vec2 p = vec2( tc.x * aspect, tc.y );
@@ -113,8 +151,11 @@ vec4 FUNCNAME( vec2 tc ) {
 	col = mix( col, mix( vec3( lum ), vec3( 0.30, 0.33, 0.38 ), 0.5 ) + vec3( 0.02 ), PREFIX(mist) * PREFIX(amount) * 0.5 );
 	col *= mix( vec3( 1.0 ), vec3( 0.92, 0.97, 1.06 ), PREFIX(tint) );
 
-	// seven depths, in two sets of flakes each, which fall at different speeds
+	// seven depths, in two sets of flakes each, which fall at different speeds. The far ones fall into the
+	// snow on the ground, the near ones in front of it.
 	for ( int i = 0; i < 7; ++i ) {
+		if ( i == 4 && PREFIX(ground) > 0.0 )
+			PREFIX(pile)( col, p, tc, aspect );
 		float d = ( float( i ) + 0.5 ) / 7.0;
 		PREFIX(layer)( col, p, d, float( 2 * i + 1 ), 0.82, aspect );
 		PREFIX(layer)( col, p, d, float( 2 * i + 2 ), 1.18, aspect );

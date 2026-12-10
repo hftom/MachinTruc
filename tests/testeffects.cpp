@@ -1233,6 +1233,27 @@ void TestEffects::snow()
 	set( *f, "amount", 1.0 );
 	int many = whiter( renderOnce( f, photo, 6 * MICROSECOND ) );
 	QVERIFY2( many > few * 2 && few > 100, qPrintable( QString( "%1 flakes pixels, then %2" ).arg( few ).arg( many ) ) );
+	// snow on the ground: nothing at first, then a white cover at the bottom, which is not the picture
+	set( *f, "amount", 0.5 );
+	set( *f, "buildup", 5.0 );
+	set( *f, "ground", 0.0 );
+	QImage bare = renderOnce( f, photo, 0 );
+	set( *f, "ground", 1.0 );
+	QCOMPARE( maxDifference( renderOnce( f, photo, 0 ), bare ), 0 );
+	QImage covered = renderOnce( f, photo, 60 * MICROSECOND );
+	auto meanGray = [&]( const QImage &img, int y0, int y1 ) {
+		double sum = 0;
+		for ( int y = y0; y < y1; ++y )
+			for ( int x = 0; x < W; ++x )
+				sum += qGray( img.pixel( x, y ) );
+		return sum / ( ( y1 - y0 ) * W );
+	};
+	QVERIFY( meanGray( covered, H - 12, H ) > meanGray( photo, H - 12, H ) + 40 );
+	QVERIFY( meanGray( covered, H - 12, H ) > 170 );
+	// the top of the picture is not covered
+	QVERIFY( qAbs( meanGray( covered, 0, 20 ) - meanGray( photo, 0, 20 ) ) < 25 );
+	// it builds up: less snow on the ground early than late
+	QVERIFY( meanGray( renderOnce( f, photo, 2 * MICROSECOND ), H - 40, H ) < meanGray( covered, H - 40, H ) );
 	const char *dir = getenv( "MIRES_DIR" );
 	if ( dir ) {
 		a.save( QString( "%1/Snow_0.png" ).arg( dir ) );

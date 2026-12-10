@@ -13,7 +13,9 @@ MySnowEffect::MySnowEffect()
 	flutter( 0.5 ),
 	blur( 0.5 ),
 	mist( 0.3 ),
-	tint( 0.2 )
+	tint( 0.2 ),
+	ground( 0 ),
+	buildup( 30 )
 {
 	register_float( "time", &time );
 	register_float( "amount", &amount );
@@ -24,6 +26,8 @@ MySnowEffect::MySnowEffect()
 	register_float( "blur", &blur );
 	register_float( "mist", &mist );
 	register_float( "tint", &tint );
+	register_float( "ground", &ground );
+	register_float( "buildup", &buildup );
 }
 
 
@@ -38,6 +42,8 @@ GLSnow::GLSnow( QString id, QString name ) : GLFilter( id, name )
 	blur = addParameter( "blur", tr("Blur of the flakes:"), Parameter::PDOUBLE, 0.5, 0.0, 1.0, true );
 	mist = addParameter( "mist", tr("Mist:"), Parameter::PDOUBLE, 0.3, 0.0, 1.0, true );
 	tint = addParameter( "tint", tr("Cold tint:"), Parameter::PDOUBLE, 0.2, 0.0, 1.0, true );
+	ground = addParameter( "ground", tr("Snow on the ground:"), Parameter::PDOUBLE, 0.0, 0.0, 1.0, true );
+	buildup = addParameter( "buildup", tr("Build-up time (s):"), Parameter::PDOUBLE, 30.0, 2.0, 300.0, false );
 }
 
 
@@ -56,6 +62,8 @@ bool GLSnow::process( const QList<Effect*> &el, double pts, Frame *src, Profile 
 	ok = e->set_float( "blur", getParamValue( blur, pts ).toFloat() ) && ok;
 	ok = e->set_float( "mist", getParamValue( mist, pts ).toFloat() ) && ok;
 	ok = e->set_float( "tint", getParamValue( tint, pts ).toFloat() ) && ok;
+	ok = e->set_float( "ground", getParamValue( ground, pts ).toFloat() ) && ok;
+	ok = e->set_float( "buildup", getParamValue( buildup ).toFloat() ) && ok;
 	return ok;
 }
 
