@@ -60,6 +60,7 @@ SOURCES = \
 	vfx/gloverlay.cpp \
 	vfx/glsaturation.cpp \
 	vfx/glvignette.cpp \
+	vfx/gloldfilm.cpp \
 	vfx/glblur.cpp \
 	vfx/gllensblur.cpp \
 	vfx/glglow.cpp \
@@ -180,6 +181,7 @@ HEADERS = \
 	vfx/gloverlay.h \
 	vfx/glsaturation.h \
 	vfx/glvignette.h \
+	vfx/gloldfilm.h \
 	vfx/glblur.h \
 	vfx/gllensblur.h \
 	vfx/glglow.h \

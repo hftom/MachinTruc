@@ -660,6 +660,11 @@
         <source>Cross zoom</source>
         <translation>Zoom cruzado</translation>
     </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="35"/>
+        <source>Old film</source>
+        <translation>Película antigua</translation>
+    </message>
 </context>
 <context>
     <name>FiltersDlg</name>
@@ -1698,6 +1703,54 @@
         <location filename="core/vfx/gltitle.cpp" line="32"/>
         <source>Disappearance:</source>
         <translation>Desaparición:</translation>
+    </message>
+</context>
+<context>
+    <name>GLOldFilm</name>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="30"/>
+        <source>Faded colors:</source>
+        <translation>Colores desvaídos:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="31"/>
+        <source>Sepia:</source>
+        <translation>Sepia:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="32"/>
+        <source>Grain:</source>
+        <translation>Grano:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="33"/>
+        <source>Scratches:</source>
+        <translation>Arañazos:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="34"/>
+        <source>Dust:</source>
+        <translation>Polvo:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="35"/>
+        <source>Flicker:</source>
+        <translation>Parpadeo:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="36"/>
+        <source>Jumping picture:</source>
+        <translation>Imagen que salta:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="37"/>
+        <source>Dark corners:</source>
+        <translation>Esquinas oscuras:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="38"/>
+        <source>Film speed (images per second):</source>
+        <translation>Velocidad de la película (imágenes por segundo):</translation>
     </message>
 </context>
 <context>

@@ -44,6 +44,7 @@
 #include "vfx/glcurves.h"
 #include "vfx/glchromakey.h"
 #include "vfx/glvignette.h"
+#include "vfx/gloldfilm.h"
 #include "vfx/glwater.h"
 #include "vfx/glwhitebalance.h"
 #include "vfx/gltest.h"

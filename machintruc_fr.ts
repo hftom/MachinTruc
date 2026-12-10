@@ -660,6 +660,11 @@
         <source>Cross zoom</source>
         <translation>Zoom croisé</translation>
     </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="35"/>
+        <source>Old film</source>
+        <translation>Vieux film</translation>
+    </message>
 </context>
 <context>
     <name>FiltersDlg</name>
@@ -1731,6 +1736,54 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <location filename="core/vfx/gltitle.cpp" line="32"/>
         <source>Disappearance:</source>
         <translation>Disparition :</translation>
+    </message>
+</context>
+<context>
+    <name>GLOldFilm</name>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="30"/>
+        <source>Faded colors:</source>
+        <translation>Couleurs passées :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="31"/>
+        <source>Sepia:</source>
+        <translation>Sépia :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="32"/>
+        <source>Grain:</source>
+        <translation>Grain :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="33"/>
+        <source>Scratches:</source>
+        <translation>Rayures :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="34"/>
+        <source>Dust:</source>
+        <translation>Poussière :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="35"/>
+        <source>Flicker:</source>
+        <translation>Scintillement :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="36"/>
+        <source>Jumping picture:</source>
+        <translation>Image qui saute :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="37"/>
+        <source>Dark corners:</source>
+        <translation>Coins sombres :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gloldfilm.cpp" line="38"/>
+        <source>Film speed (images per second):</source>
+        <translation>Vitesse du film (images par seconde) :</translation>
     </message>
 </context>
 <context>

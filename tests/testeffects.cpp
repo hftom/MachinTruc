@@ -1100,3 +1100,58 @@ void TestEffects::everyDemonstrationShowsSomething()
 	// all but the stabilization, the custom shader and the chroma key
 	QCOMPARE( shown, fc->videoFilters.count() - 3 );
 }
+
+
+
+void TestEffects::oldFilm()
+{
+	QImage photo = QImage( DEMOPICTURE ).scaled( W, H ).convertToFormat( QImage::Format_ARGB32 );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QSharedPointer<Filter> f = fc->createVideoFilter( "GLOldFilm" );
+	QVERIFY( !f.isNull() );
+	f->setLength( 5 * MICROSECOND );
+	// with nothing asked, the picture is left as it is
+	for ( const char *id : { "desaturate", "sepia", "grain", "scratches", "dust", "flicker", "jitter", "vignette" } )
+		set( *f, id, 0.0 );
+	QVERIFY( maxDifference( renderOnce( f, photo, MICROSECOND ), photo ) <= 3 );
+	// the look
+	set( *f, "desaturate", 0.4 );
+	set( *f, "sepia", 0.6 );
+	set( *f, "grain", 0.5 );
+	set( *f, "scratches", 0.5 );
+	set( *f, "dust", 0.5 );
+	set( *f, "flicker", 0.4 );
+	set( *f, "jitter", 0.3 );
+	set( *f, "vignette", 0.5 );
+	QImage a = renderOnce( f, photo, MICROSECOND ), b = renderOnce( f, photo, 1.4 * MICROSECOND ), c = renderOnce( f, photo, 2 * MICROSECOND );
+	QVERIFY( maxDifference( a, photo ) > 30 );
+	// the defects change from one image of the film to the next, not between two images of the video of the same one
+	QVERIFY( maxDifference( a, c ) > 10 );
+	QVERIFY( maxDifference( a, renderOnce( f, photo, MICROSECOND ) ) == 0 );
+	// the sepia is there: the red goes above the blue in the middle of the picture
+	QRgb px = a.pixel( W / 2, H / 2 );
+	QVERIFY( qRed( px ) > qBlue( px ) );
+	// the dust and the scratches are still there after hours of film
+	for ( const char *id : { "desaturate", "sepia", "grain", "flicker", "jitter", "vignette", "scratches" } )
+		set( *f, id, 0.0 );
+	set( *f, "dust", 1.0 );
+	for ( double start : { 1.0, 600.0, 3600.0, 36000.0 } ) {
+		int changed = 0;
+		for ( int i = 0; i < 12; ++i ) {
+			QImage d = renderOnce( f, photo, ( start + i * 0.37 ) * MICROSECOND );
+			for ( int y = 0; y < H; ++y ) {
+				for ( int x = 0; x < W; ++x ) {
+					if ( qAbs( qGray( d.pixel( x, y ) ) - qGray( photo.pixel( x, y ) ) ) > 20 )
+						++changed;
+				}
+			}
+		}
+		QVERIFY2( changed > 100, qPrintable( QString( "dust at %1 s: %2" ).arg( start ).arg( changed ) ) );
+	}
+	const char *dir = getenv( "MIRES_DIR" );
+	if ( dir ) {
+		a.save( QString( "%1/OldFilm_0.png" ).arg( dir ) );
+		b.save( QString( "%1/OldFilm_1.png" ).arg( dir ) );
+		c.save( QString( "%1/OldFilm_2.png" ).arg( dir ) );
+	}
+}

@@ -72,6 +72,7 @@
     <file>shaders/movit_background.frag</file>
     <file>shaders/movit_flip.frag</file>
     <file>shaders/noise.frag</file>
+    <file>shaders/old_film.frag</file>
     <file>shaders/optical_fiber_input.frag</file>
     <file>shaders/orientation.frag</file>
     <file>shaders/pixelize.frag</file>
@@ -191,6 +192,7 @@
     <file>icons/fx/GLTitle.png</file>
     <file>icons/fx/GLVideoText.png</file>
     <file>icons/fx/GLVignette.png</file>
+    <file>icons/fx/GLOldFilm.png</file>
     <file>icons/fx/GLWater.png</file>
     <file>icons/fx/GLWhiteBalance.png</file>
     <file>icons/colors.png</file>

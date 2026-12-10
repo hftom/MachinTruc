@@ -14,6 +14,7 @@ private slots:
 	void init();
 	void everyVideoFilterRenders();
 	void everyDemonstrationShowsSomething();
+	void oldFilm();
 	void everySoundDemonstrationHasItsFiles();
 	void wipeStartsAndEndsOnThePictures();
 	void resizeIsThereForAPictureTallerThanTheProject();
