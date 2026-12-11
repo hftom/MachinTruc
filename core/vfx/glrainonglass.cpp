@@ -67,15 +67,15 @@ void MyRainOnGlassEffect::rewrite_graph( EffectChain *graph, Node *self )
 
 GLRainOnGlass::GLRainOnGlass( QString id, QString name ) : GLFilter( id, name )
 {
-	amount = addParameter( "amount", tr("Rain:"), Parameter::PDOUBLE, 0.6, 0.0, 1.0, true );
-	dropsize = addParameter( "dropsize", tr("Size of the drops:"), Parameter::PDOUBLE, 1.0, 0.5, 2.0, true );
+	amount = addParameter( "amount", tr("Rain:"), Parameter::PDOUBLE, 1.0, 0.0, 1.0, true );
+	dropsize = addParameter( "dropsize", tr("Size of the drops:"), Parameter::PDOUBLE, 0.6, 0.5, 2.0, true );
 	speed = addParameter( "speed", tr("Speed:"), Parameter::PDOUBLE, 1.0, 0.0, 3.0, true );
 	fallspeed = addParameter( "fallspeed", tr("Speed of the falls:"), Parameter::PDOUBLE, 1.0, 0.2, 3.0, true );
 	runs = addParameter( "runs", tr("Drops falling without stopping:"), Parameter::PDOUBLE, 0.3, 0.0, 1.0, true );
-	fog = addParameter( "fog", tr("Fog:"), Parameter::PDOUBLE, 0.7, 0.0, 2.0, true );
+	fog = addParameter( "fog", tr("Fog:"), Parameter::PDOUBLE, 0.3, 0.0, 2.0, true );
 	refraction = addParameter( "refraction", tr("Refraction:"), Parameter::PDOUBLE, 0.6, 0.0, 1.0, true );
-	trails = addParameter( "trails", tr("Trails:"), Parameter::PDOUBLE, 0.6, 0.0, 1.0, true );
-	droplets = addParameter( "droplets", tr("Fine droplets:"), Parameter::PDOUBLE, 0.3, 0.0, 1.0, true );
+	trails = addParameter( "trails", tr("Trails:"), Parameter::PDOUBLE, 1.0, 0.0, 1.0, true );
+	droplets = addParameter( "droplets", tr("Fine droplets:"), Parameter::PDOUBLE, 1.0, 0.0, 1.0, true );
 	tint = addParameter( "tint", tr("Cold tint:"), Parameter::PDOUBLE, 0.15, 0.0, 1.0, true );
 }
 
