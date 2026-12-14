@@ -707,6 +707,13 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 	QAction *speedAction = menu.addAction( tr("Clip speed") );
 	Cut before, after;
 	bool hasBefore = cutBefore( cv, before ), hasAfter = cutAfter( cv, after );
+	// several clips selected which follow each other: all their cuts at once
+	QList<Cut> joined;
+	if ( selectedClips().count() >= 2 )
+		joined = cutsToJoin();
+	QAction *transitionSelected = NULL;
+	if ( joined.count() > 1 )
+		transitionSelected = menu.addAction( tr("Transitions between the selected clips...") );
 	QAction *transitionStart = menu.addAction( tr("Transition with the previous clip...") );
 	transitionStart->setEnabled( hasBefore );
 	QAction *transitionEnd = menu.addAction( tr("Transition with the next clip...") );
@@ -735,6 +742,11 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 		bool video = action == mutePicture;
 		bool mute = !(video ? pictureCut : soundCut);
 		QTimer::singleShot( 0, this, [this, chosen, video, mute](){ muteClips( chosen, video, mute ); } );
+		return;
+	}
+	if ( transitionSelected && action == transitionSelected ) {
+		// later: the clip is still handling the click
+		QTimer::singleShot( 0, this, [this, joined](){ addTransitionAt( joined ); } );
 		return;
 	}
 	if ( action == transitionStart || action == transitionEnd ) {
@@ -3447,7 +3459,7 @@ QList<Timeline::Cut> Timeline::cutsToJoin()
 
 
 
-int Timeline::addTransitions( const QList<Cut> &cuts, double length, const QString &video, const QString &audio, QString &problem )
+int Timeline::addTransitions( const QList<Cut> &cuts, double length, const QString &video, const QString &audio, QString &problem, bool overlap, bool allTracks )
 {
 	const double frame = scene->getProfile().getVideoFrameDuration();
 	// an overlap of 2 frames at least is a transition
@@ -3478,18 +3490,42 @@ int Timeline::addTransitions( const QList<Cut> &cuts, double length, const QStri
 	};
 
 	// what each cut can have, before anything is changed
-	struct Plan { Cut cut; double da, db; };
+	struct Plan { Cut cut; double da, db, shift; };
 	QList<Plan> plans;
 	bool shortened = false;
 	foreach ( const Cut &cut, cuts ) {
 		Clip *a = cut.a, *b = cut.b;
 		Plan plan;
 		plan.cut = cut;
-		plan.da = plan.db = 0;
+		plan.da = plan.db = plan.shift = 0;
 		// the transition is there already: its length changes, around the same middle
 		double current = b->getTransition() ? b->getTransition()->length() : 0;
 		double delta = wanted - current;
-		if ( delta >= frame / 2 ) {
+		if ( overlap ) {
+			// the overlap cannot be longer than what the two clips have of their own, apart from their other transitions
+			Transition *tail = scene->getTailTransition( b, cut.track );
+			double room = qMin( a->length() - ( a->getTransition() && a->getTransition() != b->getTransition() ? a->getTransition()->length() : 0 ),
+				b->length() - ( tail ? tail->length() : 0 ) ) - frame;
+			double target = qMin( wanted, floor( qMax( room, 0.0 ) / frame ) * frame );
+			if ( target < least - frame / 4 ) {
+				problem = tr("The clips are too short for a transition of that length.");
+				continue;
+			}
+			if ( target < wanted - frame / 4 )
+				shortened = true;
+			delta = target - current;
+			plan.shift = qAbs( delta ) >= frame / 2 ? -delta : 0;
+			if ( plan.shift != 0 ) {
+				double np = b->position() + plan.shift, wantedPos = np;
+				bool can = allTracks ? scene->canMoveAllTracks( b, cut.track, np ) : scene->canMoveMulti( b, b->length(), np, cut.track );
+				// the clips of the other tracks cannot go as far: the overlap would not be the one asked
+				if ( !can || qAbs( np - wantedPos ) > frame / 4 ) {
+					problem = allTracks ? tr("The clips of the other tracks cannot be moved earlier by as much.") : tr("The clips which follow cannot be moved earlier here.");
+					continue;
+				}
+			}
+		}
+		else if ( delta >= frame / 2 ) {
 			// longer: the media beyond the cut, on each side
 			double handleA = qMax( 0.0, scene->maxLength( a, false ) - a->length() );
 			double handleB = qMax( 0.0, scene->maxLength( b, true ) - b->length() );
@@ -3538,6 +3574,37 @@ int Timeline::addTransitions( const QList<Cut> &cuts, double length, const QStri
 		if ( !cva || !cvb )
 			continue;
 		bool changed = false;
+		if ( plan.shift != 0 ) {
+			// b and what follows it on the track move together: the overlap is made, or changed, by the move
+			double np = b->position() + plan.shift;
+			if ( allTracks ? scene->canMoveAllTracks( b, plan.cut.track, np ) : scene->canMoveMulti( b, b->length(), np, plan.cut.track ) ) {
+				open();
+				// the first clip of each track from the start of b, or only b and what follows it on its track
+				QList<Clip*> firsts;
+				if ( allTracks )
+					firsts = scene->firstClipsFrom( b->position() );
+				else {
+					for ( int t = 0; t < scene->tracks.count(); ++t )
+						firsts.append( t == plan.cut.track ? b : NULL );
+				}
+				double delta = np - b->position();
+				for ( int t = 0; t < firsts.count(); ++t ) {
+					Clip *c = firsts[t];
+					if ( !c )
+						continue;
+					double oldPos = c->position();
+					Transition *oldTrans = c->getTransition() ? new Transition( c->getTransition() ) : NULL;
+					scene->moveMulti( c, t, oldPos + delta );
+					undoStack->push( new UndoClipMove( this, c, true, t, t, oldPos, c->position(), oldTrans, c->getTransition(), NULL, NULL, true ) );
+					delete oldTrans;
+					Track *track = scene->tracks.at( t );
+					for ( int i = track->indexOf( c ); i >= 0 && i < track->clipCount(); ++i )
+						syncClipView( track->clipAt( i ), t );
+				}
+				updateAfterEdit( true, true );
+				changed = true;
+			}
+		}
 		if ( plan.db != 0 || plan.da != 0 ) {
 			// the first side changed what is around: each side is checked again, it can refuse now, then the other one alone makes it
 			double db = fitB( b, plan.cut.track, plan.db );
@@ -3617,7 +3684,7 @@ void Timeline::addTransitionAt( const QList<Cut> &cuts )
 	if ( dialog.exec() != QDialog::Accepted )
 		return;
 	QString problem;
-	int made = addTransitions( cuts, dialog.length(), dialog.videoName(), dialog.audioName(), problem );
+	int made = addTransitions( cuts, dialog.length(), dialog.videoName(), dialog.audioName(), problem, dialog.overlap(), dialog.allTracks() );
 	QString done = tr("%n transition(s) set", "", made);
 	if ( made )
 		topParent->showInfo( problem.isEmpty() ? done : done + " - " + problem );

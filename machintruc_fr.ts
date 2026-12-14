@@ -4273,6 +4273,26 @@ Voulez-vous le remplacer ?</translation>
         <source>Unmute picture of the track</source>
         <translation>Rétablir l&apos;image de la piste</translation>
     </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>The clips are too short for a transition of that length.</source>
+        <translation>Les clips sont trop courts pour une transition de cette durée.</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>The clips which follow cannot be moved earlier here.</source>
+        <translation>Les clips qui suivent ne peuvent pas avancer ici.</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>The clips of the other tracks cannot be moved earlier by as much.</source>
+        <translation>Les clips des autres pistes ne peuvent pas avancer d'autant.</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>Transitions between the selected clips...</source>
+        <translation>Transitions entre les clips sélectionnés...</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -5087,6 +5107,41 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
         <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
         <source>Change the transition</source>
         <translation>Modifier la transition</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Lengthen the clips</source>
+        <translation>Allonger les clips</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Overlap the clips</source>
+        <translation>Faire chevaucher les clips</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Uses the media which the clips have beyond the cut: the length of the timeline does not change.</source>
+        <translation>Utilise le média que les clips ont au-delà de la coupure : la durée du montage ne change pas.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>The clips which follow on the track move earlier: the timeline gets shorter.</source>
+        <translation>Les clips qui suivent sur la piste avancent : le montage devient plus court.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Made by:</source>
+        <translation>Créée en :</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>Move the clips of all the tracks</source>
+        <translation>Déplacer les clips de toutes les pistes</translation>
+    </message>
+    <message>
+        <location filename="app/gui/addtransitiondialog.cpp" line="1"/>
+        <source>What follows on the other tracks moves earlier too, so that they stay in step.</source>
+        <translation>Ce qui suit sur les autres pistes avance aussi, pour rester en phase.</translation>
     </message>
 </context>
 <context>

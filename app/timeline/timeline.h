@@ -224,7 +224,11 @@ public:
 	QList<Cut> cutsToJoin();
 	// Makes the transitions, centered on the cuts, with the media which the clips have beyond their cuts, so that the length of the
 	// timeline does not change: one step of the history. Returns how many are made; problem tells what could not be done.
-	int addTransitions( const QList<Cut> &cuts, double length, const QString &video, const QString &audio, QString &problem );
+	// With overlap, the clips are not made longer: the second one of each cut, and those which follow it on the track, move
+	// earlier so that the two clips overlap, and the timeline gets shorter. With allTracks, what comes after on the other
+	// tracks moves with them.
+	int addTransitions( const QList<Cut> &cuts, double length, const QString &video, const QString &audio, QString &problem, bool overlap = false,
+		bool allTracks = false );
 	// the command: asks what the transition is made of, then makes it
 	void addTransition();
 	void addTransitionAt( const QList<Cut> &cuts );

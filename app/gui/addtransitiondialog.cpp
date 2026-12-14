@@ -53,6 +53,19 @@ AddTransitionDialog::AddTransitionDialog( QWidget *parent, int cuts ) : QDialog(
 	form->addRow( tr("Picture:"), videoCombo );
 	form->addRow( tr("Sound:"), audioCombo );
 	form->addRow( tr("Length:"), lengthSpin );
+	methodCombo = new QComboBox();
+	methodCombo->addItem( tr("Lengthen the clips") );
+	methodCombo->addItem( tr("Overlap the clips") );
+	methodCombo->setItemData( 0, tr("Uses the media which the clips have beyond the cut: the length of the timeline does not change."), Qt::ToolTipRole );
+	methodCombo->setItemData( 1, tr("The clips which follow on the track move earlier: the timeline gets shorter."), Qt::ToolTipRole );
+	methodCombo->setCurrentIndex( config.value( "transition/overlap", false ).toBool() ? 1 : 0 );
+	form->addRow( tr("Made by:"), methodCombo );
+	allTracksCheck = new QCheckBox( tr("Move the clips of all the tracks") );
+	allTracksCheck->setToolTip( tr("What follows on the other tracks moves earlier too, so that they stay in step.") );
+	allTracksCheck->setChecked( config.value( "transition/allTracks", false ).toBool() );
+	allTracksCheck->setEnabled( methodCombo->currentIndex() == 1 );
+	connect( methodCombo, QOverload<int>::of( &QComboBox::currentIndexChanged ), allTracksCheck, [this]( int i ) { allTracksCheck->setEnabled( i == 1 ); } );
+	form->addRow( QString(), allTracksCheck );
 	box->addLayout( form );
 
 	remember = new QCheckBox( tr("Keep these choices for the next ones") );
@@ -91,6 +104,8 @@ void AddTransitionDialog::accept()
 		if ( audioCombo->currentIndex() >= 0 && audioCombo->currentIndex() < fc->audioTransitions.count() )
 			config.setValue( "transition/audio", fc->audioTransitions.at( audioCombo->currentIndex() ).identifier );
 		config.setValue( "transition/seconds", lengthSpin->value() );
+		config.setValue( "transition/overlap", overlap() );
+		config.setValue( "transition/allTracks", allTracksCheck->isChecked() );
 	}
 	QDialog::accept();
 }

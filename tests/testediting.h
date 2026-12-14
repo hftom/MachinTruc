@@ -36,6 +36,11 @@ private slots:
 	void splitDuringTheZoomAnimationIsAtThePlayhead();
 	void addTransitionOnACut();
 	void addTransitionAlreadyAsAskedChangesNothing();
+	void addTransitionByOverlap();
+	void addTransitionByOverlapOnAllTracks();
+	void addTransitionsByOverlapOfASelection();
+	void overlapTransitionsOfShortClipsInARow();
+	void transitionsOfClipsSelectedByARectangle();
 	void addTransitionWithoutMuchMedia();
 	void addTransitionsOfASelectionOrAtThePlayhead();
 	void soundAndPictureCanBeCut();

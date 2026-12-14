@@ -536,6 +536,170 @@ void TestEditing::addTransitionOnACut()
 
 
 // what is asked is already so: nothing is changed, counted or left in the history
+void TestEditing::addTransitionByOverlap()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	QUndoStack *stack = get()->undoGroup.activeStack();
+	Timeline::Cut cut;
+	QVERIFY( timeline->cutAfter( view( t.a ), cut ) );
+	double lengthA = t.a->length(), lengthB = t.b->length(), startB = t.b->position(), startC = t.c->position();
+	QString problem;
+	int index = stack->index();
+	// not made longer: b and what follows it move earlier by the length of the transition
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 2 * SECONDS, "", "", problem, true ), 1 );
+	QVERIFY( t.b->getTransition() );
+	QCOMPARE( t.b->getTransition()->length(), 2 * SECONDS );
+	QCOMPARE( t.a->length(), lengthA );
+	QCOMPARE( t.b->length(), lengthB );
+	QCOMPARE( t.b->position(), startB - 2 * SECONDS );
+	QCOMPARE( t.c->position(), startC - 2 * SECONDS );
+	QCOMPARE( stack->index(), index + 1 );
+	QVERIFY( viewsAgree() );
+	// longer: the followers move earlier again
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 3 * SECONDS, "", "", problem, true ), 1 );
+	QCOMPARE( t.b->getTransition()->length(), 3 * SECONDS );
+	QCOMPARE( t.b->position(), startB - 3 * SECONDS );
+	QCOMPARE( t.c->position(), startC - 3 * SECONDS );
+	undo();
+	QCOMPARE( t.b->getTransition()->length(), 2 * SECONDS );
+	QCOMPARE( t.c->position(), startC - 2 * SECONDS );
+	undo();
+	QVERIFY( !t.b->getTransition() );
+	QCOMPARE( t.b->position(), startB );
+	QCOMPARE( t.c->position(), startC );
+	QVERIFY( viewsAgree() );
+	// too long for the clips: shortened, with a word about it
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 100 * SECONDS, "", "", problem, true ), 1 );
+	QVERIFY( !problem.isEmpty() );
+	QVERIFY( t.b->getTransition()->length() < lengthA );
+}
+
+
+
+void TestEditing::addTransitionByOverlapOnAllTracks()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	// a clip of another track, after the cut
+	Source *more = addSource( "more", 300 );
+	Clip *x = addClip( more, 1, 45, 10, 50 );
+	double startX = x->position(), startB = t.b->position(), startC = t.c->position();
+	Timeline::Cut cut;
+	QVERIFY( timeline->cutAfter( view( t.a ), cut ) );
+	QString problem;
+	// the track of the cut alone: the other one stays
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 2 * SECONDS, "", "", problem, true, false ), 1 );
+	QCOMPARE( t.c->position(), startC - 2 * SECONDS );
+	QCOMPARE( x->position(), startX );
+	undo();
+	// all of them
+	QCOMPARE( timeline->addTransitions( QList<Timeline::Cut>() << cut, 2 * SECONDS, "", "", problem, true, true ), 1 );
+	QCOMPARE( t.b->position(), startB - 2 * SECONDS );
+	QCOMPARE( t.c->position(), startC - 2 * SECONDS );
+	QCOMPARE( x->position(), startX - 2 * SECONDS );
+	QVERIFY( viewsAgree() );
+	// one step
+	undo();
+	QCOMPARE( x->position(), startX );
+	QCOMPARE( t.b->position(), startB );
+	QVERIFY( !t.b->getTransition() );
+	QVERIFY( viewsAgree() );
+}
+
+
+
+void TestEditing::addTransitionsByOverlapOfASelection()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	Source *more = addSource( "more", 300 );
+	Clip *x = addClip( more, 1, 25, 10, 50 );
+	Clip *y = addClip( more, 1, 35, 10, 50 );
+	Clip *z = addClip( more, 1, 45, 10, 50 );
+	placeAt( 0 );
+	select( x );
+	select( y, true );
+	select( z, true );
+	QList<Timeline::Cut> cuts = timeline->cutsToJoin();
+	// three clips which follow each other: a transition on each of the two cuts, none at the two ends
+	QCOMPARE( cuts.count(), 2 );
+	QString problem;
+	QCOMPARE( timeline->addTransitions( cuts, 2 * SECONDS, "", "", problem, true ), 2 );
+	QVERIFY( !x->getTransition() );
+	QVERIFY( y->getTransition() && z->getTransition() );
+	QCOMPARE( x->position(), 25 * SECONDS );
+	QCOMPARE( y->position(), 33 * SECONDS );
+	QCOMPARE( z->position(), 41 * SECONDS );
+	QVERIFY( viewsAgree() );
+	undo();
+	QCOMPARE( y->position(), 35 * SECONDS );
+	QCOMPARE( z->position(), 45 * SECONDS );
+	QVERIFY( !y->getTransition() && !z->getTransition() );
+}
+
+
+
+void TestEditing::overlapTransitionsOfShortClipsInARow()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	Source *more = addSource( "more", 300 );
+	// 3 s each: a transition of 2 s on both cuts of the one in the middle would overlap itself
+	Clip *x = addClip( more, 1, 25, 3, 50 );
+	Clip *y = addClip( more, 1, 28, 3, 50 );
+	Clip *z = addClip( more, 1, 31, 3, 50 );
+	Clip *w = addClip( more, 1, 34, 3, 50 );
+	placeAt( 0 );
+	// in the reverse order of the cuts, as a rubber band may select them
+	select( w );
+	select( z, true );
+	select( y, true );
+	select( x, true );
+	QList<Timeline::Cut> cuts = timeline->cutsToJoin();
+	QCOMPARE( cuts.count(), 3 );
+	QString problem;
+	QCOMPARE( timeline->addTransitions( cuts, 2 * SECONDS, "", "", problem, true ), 3 );
+	QVERIFY( y->getTransition() && z->getTransition() && w->getTransition() );
+	QVERIFY( viewsAgree() );
+	// the transitions of one clip do not overlap each other
+	QVERIFY( y->getTransition()->length() + z->getTransition()->length() <= y->length() );
+	QVERIFY( z->getTransition()->length() + w->getTransition()->length() <= z->length() );
+	undo();
+	QVERIFY( !y->getTransition() && !z->getTransition() && !w->getTransition() );
+	QCOMPARE( w->position(), 34 * SECONDS );
+}
+
+
+
+void TestEditing::transitionsOfClipsSelectedByARectangle()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	Source *more = addSource( "more", 300 );
+	Clip *x = addClip( more, 1, 25, 3, 50 );
+	addClip( more, 1, 28, 3, 50 );
+	addClip( more, 1, 31, 3, 50 );
+	addClip( more, 1, 34, 3, 50 );
+	placeAt( 65 );
+	QRectF track = timeline->tracks[1]->sceneBoundingRect();
+	double zoom = timeline->zoom;
+	// a rectangle over the four clips
+	timeline->trackSelectWindow( QPointF( 24 * SECONDS / zoom, track.top() + 1 ) );
+	timeline->trackSelectWindowMove( QPointF( 38 * SECONDS / zoom, track.bottom() - 1 ) );
+	timeline->trackSelectWindowRelease( false );
+	int clips = 0;
+	foreach ( AbstractViewItem *av, timeline->selectedItems ) {
+		if ( av->data( DATAITEMTYPE ).toInt() == TYPECLIP )
+			++clips;
+	}
+	// the four, and the clip which is before them on the track and touches the first one
+	QCOMPARE( clips, 5 );
+	QCOMPARE( timeline->cutsToJoin().count(), 4 );
+}
+
+
+
 void TestEditing::addTransitionAlreadyAsAskedChangesNothing()
 {
 	Clips t;
@@ -973,8 +1137,6 @@ void TestEditing::anApplicationDragShowsWhatIsAccepted()
 	QString before = b->getTransition()->getVideoFilter()->getIdentifier();
 	QString wanted = before == "GLPush" ? "GLCover" : "GLPush";
 	QGraphicsView *gv = get()->timelineView;
-	get()->show();
-	QApplication::processEvents();
 
 	QMimeData *mime = new QMimeData();
 	mime->setData( MIMETYPETRANSITIONVIDEO, wanted.toLatin1() );
