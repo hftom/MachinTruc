@@ -4334,6 +4334,14 @@ Gracias por vernos</translation>
         <source>Click to see it, drag it onto the transition of a cut of the timeline.</source>
         <translation>Un clic la muestra; arrástrala sobre la transición de un corte del montaje.</translation>
     </message>
+    <message numerus="yes">
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>The settings apply to this effect on the %n selected clip(s).</source>
+        <translation>
+            <numerusform>Los ajustes se aplican a este efecto en el clip seleccionado.</numerusform>
+            <numerusform>Los ajustes se aplican a este efecto en los %n clips seleccionados.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>TopWindow</name>
@@ -5150,10 +5158,10 @@ La luz roja sobre una barra: los picos han llegado al límite. Haga clic para ap
     <name>UndoEffectParams</name>
     <message numerus="yes">
         <location filename="app/timeline/undoeffectparams.h" line="1"/>
-        <source>%1 value of %n transition(s)</source>
+        <source>%1 value, %n clip(s)</source>
         <translation>
-            <numerusform>Valor de %1 para %n transición</numerusform>
-            <numerusform>Valor de %1 para %n transiciones</numerusform>
+            <numerusform>Valor de %1, %n clip</numerusform>
+            <numerusform>Valor de %1, %n clips</numerusform>
         </translation>
     </message>
 </context>

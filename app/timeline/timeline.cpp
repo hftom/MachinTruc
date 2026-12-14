@@ -3279,30 +3279,93 @@ QList<Clip*> Timeline::selectedTransitionClips()
 
 
 
-void Timeline::paramUndoCommand(QSharedPointer<Filter> f, Parameter *p, QVariant oldValue, QVariant newValue)
+QList< QSharedPointer<Filter> > Timeline::filtersSharingSettings( QSharedPointer<Filter> f )
 {
-	// The setting of the transition of a clip which is selected with others: the same setting of their transitions of the same type
-	QList<Clip*> clips = selectedTransitionClips();
+	QList< QSharedPointer<Filter> > list;
+	list << f;
+	QList<Clip*> clips = selectedClips();
+	if ( clips.count() < 2 )
+		return list;
+	// which clip it belongs to, and as what
+	enum Kind { NONE, TRANSITIONVIDEO, TRANSITIONAUDIO, EFFECTVIDEO, EFFECTAUDIO } kind = NONE;
 	Clip *owner = NULL;
-	bool video = true;
+	int occurrence = 0;
 	foreach ( Clip *c, clips ) {
 		Transition *t = c->getTransition();
-		if ( t->getVideoFilter().data() == f.data() || t->getAudioFilter().data() == f.data() ) {
+		if ( t && t->getVideoFilter().data() == f.data() )
+			kind = TRANSITIONVIDEO;
+		else if ( t && t->getAudioFilter().data() == f.data() )
+			kind = TRANSITIONAUDIO;
+		else {
+			// the n-th effect of this type of the clip
+			int n = 0;
+			for ( int k = 0; k < c->videoFilters.count() && kind == NONE; ++k ) {
+				if ( c->videoFilters.at( k ).data() == f.data() ) {
+					kind = EFFECTVIDEO;
+					occurrence = n;
+				}
+				else if ( c->videoFilters.at( k )->getIdentifier() == f->getIdentifier() )
+					++n;
+			}
+			n = 0;
+			for ( int k = 0; k < c->audioFilters.count() && kind == NONE; ++k ) {
+				if ( c->audioFilters.at( k ).data() == f.data() ) {
+					kind = EFFECTAUDIO;
+					occurrence = n;
+				}
+				else if ( c->audioFilters.at( k )->getIdentifier() == f->getIdentifier() )
+					++n;
+			}
+		}
+		if ( kind != NONE ) {
 			owner = c;
-			video = t->getVideoFilter().data() == f.data();
 			break;
 		}
 	}
-	if ( owner && clips.count() > 1 && p->graph.keys.isEmpty() ) {
+	if ( !owner )
+		return list;
+	foreach ( Clip *c, clips ) {
+		if ( c == owner )
+			continue;
+		QSharedPointer<Filter> other;
+		if ( kind == TRANSITIONVIDEO && c->getTransition() )
+			other = c->getTransition()->getVideoFilter();
+		else if ( kind == TRANSITIONAUDIO && c->getTransition() )
+			other = c->getTransition()->getAudioFilter();
+		else if ( kind == EFFECTVIDEO || kind == EFFECTAUDIO ) {
+			int n = 0;
+			if ( kind == EFFECTVIDEO ) {
+				for ( int k = 0; k < c->videoFilters.count() && other.isNull(); ++k ) {
+					if ( c->videoFilters.at( k )->getIdentifier() == f->getIdentifier() && n++ == occurrence )
+						other = c->videoFilters.at( k );
+				}
+			}
+			else {
+				for ( int k = 0; k < c->audioFilters.count() && other.isNull(); ++k ) {
+					if ( c->audioFilters.at( k )->getIdentifier() == f->getIdentifier() && n++ == occurrence )
+						other = c->audioFilters.at( k );
+				}
+			}
+		}
+		if ( !other.isNull() && other.data() != f.data() && other->getIdentifier() == f->getIdentifier() )
+			list << other;
+	}
+	return list;
+}
+
+
+
+void Timeline::paramUndoCommand(QSharedPointer<Filter> f, Parameter *p, QVariant oldValue, QVariant newValue)
+{
+	// The setting of a transition or of an effect of a clip which is selected with others: the same setting of the same one of the others
+	QList< QSharedPointer<Filter> > filters = filtersSharingSettings( f );
+	bool simple = p->type != Parameter::PSHADEREDIT && p->type != Parameter::PSTATUS && p->type != Parameter::PANALYSIS;
+	if ( filters.count() > 1 && simple && p->graph.keys.isEmpty() ) {
 		QList<UndoEffectParams::Change> changes;
 		UndoEffectParams::Change first = { f, p, oldValue, newValue };
 		changes.append( first );
-		foreach ( Clip *c, clips ) {
-			if ( c == owner )
-				continue;
-			QSharedPointer<Filter> other = video ? c->getTransition()->getVideoFilter().staticCast<Filter>()
-				: c->getTransition()->getAudioFilter().staticCast<Filter>();
-			if ( other.data() == f.data() || other->getIdentifier() != f->getIdentifier() )
+		foreach ( QSharedPointer<Filter> other, filters ) {
+			if ( other.data() == f.data() )
 				continue;
 			foreach ( Parameter *q, other->getParameters() ) {
 				if ( q->id != p->id || q->type != p->type || !q->graph.keys.isEmpty() || q->value == newValue )

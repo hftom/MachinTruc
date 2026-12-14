@@ -30,6 +30,7 @@ public slots:
 	void clipSelected( ClipViewItem *clip );
 	
 private:
+	int sharedWith( Clip *clip, QSharedPointer<Filter> f );
 	void buildTransitionsTab();
 	QWidget *transitionsTab;
 

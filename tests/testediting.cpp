@@ -756,6 +756,60 @@ void TestEditing::settingsOfTheSelectedTransitions()
 
 
 
+void TestEditing::settingsOfTheEffectsOfTheSelectedClips()
+{
+	Source *source = addSource( "s", 40 );
+	Clip *a = addClip( source, 0, 0, 5 );
+	Clip *b = addClip( source, 0, 5, 5 );
+	Clip *c = addClip( source, 0, 10, 5 );
+	Timeline *timeline = get()->timeline;
+	// a: saturation, then contrast; b: contrast, saturation; c: saturation only and not selected
+	for ( const char *id : { "GLSaturation", "GLContrast" } )
+		timeline->addFilter( view( a ), id );
+	for ( const char *id : { "GLContrast", "GLSaturation" } )
+		timeline->addFilter( view( b ), id );
+	timeline->addFilter( view( c ), "GLSaturation" );
+	auto find = [&]( Clip *clip, const char *id ) {
+		for ( int i = 0; i < clip->videoFilters.count(); ++i ) {
+			if ( clip->videoFilters.at( i )->getIdentifier() == id )
+				return clip->videoFilters.at( i ).staticCast<Filter>();
+		}
+		return QSharedPointer<Filter>();
+	};
+	auto first = []( QSharedPointer<Filter> f ) { return f->getParameters().first(); };
+	QSharedPointer<Filter> sa = find( a, "GLSaturation" ), sb = find( b, "GLSaturation" ), sc = find( c, "GLSaturation" );
+	QSharedPointer<Filter> ca = find( a, "GLContrast" ), cb = find( b, "GLContrast" );
+	QVERIFY( sa && sb && sc && ca && cb );
+	select( a );
+	select( b, true );
+	QCOMPARE( timeline->filtersSharingSettings( sa ).count(), 2 );
+	QVERIFY( timeline->filtersSharingSettings( sa ).contains( sb ) );
+	// only one selected: alone
+	select( c );
+	QCOMPARE( timeline->filtersSharingSettings( sc ).count(), 1 );
+	select( a );
+	select( b, true );
+	QUndoStack *stack = get()->undoGroup.activeStack();
+	int index = stack->index();
+	Parameter *pa = first( sa ), *pb = first( sb ), *pc = first( sc ), *qa = first( ca ), *qb = first( cb );
+	QVariant beforeContrast = qb->value, oldValue = pa->value;
+	QVariant wanted = pa->value.toDouble() + 0.25;
+	pa->value = wanted;
+	timeline->paramUndoCommand( sa, pa, oldValue, wanted );
+	// the same effect of the other one, not the other effect, nor the clip not selected
+	QCOMPARE( pb->value, wanted );
+	QCOMPARE( qb->value, beforeContrast );
+	QVERIFY( pc->value != wanted );
+	QCOMPARE( stack->index(), index + 1 );
+	QCOMPARE( timeline->selectedClips().count(), 2 );
+	undo();
+	QCOMPARE( pa->value, oldValue );
+	QCOMPARE( pb->value, oldValue );
+	Q_UNUSED( qa );
+}
+
+
+
 void TestEditing::addTransitionAlreadyAsAskedChangesNothing()
 {
 	Clips t;

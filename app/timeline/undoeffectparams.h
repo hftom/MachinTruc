@@ -18,7 +18,7 @@ public:
 	};
 
 	UndoEffectParams(Timeline *t, const QList<Change> &list) : timeline( t ), changes( list ), firstRedo( true ) {
-		setText(QObject::tr("%1 value of %n transition(s)", "", changes.count()).arg(changes.first().param->name));
+		setText(QObject::tr("%1 value, %n clip(s)", "", changes.count()).arg(changes.first().param->name));
 	}
 
 	void redo() {

@@ -4367,6 +4367,14 @@ Merci d&apos;avoir regardé</translation>
         <source>Click to see it, drag it onto the transition of a cut of the timeline.</source>
         <translation>Un clic la montre, glisse-la sur la transition d'une coupure du montage.</translation>
     </message>
+    <message numerus="yes">
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>The settings apply to this effect on the %n selected clip(s).</source>
+        <translation>
+            <numerusform>Les réglages s'appliquent à cet effet sur le clip sélectionné.</numerusform>
+            <numerusform>Les réglages s'appliquent à cet effet sur les %n clips sélectionnés.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>TopWindow</name>
@@ -5183,10 +5191,10 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
     <name>UndoEffectParams</name>
     <message numerus="yes">
         <location filename="app/timeline/undoeffectparams.h" line="1"/>
-        <source>%1 value of %n transition(s)</source>
+        <source>%1 value, %n clip(s)</source>
         <translation>
-            <numerusform>Valeur de %1 pour %n transition</numerusform>
-            <numerusform>Valeur de %1 pour %n transitions</numerusform>
+            <numerusform>Valeur de %1, %n clip</numerusform>
+            <numerusform>Valeur de %1, %n clips</numerusform>
         </translation>
     </message>
 </context>

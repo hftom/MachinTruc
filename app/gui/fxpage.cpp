@@ -3,6 +3,8 @@
 
 #include "engine/filtercollection.h"
 #include "gui/fxpage.h"
+#include "gui/selectionbanner.h"
+#include "timeline/timeline.h"
 #include "effectlistview.h"
 
 
@@ -148,6 +150,17 @@ void FxPage::clipSelected( ClipViewItem *clip )
 
 
 // emit updateFrame() to show/hide OVD
+// how many clips the settings of this effect of the clip go to: 1 if it is alone
+int FxPage::sharedWith( Clip *, QSharedPointer<Filter> f )
+{
+	ClipViewItem *item = videoGraph->getClip();
+	if ( !item || !item->scene() )
+		return 1;
+	return static_cast<Timeline*>( item->scene() )->filtersSharingSettings( f ).count();
+}
+
+
+
 void FxPage::videoFilterSelected( Clip *c, int index )
 {
 	emit currentFilterChanged( 0 );
@@ -172,8 +185,15 @@ void FxPage::videoFilterSelected( Clip *c, int index )
 	connect( fw, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)), this, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)) );
 	connect( fw, SIGNAL(reloadCurrentFilter()), videoGraph, SLOT(reloadCurrentFilter()) );
 	connect( this, SIGNAL(ovdValueChanged(ParameterWidget*)), fw, SLOT(ovdValueChanged(ParameterWidget*)) );
-	effectsWidgetLayout->addWidget( fw, 0, 1 );
-	effectsWidgetLayout->setRowStretch( 1, 1 );
+	int others = sharedWith( c, c->videoFilters.at( index ) );
+	if ( others > 1 ) {
+		QLabel *banner = newSelectionBanner();
+		banner->setText( tr("The settings apply to this effect on the %n selected clip(s).", "", others) );
+		banner->setHidden( false );
+		effectsWidgetLayout->addWidget( banner, 0, 1 );
+	}
+	effectsWidgetLayout->addWidget( fw, others > 1 ? 1 : 0, 1 );
+	effectsWidgetLayout->setRowStretch( 2, 1 );
 	videoEffectsWidget->setWidget( currentEffectsWidget );
 	
 	emit updateFrame();
@@ -200,8 +220,15 @@ void FxPage::audioFilterSelected( Clip *c, int index )
 	connect( fw, SIGNAL(updateFrame()), this, SIGNAL(updateFrame()) );
 	connect( fw, SIGNAL(editAnimation(FilterWidget*,ParameterWidget*,Parameter*)), this, SIGNAL(editAnimation(FilterWidget*,ParameterWidget*,Parameter*)) );
 	connect( fw, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)), this, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)) );
-	effectsWidgetLayoutAudio->addWidget( fw, 0, 1 );
-	effectsWidgetLayoutAudio->setRowStretch( 1, 1 );
+	int others = sharedWith( c, c->audioFilters.at( index ) );
+	if ( others > 1 ) {
+		QLabel *banner = newSelectionBanner();
+		banner->setText( tr("The settings apply to this effect on the %n selected clip(s).", "", others) );
+		banner->setHidden( false );
+		effectsWidgetLayoutAudio->addWidget( banner, 0, 1 );
+	}
+	effectsWidgetLayoutAudio->addWidget( fw, others > 1 ? 1 : 0, 1 );
+	effectsWidgetLayoutAudio->setRowStretch( 2, 1 );
 	audioEffectsWidget->setWidget( currentEffectsWidgetAudio );
 }
 

@@ -42,6 +42,7 @@ private slots:
 	void overlapTransitionsOfShortClipsInARow();
 	void transitionsOfClipsSelectedByARectangle();
 	void settingsOfTheSelectedTransitions();
+	void settingsOfTheEffectsOfTheSelectedClips();
 	void addTransitionWithoutMuchMedia();
 	void addTransitionsOfASelectionOrAtThePlayhead();
 	void soundAndPictureCanBeCut();

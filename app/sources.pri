@@ -62,6 +62,7 @@ HEADERS += \
 	$$PWD/gui/appconfig.h \
 	$$PWD/gui/shadercollection.h \
 	$$PWD/gui/vumeter.h \
+	$$PWD/gui/selectionbanner.h \
 	$$PWD/gui/appdrag.h \
 	$$PWD/gui/hintbar.h \
 	$$PWD/gui/scopes.h \

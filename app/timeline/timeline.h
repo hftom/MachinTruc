@@ -148,6 +148,9 @@ public:
 	QList<Clip*> selectedClips();
 	// those of them which have a transition
 	QList<Clip*> selectedTransitionClips();
+	// The filter, with those of the other selected clips which a setting made on it goes to as well: for a transition, the one of the same
+	// kind and type; for an effect, the same one of the clip (the second of its type goes to the second of the others).
+	QList< QSharedPointer<Filter> > filtersSharingSettings( QSharedPointer<Filter> f );
 	void trackSelectWindow( QPointF p );
 	void trackSelectWindowMove( QPointF p );
 	void trackSelectWindowRelease(bool extend);
