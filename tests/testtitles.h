@@ -9,6 +9,7 @@ private slots:
 	void everyPresetShowsUp();
 	void revealsEndOnTheFullTitle();
 	void typewriterCompletesOnTheLastFrame();
+	void flyingLettersComeFromTheEdges();
 	void creditsRollInAndOut();
 	void creditsOptionsChangeTheRows();
 	void creditsOptionsHoldUntilReset();

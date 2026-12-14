@@ -1655,6 +1655,16 @@
         <translation>Ligne par ligne</translation>
     </message>
     <message>
+        <location filename="core/vfx/gltitle.cpp" line="20"/>
+        <source>Flying letters</source>
+        <translation>Lettres en vol</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="22"/>
+        <source>Variation:</source>
+        <translation>Variation :</translation>
+    </message>
+    <message>
         <location filename="core/vfx/gltitle.cpp" line="21"/>
         <source>Credits (role : name, # heading, {options}):</source>
         <translation>Générique (rôle : nom, # titre, {options}) :</translation>
@@ -3227,6 +3237,11 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <location filename="app/gui/projectclipspage.cpp" line="69"/>
         <source>Typewriter</source>
         <translation>Machine à écrire</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="69"/>
+        <source>Flying letters</source>
+        <translation>Lettres en vol</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="69"/>

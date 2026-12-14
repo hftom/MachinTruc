@@ -303,7 +303,7 @@ void ProjectSourcesPage::populateTitles()
 {
 	QStringList names;
 	names << tr("Name with accent bar") << tr("Name in boxes") << tr("Underlined name") << tr("Centered title")
-		<< tr("Typewriter") << tr("Rolling credits") << tr("Subtitles (.srt)");
+		<< tr("Typewriter") << tr("Flying letters") << tr("Rolling credits") << tr("Subtitles (.srt)");
 	// a dragged title is identified by its row: it must stay the number of the preset
 	titlesListWidget->setSortingEnabled( false );
 	titlesListWidget->clear();

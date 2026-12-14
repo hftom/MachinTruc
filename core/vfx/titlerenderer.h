@@ -17,9 +17,9 @@ class TitleSpec
 public:
 	enum Style{ BAR, BOX, UNDERLINE, CENTERED, CREDITS, SUBTITLES, STYLECOUNT };
 	// how the letters of the first four styles appear
-	enum Reveal{ WHOLE, TYPEWRITER, LETTERS, WORDS, LINES };
+	enum Reveal{ WHOLE, TYPEWRITER, LETTERS, WORDS, LINES, FLYING };
 	// ready made titles, in the order of the titles tab
-	enum Preset{ PRESETBAR, PRESETBOX, PRESETUNDERLINE, PRESETCENTERED, PRESETTYPEWRITER, PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
+	enum Preset{ PRESETBAR, PRESETBOX, PRESETUNDERLINE, PRESETCENTERED, PRESETTYPEWRITER, PRESETFLYING, PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
 
 	TitleSpec();
 	// the settings of a ready made title
@@ -32,6 +32,8 @@ public:
 	double xOffset, yOffset;      // percent of the image
 	double inDuration, outDuration;  // seconds
 	int reveal;
+	// which way the flying letters come from, for titles with the same text
+	int seed;
 	// credits: one line per row, "role : name", "# heading"
 	QString credits;
 	// subtitles: what is shown at the moment

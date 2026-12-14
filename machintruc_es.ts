@@ -1655,6 +1655,16 @@
         <translation>Línea por línea</translation>
     </message>
     <message>
+        <location filename="core/vfx/gltitle.cpp" line="20"/>
+        <source>Flying letters</source>
+        <translation>Letras voladoras</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="22"/>
+        <source>Variation:</source>
+        <translation>Variación:</translation>
+    </message>
+    <message>
         <location filename="core/vfx/gltitle.cpp" line="21"/>
         <source>Credits (role : name, # heading, {options}):</source>
         <translation>Créditos (función : nombre, # título, {options}):</translation>
@@ -3194,6 +3204,11 @@
         <location filename="app/gui/projectclipspage.cpp" line="69"/>
         <source>Typewriter</source>
         <translation>Máquina de escribir</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="69"/>
+        <source>Flying letters</source>
+        <translation>Letras voladoras</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="69"/>

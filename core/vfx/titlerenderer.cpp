@@ -30,6 +30,7 @@ TitleSpec::TitleSpec()
 	inDuration( 0.8 ),
 	outDuration( 0.6 ),
 	reveal( WHOLE ),
+	seed( 0 ),
 	credits( QCoreApplication::translate( "TitleSpec", "# Cast\nThe journalist : First Last\nThe witness : First Last\n\n# Crew\nDirector : First Last\nCamera : First Last\nEditing : First Last\n\nThanks for watching" ) )
 {
 }
@@ -50,6 +51,7 @@ TitleSpec TitleSpec::preset( int number )
 			break;
 		case PRESETCENTERED:
 		case PRESETTYPEWRITER:
+		case PRESETFLYING:
 			s.style = CENTERED;
 			s.title = QCoreApplication::translate( "TitleSpec", "TITLE" );
 			s.subtitle = QCoreApplication::translate( "TitleSpec", "Subtitle" );
@@ -61,6 +63,11 @@ TitleSpec TitleSpec::preset( int number )
 				s.family = "Monospace";
 				s.inDuration = 2.0;
 				s.outDuration = 0.5;
+			}
+			else if ( number == PRESETFLYING ) {
+				s.reveal = FLYING;
+				s.inDuration = 2.2;
+				s.outDuration = 1.6;
 			}
 			break;
 		case PRESETCREDITS:
@@ -160,7 +167,7 @@ Line makeLine( const QString &text, const QString &family, double pixels, bool b
 	// where the parts begin and end
 	QVector<int> cuts;
 	cuts << 0;
-	if ( reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::LETTERS ) {
+	if ( reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::LETTERS || reveal == TitleSpec::FLYING ) {
 		// letters as seen, not the code units
 		QTextBoundaryFinder finder( QTextBoundaryFinder::Grapheme, text );
 		int pos;
@@ -213,11 +220,33 @@ void drawLine( QPainter &p, const Line &line, double x, double baseline, const Q
 	p.restore();
 }
 
+// a number between 0 and 1 which belongs to a letter and a use, always the same ones
+double chance( int rank, int use )
+{
+	quint32 h = quint32( rank + 1 ) * 374761393u + quint32( use ) * 668265263u;
+	h = ( h ^ ( h >> 13 ) ) * 1274126177u;
+	h ^= h >> 16;
+	h = ( h ^ ( h >> 15 ) ) * 2246822519u;
+	h ^= h >> 13;
+	return h / 4294967295.0;
+}
+
+// where a flying letter comes from: a point of the edge of the picture, in the direction it is given
+QPointF edgePoint( int rank, const QSizeF &frame, double margin )
+{
+	double angle = 2 * M_PI * chance( rank, 1 );
+	double dx = cos( angle ), dy = sin( angle );
+	double hw = frame.width() / 2 + margin, hh = frame.height() / 2 + margin;
+	double t = qMin( fabs( dx ) > 1e-9 ? hw / fabs( dx ) : 1e12, fabs( dy ) > 1e-9 ? hh / fabs( dy ) : 1e12 );
+	return QPointF( frame.width() / 2 + dx * t, frame.height() / 2 + dy * t );
+}
+
 // The letters, words or lines of the title appearing one after the other.
 // "progress" counts them from the first one of the title, "first" is the rank
-// of the first one of this line.
+// of the first one of this line. The flying letters need the size of the picture
+// (in square pixels) and the rank of the letter in the title.
 void drawUnits( QPainter &p, const Line &line, double x, double baseline, const QColor &color, double shadow,
-	int reveal, double progress, int first )
+	int reveal, double progress, int first, const QSizeF &frame = QSizeF(), int rank = 0 )
 {
 	for ( int i = 0; i < line.units.count(); ++i ) {
 		double shown = qBound( 0.0, progress - first - i, 1.0 );
@@ -225,6 +254,28 @@ void drawUnits( QPainter &p, const Line &line, double x, double baseline, const 
 			shown = shown >= 1.0 ? 1.0 : 0.0;
 		if ( shown <= 0 )
 			continue;
+		if ( reveal == TitleSpec::FLYING ) {
+			QRectF box = line.units[i].path.boundingRect();
+			if ( box.isEmpty() )
+				continue;
+			// from the edge of the picture to its place, spinning a little or a lot: slowing down as it arrives
+			double e = 1.0 - pow( 1.0 - shown, 2 );
+			int letter = rank + i;
+			QPointF centre = box.center();
+			QPointF from = edgePoint( letter, frame, line.ascent ) - QPointF( x, baseline );
+			double turns = ( 0.5 + 2.0 * chance( letter, 2 ) ) * ( chance( letter, 3 ) < 0.5 ? -1 : 1 );
+			double size = 0.4 + 0.6 * e;
+			p.save();
+			p.setOpacity( qMin( 1.0, shown * 8 ) );
+			p.translate( x, baseline );
+			p.translate( centre + ( from - centre ) * ( 1.0 - e ) );
+			p.rotate( ( 1.0 - e ) * turns * 360.0 );
+			p.scale( size, size );
+			p.translate( -centre );
+			fillWithShadow( p, line.units[i].path, color, shadow );
+			p.restore();
+			continue;
+		}
 		double rise = reveal == TitleSpec::TYPEWRITER ? 0 : pow( 1.0 - shown, 2 ) * 0.5 * line.ascent;
 		p.save();
 		p.setOpacity( shown );
@@ -718,11 +769,14 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	Line title = makeLine( spec.title, spec.family, (centered ? 130 : 62) * u, true, centered ? (6 + 18 * drift) * u : 0, spec.reveal );
 	Line sub = makeLine( spec.subtitle, spec.family, (centered ? 48 : 42) * u, false, centered ? (3 + 5 * drift) * u : 0, spec.reveal );
 
+	// where the flying letters come from depends on the text and on the seed: each title has its own, the same at each picture
+	int seed = int( qHash( spec.title + QChar( '\n' ) + spec.subtitle + QChar( '\n' ) + QString::number( spec.seed ) ) & 0xfffff ) * 64;
 	// letters, words or lines appearing in turn, title first
 	bool revealed = spec.reveal != TitleSpec::WHOLE;
 	int count = title.units.count() + sub.units.count();
 	// each one fades in while the next ones start
-	double fade = spec.reveal == TitleSpec::TYPEWRITER ? 1 : (spec.reveal == TitleSpec::LETTERS ? 4 : 1.5);
+	// (a flight lasts longer, so that several letters are on their way together)
+	double fade = spec.reveal == TitleSpec::TYPEWRITER ? 1 : (spec.reveal == TitleSpec::LETTERS ? 4 : (spec.reveal == TitleSpec::FLYING ? 6 : 1.5));
 
 	// margin of the lower thirds
 	double left = 0.07 * w + dx, bottom = 0.87 * h + dy;
@@ -751,6 +805,9 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	QRectF pixels( bounds.x() / sar, bounds.y(), bounds.width() / sar, bounds.height() );
 	area = pixels.toAlignedRect() & QRect( 0, 0, width, height );
 	layout = QRectF( layout.x() / sar, layout.y(), layout.width() / sar, layout.height() );
+	// the letters come from the edges of the picture: while they fly, it is all drawn
+	if ( spec.reveal == TitleSpec::FLYING && v < 1.0 )
+		area = QRect( 0, 0, width, height );
 	if ( area.isEmpty() || v <= 0 )
 		return QImage();
 
@@ -783,7 +840,7 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 				continue;
 			Line single = line;
 			single.units = QVector<Unit>() << line.units[i];
-			drawUnits( p, single, x, baseline, color, shadowSize, spec.reveal, done, 0 );
+			drawUnits( p, single, x, baseline, color, shadowSize, spec.reveal, done, 0, QSizeF( w, h ), seed + first + i );
 		}
 		if ( spec.reveal == TitleSpec::TYPEWRITER )
 			drawUnits( p, line, x, baseline, color, shadowSize, spec.reveal, position, first );

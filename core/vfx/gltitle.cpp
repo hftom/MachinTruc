@@ -17,7 +17,8 @@ GLTitle::GLTitle( QString id, QString name ) : GLFilter( id, name )
 	title = addParameter( "title", tr("Title:"), Parameter::PLINETEXT, s.title, "", "", false );
 	subtitle = addParameter( "subtitle", tr("Subtitle:"), Parameter::PLINETEXT, s.subtitle, "", "", false );
 	reveal = addParameter( "reveal", tr("Reveal:"), Parameter::PCHOICE, s.reveal, 0,
-		QStringList() << tr("Style animation") << tr("Typewriter") << tr("Letter by letter") << tr("Word by word") << tr("Line by line"), false );
+		QStringList() << tr("Style animation") << tr("Typewriter") << tr("Letter by letter") << tr("Word by word") << tr("Line by line") << tr("Flying letters"), false );
+	seed = addParameter( "seed", tr("Variation:"), Parameter::PINT, s.seed, 0, 999, false );
 	credits = addParameter( "credits", tr("Credits (role : name, # heading, {options}):"), Parameter::PTEXTBLOCK, s.credits, "", "", false );
 	credits->help = tr( "One line per row:\n"
 		"  role : name        two columns\n"
@@ -51,6 +52,9 @@ GLTitle::GLTitle( QString id, QString name ) : GLFilter( id, name )
 		p->dependsOn = "style";
 		p->shownFor << TitleSpec::BAR << TitleSpec::BOX << TitleSpec::UNDERLINE << TitleSpec::CENTERED;
 	}
+	// the flying letters only
+	seed->dependsOn = "reveal";
+	seed->shownFor << TitleSpec::FLYING;
 	credits->dependsOn = srtFile->dependsOn = srtDelay->dependsOn = "style";
 	credits->shownFor << TitleSpec::CREDITS;
 	srtFile->shownFor = srtDelay->shownFor = QList<int>() << TitleSpec::SUBTITLES;
@@ -126,6 +130,7 @@ bool GLTitle::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 	s.inDuration = getParamValue( inDuration ).toDouble();
 	s.outDuration = getParamValue( outDuration ).toDouble();
 	s.reveal = getParamValue( reveal ).toInt();
+	s.seed = getParamValue( seed ).toInt();
 	s.credits = getParamValue( credits ).toString();
 	if ( s.style == TitleSpec::SUBTITLES ) {
 		// subtitles follow the timeline, so that the clip can be cut or moved
@@ -152,7 +157,7 @@ bool GLTitle::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 		.arg( TitleRenderer::state( s, time, length ), 0, 'g', 17 );
 	// the times of the appearance and of the leaving, and the length: for some styles the state is only the time, which would
 	// not tell that one of them has changed while the picture stays at the same time
-	key += QString::number( s.reveal ) + s.caption + (s.style == TitleSpec::CREDITS ? s.credits : QString())
+	key += QString::number( s.reveal ) + "|" + QString::number( s.seed ) + s.caption + (s.style == TitleSpec::CREDITS ? s.credits : QString())
 		+ QString( "|%1|%2|%3" ).arg( s.inDuration, 0, 'g', 17 ).arg( s.outDuration, 0, 'g', 17 ).arg( length, 0, 'g', 17 );
 
 	QRect area;
@@ -283,7 +288,7 @@ void TitleEffect::set_gl_state( GLuint glsl_program_num, const std::string &pref
 	glActiveTexture( GL_TEXTURE0 + *sampler_num );
 	glBindTexture( GL_TEXTURE_2D, texnum );
 	if ( reload ) {
-		GLint filter = smooth ? GL_LINEAR : GL_NEAREST;
+		GLint filter = GL_LINEAR;
 		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter );
 		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter );
 		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );

@@ -55,7 +55,7 @@ void TestTitles::everyPresetShowsUp()
 
 void TestTitles::revealsEndOnTheFullTitle()
 {
-	for ( int reveal = TitleSpec::TYPEWRITER; reveal <= TitleSpec::LINES; ++reveal ) {
+	for ( int reveal = TitleSpec::TYPEWRITER; reveal <= TitleSpec::FLYING; ++reveal ) {
 		TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETUNDERLINE );
 		spec.inDuration = 1.0;
 		spec.reveal = TitleSpec::WHOLE;
@@ -85,6 +85,60 @@ void TestTitles::typewriterCompletesOnTheLastFrame()
 	spec.reveal = TitleSpec::TYPEWRITER;
 	spec.inDuration = 1.2;
 	QCOMPARE( draw( spec, 1.2 - 1e-7, 5.0 ), draw( spec, 2.5, 5.0 ) );
+}
+
+
+
+static QRect drawnBounds( const QImage &image )
+{
+	QRect r;
+	for ( int y = 0; y < image.height(); ++y ) {
+		for ( int x = 0; x < image.width(); ++x ) {
+			if ( qAlpha( image.pixel( x, y ) ) > 8 )
+				r |= QRect( x, y, 1, 1 );
+		}
+	}
+	return r;
+}
+
+
+
+void TestTitles::flyingLettersComeFromTheEdges()
+{
+	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETFLYING );
+	QCOMPARE( spec.reveal, (int)TitleSpec::FLYING );
+	QImage full = draw( spec, 2.5, 5.0 );
+	QRect place = drawnBounds( full );
+	QVERIFY( !place.isEmpty() );
+	// nothing at the start, and the letters on their way are outside of where they end
+	QCOMPARE( drawnPixels( draw( spec, 0.0, 5.0 ) ), 0 );
+	bool outside = false;
+	for ( double t = 0.2; t < 2.0; t += 0.1 ) {
+		QRect now = drawnBounds( draw( spec, t, 5.0 ) );
+		outside = outside || ( !now.isEmpty() && !place.contains( now ) );
+	}
+	QVERIFY( outside );
+	// at the beginning a letter is still far from its place
+	QRect first = drawnBounds( draw( spec, 0.05, 5.0 ) );
+	QVERIFY( !first.isEmpty() );
+	QVERIFY( !place.adjusted( -W / 8, -H / 8, W / 8, H / 8 ).contains( first ) );
+	// another text does not begin with the same letter from the same place
+	TitleSpec other = spec;
+	other.title = "OTHER";
+	QVERIFY( drawnBounds( draw( other, 0.05, 5.0 ) ) != first );
+	// and the same text with another seed
+	other = spec;
+	other.seed = 1;
+	QVERIFY( drawnBounds( draw( other, 0.05, 5.0 ) ) != first );
+	// the same moment is the same picture, and the end is the title
+	QCOMPARE( draw( spec, 0.9, 5.0 ), draw( spec, 0.9, 5.0 ) );
+	// (on a style which does not move once shown)
+	TitleSpec still = TitleSpec::preset( TitleSpec::PRESETUNDERLINE );
+	still.reveal = TitleSpec::FLYING;
+	QCOMPARE( draw( still, still.inDuration - 1e-7, 5.0 ), draw( still, 2.5, 5.0 ) );
+	// and they leave the same way
+	QVERIFY( !drawnBounds( draw( spec, 5.0 - 0.4 * spec.outDuration, 5.0 ) ).isEmpty() );
+	QCOMPARE( drawnPixels( draw( spec, 5.0, 5.0 ) ), 0 );
 }
 
 
