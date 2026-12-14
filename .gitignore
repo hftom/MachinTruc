@@ -8,3 +8,4 @@ tests/tests
 tests/encode.*
 tests/.qmake.stash
 .vscode
+packaging/appimage/out

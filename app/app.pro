@@ -38,6 +38,11 @@ QMAKE_LFLAGS += -fopenmp
 
 unix {
 	PKGCONFIG += x11
+	# a FFmpeg out of the system folders (PKG_CONFIG_PATH): the program must know where to find it when it runs
+	FFMPEGLIBDIR = $$system(pkg-config --variable=libdir libavformat)
+	!isEmpty(FFMPEGLIBDIR):!contains(FFMPEGLIBDIR, "^(/usr)?/lib.*") {
+		QMAKE_RPATHDIR += $$FFMPEGLIBDIR
+	}
 }
 
 # ffmpeg

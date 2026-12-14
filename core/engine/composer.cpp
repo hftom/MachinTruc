@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QDir>
 #include <QFile>
 #include <QTime>
 
@@ -67,8 +68,13 @@ bool Composer::setSharedContext( QGLWidget *shared )
 	qDebug() << "MAX_TEXTURE_SIZE : " << maxTextureSize;
 	
 #ifdef Q_OS_UNIX
-	qDebug() << "MOVIT_SHADERDIR : " << MOVIT_SHADERDIR;
-	if (!init_movit( MOVIT_SHADERDIR, MOVIT_DEBUG_ON )) {
+	std::string shaderDir = MOVIT_SHADERDIR;
+	// in an AppImage the shaders of movit travel with the program: the system may not have them
+	QString appDir = qEnvironmentVariable( "APPDIR" );
+	if ( !appDir.isEmpty() && QDir( appDir + "/usr/share/movit" ).exists() )
+		shaderDir = QString( appDir + "/usr/share/movit" ).toStdString();
+	qDebug() << "MOVIT_SHADERDIR : " << QString::fromStdString( shaderDir );
+	if (!init_movit( shaderDir, MOVIT_DEBUG_ON )) {
 		return false;
 	}
 #else
