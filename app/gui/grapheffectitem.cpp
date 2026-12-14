@@ -153,12 +153,12 @@ void GraphEffectItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 		return;
 	}
 
-	g->clearMarks();
-	g->itemSelected( this );
-	
+	// the members first: selecting the effect can rebuild the graph, which deletes this item
 	mouseFirstMove = true;
 	moveStart = event->scenePos().y();
 	mouseOffset = moveStart - y();
+	g->clearMarks();
+	g->itemSelected( this );
 }
 
 
