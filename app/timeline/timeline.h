@@ -19,6 +19,7 @@
 
 
 class TopWindow;
+class TransitionViewItem;
 
 
 
@@ -241,6 +242,8 @@ public slots:
 	void animUndoCommand(QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable);
 	
 	void transitionChanged(Clip *clip, QString filterName, bool isVideo);
+	// a transition of the lists dropped on the one of a clip
+	void dropTransition( TransitionViewItem *it, QString identifier, bool isVideo );
 	
 	void showEffect( bool isVideo, int index );
 	
@@ -254,6 +257,7 @@ protected:
 	void mouseReleaseEvent( QGraphicsSceneMouseEvent *e );*/
 	void wheelEvent( QGraphicsSceneWheelEvent *e );
 	
+	TransitionViewItem* transitionDropTarget( const QMimeData *mime, const QPointF &pos, bool &video, QString &identifier );
 	void dragEnterEvent( QGraphicsSceneDragDropEvent *event );
 	void dragLeaveEvent( QGraphicsSceneDragDropEvent *event );
 	void dragMoveEvent( QGraphicsSceneDragDropEvent *event );

@@ -117,6 +117,9 @@ public slots:
 	// depend on it.
 	void setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters,
 		const QList<PreviewSound> &sounds = QList<PreviewSound>(), double length = 0, double start = 0 );
+	// The preview of a transition: the picture of a, then b, joined by the picture transition of this
+	// identifier, which takes the middle of the length.
+	void setTransitionDemo( Source *a, Source *b, const QString &identifier, double length, double overlap );
 	void wheelSeek( int a );
 	// sound: to be heard, unless this is no move of the user
 	void slideSeek( double p, bool sound = true );

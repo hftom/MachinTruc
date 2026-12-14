@@ -16,7 +16,7 @@ public:
 	void setSelected( int i ) { selected = i; }
 	
 protected:
-	void mousePressEvent( QGraphicsSceneMouseEvent *event );	
+	void mousePressEvent( QGraphicsSceneMouseEvent *event );
 
 private:	
 	QPen normalPen, selectionPen;

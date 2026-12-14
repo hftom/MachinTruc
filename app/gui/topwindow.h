@@ -239,6 +239,7 @@ private slots:
 	void modeSwitched();
 	// the player shows what this effect does on a picture of its own
 	void showDemo( QString identifier, QString name );
+	void showTransitionDemo( QString identifier, QString name, bool video );
 	// the player shows a pattern, or a ready made title by its preset, as it would be in the timeline
 	void showPattern( Source *source );
 	void showTitle( int preset );
@@ -338,6 +339,7 @@ private:
 	void leaveDemo( bool restore = true );
 
 	Source *demoSource;
+	Source *demoSourceB;
 	// the sounds of the demonstrations, never released, NULL if unreadable
 	Source* demoSound( const QString &name );
 	QHash< QString, Source* > demoSounds;

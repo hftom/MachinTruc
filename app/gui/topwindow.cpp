@@ -12,6 +12,7 @@
 #include <QMenu>
 #include <QShortcut>
 #include <QStyle>
+#include <QDir>
 
 #include "timeline/typeitem.h"
 #include "gui/vumeter.h"
@@ -86,6 +87,7 @@ TopWindow::TopWindow()
 	// used by updateInOutPoints, called before the menus are filled
 	clearZoneAction = new QAction( tr("Clear the zone"), this );
 	demoSource = NULL;
+	demoSourceB = NULL;
 	demo = timelineBeforeDemo = false;
 	demoLoop = NULL;
 	demoLength = DEMOLENGTH;
@@ -200,6 +202,7 @@ TopWindow::TopWindow()
 			 animEditor, SLOT(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
 	connect( fxPage, &FxPage::filterAdded, this, [this](){ leaveDemo(); } );
 	connect( fxPage, SIGNAL(demoRequested(QString,QString)), this, SLOT(showDemo(QString,QString)) );
+	connect( fxPage, SIGNAL(transitionDemoRequested(QString,QString,bool)), this, SLOT(showTransitionDemo(QString,QString,bool)) );
 	connect( fxPage, SIGNAL(filterAdded(ClipViewItem*,QString,int)), timeline, SLOT(addFilter(ClipViewItem*,QString,int)) );
 	connect( fxPage, SIGNAL(filterReordered(Clip*,bool,int,int)), timeline, SLOT(filterReordered(Clip*,bool,int,int)) );
 	connect( fxPage, SIGNAL(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)),
@@ -1144,6 +1147,53 @@ void TopWindow::showDemo( QString identifier, QString name )
 	demoName = name;
 	demoMessage = tr("Demonstration: %1").arg( name );
 	startDemo( demoSource, filters, sounds, length, still );
+}
+
+
+
+void TopWindow::showTransitionDemo( QString identifier, QString name, bool video )
+{
+	if ( !demoSource ) {
+		InputImage input;
+		Profile profile;
+		if ( !input.probe( DEMOPICTURE, &profile ) )
+			return;
+		profile.setStreamDuration( DEMOLENGTH );
+		demoSource = new Source( InputBase::IMAGE, DEMOPICTURE, profile );
+	}
+	if ( !video ) {
+		// a sound transition needs two sounds: not shown yet
+		demoName = name;
+		startDemo( demoSource, noDemoFilters( tr("No demonstration\nfor %1").arg( name ) ), QList<PreviewSound>(), DEMOLENGTH, true );
+		return;
+	}
+	if ( !demoSourceB ) {
+		// the same picture turned over, to see what comes and what goes
+		QString path = QDir::temp().filePath( "machintruc_demo_transition.jpg" );
+		if ( !QImage( DEMOPICTURE ).mirrored( true, true ).save( path, "JPG", 95 ) )
+			return;
+		InputImage input;
+		Profile profile;
+		if ( !input.probe( path, &profile ) )
+			return;
+		profile.setStreamDuration( DEMOLENGTH );
+		demoSourceB = new Source( InputBase::IMAGE, path, profile );
+	}
+	demoName = name;
+	demoMessage = tr("Transition: %1").arg( name );
+	if ( !demo ) {
+		timelineBeforeDemo = switchButton->isChecked();
+		switchButton->setChecked( false );
+		demo = true;
+	}
+	demoLoop->setRunning( false );
+	demoLength = DEMOLENGTH;
+	demoLoop->setLength( DEMOLENGTH );
+	sampler->setTransitionDemo( demoSource, demoSourceB, identifier, DEMOLENGTH, 1.5 * MICROSECOND );
+	sampler->play( true );
+	demoLoop->setRunning( true );
+	demoLoop->restarted();
+	updateInOutPoints();
 }
 
 

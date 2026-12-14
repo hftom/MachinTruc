@@ -24,6 +24,8 @@ private slots:
 	void insertRefusedInATransition();
 	void playheadComesBackWithUndo();
 	void dragSeveralSources();
+	void dropATransitionOnATransition();
+	void theViewAcceptsADraggedSource();
 	void trackHeight();
 	void customEffectWithParametersSurvivesDuplicateAndSplit();
 	void aCopyOfATransitionIsNotTheOriginal();

@@ -666,6 +666,38 @@ void Timeline::transitionSelected( TransitionViewItem *it )
 
 
 
+void Timeline::dropTransition( TransitionViewItem *it, QString identifier, bool isVideo )
+{
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QList<FilterEntry> &list = isVideo ? fc->videoTransitions : fc->audioTransitions;
+	QString name;
+	for ( int i = 0; i < list.count(); ++i ) {
+		if ( list[i].identifier == identifier )
+			name = list[i].name;
+	}
+	if ( name.isEmpty() )
+		return;
+	QList<QGraphicsItem*> items = this->items( it->mapToScene( it->rect().topLeft() ), Qt::IntersectsItemBoundingRect, Qt::AscendingOrder );
+	foreach ( QGraphicsItem *item, items ) {
+		if ( item->data( DATAITEMTYPE ).toInt() != TYPECLIP )
+			continue;
+		ClipViewItem *cv = (ClipViewItem*)item;
+		if ( cv->getTransition() != it || !cv->getClip()->getTransition() )
+			continue;
+		QSharedPointer<GLFilter> vf = cv->getClip()->getTransition()->getVideoFilter();
+		QSharedPointer<AudioFilter> af = cv->getClip()->getTransition()->getAudioFilter();
+		QSharedPointer<Filter> now = isVideo ? vf.staticCast<Filter>() : af.staticCast<Filter>();
+		if ( !now.isNull() && now->getIdentifier() == identifier ) {
+			topParent->showInfo( tr("The transition is already as asked.") );
+			return;
+		}
+		transitionChanged( cv->getClip(), name, isVideo );
+		return;
+	}
+}
+
+
+
 void Timeline::clipRightClick( ClipViewItem *cv )
 {
 	if ( !selectedItems.contains( cv ) )
@@ -2333,9 +2365,31 @@ void Timeline::addTitle( Clip *clip, int style )
 
 
 
+// The transition of the timeline under a point, if what is dragged is a transition of the lists. It is looked for here and not by the
+// items: the view takes its margin for a part of the viewport when it says what is under the cursor, and the items are missed.
+TransitionViewItem* Timeline::transitionDropTarget( const QMimeData *mime, const QPointF &pos, bool &video, QString &identifier )
+{
+	video = mime->hasFormat( MIMETYPETRANSITIONVIDEO );
+	if ( !video && !mime->hasFormat( MIMETYPETRANSITIONAUDIO ) )
+		return NULL;
+	identifier.clear();
+	foreach ( QGraphicsItem *item, items( pos, Qt::IntersectsItemShape, Qt::DescendingOrder ) ) {
+		if ( item->data( DATAITEMTYPE ).toInt() == TYPETRANSITION )
+			return (TransitionViewItem*)item;
+	}
+	return NULL;
+}
+
+
+
 void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 {
 	const QMimeData *mimeData = event->mimeData();
+	if ( mimeData->hasFormat( MIMETYPETRANSITIONVIDEO ) || mimeData->hasFormat( MIMETYPETRANSITIONAUDIO ) ) {
+		// refused only when it is over something else, as the drag would end at once
+		event->accept();
+		return;
+	}
 	QString t;
 	if ( mimeData->formats().contains( MIMETYPESOURCE ) )
 		t = mimeData->data( MIMETYPESOURCE ).data();
@@ -2394,6 +2448,18 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 
 void Timeline::dragMoveEvent( QGraphicsSceneDragDropEvent *event )
 {
+	bool isVideo;
+	QString identifier;
+	if ( event->mimeData()->hasFormat( MIMETYPETRANSITIONVIDEO ) || event->mimeData()->hasFormat( MIMETYPETRANSITIONAUDIO ) ) {
+		TransitionViewItem *target = transitionDropTarget( event->mimeData(), event->scenePos(), isVideo, identifier );
+		if ( target ) {
+			event->setDropAction( Qt::CopyAction );
+			event->accept();
+		}
+		else
+			event->ignore();
+		return;
+	}
 	if ( !droppedGroup.isEmpty() ) {
 		moveGroupDrag( event->scenePos() );
 		return;
@@ -2454,6 +2520,19 @@ void Timeline::dragLeaveEvent( QGraphicsSceneDragDropEvent *event )
 
 void Timeline::dropEvent( QGraphicsSceneDragDropEvent *event )
 {
+	bool isVideo;
+	QString identifier;
+	if ( event->mimeData()->hasFormat( MIMETYPETRANSITIONVIDEO ) || event->mimeData()->hasFormat( MIMETYPETRANSITIONAUDIO ) ) {
+		TransitionViewItem *target = transitionDropTarget( event->mimeData(), event->scenePos(), isVideo, identifier );
+		if ( target ) {
+			identifier = QString::fromLatin1( event->mimeData()->data( isVideo ? MIMETYPETRANSITIONVIDEO : MIMETYPETRANSITIONAUDIO ) );
+			dropTransition( target, identifier, isVideo );
+			event->accept();
+		}
+		else
+			event->ignore();
+		return;
+	}
 	if ( !droppedGroup.isEmpty() ) {
 		dropGroupDrag();
 		return;

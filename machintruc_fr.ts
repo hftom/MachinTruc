@@ -4321,6 +4321,29 @@ Merci d&apos;avoir regardé</translation>
     </message>
 </context>
 <context>
+    <name>FxPage</name>
+    <message>
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>Transitions</source>
+        <translation>Transitions</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>Picture</source>
+        <translation>Image</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>Sound</source>
+        <translation>Son</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>Click to see it, drag it onto the transition of a cut of the timeline.</source>
+        <translation>Un clic la montre, glisse-la sur la transition d'une coupure du montage.</translation>
+    </message>
+</context>
+<context>
     <name>TopWindow</name>
     <message>
         <location filename="app/gui/topwindow.cpp" line="328"/>
@@ -4870,6 +4893,11 @@ Cette action ne peut pas être annulée.</translation>
     <message>
         <source>Of the selected clips, or of the active track if no clip is selected</source>
         <translation>Des clips sélectionnés, ou de la piste active si aucun clip n&apos;est sélectionné</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Transition: %1</source>
+        <translation>Transition : %1</translation>
     </message>
 </context>
 <context>

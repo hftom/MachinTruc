@@ -17,7 +17,7 @@ class EffectListModel : public QAbstractListModel
 {
 	Q_OBJECT
 public:
-	EffectListModel( QList<FilterEntry> *f ) : QAbstractListModel()
+	EffectListModel( QList<FilterEntry> *f, const char *mime = MIMETYPEEFFECT ) : QAbstractListModel(), mimeType( mime )
 	{
 		filters = f;
 		QPen pen;
@@ -80,12 +80,13 @@ public:
 					encodedData.append( filters->at( index.row() ).identifier.toLatin1() );
 			}
 		}
-		mimeData->setData( MIMETYPEEFFECT, encodedData );
+		mimeData->setData( mimeType, encodedData );
 		return mimeData;
 	}
 	
 private:
 	QList<FilterEntry> *filters;
+	const char *mimeType;
 	QMap<QString, QImage> iconMap;
 };
 

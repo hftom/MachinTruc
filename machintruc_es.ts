@@ -4288,6 +4288,29 @@ Gracias por vernos</translation>
     </message>
 </context>
 <context>
+    <name>FxPage</name>
+    <message>
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>Transitions</source>
+        <translation>Transiciones</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>Picture</source>
+        <translation>Imagen</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>Sound</source>
+        <translation>Sonido</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxpage.cpp" line="1"/>
+        <source>Click to see it, drag it onto the transition of a cut of the timeline.</source>
+        <translation>Un clic la muestra; arrástrala sobre la transición de un corte del montaje.</translation>
+    </message>
+</context>
+<context>
     <name>TopWindow</name>
     <message>
         <location filename="app/gui/topwindow.cpp" line="328"/>
@@ -4837,6 +4860,11 @@ Esta acción no se puede deshacer.</translation>
     <message>
         <source>Of the selected clips, or of the active track if no clip is selected</source>
         <translation>De los clips seleccionados, o de la pista activa si no hay ningún clip seleccionado</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Transition: %1</source>
+        <translation>Transición: %1</translation>
     </message>
 </context>
 <context>

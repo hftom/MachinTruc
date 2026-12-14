@@ -1,10 +1,14 @@
 #include "testwindow.h"
 
+#include <QDragEnterEvent>
 #include <QGraphicsSceneDragDropEvent>
+#include <QGraphicsView>
 #include <QGraphicsSceneMouseEvent>
 #include <QGraphicsSceneWheelEvent>
 
 #include "gui/projectclipspage.h"
+#include "engine/filtercollection.h"
+#include "gui/mimetypes.h"
 #include "timeline/transitionviewitem.h"
 #include "timeline/typeitem.h"
 
@@ -874,3 +878,85 @@ void TestEditing::cutSoundAndPictureAreSavedAndCopied()
 	QVERIFY( scene->tracks[1]->clipAt( 1 )->videoMuted() && !scene->tracks[1]->clipAt( 1 )->audioMuted() );
 	QVERIFY( viewsAgree() );
 }
+
+
+
+void TestEditing::dropATransitionOnATransition()
+{
+	Source *source = addSource( "s", 20 );
+	addClip( source, 0, 0, 5 );
+	Clip *b = addClip( source, 0, 4, 5 );
+	Timeline *timeline = get()->timeline;
+	QVERIFY( b->getTransition() );
+	ClipViewItem *item = view( b );
+	QVERIFY( item && item->getTransition() );
+	QString before = b->getTransition()->getVideoFilter()->getIdentifier();
+	QString wanted = before == "GLPush" ? "GLCover" : "GLPush";
+
+	QMimeData mime;
+	mime.setData( MIMETYPETRANSITIONVIDEO, wanted.toLatin1() );
+	QPointF over = item->getTransition()->sceneBoundingRect().center();
+	auto send = [&]( QEvent::Type type ) {
+		QGraphicsSceneDragDropEvent event( type );
+		event.setMimeData( &mime );
+		event.setProposedAction( Qt::CopyAction );
+		event.setScenePos( over );
+		if ( type == QEvent::GraphicsSceneDragEnter )
+			timeline->dragEnterEvent( &event );
+		else if ( type == QEvent::GraphicsSceneDragMove )
+			timeline->dragMoveEvent( &event );
+		else
+			timeline->dropEvent( &event );
+		return event.isAccepted();
+	};
+	// the view refuses the whole drag if the scene refuses its start
+	QVERIFY( send( QEvent::GraphicsSceneDragEnter ) );
+	QVERIFY( send( QEvent::GraphicsSceneDragMove ) );
+	QVERIFY( send( QEvent::GraphicsSceneDrop ) );
+	QCOMPARE( b->getTransition()->getVideoFilter()->getIdentifier(), wanted );
+	undo();
+	QCOMPARE( b->getTransition()->getVideoFilter()->getIdentifier(), before );
+
+	// and through the view, as a real drag does
+	QGraphicsView *gv = get()->timelineView;
+	QWidget *viewport = gv->viewport();
+	QPoint at = gv->mapFromScene( over );
+	QVERIFY2( viewport->rect().contains( at ), qPrintable( QString( "%1,%2 in %3x%4" ).arg( at.x() ).arg( at.y() ).arg( viewport->width() ).arg( viewport->height() ) ) );
+	QDragEnterEvent real( at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier );
+	QApplication::sendEvent( viewport, &real );
+	QVERIFY( real.isAccepted() );
+	QDragMoveEvent realMove( at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier );
+	QApplication::sendEvent( viewport, &realMove );
+	QVERIFY( realMove.isAccepted() );
+	QDropEvent realDrop( at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier );
+	QApplication::sendEvent( viewport, &realDrop );
+	QCOMPARE( b->getTransition()->getVideoFilter()->getIdentifier(), wanted );
+	undo();
+	QCOMPARE( b->getTransition()->getVideoFilter()->getIdentifier(), before );
+}
+
+
+
+void TestEditing::theViewAcceptsADraggedSource()
+{
+	Source *first = addSource( "first", 12 );
+	addSource( "second", 4 );
+	addClip( first, 0, 40, 5 );
+	Timeline *timeline = get()->timeline;
+	QGraphicsView *gv = get()->timelineView;
+	QWidget *viewport = gv->viewport();
+	QMimeData mime;
+	mime.setData( MIMETYPESOURCE, "1 source" );
+	// on the free part of the first track, as the real drag does: through the events of the view
+	QPoint at = gv->mapFromScene( QPointF( 60 * SECONDS / timeline->zoom, timeline->tracks[0]->sceneBoundingRect().center().y() ) );
+	QDragEnterEvent enter( at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier );
+	QApplication::sendEvent( viewport, &enter );
+	QVERIFY( enter.isAccepted() );
+	QDragMoveEvent move( at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier );
+	QApplication::sendEvent( viewport, &move );
+	QVERIFY( move.isAccepted() );
+	QCOMPARE( move.dropAction(), Qt::CopyAction );
+	QDragLeaveEvent leave;
+	QApplication::sendEvent( viewport, &leave );
+}
+

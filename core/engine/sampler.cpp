@@ -1,4 +1,5 @@
 #include "engine/composer.h"
+#include "engine/filtercollection.h"
 #include "engine/sampler.h"
 
 #define MAXINPUTS 20
@@ -389,6 +390,25 @@ void Sampler::setDemo( Source *source, const QList< QSharedPointer<GLFilter> > &
 		preview->addClip( c, i + 1 );
 	}
 	requestSeek( source->getProfile().getStreamStartTime() );
+}
+
+
+
+void Sampler::setTransitionDemo( Source *a, Source *b, const QString &identifier, double length, double overlap )
+{
+	double half = ( length - overlap ) / 2.0;
+	loadPreview( a, half + overlap );
+	demoShown = true;
+	// the second one starts before the first one ends: that is a transition
+	Clip *second = preview->createClip( b, half, b->getProfile().getStreamStartTime(), half + overlap );
+	preview->addClip( second, 0 );
+	Transition *t = second->getTransition();
+	if ( t ) {
+		QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoTransitionFilter( identifier );
+		if ( !f.isNull() )
+			t->setVideoFilter( f.staticCast<GLFilter>() );
+	}
+	requestSeek( a->getProfile().getStreamStartTime() );
 }
 
 

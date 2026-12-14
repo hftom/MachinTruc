@@ -57,3 +57,4 @@ void TransitionViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 	
 	event->ignore();
 }
+

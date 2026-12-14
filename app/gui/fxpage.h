@@ -29,6 +29,10 @@ public:
 public slots:
 	void clipSelected( ClipViewItem *clip );
 	
+private:
+	void buildTransitionsTab();
+	QWidget *transitionsTab;
+
 private slots:
 	void tabChanged( int index );
 	void videoFilterSelected( Clip *c, int index );
@@ -58,6 +62,8 @@ signals:
 	void currentFilterChanged( int );
 	// an effect of the lists has been clicked
 	void demoRequested( QString identifier, QString name );
+	// a transition of the third tab has been clicked
+	void transitionDemoRequested( QString identifier, QString name, bool video );
 	void compileShaderRequest( ThumbRequest );
 	void paramUndoCommand(QSharedPointer<Filter>, Parameter*, QVariant, QVariant);
 	
