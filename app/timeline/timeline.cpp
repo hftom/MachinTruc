@@ -2382,9 +2382,27 @@ TransitionViewItem* Timeline::transitionDropTarget( const QMimeData *mime, const
 
 
 
+// The clip of the timeline under a point, for an effect of the list dragged over it. Looked for here for the same reason.
+ClipViewItem* Timeline::effectDropTarget( const QMimeData *mime, const QPointF &pos )
+{
+	if ( !mime->hasFormat( MIMETYPEEFFECT ) )
+		return NULL;
+	foreach ( QGraphicsItem *item, items( pos, Qt::IntersectsItemShape, Qt::DescendingOrder ) ) {
+		if ( item->data( DATAITEMTYPE ).toInt() == TYPECLIP )
+			return (ClipViewItem*)item;
+	}
+	return NULL;
+}
+
+
+
 void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 {
 	const QMimeData *mimeData = event->mimeData();
+	if ( mimeData->hasFormat( MIMETYPEEFFECT ) ) {
+		event->accept();
+		return;
+	}
 	if ( mimeData->hasFormat( MIMETYPETRANSITIONVIDEO ) || mimeData->hasFormat( MIMETYPETRANSITIONAUDIO ) ) {
 		// refused only when it is over something else, as the drag would end at once
 		event->accept();
@@ -2448,6 +2466,10 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 
 void Timeline::dragMoveEvent( QGraphicsSceneDragDropEvent *event )
 {
+	if ( event->mimeData()->hasFormat( MIMETYPEEFFECT ) ) {
+		event->setAccepted( effectDropTarget( event->mimeData(), event->scenePos() ) != NULL );
+		return;
+	}
 	bool isVideo;
 	QString identifier;
 	if ( event->mimeData()->hasFormat( MIMETYPETRANSITIONVIDEO ) || event->mimeData()->hasFormat( MIMETYPETRANSITIONAUDIO ) ) {
@@ -2520,6 +2542,16 @@ void Timeline::dragLeaveEvent( QGraphicsSceneDragDropEvent *event )
 
 void Timeline::dropEvent( QGraphicsSceneDragDropEvent *event )
 {
+	if ( event->mimeData()->hasFormat( MIMETYPEEFFECT ) ) {
+		ClipViewItem *target = effectDropTarget( event->mimeData(), event->scenePos() );
+		if ( target ) {
+			addFilter( target, QString::fromLatin1( event->mimeData()->data( MIMETYPEEFFECT ) ) );
+			event->accept();
+		}
+		else
+			event->ignore();
+		return;
+	}
 	bool isVideo;
 	QString identifier;
 	if ( event->mimeData()->hasFormat( MIMETYPETRANSITIONVIDEO ) || event->mimeData()->hasFormat( MIMETYPETRANSITIONAUDIO ) ) {

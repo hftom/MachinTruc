@@ -8,6 +8,7 @@
 #include <QDrag>
 #include <QDebug>
 
+#include "appdrag.h"
 #include "mimetypes.h"
 
 
@@ -39,7 +40,6 @@ protected:
 			return;
 		if ( (event->pos() - dragStartPosition).manhattanLength() < 20 )
 			return;
-		QDrag *drag = new QDrag( this );
 		QMimeData *mimeData = new QMimeData();
 		QByteArray encodedData;
 		// the whole selection when one of its sources is dragged, in the order of the list
@@ -57,9 +57,7 @@ protected:
 				encodedData.append( (numbers.join( "," ) + " ").toLatin1() );
 				encodedData.append( type.toLatin1() );
 		mimeData->setData( MIMETYPESOURCE, encodedData );
-		drag->setMimeData(mimeData);
-		//drag->setPixmap( QPixmap(":/images/icons/sound.png") );
-		drag->exec();
+		AppDrag::exec( this, mimeData );
 	}
 	
 private:

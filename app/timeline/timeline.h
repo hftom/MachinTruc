@@ -257,6 +257,7 @@ protected:
 	void mouseReleaseEvent( QGraphicsSceneMouseEvent *e );*/
 	void wheelEvent( QGraphicsSceneWheelEvent *e );
 	
+	ClipViewItem* effectDropTarget( const QMimeData *mime, const QPointF &pos );
 	TransitionViewItem* transitionDropTarget( const QMimeData *mime, const QPointF &pos, bool &video, QString &identifier );
 	void dragEnterEvent( QGraphicsSceneDragDropEvent *event );
 	void dragLeaveEvent( QGraphicsSceneDragDropEvent *event );

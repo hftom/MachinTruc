@@ -5,6 +5,7 @@ SOURCES += \
 	$$PWD/gui/appconfig.cpp \
 	$$PWD/gui/shadercollection.cpp \
 	$$PWD/gui/vumeter.cpp \
+	$$PWD/gui/appdrag.cpp \
 	$$PWD/gui/hintbar.cpp \
 	$$PWD/gui/scopes.cpp \
 	$$PWD/gui/renderingdialog.cpp \
@@ -61,6 +62,7 @@ HEADERS += \
 	$$PWD/gui/appconfig.h \
 	$$PWD/gui/shadercollection.h \
 	$$PWD/gui/vumeter.h \
+	$$PWD/gui/appdrag.h \
 	$$PWD/gui/hintbar.h \
 	$$PWD/gui/scopes.h \
 	$$PWD/gui/renderingdialog.h \

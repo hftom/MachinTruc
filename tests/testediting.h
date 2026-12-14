@@ -26,6 +26,8 @@ private slots:
 	void dragSeveralSources();
 	void dropATransitionOnATransition();
 	void theViewAcceptsADraggedSource();
+	void anApplicationDragShowsWhatIsAccepted();
+	void anEffectDroppedOnAClipIsFoundUnderThePointer();
 	void trackHeight();
 	void customEffectWithParametersSurvivesDuplicateAndSplit();
 	void aCopyOfATransitionIsNotTheOriginal();

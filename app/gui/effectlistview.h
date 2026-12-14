@@ -9,6 +9,7 @@
 #include <QPainter>
 
 #include "engine/filtercollection.h"
+#include "gui/appdrag.h"
 #include "gui/mimetypes.h"
 
 
@@ -99,9 +100,10 @@ public:
 	
 protected:
 	virtual void startDrag ( Qt::DropActions supportedActions ) {
-		QDrag *drag = new QDrag( this );
+		Q_UNUSED( supportedActions );
 		const QModelIndexList indexes = selectedIndexes();
-		drag->setMimeData( model()->mimeData( indexes ) );
+		if ( indexes.isEmpty() )
+			return;
 		QPixmap pix = QPixmap::fromImage( model()->data( indexes.first(), Qt::DecorationRole ).value<QImage>() );
 		if ( !pix.isNull() ) {
 			QString s = model()->data( indexes.first(), Qt::DisplayRole ).toString();
@@ -115,9 +117,7 @@ protected:
 			p.drawText( r, Qt::AlignCenter | Qt::TextWordWrap, s );
 			p.end();
 		}
-		drag->setPixmap( pix );
-		drag->setHotSpot( QPoint(0,0) );
-		drag->exec( supportedActions );
+		AppDrag::exec( this, model()->mimeData( indexes ), pix );
 	}
 
 };

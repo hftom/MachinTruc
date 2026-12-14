@@ -14,6 +14,7 @@
 #include <QStyle>
 #include <QDir>
 
+#include "gui/appdrag.h"
 #include "timeline/typeitem.h"
 #include "gui/vumeter.h"
 #include "vfx/titlerenderer.h"
@@ -1428,10 +1429,7 @@ void TopWindow::dragFromPreview()
 {
 	if ( switchButton->isChecked() || !sourcePage->hasActiveSource() )
 		return;
-	QDrag *drag = new QDrag( vw );
-	drag->setMimeData( sourcePage->activeSourceMimeData() );
-	drag->setPixmap( sourcePage->activeSourcePixmap() );
-	drag->exec( Qt::CopyAction );
+	AppDrag::exec( vw, sourcePage->activeSourceMimeData(), sourcePage->activeSourcePixmap() );
 }
 
 

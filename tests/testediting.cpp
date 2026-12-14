@@ -8,6 +8,7 @@
 
 #include "gui/projectclipspage.h"
 #include "engine/filtercollection.h"
+#include "gui/appdrag.h"
 #include "gui/mimetypes.h"
 #include "timeline/transitionviewitem.h"
 #include "timeline/typeitem.h"
@@ -960,3 +961,74 @@ void TestEditing::theViewAcceptsADraggedSource()
 	QApplication::sendEvent( viewport, &leave );
 }
 
+
+
+void TestEditing::anApplicationDragShowsWhatIsAccepted()
+{
+	Source *source = addSource( "s", 20 );
+	addClip( source, 0, 0, 5 );
+	Clip *b = addClip( source, 0, 4, 5 );
+	ClipViewItem *item = view( b );
+	QVERIFY( item && item->getTransition() );
+	QString before = b->getTransition()->getVideoFilter()->getIdentifier();
+	QString wanted = before == "GLPush" ? "GLCover" : "GLPush";
+	QGraphicsView *gv = get()->timelineView;
+	get()->show();
+	QApplication::processEvents();
+
+	QMimeData *mime = new QMimeData();
+	mime->setData( MIMETYPETRANSITIONVIDEO, wanted.toLatin1() );
+	AppDrag drag( mime );
+	QPoint onIt = gv->viewport()->mapToGlobal( gv->mapFromScene( item->getTransition()->sceneBoundingRect().center() ) );
+	QPoint elsewhere = gv->viewport()->mapToGlobal( QPoint( gv->viewport()->width() - 3, 3 ) );
+	// not over a transition: the cursor says so
+	// the pointer is not on a screen in the tests: the widget under it is told
+	drag.moveOver( gv->viewport(), elsewhere );
+	QVERIFY( !drag.accepted() );
+	QCOMPARE( QApplication::overrideCursor()->shape(), Qt::ForbiddenCursor );
+	drag.moveOver( gv->viewport(), onIt );
+	QVERIFY( drag.accepted() );
+	QCOMPARE( QApplication::overrideCursor()->shape(), Qt::DragCopyCursor );
+	// the drop looks under the pointer by itself: after one more move over the target
+	QPoint last = onIt;
+	QVERIFY( drag.accepted() );
+	QCOMPARE( drag.dropOver( gv->viewport(), last ), Qt::CopyAction );
+	QCOMPARE( b->getTransition()->getVideoFilter()->getIdentifier(), wanted );
+	undo();
+}
+
+
+
+void TestEditing::anEffectDroppedOnAClipIsFoundUnderThePointer()
+{
+	Source *source = addSource( "s", 20 );
+	Clip *clip = addClip( source, 0, 3, 5 );
+	Timeline *timeline = get()->timeline;
+	ClipViewItem *item = view( clip );
+	QVERIFY( item );
+	int before = clip->videoFilters.count();
+	QMimeData mime;
+	mime.setData( MIMETYPEEFFECT, "GLSaturation" );
+	auto send = [&]( QEvent::Type type, QPointF at ) {
+		QGraphicsSceneDragDropEvent event( type );
+		event.setMimeData( &mime );
+		event.setProposedAction( Qt::CopyAction );
+		event.setScenePos( at );
+		if ( type == QEvent::GraphicsSceneDragEnter )
+			timeline->dragEnterEvent( &event );
+		else if ( type == QEvent::GraphicsSceneDragMove )
+			timeline->dragMoveEvent( &event );
+		else
+			timeline->dropEvent( &event );
+		return event.isAccepted();
+	};
+	QRectF r = item->sceneBoundingRect();
+	// the start of the clip counts, and the empty track after its end does not
+	QVERIFY( send( QEvent::GraphicsSceneDragEnter, r.center() ) );
+	QVERIFY( send( QEvent::GraphicsSceneDragMove, QPointF( r.left() + 3, r.center().y() ) ) );
+	QVERIFY( !send( QEvent::GraphicsSceneDragMove, QPointF( r.right() + 20, r.center().y() ) ) );
+	QVERIFY( send( QEvent::GraphicsSceneDrop, QPointF( r.left() + 3, r.center().y() ) ) );
+	QCOMPARE( clip->videoFilters.count(), before + 1 );
+	undo();
+	QCOMPARE( clip->videoFilters.count(), before );
+}
