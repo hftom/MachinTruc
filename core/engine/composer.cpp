@@ -69,12 +69,16 @@ bool Composer::setSharedContext( QGLWidget *shared )
 	
 #ifdef Q_OS_UNIX
 	std::string shaderDir = MOVIT_SHADERDIR;
+	MovitDebugLevel movitDebug = MOVIT_DEBUG_ON;
 	// in an AppImage the shaders of movit travel with the program: the system may not have them
 	QString appDir = qEnvironmentVariable( "APPDIR" );
-	if ( !appDir.isEmpty() && QDir( appDir + "/usr/share/movit" ).exists() )
+	if ( !appDir.isEmpty() && QDir( appDir + "/usr/share/movit" ).exists() ) {
 		shaderDir = QString( appDir + "/usr/share/movit" ).toStdString();
+		// and the user does not want the shaders written to the current folder
+		movitDebug = MOVIT_DEBUG_OFF;
+	}
 	qDebug() << "MOVIT_SHADERDIR : " << QString::fromStdString( shaderDir );
-	if (!init_movit( shaderDir, MOVIT_DEBUG_ON )) {
+	if (!init_movit( shaderDir, movitDebug )) {
 		return false;
 	}
 #else
