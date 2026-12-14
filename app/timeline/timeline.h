@@ -146,6 +146,8 @@ public:
 	// of the selected clips, or of the active track if none is selected: cut, unless all are cut already
 	void toggleMute( bool video );
 	QList<Clip*> selectedClips();
+	// those of them which have a transition
+	QList<Clip*> selectedTransitionClips();
 	void trackSelectWindow( QPointF p );
 	void trackSelectWindowMove( QPointF p );
 	void trackSelectWindowRelease(bool extend);
@@ -246,6 +248,8 @@ public slots:
 	void animUndoCommand(QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable);
 	
 	void transitionChanged(Clip *clip, QString filterName, bool isVideo);
+	// the type chosen in the settings: for the transitions of all the selected clips
+	void selectionTransitionChanged(Clip *clip, QString filterName, bool isVideo);
 	// a transition of the lists dropped on the one of a clip
 	void dropTransition( TransitionViewItem *it, QString identifier, bool isVideo );
 	

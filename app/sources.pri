@@ -131,6 +131,7 @@ HEADERS += \
 	$$PWD/timeline/undoeffectmove.h \
 	$$PWD/timeline/undoeffectanim.h \
 	$$PWD/timeline/undoeffectparam.h \
+	$$PWD/timeline/undoeffectparams.h \
 	$$PWD/timeline/undoeffectremove.h \
 	$$PWD/timeline/undoeffectreorder.h \
 	$$PWD/timeline/undoeffectbypass.h \

@@ -2,6 +2,7 @@
 
 #include "gui/filter/filterwidget.h"
 #include "gui/fxsettingspage.h"
+#include "timeline/timeline.h"
 
 
 
@@ -10,9 +11,18 @@ FxSettingsPage::FxSettingsPage()
 	effectWidgetLayout( NULL ),
 	currentEffectWidgetAudio( NULL ),
 	effectWidgetLayoutAudio( NULL ),
-	currentClip( NULL )
+	currentClip( NULL ),
+	groupLabel( NULL )
 {
 	setupUi( this );
+	groupLabel = new QLabel();
+	groupLabel->setWordWrap( true );
+	// a band which cannot be missed: what is set here is set on several transitions
+	groupLabel->setStyleSheet( "QLabel { background-color: rgba(232, 163, 23, 55); border: 1px solid #e8a317; border-left: 5px solid #e8a317;"
+		" border-radius: 3px; padding: 7px 9px; font-weight: bold; }" );
+	groupLabel->setMargin( 2 );
+	groupLabel->setHidden( true );
+	verticalLayout->insertWidget( 0, groupLabel );
 	
 	FilterCollection *fc = FilterCollection::getGlobalInstance();
 	
@@ -33,6 +43,10 @@ FxSettingsPage::FxSettingsPage()
 void FxSettingsPage::clipSelected( ClipViewItem *clip )
 {
 	currentClip = clip;
+	// the settings are those of the first one: they are made for all the transitions selected
+	int selected = clip && clip->scene() ? static_cast<Timeline*>( clip->scene() )->selectedTransitionClips().count() : 0;
+	groupLabel->setText( tr("The settings apply to the %n selected transition(s).", "", selected) );
+	groupLabel->setHidden( selected < 2 );
 	if ( currentEffectWidget ) {
 		delete currentEffectWidget;
 		currentEffectWidget = NULL;

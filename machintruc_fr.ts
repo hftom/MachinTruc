@@ -4293,6 +4293,11 @@ Voulez-vous le remplacer ?</translation>
         <source>Transitions between the selected clips...</source>
         <translation>Transitions entre les clips sélectionnés...</translation>
     </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>Change the transitions</source>
+        <translation>Changer les transitions</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -5161,6 +5166,28 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
     <message>
         <source>Unmute the picture of the track</source>
         <translation>Rétablir l&apos;image de la piste</translation>
+    </message>
+</context>
+<context>
+    <name>FxSettingsPage</name>
+    <message numerus="yes">
+        <location filename="app/gui/fxsettingspage.cpp" line="1"/>
+        <source>The settings apply to the %n selected transition(s).</source>
+        <translation>
+            <numerusform>Les réglages s'appliquent à la transition sélectionnée.</numerusform>
+            <numerusform>Les réglages s'appliquent aux %n transitions sélectionnées.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>UndoEffectParams</name>
+    <message numerus="yes">
+        <location filename="app/timeline/undoeffectparams.h" line="1"/>
+        <source>%1 value of %n transition(s)</source>
+        <translation>
+            <numerusform>Valeur de %1 pour %n transition</numerusform>
+            <numerusform>Valeur de %1 pour %n transitions</numerusform>
+        </translation>
     </message>
 </context>
 </TS>

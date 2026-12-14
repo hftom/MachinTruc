@@ -7,6 +7,7 @@
 #include "undoclipadd.h"
 #include "undoclipremove.h"
 #include "undoclipmove.h"
+#include "undoeffectparams.h"
 #include "undoclipresize.h"
 #include "undoclipspeed.h"
 #include "undoclipsplit.h"
@@ -3266,8 +3267,58 @@ void Timeline::commandEffectReorder(Clip *c, int track, int oldIndex, int newInd
 
 
 
+QList<Clip*> Timeline::selectedTransitionClips()
+{
+	QList<Clip*> list;
+	foreach ( Clip *c, selectedClips() ) {
+		if ( c->getTransition() )
+			list.append( c );
+	}
+	return list;
+}
+
+
+
 void Timeline::paramUndoCommand(QSharedPointer<Filter> f, Parameter *p, QVariant oldValue, QVariant newValue)
 {
+	// The setting of the transition of a clip which is selected with others: the same setting of their transitions of the same type
+	QList<Clip*> clips = selectedTransitionClips();
+	Clip *owner = NULL;
+	bool video = true;
+	foreach ( Clip *c, clips ) {
+		Transition *t = c->getTransition();
+		if ( t->getVideoFilter().data() == f.data() || t->getAudioFilter().data() == f.data() ) {
+			owner = c;
+			video = t->getVideoFilter().data() == f.data();
+			break;
+		}
+	}
+	if ( owner && clips.count() > 1 && p->graph.keys.isEmpty() ) {
+		QList<UndoEffectParams::Change> changes;
+		UndoEffectParams::Change first = { f, p, oldValue, newValue };
+		changes.append( first );
+		foreach ( Clip *c, clips ) {
+			if ( c == owner )
+				continue;
+			QSharedPointer<Filter> other = video ? c->getTransition()->getVideoFilter().staticCast<Filter>()
+				: c->getTransition()->getAudioFilter().staticCast<Filter>();
+			if ( other.data() == f.data() || other->getIdentifier() != f->getIdentifier() )
+				continue;
+			foreach ( Parameter *q, other->getParameters() ) {
+				if ( q->id != p->id || q->type != p->type || !q->graph.keys.isEmpty() || q->value == newValue )
+					continue;
+				UndoEffectParams::Change change = { other, q, q->value, newValue };
+				changes.append( change );
+				// as for the first one, the value is set when the command is made
+				q->value = newValue;
+			}
+		}
+		if ( changes.count() > 1 ) {
+			undoStack->push( new UndoEffectParams( this, changes ) );
+			updateAfterEdit( true, false );
+			return;
+		}
+	}
 	UndoEffectParam *u = new UndoEffectParam(this, f, p, oldValue, newValue);
 	undoStack->push(u);
 }
@@ -3277,7 +3328,13 @@ void Timeline::paramUndoCommand(QSharedPointer<Filter> f, Parameter *p, QVariant
 void Timeline::commandEffectParam(QSharedPointer<Filter> filter, Parameter *param, QVariant value)
 {
 	param->value = value;
-	itemSelected(getSelectedClip());
+	// the widgets are made again, the selection stays: it can be of several clips
+	if ( effectItem ) {
+		removeItem( effectItem );
+		delete effectItem;
+		effectItem = NULL;
+	}
+	emit clipSelected( getSelectedClip() );
 	if ( param->type == Parameter::PSHADEREDIT ) {
 		GLCustom *f = (GLCustom*) filter.data();
 		f->setCustomParams( value.toString() );
@@ -3323,6 +3380,28 @@ void Timeline::transitionChanged(Clip *clip, QString filterName, bool isVideo)
 	}
 	UndoTransitionChanged *u = new UndoTransitionChanged(this, clip, f, filterName, isVideo);
 	undoStack->push(u);
+}
+
+
+
+void Timeline::selectionTransitionChanged( Clip *clip, QString filterName, bool isVideo )
+{
+	QList<Clip*> targets = selectedTransitionClips();
+	if ( !targets.contains( clip ) )
+		targets = QList<Clip*>() << clip;
+	if ( targets.count() == 1 ) {
+		transitionChanged( clip, filterName, isVideo );
+		return;
+	}
+	undoStack->beginMacro( tr("Change the transitions") );
+	foreach ( Clip *c, targets ) {
+		QSharedPointer<Filter> now = isVideo ? c->getTransition()->getVideoFilter().staticCast<Filter>()
+			: c->getTransition()->getAudioFilter().staticCast<Filter>();
+		if ( !now.isNull() && now->getFilterName() == filterName )
+			continue;
+		transitionChanged( c, filterName, isVideo );
+	}
+	undoStack->endMacro();
 }
 
 

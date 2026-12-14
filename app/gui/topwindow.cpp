@@ -226,7 +226,7 @@ TopWindow::TopWindow()
 	connect( fxSettingsPage, SIGNAL(updateFrame()), timeline, SLOT(update()) );
 	connect( fxSettingsPage, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)),
 			 timeline, SLOT(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)) );
-	connect( fxSettingsPage, SIGNAL(transitionChanged(Clip*,QString,bool)), timeline, SLOT(transitionChanged(Clip*,QString,bool)) );
+	connect( fxSettingsPage, SIGNAL(transitionChanged(Clip*,QString,bool)), timeline, SLOT(selectionTransitionChanged(Clip*,QString,bool)) );
 
 	stackedWidget->addWidget( sourcePage );
 	stackedWidget->addWidget( fxPage );

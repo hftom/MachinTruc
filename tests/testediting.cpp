@@ -700,6 +700,62 @@ void TestEditing::transitionsOfClipsSelectedByARectangle()
 
 
 
+void TestEditing::settingsOfTheSelectedTransitions()
+{
+	Clips t;
+	Timeline *timeline = get()->timeline;
+	Source *more = addSource( "more", 300 );
+	Clip *x = addClip( more, 1, 25, 10, 50 );
+	Clip *y = addClip( more, 1, 35, 10, 50 );
+	Clip *z = addClip( more, 1, 45, 10, 50 );
+	placeAt( 0 );
+	select( x );
+	select( y, true );
+	select( z, true );
+	QString problem;
+	QCOMPARE( timeline->addTransitions( timeline->cutsToJoin(), 2 * SECONDS, "Push", "", problem ), 2 );
+	QSharedPointer<Filter> fy = y->getTransition()->getVideoFilter(), fz = z->getTransition()->getVideoFilter();
+	auto curve = [&]( QSharedPointer<Filter> f ) {
+		foreach ( Parameter *p, f->getParameters() ) {
+			if ( p->id == "curve" )
+				return p;
+		}
+		return (Parameter*)NULL;
+	};
+	Parameter *py = curve( fy ), *pz = curve( fz );
+	QVERIFY( py && pz );
+	QVariant before = py->value, wanted = py->value.toInt() == 1 ? 2 : 1;
+	QCOMPARE( pz->value, before );
+	QUndoStack *stack = get()->undoGroup.activeStack();
+	int index = stack->index();
+	// the setting made on the transition of the first clip of the selection goes to the others
+	QVariant old = py->value;
+	py->value = wanted;
+	timeline->paramUndoCommand( fy, py, old, wanted );
+	QCOMPARE( pz->value, wanted );
+	QCOMPARE( stack->index(), index + 1 );
+	// another move of the same slider is the same step
+	QVariant third = wanted.toInt() == 1 ? 3 : 1;
+	py->value = third;
+	timeline->paramUndoCommand( fy, py, wanted, third );
+	QCOMPARE( pz->value, third );
+	QCOMPARE( stack->index(), index + 1 );
+	// the selection is still the three clips
+	QCOMPARE( timeline->selectedClips().count(), 3 );
+	undo();
+	QCOMPARE( py->value, before );
+	QCOMPARE( pz->value, before );
+	// the type
+	timeline->selectionTransitionChanged( y, "Cover", true );
+	QCOMPARE( y->getTransition()->getVideoFilter()->getFilterName(), QString( "Cover" ) );
+	QCOMPARE( z->getTransition()->getVideoFilter()->getFilterName(), QString( "Cover" ) );
+	undo();
+	QCOMPARE( z->getTransition()->getVideoFilter()->getFilterName(), QString( "Push" ) );
+	QCOMPARE( y->getTransition()->getVideoFilter()->getFilterName(), QString( "Push" ) );
+}
+
+
+
 void TestEditing::addTransitionAlreadyAsAskedChangesNothing()
 {
 	Clips t;

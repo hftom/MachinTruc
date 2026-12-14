@@ -1,6 +1,7 @@
 #ifndef FXSETTINGSPAGE_H
 #define FXSETTINGSPAGE_H
 
+#include <QLabel>
 #include <QWidget>
 
 #include "timeline/clipviewitem.h"
@@ -31,6 +32,7 @@ private:
 	QGridLayout *effectWidgetLayoutAudio;
 	
 	ClipViewItem *currentClip;
+	QLabel *groupLabel;
 	
 signals:
 	void updateFrame();

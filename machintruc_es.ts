@@ -4260,6 +4260,11 @@ Do you want to overwrite?</source>
         <source>Transitions between the selected clips...</source>
         <translation>Transiciones entre los clips seleccionados...</translation>
     </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>Change the transitions</source>
+        <translation>Cambiar las transiciones</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -5128,6 +5133,28 @@ La luz roja sobre una barra: los picos han llegado al límite. Haga clic para ap
     <message>
         <source>Unmute the picture of the track</source>
         <translation>Restablecer la imagen de la pista</translation>
+    </message>
+</context>
+<context>
+    <name>FxSettingsPage</name>
+    <message numerus="yes">
+        <location filename="app/gui/fxsettingspage.cpp" line="1"/>
+        <source>The settings apply to the %n selected transition(s).</source>
+        <translation>
+            <numerusform>Los ajustes se aplican a la transición seleccionada.</numerusform>
+            <numerusform>Los ajustes se aplican a las %n transiciones seleccionadas.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>UndoEffectParams</name>
+    <message numerus="yes">
+        <location filename="app/timeline/undoeffectparams.h" line="1"/>
+        <source>%1 value of %n transition(s)</source>
+        <translation>
+            <numerusform>Valor de %1 para %n transición</numerusform>
+            <numerusform>Valor de %1 para %n transiciones</numerusform>
+        </translation>
     </message>
 </context>
 </TS>
