@@ -28,6 +28,8 @@ private slots:
 	void fadeGoesToTheColor();
 	void transitionCurve();
 	void everyTransitionRenders();
+	void transitionIcons();
+	void everyEntryHasItsPicture();
 	void renderingKeepsTheSettings();
 	void creditsScrollThroughTheirSlices();
 	void handDrawingSettings();

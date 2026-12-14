@@ -554,6 +554,55 @@ void TestEffects::everyTransitionRenders()
 
 
 
+// The pictures of the lists of the transitions: each one half way between the demonstration picture and the same turned over,
+// 80 x 45. They are written where TRANSITION_ICONS_DIR says, to be copied to app/icons/fx.
+void TestEffects::transitionIcons()
+{
+	const char *dir = getenv( "TRANSITION_ICONS_DIR" );
+	if ( !dir )
+		QSKIP( "TRANSITION_ICONS_DIR says where to write them" );
+	QImage first = QImage( DEMOPICTURE ).scaled( W, H ).convertToFormat( QImage::Format_ARGB32 );
+	QImage second = first.mirrored( true, true );
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	for ( int i = 0; i < fc->videoTransitions.count(); ++i ) {
+		QString id = fc->videoTransitions[i].identifier;
+		QSharedPointer<Filter> f = fc->videoTransitions[i].create();
+		f->setLength( MICROSECOND );
+		Chain chain( gl( f ), first, &second );
+		// the moment which tells most: a hard cut has no middle, a fade through black is black at the middle, and the window of the
+		// frosted glass is a thin line there
+		double t = id == "GLHardCut" ? 0.9 : id == "GLFadeOutIn" ? 0.4 : id == "GLFrostedGlass" ? 0.3 : 0.5;
+		if ( getenv( "TRANSITION_ICONS_TIME" ) )
+			t = QByteArray( getenv( "TRANSITION_ICONS_TIME" ) ).toDouble();
+		chain.process( t * MICROSECOND, true );
+		QImage image = chain.render().mirrored();
+		image.save( QString( "%1/%2_full.png" ).arg( dir ).arg( id ) );
+		image.scaled( 80, 45, Qt::IgnoreAspectRatio, Qt::SmoothTransformation ).convertToFormat( QImage::Format_RGB32 )
+			.save( QString( "%1/%2.png" ).arg( dir ).arg( id ) );
+	}
+}
+
+
+
+// the lists show a picture for each effect and each transition: it is in the resources
+void TestEffects::everyEntryHasItsPicture()
+{
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QList<FilterEntry> all = fc->videoFilters + fc->audioFilters + fc->videoTransitions + fc->audioTransitions;
+	foreach ( const FilterEntry &entry, all ) {
+		QImage picture( QString( ":/images/icons/%1.png" ).arg( entry.icon ) );
+		QVERIFY2( !picture.isNull(), qPrintable( entry.identifier + " " + entry.icon ) );
+	}
+	// each transition of the picture has its own
+	QStringList seen;
+	foreach ( const FilterEntry &entry, fc->videoTransitions ) {
+		QVERIFY2( !seen.contains( entry.icon ), qPrintable( entry.identifier ) );
+		seen << entry.icon;
+	}
+}
+
+
+
 void TestEffects::renderingKeepsTheSettings()
 {
 	// else closing would ask to save a project nobody has touched

@@ -68,15 +68,15 @@ FilterCollection::FilterCollection()
 	sourceVideoFilters.append( FilterEntry( "deform", "GLDefish", tr("Defish"), &Maker<GLDefish>::make ) );
 	
 	// video transitions
-	videoTransitions.append( FilterEntry( "colors", "GLMix", tr("Crossfade"), &Maker<GLMix>::make ) );
-	videoTransitions.append( FilterEntry( "colors", "GLPush", tr("Push"), &Maker<GLPush>::make ) );
-	videoTransitions.append( FilterEntry( "colors", "GLCover", tr("Cover"), &Maker<GLCover>::make ) );
-	videoTransitions.append( FilterEntry( "colors", "GLWipe", tr("Wipe"), &Maker<GLWipe>::make ) );
-	videoTransitions.append( FilterEntry( "colors", "GLHardCut", tr("Hard cut"), &Maker<GLHardCut>::make ) );
-	videoTransitions.append( FilterEntry( "colors", "GLFadeOutIn", tr("Fade out in"), &Maker<GLFadeOutIn>::make ) );
-	videoTransitions.append( FilterEntry( "colors", "GLFrostedGlass", tr("Frosted glass"), &Maker<GLFrostedGlass>::make ) );
-	videoTransitions.append( FilterEntry( "colors", "GLCrossZoom", tr("Cross zoom"), &Maker<GLCrossZoom>::make ) );
-	videoTransitions.append( FilterEntry( "colors", "GLZoomIn", tr("Zoom in"), &Maker<GLZoomIn>::make ) );
+	videoTransitions.append( FilterEntry( "fx/GLMix", "GLMix", tr("Crossfade"), &Maker<GLMix>::make ) );
+	videoTransitions.append( FilterEntry( "fx/GLPush", "GLPush", tr("Push"), &Maker<GLPush>::make ) );
+	videoTransitions.append( FilterEntry( "fx/GLCover", "GLCover", tr("Cover"), &Maker<GLCover>::make ) );
+	videoTransitions.append( FilterEntry( "fx/GLWipe", "GLWipe", tr("Wipe"), &Maker<GLWipe>::make ) );
+	videoTransitions.append( FilterEntry( "fx/GLHardCut", "GLHardCut", tr("Hard cut"), &Maker<GLHardCut>::make ) );
+	videoTransitions.append( FilterEntry( "fx/GLFadeOutIn", "GLFadeOutIn", tr("Fade out in"), &Maker<GLFadeOutIn>::make ) );
+	videoTransitions.append( FilterEntry( "fx/GLFrostedGlass", "GLFrostedGlass", tr("Frosted glass"), &Maker<GLFrostedGlass>::make ) );
+	videoTransitions.append( FilterEntry( "fx/GLCrossZoom", "GLCrossZoom", tr("Cross zoom"), &Maker<GLCrossZoom>::make ) );
+	videoTransitions.append( FilterEntry( "fx/GLZoomIn", "GLZoomIn", tr("Zoom in"), &Maker<GLZoomIn>::make ) );
 
 	// audio filters
 	audioFilters.append( FilterEntry( "fx/AudioFadeIn", "AudioFadeIn", tr("Fade in"), &Maker<AudioFadeIn>::make ) );

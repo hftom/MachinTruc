@@ -199,6 +199,15 @@
     <file>icons/fx/GLSnow.png</file>
     <file>icons/fx/GLWater.png</file>
     <file>icons/fx/GLWhiteBalance.png</file>
+    <file>icons/fx/GLMix.png</file>
+    <file>icons/fx/GLPush.png</file>
+    <file>icons/fx/GLCover.png</file>
+    <file>icons/fx/GLWipe.png</file>
+    <file>icons/fx/GLHardCut.png</file>
+    <file>icons/fx/GLFadeOutIn.png</file>
+    <file>icons/fx/GLFrostedGlass.png</file>
+    <file>icons/fx/GLCrossZoom.png</file>
+    <file>icons/fx/GLZoomIn.png</file>
     <file>icons/colors.png</file>
     <file>icons/draw.png</file>
     <file>icons/alpha.png</file>
