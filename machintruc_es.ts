@@ -2592,6 +2592,21 @@
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="178"/>
+        <source>Media</source>
+        <translation>Medios</translation>
+    </message>
+    <message>
+        <location filename="app/ui/mainwindow.ui" line="178"/>
+        <source>Effects</source>
+        <translation>Efectos</translation>
+    </message>
+    <message>
+        <location filename="app/ui/mainwindow.ui" line="178"/>
+        <source>Transitions</source>
+        <translation>Transiciones</translation>
+    </message>
+    <message>
+        <location filename="app/ui/mainwindow.ui" line="178"/>
         <source>Project sources</source>
         <translation>Fuentes del proyecto</translation>
     </message>

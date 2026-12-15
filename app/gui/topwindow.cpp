@@ -260,6 +260,12 @@ TopWindow::TopWindow()
 	connect( sampler->getMetronom(), SIGNAL(osdTimer(bool)), vw, SLOT(showOSDTimer(bool)) );
 	connect( this, SIGNAL(startOSDTimer(bool)), vw, SLOT(showOSDTimer(bool)) );
 
+	// undo and redo are squares as wide as the buttons of the pages
+	{
+		int side = clipsToolButton->sizeHint().width();
+		undoToolButton->setFixedSize( side, side );
+		redoToolButton->setFixedSize( side, side );
+	}
 	connect( clipsToolButton, SIGNAL(clicked()), this, SLOT(showProjectClipsPage()) );
 	connect( fxToolButton, SIGNAL(clicked()), this, SLOT(showFxPage()) );
 	connect( fxSettingsToolButton, SIGNAL(clicked()), this, SLOT(showFxSettingsPage()) );

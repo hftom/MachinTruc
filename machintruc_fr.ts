@@ -2625,6 +2625,21 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="178"/>
+        <source>Media</source>
+        <translation>Médias</translation>
+    </message>
+    <message>
+        <location filename="app/ui/mainwindow.ui" line="178"/>
+        <source>Effects</source>
+        <translation>Effets</translation>
+    </message>
+    <message>
+        <location filename="app/ui/mainwindow.ui" line="178"/>
+        <source>Transitions</source>
+        <translation>Transitions</translation>
+    </message>
+    <message>
+        <location filename="app/ui/mainwindow.ui" line="178"/>
         <source>Project sources</source>
         <translation>Médias du projet</translation>
     </message>

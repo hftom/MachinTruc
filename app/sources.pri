@@ -7,6 +7,7 @@ SOURCES += \
 	$$PWD/gui/vumeter.cpp \
 	$$PWD/gui/appdrag.cpp \
 	$$PWD/gui/hintbar.cpp \
+	$$PWD/gui/sidebutton.cpp \
 	$$PWD/gui/scopes.cpp \
 	$$PWD/gui/renderingdialog.cpp \
 	$$PWD/gui/addtransitiondialog.cpp \
@@ -65,6 +66,7 @@ HEADERS += \
 	$$PWD/gui/selectionbanner.h \
 	$$PWD/gui/appdrag.h \
 	$$PWD/gui/hintbar.h \
+	$$PWD/gui/sidebutton.h \
 	$$PWD/gui/scopes.h \
 	$$PWD/gui/renderingdialog.h \
 	$$PWD/gui/addtransitiondialog.h \
