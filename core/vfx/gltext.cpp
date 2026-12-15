@@ -1,5 +1,7 @@
 #include <QPainter>
 #include <QPainterPath>
+#include <QPolygonF>
+#include <QtMath>
 
 #include "engine/util.h"
 
@@ -27,6 +29,10 @@ void GLText::addParameters( const QString &defaultText )
 	opacity = addParameter( "opacity", tr("Opacity:"), Parameter::PDOUBLE, 1.0, 0.0, 1.0, true );
 	xOffset = addParameter( "xOffset", tr("X offset:"), Parameter::PINPUTDOUBLE, 0.0, -110.0, 110.0, true, "%" );
 	yOffset = addParameter( "yOffset", tr("Y offset:"), Parameter::PINPUTDOUBLE, 0.0, -110.0, 110.0, true, "%" );
+	animation = addParameter( "animation", tr("Animation:"), Parameter::PCHOICE, 0, 0,
+		QStringList() << tr("None") << tr("Fade") << tr("Pop"), false );
+	inDuration = addParameter( "inDuration", tr("Appearance:"), Parameter::PDOUBLE, 0.4, 0.0, 5.0, false, " s" );
+	outDuration = addParameter( "outDuration", tr("Disappearance:"), Parameter::PDOUBLE, 0.4, 0.0, 5.0, false, " s" );
 }
 
 
@@ -57,10 +63,34 @@ bool GLText::process( const QList<Effect*> &el, double pts, Frame *src, Profile 
 	double xof = src->glWidth * getParamValue( xOffset, pts ).toDouble() / 100.0;
 	double yof = src->glHeight * getParamValue( yOffset, pts ).toDouble() / 100.0;
 
+	// the animation of the appearance and of the disappearance, over the length of the clip
+	double shown = 1.0, zoom = 1.0;
+	int kind = getParamValue( animation ).toInt();
+	double length = getLength() / MICROSECOND;
+	if ( kind > 0 && length > 0 ) {
+		double time = (pts - getPosition() - getPositionOffset()) / MICROSECOND;
+		double in = getParamValue( inDuration ).toDouble(), out = getParamValue( outDuration ).toDouble();
+		double v = 1.0;
+		if ( in > 0 )
+			v = qMin( v, time / in );
+		if ( out > 0 )
+			v = qMin( v, (length - time) / out );
+		v = v > 1.0 - 1e-4 ? 1.0 : qBound( 0.0, v, 1.0 );
+		if ( kind == 1 )
+			shown = v;
+		else {
+			// ease out with a rebound
+			const double c1 = 1.70158, c3 = c1 + 1.0, u = v - 1.0;
+			zoom = qMax( 0.0, 1.0 + c3 * u * u * u + c1 * u * u );
+			shown = qMin( 1.0, v * 4.0 );
+		}
+	}
+
 	MyTextEffect *e = (MyTextEffect*)el[0];
 	bool ok = e->set_float( "left", xof )
 		&& e->set_float( "top", yof )
-		&& e->set_float( "opacity", getParamValue( opacity, pts ).toDouble() );
+		&& e->set_float( "zoom", zoom )
+		&& e->set_float( "opacity", getParamValue( opacity, pts ).toDouble() * shown );
 		
 	QString text = getParamValue( editor ).toString();
 	if (text.contains("##")) {
@@ -117,6 +147,9 @@ QImage* MyTextEffect::drawImage( Layer layer )
 	int align = 1;
 	
 	int arrowType = 0, arrowSize = 0, arrowPos = 0;
+	// after the arrow: the shape of the box, its border, the pointer, the shadow
+	int shape = 0, radius = 25, border = 0, minW = 0, minH = 0, tipX = 30, tipY = 30, shadowSize = 0;
+	QColor borderColor( 0, 0, 0 );
 
 	QStringList sl = currentText.split("\n");
 	while ( !sl.isEmpty() ) {
@@ -169,6 +202,21 @@ QImage* MyTextEffect::drawImage( Layer layer )
 			arrowSize = desc[10].toInt();
 			arrowPos = desc[11].toInt();
 		}
+		if ( desc.count() >= 21 ) {
+			shape = qBound( 0, desc[12].toInt(), 2 );
+			radius = qBound( 0, desc[13].toInt(), 50 );
+			border = qMax( 0, desc[14].toInt() );
+			QStringList kc = desc[15].split( "." );
+			if ( kc.count() == 2 ) {
+				borderColor.setNamedColor( kc[0] );
+				borderColor.setAlpha( kc[1].toInt() );
+			}
+			minW = qBound( 0, desc[16].toInt(), 100 );
+			minH = qBound( 0, desc[17].toInt(), 100 );
+			tipX = qBound( -100, desc[18].toInt(), 100 );
+			tipY = qBound( -100, desc[19].toInt(), 100 );
+			shadowSize = qBound( 0, desc[20].toInt(), 50 );
+		}
 		sl.takeFirst();
 	}	
 	
@@ -207,12 +255,109 @@ QImage* MyTextEffect::drawImage( Layer layer )
 		h = MAXH;
 	}
 	
+	// What the settings added after the arrow ask for is drawn with paths, and so is the pointer.
+	// Without them, the box is drawn as it always was.
+	bool extended = shape || border > 0 || minW > 0 || minH > 0 || shadowSize > 0 || arrowType == 5;
 	QPointF polygon[7];
-	arrowSize = h * arrowSize / 100.0;
 	int n = 0;
 	int leftOffset = 0, topOffset = 0;
 	int wMargin = 0, hMargin = 0;
-	if (arrowType) {
+	// the box with its pointer, in the picture
+	QPainterPath bubble;
+	int extendedWidth = 0, extendedHeight = 0;
+	// room the text leaves on its sides when the box is larger than it
+	double extraX = 0;
+	if ( extended ) {
+		double textW = w, textH = h;
+		double boxW = qMax( textW, minW * MAXW / 100.0 );
+		double boxH = qMax( textH, minH * MAXH / 100.0 );
+		// the text must fit in the ellipse
+		if ( shape == 2 ) {
+			boxW = qMax( boxW, textW * 1.4 );
+			boxH = qMax( boxH, textH * 1.4 );
+		}
+		w = qRound( qMin( MAXW, boxW ) );
+		h = qRound( qMin( MAXH, boxH ) );
+		extraX = ( w - textW ) / 2.0;
+		y += ( h - textH ) / 2.0;
+
+		QRectF r( 1, 1, w - 2, h - 2 );
+		QPainterPath body;
+		if ( shape == 1 ) {
+			double rad = qMin( r.width(), r.height() ) * radius / 100.0;
+			body.addRoundedRect( r, rad, rad );
+		}
+		else if ( shape == 2 )
+			body.addEllipse( r );
+		else
+			body.addRect( r );
+
+		QPointF center = r.center(), apex, toward;
+		double s = h * arrowSize / 100.0;
+		bool tail = true;
+		switch ( arrowType ) {
+			case 1:
+				apex = QPointF( r.left() - s, qBound( r.top(), r.top() + r.height() * arrowPos / 100.0, r.bottom() ) );
+				toward = QPointF( center.x(), apex.y() );
+				break;
+			case 2:
+				apex = QPointF( r.right() + s, qBound( r.top(), r.top() + r.height() * arrowPos / 100.0, r.bottom() ) );
+				toward = QPointF( center.x(), apex.y() );
+				break;
+			case 3:
+				apex = QPointF( qBound( r.left(), r.left() + r.width() * arrowPos / 100.0, r.right() ), r.top() - s );
+				toward = QPointF( apex.x(), center.y() );
+				break;
+			case 4:
+				apex = QPointF( qBound( r.left(), r.left() + r.width() * arrowPos / 100.0, r.right() ), r.bottom() + s );
+				toward = QPointF( apex.x(), center.y() );
+				break;
+			case 5:
+				apex = center + QPointF( tipX * MAXW / 100.0, tipY * MAXH / 100.0 );
+				toward = center;
+				break;
+			default:
+				tail = false;
+		}
+		if ( tail && QLineF( apex, toward ).length() > 1 ) {
+			// the base of the wedge is inside the box, so that both are one shape
+			QPointF dir = QLineF( apex, toward ).unitVector().p2() - apex;
+			double length = QLineF( apex, toward ).length();
+			double t = 0;
+			while ( t < length && !body.contains( apex + dir * t ) )
+				t += 1.0;
+			if ( t < length ) {
+				double base = qMax( s, 4.0 );
+				QPointF inside = apex + dir * ( t + base * 0.5 );
+				QPointF side( -dir.y(), dir.x() );
+				QPolygonF wedge;
+				wedge << apex << inside + side * base / 2.0 << inside - side * base / 2.0;
+				QPainterPath wedgePath;
+				wedgePath.addPolygon( wedge );
+				wedgePath.closeSubpath();
+				body = body.united( wedgePath );
+			}
+		}
+
+		// the image holds the box, the pointer, the border and the shadow
+		double pad = border / 2.0 + 2 + ( shadowSize > 0 ? shadowSize * 0.4 + 10 : 0 );
+		QRectF b = body.boundingRect().adjusted( -pad, -pad, pad, pad );
+		if ( arrowType == 5 ) {
+			// the box stays where the offset puts it, the pointer goes anywhere around
+			double hx = qMax( center.x() - b.left(), b.right() - center.x() );
+			double hy = qMax( center.y() - b.top(), b.bottom() - center.y() );
+			b = QRectF( center.x() - hx, center.y() - hy, 2 * hx, 2 * hy );
+		}
+		b = b.intersected( QRectF( center.x() - MAXW, center.y() - MAXH, 2 * MAXW, 2 * MAXH ) );
+		leftOffset = qRound( -b.left() );
+		topOffset = qRound( -b.top() );
+		extendedWidth = qMax( 1, qCeil( b.width() ) );
+		extendedHeight = qMax( 1, qCeil( b.height() ) );
+		bubble = body.translated( leftOffset, topOffset );
+	}
+	if ( arrowType && !extended )
+		arrowSize = h * arrowSize / 100.0;
+	if ( arrowType && !extended ) {
 		switch (arrowType) {
 			case 1: {
 				leftOffset = arrowSize;
@@ -298,13 +443,45 @@ QImage* MyTextEffect::drawImage( Layer layer )
 		}		
 	}
 	
-	image = QImage( w + wMargin, h + hMargin, QImage::Format_ARGB32_Premultiplied );
+	image = extended ? QImage( extendedWidth, extendedHeight, QImage::Format_ARGB32_Premultiplied )
+		: QImage( w + wMargin, h + hMargin, QImage::Format_ARGB32_Premultiplied );
 	QColor bk = myPen.color();
 	bk.setAlpha(0);
 	image.fill( bk );
 	painter.begin( &image );
 	painter.setRenderHints( QPainter::Antialiasing );
-	if ( layer != MATTE && backgroundColor.alpha() > 0 ) {
+	// a soft shadow: drawn small and enlarged
+	auto softShadow = [&]( const QPainterPath &path ) {
+		const int shrink = 4;
+		QImage small( qMax( 1, image.width() / shrink ), qMax( 1, image.height() / shrink ), QImage::Format_ARGB32_Premultiplied );
+		small.fill( Qt::transparent );
+		QPainter sp( &small );
+		sp.setRenderHints( QPainter::Antialiasing );
+		sp.scale( 1.0 / shrink, 1.0 / shrink );
+		double offset = shadowSize * 0.4;
+		sp.translate( offset, offset );
+		sp.setPen( Qt::NoPen );
+		sp.setBrush( QColor( 0, 0, 0, 170 ) );
+		sp.drawPath( path );
+		sp.end();
+		painter.setRenderHint( QPainter::SmoothPixmapTransform );
+		painter.drawImage( QRectF( 0, 0, image.width(), image.height() ), small );
+	};
+	bool boxShown = backgroundColor.alpha() > 0 || border > 0;
+	if ( layer != MATTE && extended ) {
+		if ( boxShown && shadowSize > 0 )
+			softShadow( bubble );
+		if ( backgroundColor.alpha() > 0 )
+			painter.fillPath( bubble, backgroundColor );
+		if ( border > 0 ) {
+			QPen borderPen( borderColor, border );
+			borderPen.setJoinStyle( Qt::RoundJoin );
+			painter.setPen( borderPen );
+			painter.setBrush( Qt::NoBrush );
+			painter.drawPath( bubble );
+		}
+	}
+	else if ( layer != MATTE && backgroundColor.alpha() > 0 ) {
 		painter.setPen( QColor(0,0,0,0) );
 		painter.setBrush( backgroundColor );
 		if (arrowType) {
@@ -328,11 +505,11 @@ QImage* MyTextEffect::drawImage( Layer layer )
 				break;
 			}
 			case 3: {
-				point.setX( leftOffset + w - x - br[i].width() );
+				point.setX( leftOffset + w - x - extraX - br[i].width() );
 				break;
 			}
 			default: {
-				point.setX( leftOffset + x );
+				point.setX( leftOffset + x + extraX );
 				break;
 			}
 		}
@@ -340,6 +517,8 @@ QImage* MyTextEffect::drawImage( Layer layer )
 		y += metrics.lineSpacing();
 	}
 	
+	if ( layer != MATTE && extended && shadowSize > 0 && !boxShown )
+		softShadow( myPath );
 	if ( layer != MATTE && outline ) {
 		painter.setPen( myOutlinePen );
 		painter.setBrush(Qt::NoBrush);

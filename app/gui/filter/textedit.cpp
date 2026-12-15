@@ -11,6 +11,7 @@ TextEdit::TextEdit( QWidget *parent, Parameter *p ) : ParameterWidget( parent, p
 	fontColor.setRgb( 0, 0, 0 );
 	backgroundColor.setRgb( 0, 0, 0, 0 );
 	outlineColor.setRgb( 0, 0, 0 );
+	borderColor.setRgb( 0, 0, 0 );
 
 	box = new QBoxLayout( QBoxLayout::TopToBottom );
 	box->setContentsMargins( 0, 0, 0, 0 );
@@ -128,6 +129,7 @@ TextEdit::TextEdit( QWidget *parent, Parameter *p ) : ParameterWidget( parent, p
 	arrowTypeCombo->addItem( tr("Right") );
 	arrowTypeCombo->addItem( tr("Top") );
 	arrowTypeCombo->addItem( tr("Bottom") );
+	arrowTypeCombo->addItem( tr("Pointer") );
 	arrowLayout->addWidget( arrowTypeCombo );
 	
 	arrowSizeSpin = new QSpinBox();
@@ -143,6 +145,98 @@ TextEdit::TextEdit( QWidget *parent, Parameter *p ) : ParameterWidget( parent, p
 	arrowLayout->addWidget( arrowPosSlider );
 	
 	box->addLayout( arrowLayout );
+
+	// the box: its shape, its border, its shadow
+	QBoxLayout *shapeLayout = new QBoxLayout( QBoxLayout::LeftToRight );
+	QLabel *shapeLabel = new QLabel( tr("Box:") );
+	widgets.append( shapeLabel );
+	shapeLayout->addWidget( shapeLabel );
+
+	shapeCombo = new QComboBox();
+	widgets.append( shapeCombo );
+	shapeCombo->addItem( tr("Rectangle") );
+	shapeCombo->addItem( tr("Rounded") );
+	shapeCombo->addItem( tr("Ellipse") );
+	shapeLayout->addWidget( shapeCombo );
+
+	radiusSpin = new QSpinBox();
+	widgets.append( radiusSpin );
+	radiusSpin->setRange( 0, 50 );
+	radiusSpin->setValue( 25 );
+	radiusSpin->setSuffix( " %" );
+	radiusSpin->setToolTip( tr("Roundness of the corners") );
+	shapeLayout->addWidget( radiusSpin );
+
+	QLabel *borderLabel = new QLabel( tr("Border") );
+	widgets.append( borderLabel );
+	shapeLayout->addWidget( borderLabel );
+
+	borderSpin = new QSpinBox();
+	widgets.append( borderSpin );
+	borderSpin->setRange( 0, 99 );
+	shapeLayout->addWidget( borderSpin );
+
+	borderColorBtn = new QToolButton();
+	widgets.append( borderColorBtn );
+	borderColorBtn->setIcon( QIcon(":/toolbar/icons/format-text-color.png") );
+	shapeLayout->addWidget( borderColorBtn );
+
+	QLabel *shadowLabel = new QLabel( tr("Shadow") );
+	widgets.append( shadowLabel );
+	shapeLayout->addWidget( shadowLabel );
+
+	shadowSpin = new QSpinBox();
+	widgets.append( shadowSpin );
+	shadowSpin->setRange( 0, 50 );
+	shapeLayout->addWidget( shadowSpin );
+
+	shapeLayout->insertStretch( -1, 1 );
+	box->addLayout( shapeLayout );
+
+	// the size of the box, and where the pointer points
+	QBoxLayout *sizeLayout = new QBoxLayout( QBoxLayout::LeftToRight );
+	QLabel *minLabel = new QLabel( tr("Minimum size:") );
+	widgets.append( minLabel );
+	sizeLayout->addWidget( minLabel );
+
+	minWidthSpin = new QSpinBox();
+	widgets.append( minWidthSpin );
+	minWidthSpin->setRange( 0, 100 );
+	minWidthSpin->setSuffix( tr(" % wide") );
+	minWidthSpin->setToolTip( tr("Minimum width, in percent of the picture (0: the text)") );
+	sizeLayout->addWidget( minWidthSpin );
+
+	minHeightSpin = new QSpinBox();
+	widgets.append( minHeightSpin );
+	minHeightSpin->setRange( 0, 100 );
+	minHeightSpin->setSuffix( tr(" % high") );
+	minHeightSpin->setToolTip( tr("Minimum height, in percent of the picture (0: the text). With no text, a frame.") );
+	sizeLayout->addWidget( minHeightSpin );
+
+	tipLabel = new QLabel( tr("Points to") );
+	widgets.append( tipLabel );
+	sizeLayout->addWidget( tipLabel );
+
+	tipXSpin = new QSpinBox();
+	widgets.append( tipXSpin );
+	tipXSpin->setRange( -100, 100 );
+	tipXSpin->setValue( 30 );
+	tipXSpin->setPrefix( "x " );
+	tipXSpin->setSuffix( " %" );
+	tipXSpin->setToolTip( tr("Horizontal distance from the center of the box to the tip of the pointer, in percent of the width of the picture") );
+	sizeLayout->addWidget( tipXSpin );
+
+	tipYSpin = new QSpinBox();
+	widgets.append( tipYSpin );
+	tipYSpin->setRange( -100, 100 );
+	tipYSpin->setValue( 30 );
+	tipYSpin->setPrefix( "y " );
+	tipYSpin->setSuffix( " %" );
+	tipYSpin->setToolTip( tr("Vertical distance from the center of the box to the tip of the pointer, in percent of the height of the picture") );
+	sizeLayout->addWidget( tipYSpin );
+
+	sizeLayout->insertStretch( -1, 1 );
+	box->addLayout( sizeLayout );
 	
 	QStringList sl = p->value.toString().split("\n");
 	if ( sl.count() ) {
@@ -193,7 +287,23 @@ TextEdit::TextEdit( QWidget *parent, Parameter *p ) : ParameterWidget( parent, p
 			arrowSizeSpin->setValue( desc[10].toInt() );
 			arrowPosSlider->setValue( desc[11].toInt() );
 		}
+		if ( desc.count() >= 21 ) {
+			shapeCombo->setCurrentIndex( qBound( 0, desc[12].toInt(), 2 ) );
+			radiusSpin->setValue( desc[13].toInt() );
+			borderSpin->setValue( desc[14].toInt() );
+			QStringList kc = desc[15].split( "." );
+			if ( kc.count() == 2 ) {
+				borderColor.setNamedColor( kc[ 0 ] );
+				borderColor.setAlpha( kc[ 1 ].toInt() );
+			}
+			minWidthSpin->setValue( desc[16].toInt() );
+			minHeightSpin->setValue( desc[17].toInt() );
+			tipXSpin->setValue( desc[18].toInt() );
+			tipYSpin->setValue( desc[19].toInt() );
+			shadowSpin->setValue( desc[20].toInt() );
+		}
 	}
+	updateEnabled();
 	
 	connect( hhBtn, SIGNAL(clicked()), this, SLOT(hhBtnClicked()) );
 	connect( mmBtn, SIGNAL(clicked()), this, SLOT(mmBtnClicked()) );
@@ -216,6 +326,50 @@ TextEdit::TextEdit( QWidget *parent, Parameter *p ) : ParameterWidget( parent, p
 	connect( arrowTypeCombo, SIGNAL(activated(int)), this, SLOT(arrowChanged(int)) );
 	connect( arrowSizeSpin, SIGNAL(valueChanged(int)), this, SLOT(arrowChanged(int)) );
 	connect( arrowPosSlider, SIGNAL(valueChanged(int)), this, SLOT(arrowChanged(int)) );
+
+	connect( shapeCombo, SIGNAL(activated(int)), this, SLOT(arrowChanged(int)) );
+	connect( radiusSpin, SIGNAL(valueChanged(int)), this, SLOT(arrowChanged(int)) );
+	connect( borderSpin, SIGNAL(valueChanged(int)), this, SLOT(arrowChanged(int)) );
+	connect( borderColorBtn, SIGNAL(clicked()), this, SLOT(showBorderColorDialog()) );
+	connect( shadowSpin, SIGNAL(valueChanged(int)), this, SLOT(arrowChanged(int)) );
+	connect( minWidthSpin, SIGNAL(valueChanged(int)), this, SLOT(arrowChanged(int)) );
+	connect( minHeightSpin, SIGNAL(valueChanged(int)), this, SLOT(arrowChanged(int)) );
+	connect( tipXSpin, SIGNAL(valueChanged(int)), this, SLOT(arrowChanged(int)) );
+	connect( tipYSpin, SIGNAL(valueChanged(int)), this, SLOT(arrowChanged(int)) );
+}
+
+
+
+// what does not apply to the chosen shape or arrow is greyed
+void TextEdit::updateEnabled()
+{
+	radiusSpin->setEnabled( shapeCombo->currentIndex() == 1 );
+	bool pointer = arrowTypeCombo->currentIndex() == 5;
+	tipLabel->setEnabled( pointer );
+	tipXSpin->setEnabled( pointer );
+	tipYSpin->setEnabled( pointer );
+	// the position of the other arrows is a place along a side
+	arrowPosSlider->setEnabled( !pointer );
+}
+
+
+
+void TextEdit::showBorderColorDialog()
+{
+	QColorDialog dlg;
+	dlg.setOption( QColorDialog::ShowAlphaChannel );
+	dlg.setOption( QColorDialog::NoButtons );
+	dlg.setCurrentColor( borderColor );
+	connect( &dlg, SIGNAL(currentColorChanged(const QColor&)), this, SLOT(borderColorChanged(const QColor&)) );
+	dlg.exec();
+}
+
+
+
+void TextEdit::borderColorChanged( const QColor &col )
+{
+	borderColor = col;
+	textChanged();
 }
 
 
@@ -223,6 +377,7 @@ TextEdit::TextEdit( QWidget *parent, Parameter *p ) : ParameterWidget( parent, p
 void TextEdit::arrowChanged( int val )
 {
 	Q_UNUSED(val);
+	updateEnabled();
 	textChanged();
 }
 
@@ -345,7 +500,7 @@ void TextEdit::textChanged()
 	else if ( alignRightBtn->isChecked() )
 		align = 3;
 
-	QString s = QString( "%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12\n" ).arg( fontCombo->currentFont().toString() )
+	QString s = QString( "%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12|%13|%14|%15|%16|%17|%18|%19|%20|%21\n" ).arg( fontCombo->currentFont().toString() )
 												.arg( fontSizeSpin->value() )
 												.arg( boldBtn->isChecked() )
 												.arg( italicBtn->isChecked() )
@@ -356,7 +511,16 @@ void TextEdit::textChanged()
 												.arg( outlineColor.name() + "." + QString::number( outlineColor.alpha() ) )
 												.arg( arrowTypeCombo->currentIndex() )
 												.arg( arrowSizeSpin->value() )
-												.arg( arrowPosSlider->value() );
+												.arg( arrowPosSlider->value() )
+												.arg( shapeCombo->currentIndex() )
+												.arg( radiusSpin->value() )
+												.arg( borderSpin->value() )
+												.arg( borderColor.name() + "." + QString::number( borderColor.alpha() ) )
+												.arg( minWidthSpin->value() )
+												.arg( minHeightSpin->value() )
+												.arg( tipXSpin->value() )
+												.arg( tipYSpin->value() )
+												.arg( shadowSpin->value() );
 	s += editor->toPlainText();
 	emit valueChanged( param, QVariant( s ) );
 }

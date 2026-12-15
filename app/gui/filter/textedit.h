@@ -6,6 +6,8 @@
 #include <QToolButton>
 #include <QSpinBox>
 #include <QBoxLayout>
+#include <QComboBox>
+#include <QLabel>
 
 #include "parameterwidget.h"
 
@@ -34,6 +36,9 @@ private slots:
 	void backgroundColorChanged( const QColor& );
 
 	void arrowChanged( int val );
+	void updateEnabled();
+	void showBorderColorDialog();
+	void borderColorChanged( const QColor& );
 	
 	void hhBtnClicked();
 	void mmBtnClicked();
@@ -50,9 +55,15 @@ private:
 	QComboBox *arrowTypeCombo;
 	QSpinBox *arrowSizeSpin;
 	FSlider *arrowPosSlider;
+	// shape of the box, border, shadow, minimum size, target of the pointer
+	QComboBox *shapeCombo;
+	QSpinBox *radiusSpin, *borderSpin, *shadowSpin;
+	QToolButton *borderColorBtn;
+	QSpinBox *minWidthSpin, *minHeightSpin, *tipXSpin, *tipYSpin;
+	QLabel *tipLabel;
 	QBoxLayout *box;
 	
-	QColor fontColor, backgroundColor, outlineColor;
+	QColor fontColor, backgroundColor, outlineColor, borderColor;
 };
 
 #endif // TEXTEDIT_H

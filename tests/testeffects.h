@@ -24,6 +24,11 @@ private slots:
 	void customParameterWithAReservedNameIsLeftOut();
 	void customParametersOutliveTheTextOfTheShader();
 	void textWithoutTextRenders();
+	void textBoxShapes();
+	void textPointer();
+	void textFrameWithoutText();
+	void textOldSettingsRenderTheSame();
+	void textAnimations();
 	void crossZoomStartsAndEndsOnThePictures();
 	void fadeGoesToTheColor();
 	void transitionCurve();

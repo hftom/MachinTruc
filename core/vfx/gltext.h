@@ -14,11 +14,12 @@
 class MyTextEffect : public Effect {
 public:
 	MyTextEffect() : iwidth(1), iheight(1), imgWidth(1), imgHeight(1),
-		top(0), left(0), opacity(1), reload(true), currentImage( NULL )
+		top(0), left(0), opacity(1), zoom(1), reload(true), currentImage( NULL )
 	{
 		register_float( "top", &top );
 		register_float( "left", &left );
 		register_float( "opacity", &opacity );
+		register_float( "zoom", &zoom );
 		glGenTextures( 1, &texnum );
 		//setText( ".", 1, 1 );
 	}
@@ -65,9 +66,16 @@ public:
 		float otop = ((iheight - imgHeight) / 2.0f) + top;
 
 		float offset[2] = { oleft / iwidth, ( iheight - imgHeight - otop ) / iheight };
-		set_uniform_vec2( glsl_program_num, prefix, "offset", offset );
-
 		float scale[2] = { iwidth / imgWidth, iheight / imgHeight };
+		if ( zoom != 1.0f ) {
+			// the image grows or shrinks around its center
+			float z = qMax( zoom, 0.001f );
+			for ( int i = 0; i < 2; ++i ) {
+				offset[i] = offset[i] + 0.5f / scale[i] - 0.5f * z / scale[i];
+				scale[i] /= z;
+			}
+		}
+		set_uniform_vec2( glsl_program_num, prefix, "offset", offset );
 		set_uniform_vec2( glsl_program_num, prefix, "scale", scale );
 		
 		glActiveTexture( GL_TEXTURE0 + *sampler_num );
@@ -104,6 +112,7 @@ protected:
 	float imgWidth, imgHeight;
 	float top, left;
 	float opacity;
+	float zoom;
 	
 	GLuint texnum;
 	QString currentText;
@@ -133,6 +142,7 @@ private:
 	Parameter *editor;
 	Parameter *opacity;
 	Parameter *xOffset, *yOffset;
+	Parameter *animation, *inDuration, *outDuration;
 	QVariant ovdOffset;
 };
 

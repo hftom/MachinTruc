@@ -427,6 +427,228 @@ void TestEffects::textWithoutTextRenders()
 
 
 
+namespace {
+
+// the settings of a Text effect: font, size, bold, italic, color, background, alignment, outline,
+// arrow (type, size, position), then the box (shape, radius, border, its color, minimum width and height,
+// the target of the pointer, shadow)
+QString textSettings( const QString &text, int size, const QString &background, int arrowType = 0,
+	const QString &box = "0|25|0|#000000.255|0|0|30|30|0" )
+{
+	return QString( "Arial,%1,-1,5,75,0,0,0,0,0|%1|1|0|#ffffff.255|%2|2|0|#000000.255|%3|50|50|%4\n%5" )
+		.arg( size ).arg( background ).arg( arrowType ).arg( box ).arg( text );
+}
+
+QSharedPointer<Filter> textEffect( const QString &settings, double seconds = 0 )
+{
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLText" );
+	if ( seconds > 0 )
+		f->setLength( seconds * MICROSECOND );
+	set( *f, "editor", settings );
+	return f;
+}
+
+QImage blackPicture()
+{
+	QImage image( W, H, QImage::Format_ARGB32 );
+	image.fill( Qt::black );
+	return image;
+}
+
+// the rectangle of the pixels which are not black
+QRect drawn( const QImage &image, int *count = NULL )
+{
+	QRect r;
+	int n = 0;
+	for ( int y = 0; y < H; ++y )
+		for ( int x = 0; x < W; ++x ) {
+			QRgb p = image.pixel( x, y );
+			if ( qRed( p ) > 40 || qGreen( p ) > 40 || qBlue( p ) > 40 ) {
+				++n;
+				r = r.isNull() ? QRect( x, y, 1, 1 ) : r.united( QRect( x, y, 1, 1 ) );
+			}
+		}
+	if ( count )
+		*count = n;
+	return r;
+}
+
+bool isRed( QRgb p ) { return qRed( p ) > 200 && qGreen( p ) < 60 && qBlue( p ) < 60; }
+
+}
+
+
+
+// a box with rounded corners or an ellipse has no color in the corners of its rectangle
+void TestEffects::textBoxShapes()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QImage rect = renderOnce( textEffect( textSettings( "Hello", 60, "#ff0000.255" ) ), source );
+	QRect r = drawn( rect );
+	QVERIFY( r.width() > 40 && r.height() > 20 );
+	// the corner of a rectangle is red
+	QVERIFY( isRed( rect.pixel( r.left() + 2, r.top() + 2 ) ) );
+
+	QImage rounded = renderOnce( textEffect( textSettings( "Hello", 60, "#ff0000.255", 0, "1|50|0|#000000.255|0|0|30|30|0" ) ), source );
+	QRect rr = drawn( rounded );
+	QCOMPARE( rr.size(), r.size() );
+	QVERIFY( !isRed( rounded.pixel( rr.left() + 2, rr.top() + 2 ) ) );
+	QVERIFY( isRed( rounded.pixel( rr.center().x(), rr.top() + 3 ) ) );
+
+	// the ellipse is larger than the text, which is inside it
+	QImage ellipse = renderOnce( textEffect( textSettings( "Hello", 60, "#ff0000.255", 0, "2|25|0|#000000.255|0|0|30|30|0" ) ), source );
+	QRect er = drawn( ellipse );
+	QVERIFY( er.width() > r.width() * 1.2 && er.height() > r.height() * 1.2 );
+	QVERIFY( !isRed( ellipse.pixel( er.left() + 2, er.top() + 2 ) ) );
+	QVERIFY( !isRed( ellipse.pixel( er.right() - 2, er.bottom() - 2 ) ) );
+	QVERIFY( isRed( ellipse.pixel( er.left() + er.width() / 10, er.center().y() ) ) );
+	// where the box was, the center of the picture
+	QVERIFY( qAbs( er.center().x() - r.center().x() ) <= 2 && qAbs( er.center().y() - r.center().y() ) <= 2 );
+
+	// the border has its color, the shadow comes below the box
+	QImage bordered = renderOnce( textEffect( textSettings( "Hello", 60, "#ff0000.255", 0, "0|25|12|#00ff00.255|0|0|30|30|0" ) ), source );
+	QRect br = drawn( bordered );
+	QRgb edge = bordered.pixel( br.center().x(), br.top() + 2 );
+	QVERIFY( qGreen( edge ) > 200 && qRed( edge ) < 60 );
+	QImage shadowed = renderOnce( textEffect( textSettings( "Hello", 60, "#ff0000.255", 0, "0|25|0|#000000.255|0|0|30|30|30" ) ), source );
+	// the shadow is black on a black picture: it shows on a bright one
+	QImage bright( W, H, QImage::Format_ARGB32 );
+	bright.fill( Qt::white );
+	QImage onWhite = renderOnce( textEffect( textSettings( "Hello", 60, "#ff0000.255", 0, "0|25|0|#000000.255|0|0|30|30|30" ) ), bright );
+	QVERIFY( qGreen( onWhite.pixel( r.center().x() + r.width() / 2 + 3, r.center().y() + r.height() / 2 ) ) < 245 );
+	Q_UNUSED( shadowed );
+	QVERIFY( glGetError() == GL_NO_ERROR );
+}
+
+
+
+// the pointer goes from the box to the point asked for
+void TestEffects::textPointer()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QImage without = renderOnce( textEffect( textSettings( "Hello", 60, "#ff0000.255" ) ), source );
+	QRect box = drawn( without );
+	// 30 % of the width to the right, 30 % of the height down, from the center of the box
+	QImage with = renderOnce( textEffect( textSettings( "Hello", 60, "#ff0000.255", 5, "0|25|0|#000000.255|0|0|30|30|0" ) ), source );
+	int n = 0;
+	QRect all = drawn( with, &n );
+	QVERIFY( all.right() > box.right() + 60 && all.bottom() > box.bottom() + 40 );
+	// the box did not move
+	QVERIFY( isRed( with.pixel( box.left() + 2, box.top() + 2 ) ) );
+	QVERIFY( isRed( with.pixel( box.right() - 2, box.top() + 2 ) ) );
+	// the tip is at the point asked for, which is 30 % away from the center, the picture is W wide
+	QPoint tip( box.center().x() + W * 30 / 100, box.center().y() + H * 30 / 100 );
+	QVERIFY( qAbs( all.right() - tip.x() ) <= 4 );
+	QVERIFY( qAbs( all.bottom() - tip.y() ) <= 4 );
+	// and towards the other side
+	QImage left = renderOnce( textEffect( textSettings( "Hello", 60, "#ff0000.255", 5, "0|25|0|#000000.255|0|0|-30|-30|0" ) ), source );
+	QRect lr = drawn( left );
+	QVERIFY( lr.left() < box.left() - 60 && lr.top() < box.top() - 40 );
+	QVERIFY( qAbs( lr.left() - ( box.center().x() - W * 30 / 100 ) ) <= 4 );
+	// the box stays at the same place: the pointer is only added to it
+	QVERIFY( isRed( left.pixel( box.right() - 2, box.bottom() - 2 ) ) );
+	QVERIFY( glGetError() == GL_NO_ERROR );
+}
+
+
+
+// with no text, a minimum size and a border: a frame
+void TestEffects::textFrameWithoutText()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage out = renderOnce( textEffect( textSettings( "", 60, "#00000000.0", 0, "0|25|8|#00ff00.255|30|20|30|30|0" ).replace( "#00000000.0", "#000000.0" ) ), blackPicture() );
+	int n = 0;
+	QRect r = drawn( out, &n );
+	// 30 % of the width, 20 % of the height, around the center
+	QVERIFY( qAbs( r.width() - W * 30 / 100 ) <= 8 );
+	QVERIFY( qAbs( r.height() - H * 20 / 100 ) <= 8 );
+	// only a line: the inside is empty
+	QRgb inside = out.pixel( r.center() );
+	QVERIFY( qGreen( inside ) < 20 );
+	QVERIFY( n < r.width() * r.height() / 2 );
+	QRgb edge = out.pixel( r.center().x(), r.top() + 2 );
+	QVERIFY( qGreen( edge ) > 150 );
+}
+
+
+
+// what the projects saved before the box settings existed hold is drawn as it always was
+void TestEffects::textOldSettingsRenderTheSame()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = picture();
+	for ( int arrow = 0; arrow <= 4; ++arrow ) {
+		QString full = textSettings( "Hello\nworld", 40, "#0000ff.200", arrow );
+		// the same without the nine last fields
+		QStringList lines = full.split( "\n" );
+		QStringList fields = lines[0].split( "|" );
+		QString old = QStringList( fields.mid( 0, 12 ) ).join( "|" ) + "\nHello\nworld";
+		QCOMPARE( maxDifference( renderOnce( textEffect( old ), source ), renderOnce( textEffect( full ), source ) ), 0 );
+	}
+	// and without the arrow either
+	QString older = QString( "Arial,40,-1,5,75,0,0,0,0,0|40|1|0|#ffffff.255|#0000ff.200|2|0|#000000.255\nHello\nworld" );
+	QCOMPARE( maxDifference( renderOnce( textEffect( older ), source ), renderOnce( textEffect( textSettings( "Hello\nworld", 40, "#0000ff.200" ) ), source ) ), 0 );
+	QVERIFY( drawn( renderOnce( textEffect( older ), blackPicture() ) ).width() > 20 );
+}
+
+
+
+// the text which comes with a fade or a pop, and goes away the same way
+void TestEffects::textAnimations()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QString settings = textSettings( "Hello", 80, "#00000000.0" ).replace( "#00000000.0", "#000000.0" );
+	auto amount = [&]( int animation, double seconds ) {
+		QSharedPointer<Filter> f = textEffect( settings, 4 );
+		set( *f, "animation", animation );
+		set( *f, "inDuration", 0.4 );
+		set( *f, "outDuration", 0.4 );
+		QImage out = renderOnce( f, source, seconds * MICROSECOND );
+		int n = 0;
+		QRect r = drawn( out, &n );
+		// the brightness of the brightest pixel, and the size of the drawing
+		int bright = 0;
+		for ( int y = r.top(); y <= r.bottom() && !r.isNull(); ++y )
+			for ( int x = r.left(); x <= r.right(); ++x )
+				bright = qMax( bright, qRed( out.pixel( x, y ) ) );
+		return QList<int>() << n << bright << r.width();
+	};
+	QList<int> none = amount( 0, 0 );
+	QVERIFY( none[0] > 100 && none[1] > 250 );
+	// without animation the text is there from the first image to the last
+	QCOMPARE( amount( 0, 2 )[0], none[0] );
+	QCOMPARE( amount( 0, 4 )[0], none[0] );
+
+	// the fade: nothing at the first image, in the middle of it dimmer, fully there afterwards
+	QCOMPARE( amount( 1, 0 )[0], 0 );
+	QList<int> half = amount( 1, 0.2 );
+	// the mix is made in linear light, half of it is brighter than half of the level
+	QVERIFY( half[1] > 90 && half[1] < none[1] - 20 );
+	QCOMPARE( amount( 1, 2 )[1], none[1] );
+	QCOMPARE( amount( 1, 4 )[0], 0 );
+	QList<int> leaving = amount( 1, 3.8 );
+	QVERIFY( leaving[1] > 90 && leaving[1] < none[1] - 20 );
+
+	// the pop: smaller at the beginning, the same size afterwards, also smaller at the end
+	QCOMPARE( amount( 2, 0 )[0], 0 );
+	QList<int> start = amount( 2, 0.1 );
+	QVERIFY( start[2] > 0 && start[2] < none[2] * 0.95 );
+	QVERIFY( qAbs( amount( 2, 2 )[2] - none[2] ) <= 1 );
+	QList<int> end = amount( 2, 3.9 );
+	QVERIFY( end[2] > 0 && end[2] < none[2] * 0.95 );
+	QVERIFY( glGetError() == GL_NO_ERROR );
+}
+
+
+
 void TestEffects::crossZoomStartsAndEndsOnThePictures()
 {
 	if ( !ready )

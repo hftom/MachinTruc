@@ -1574,6 +1574,36 @@
         <source>Y offset:</source>
         <translation>Desplazamiento Y:</translation>
     </message>
+    <message>
+        <location filename="core/vfx/gltext.cpp" line="1"/>
+        <source>Animation:</source>
+        <translation>Animación:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltext.cpp" line="1"/>
+        <source>None</source>
+        <translation>Ninguna</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltext.cpp" line="1"/>
+        <source>Fade</source>
+        <translation>Fundido</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltext.cpp" line="1"/>
+        <source>Pop</source>
+        <translation>Zoom con rebote</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltext.cpp" line="1"/>
+        <source>Appearance:</source>
+        <translation>Aparición:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltext.cpp" line="1"/>
+        <source>Disappearance:</source>
+        <translation>Desaparición:</translation>
+    </message>
 </context>
 <context>
     <name>GLTitle</name>
@@ -4037,6 +4067,86 @@ Do you want to overwrite?</source>
         <location filename="app/gui/filter/textedit.cpp" line="130"/>
         <source>Bottom</source>
         <translation>Abajo</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Pointer</source>
+        <translation>Puntero</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Box:</source>
+        <translation>Caja:</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Rectangle</source>
+        <translation>Rectángulo</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Rounded</source>
+        <translation>Redondeada</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Ellipse</source>
+        <translation>Elipse</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Roundness of the corners</source>
+        <translation>Redondez de las esquinas</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Border</source>
+        <translation>Borde</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Shadow</source>
+        <translation>Sombra</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Minimum size:</source>
+        <translation>Tamaño mínimo:</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source> % wide</source>
+        <translation> % de ancho</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source> % high</source>
+        <translation> % de alto</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Minimum width, in percent of the picture (0: the text)</source>
+        <translation>Ancho mínimo, en porcentaje de la imagen (0: el texto)</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Minimum height, in percent of the picture (0: the text). With no text, a frame.</source>
+        <translation>Alto mínimo, en porcentaje de la imagen (0: el texto). Sin texto, un marco.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Points to</source>
+        <translation>Apunta a</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Horizontal distance from the center of the box to the tip of the pointer, in percent of the width of the picture</source>
+        <translation>Distancia horizontal del centro de la caja a la punta, en porcentaje del ancho de la imagen</translation>
+    </message>
+    <message>
+        <location filename="app/gui/filter/textedit.cpp" line="1"/>
+        <source>Vertical distance from the center of the box to the tip of the pointer, in percent of the height of the picture</source>
+        <translation>Distancia vertical del centro de la caja a la punta, en porcentaje del alto de la imagen</translation>
     </message>
 </context>
 <context>
