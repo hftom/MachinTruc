@@ -5548,6 +5548,11 @@ Esta acción no se puede deshacer.</translation>
         <source>Transition: %1</source>
         <translation>Transición: %1</translation>
     </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>&amp;Quit</source>
+        <translation>&amp;Salir</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>

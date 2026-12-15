@@ -308,6 +308,7 @@ private:
 	// the project goes first in the list of the recent ones
 	void addRecentProject( const QString &file );
 	QMenu *recentMenu;
+	QAction *actionQuit;
 	void finishProjectLoading();
 	// the project as it would be saved now
 	QByteArray projectState();

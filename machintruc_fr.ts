@@ -5581,6 +5581,11 @@ Cette action ne peut pas être annulée.</translation>
         <source>Transition: %1</source>
         <translation>Transition : %1</translation>
     </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>&amp;Quit</source>
+        <translation>&amp;Quitter</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>

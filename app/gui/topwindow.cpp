@@ -324,6 +324,9 @@ TopWindow::TopWindow()
 	addAction( actionOpen );					connect( actionOpen, SIGNAL(triggered()), this, SLOT(openProject()) );
 	recentMenu = new QMenu( tr("Recent projects"), this );
 	menuFile->insertMenu( actionSave, recentMenu );
+	// closing the window asks to save, and is the only way out
+	menuFile->addSeparator();
+	actionQuit = menuFile->addAction( tr("&Quit"), this, SLOT(close()), QKeySequence::Quit );
 	connect( menuFile, SIGNAL(aboutToShow()), this, SLOT(fillRecentMenu()) );
 	addAction( actionPlayPause );				connect( actionPlayPause, SIGNAL(triggered()), this, SLOT(videoPlayPause()) );
 	addAction( actionForward );					connect( actionForward, SIGNAL(triggered()), this, SLOT(playForward()) );

@@ -769,6 +769,19 @@ void TestSources::titleOnlyProject()
 
 
 
+// the last entry of the File menu, with the usual key; closing the window is what asks to save
+void TestSources::fileMenuHasQuit()
+{
+	TopWindow *w = get();
+	QVERIFY( w->menuFile->actions().last() == w->actionQuit );
+	QCOMPARE( w->actionQuit->shortcut(), QKeySequence( QKeySequence::Quit ) );
+	QVERIFY( w->actionQuit->isEnabled() );
+	QCOMPARE( w->actionQuit->text(), QString( "&Quit" ) );
+	QVERIFY( w->actionQuit->receivers( SIGNAL(triggered(bool)) ) > 0 );
+}
+
+
+
 void TestSources::recentProjects()
 {
 	TopWindow *w = get();
