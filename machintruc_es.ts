@@ -5553,6 +5553,11 @@ Esta acción no se puede deshacer.</translation>
         <source>&amp;Quit</source>
         <translation>&amp;Salir</translation>
     </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Open the last project at startup</source>
+        <translation>Abrir el último proyecto al iniciar</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>

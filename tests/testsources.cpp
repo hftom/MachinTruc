@@ -782,6 +782,21 @@ void TestSources::fileMenuHasQuit()
 
 
 
+// off by default, and remembered
+void TestSources::reopenOptionIsRemembered()
+{
+	TopWindow *w = get();
+	QVERIFY( w->reopenAction->isCheckable() );
+	QVERIFY( !w->reopenAction->isChecked() );
+	QVERIFY( w->menuFile->actions().contains( w->reopenAction ) );
+	w->reopenAction->setChecked( true );
+	QVERIFY( w->appConfig.value( "reopenLastProject" ).toBool() );
+	w->reopenAction->setChecked( false );
+	QVERIFY( !w->appConfig.value( "reopenLastProject" ).toBool() );
+}
+
+
+
 void TestSources::recentProjects()
 {
 	TopWindow *w = get();

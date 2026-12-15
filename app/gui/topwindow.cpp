@@ -75,6 +75,9 @@ void configureFileDialog( QFileDialog &dialog )
 
 #define VIDEOCLEARDELAY 200
 #define AUTORECOVERY "autorecovery.mct"
+#define RECENTPROJECTS "recentProjects"
+#define REOPENLASTPROJECT "reopenLastProject"
+#define MAXRECENTPROJECTS 10
 
 
 
@@ -324,6 +327,11 @@ TopWindow::TopWindow()
 	addAction( actionOpen );					connect( actionOpen, SIGNAL(triggered()), this, SLOT(openProject()) );
 	recentMenu = new QMenu( tr("Recent projects"), this );
 	menuFile->insertMenu( actionSave, recentMenu );
+	reopenAction = new QAction( tr("Open the last project at startup"), this );
+	reopenAction->setCheckable( true );
+	reopenAction->setChecked( appConfig.value( REOPENLASTPROJECT, false ).toBool() );
+	connect( reopenAction, &QAction::toggled, [this]( bool b ){ appConfig.setValue( REOPENLASTPROJECT, b ); } );
+	menuFile->insertAction( actionSave, reopenAction );
 	// closing the window asks to save, and is the only way out
 	menuFile->addSeparator();
 	actionQuit = menuFile->addAction( tr("&Quit"), this, SLOT(close()), QKeySequence::Quit );
@@ -559,11 +567,22 @@ TopWindow::TopWindow()
 	QDir dir = QDir::home();
 	dir.cd(MACHINTRUC_DIR);
 	QString backup = dir.filePath(AUTORECOVERY);
+	bool backupFound = false;
 	if (QFile::exists(backup)) {
 		QFileInfo info(backup);
 		QDateTime lastModified = info.lastModified();
 		if (lastModified.secsTo(QDateTime::currentDateTime()) <= 3600 * 24) {
 			QTimer::singleShot(1, this, SLOT(loadBackup()));
+			backupFound = true;
+		}
+	}
+	// a recovery has the last word: it is what was being done
+	if ( !backupFound && reopenAction->isChecked() ) {
+		foreach ( const QString &path, appConfig.value( RECENTPROJECTS ).toStringList() ) {
+			if ( QFileInfo( path ).exists() ) {
+				QTimer::singleShot( 1, this, [this, path](){ openProjectFile( path ); } );
+				break;
+			}
 		}
 	}
 
@@ -2218,8 +2237,6 @@ bool TopWindow::writeProject( const QString &filename )
 
 
 
-#define RECENTPROJECTS "recentProjects"
-#define MAXRECENTPROJECTS 10
 
 
 

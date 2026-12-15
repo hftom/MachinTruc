@@ -26,6 +26,7 @@ private slots:
 	void titleOnlyProject();
 	void recentProjects();
 	void fileMenuHasQuit();
+	void reopenOptionIsRemembered();
 	void searchAndSortTheMedias();
 	void clickOutsideTheSearchFieldEndsTheTyping();
 };

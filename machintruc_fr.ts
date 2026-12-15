@@ -5586,6 +5586,11 @@ Cette action ne peut pas être annulée.</translation>
         <source>&amp;Quit</source>
         <translation>&amp;Quitter</translation>
     </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Open the last project at startup</source>
+        <translation>Ouvrir le dernier projet au démarrage</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>
