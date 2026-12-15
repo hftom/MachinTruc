@@ -6,6 +6,7 @@
 #include <QList>
 #include <QMutex>
 #include <QPair>
+#include <QLocale>
 #include <QPainter>
 #include <QPainterPath>
 #include <QRegularExpression>
@@ -33,6 +34,10 @@ TitleSpec::TitleSpec()
 	seed( 0 ),
 	tickerSpeed( 100 ),
 	tickerRepeat( true ),
+	counterFrom( 0 ),
+	counterTo( 1000 ),
+	counterDecimals( 0 ),
+	counterDuration( 2.0 ),
 	credits( QCoreApplication::translate( "TitleSpec", "# Cast\nThe journalist : First Last\nThe witness : First Last\n\n# Crew\nDirector : First Last\nCamera : First Last\nEditing : First Last\n\nThanks for watching" ) )
 {
 }
@@ -102,6 +107,16 @@ TitleSpec TitleSpec::preset( int number )
 			s.inDuration = 0.6;
 			s.outDuration = 0.6;
 			break;
+		case PRESETCOUNTER:
+			s.style = COUNTER;
+			s.title = "#";
+			s.subtitle = QCoreApplication::translate( "TitleSpec", "Views" );
+			s.counterTo = 12500;
+			s.counterDuration = 2.5;
+			s.accentColor = QColor( 70, 200, 255 );
+			s.inDuration = 0.8;
+			s.outDuration = 0.6;
+			break;
 		case PRESETCREDITS:
 			s.style = CREDITS;
 			s.accentColor = QColor( 255, 196, 70 );
@@ -145,6 +160,29 @@ static double visibility( const TitleSpec &spec, double time, double length )
 
 
 
+double TitleRenderer::counterValue( const TitleSpec &spec, double time )
+{
+	// slowing down as it gets there
+	double p = qBound( 0.0, time / qMax( spec.counterDuration, 0.01 ), 1.0 );
+	double e = 1.0 - pow( 1.0 - p, 3 );
+	return spec.counterFrom + ( spec.counterTo - spec.counterFrom ) * e;
+}
+
+
+
+// where the "#" of the title is, the number goes; a title without one is written after the number
+QString TitleRenderer::counterText( const TitleSpec &spec, double value )
+{
+	int decimals = qBound( 0, spec.counterDecimals, 6 );
+	QString number = QLocale().toString( value, 'f', decimals );
+	QString pattern = spec.title.simplified();
+	if ( pattern.contains( '#' ) )
+		return QString( pattern ).replace( pattern.indexOf( '#' ), 1, number ).remove( QChar( 0 ) );
+	return pattern.isEmpty() ? number : number + " " + pattern;
+}
+
+
+
 double TitleRenderer::state( const TitleSpec &spec, double time, double length )
 {
 	// moving all the time: the credits scroll, and the letters of the
@@ -153,6 +191,9 @@ double TitleRenderer::state( const TitleSpec &spec, double time, double length )
 		return time;
 	if ( spec.style == TitleSpec::SUBTITLES )
 		return 0;
+	// the count, which goes on for a while, and the appearance: a step of the count is larger than the whole of the second
+	if ( spec.style == TitleSpec::COUNTER )
+		return qBound( 0.0, time / qMax( spec.counterDuration, 0.01 ), 1.0 ) * 1e6 + visibility( spec, time, length );
 	return visibility( spec, time, length );
 }
 
@@ -722,6 +763,92 @@ CreditsRoll* drawCredits( const TitleSpec &spec, int width, int height, double s
 
 
 
+// A big number which counts from a value to another, with a label under it. The digits have all the same
+// width so that nothing moves while they change, and the number grows to the left, as the numbers of a counter do.
+QImage renderCounter( const TitleSpec &spec, int width, int height, double sar, double time, double length, QRect &area, QRectF &layout )
+{
+	double w = width * sar, h = height;
+	double u = h / 1080.0 * qMax( 1.0, spec.size ) / 100.0;
+	double v = visibility( spec, time, length );
+	if ( v <= 0 )
+		return QImage();
+
+	QFont font = makeFont( spec.family, 150 * u, true, 0 );
+	QFontMetricsF metrics( font );
+	double cell = 0;
+	for ( int d = 0; d <= 9; ++d )
+		cell = qMax( cell, metrics.horizontalAdvance( QChar( '0' + d ) ) );
+	auto advance = [&]( QChar c ) { return c.isDigit() ? cell : metrics.horizontalAdvance( c ); };
+	auto widthOf = [&]( const QString &s ) {
+		double total = 0;
+		for ( int i = 0; i < s.size(); ++i )
+			total += advance( s[i] );
+		return total;
+	};
+
+	// the text of a value is the number between what comes before and after it in the title
+	double value = TitleRenderer::counterValue( spec, time );
+	QString number = QLocale().toString( value, 'f', qBound( 0, spec.counterDecimals, 6 ) );
+	QString around = TitleRenderer::counterText( spec, value );
+	int at = around.indexOf( number );
+	if ( at < 0 )
+		at = 0;
+	QString before = around.left( at ), after = around.mid( at + number.size() );
+	// room for the longest of the numbers
+	double room = qMax( widthOf( number ), qMax(
+		widthOf( QLocale().toString( spec.counterFrom, 'f', qBound( 0, spec.counterDecimals, 6 ) ) ),
+		widthOf( QLocale().toString( spec.counterTo, 'f', qBound( 0, spec.counterDecimals, 6 ) ) ) ) );
+	double beforeWidth = widthOf( before ), afterWidth = widthOf( after );
+
+	Line sub = makeLine( spec.subtitle.simplified(), spec.family, 48 * u, false, 3 * u );
+	double gap = 8 * u;
+	double numberHeight = metrics.ascent() + metrics.descent(), subHeight = sub.ascent + sub.descent;
+	double textHeight = numberHeight + ( subHeight > 0 ? gap + subHeight : 0 );
+	double top = h / 2 - textHeight / 2 + spec.yOffset / 100.0 * h;
+	double total = qMax( room + beforeWidth + afterWidth, sub.width );
+	double left = w / 2 + spec.xOffset / 100.0 * w - ( room + beforeWidth + afterWidth ) / 2;
+
+	layout = QRectF( w / 2 + spec.xOffset / 100.0 * w - total / 2, top, total, textHeight );
+	double margin = 24 * u + 2;
+	QRectF pixels( ( layout.x() - margin ) / sar, layout.y() - margin, ( layout.width() + 2 * margin ) / sar, layout.height() + 2 * margin );
+	area = pixels.toAlignedRect() & QRect( 0, 0, width, height );
+	layout = QRectF( layout.x() / sar, layout.y(), layout.width() / sar, layout.height() );
+	if ( area.isEmpty() )
+		return QImage();
+
+	QImage image( area.size(), QImage::Format_ARGB32_Premultiplied );
+	image.fill( Qt::transparent );
+	QPainter p( &image );
+	p.setRenderHints( QPainter::Antialiasing );
+	p.translate( -area.x(), -area.y() );
+	p.scale( 1.0 / sar, 1.0 );
+
+	// the number rises a little while it appears, the label comes after it
+	double a = part( v, 0.0, 0.7 ), b = part( v, 0.3, 1.0 );
+	double baseline = top + metrics.ascent() + ( 1.0 - a ) * 0.3 * metrics.ascent();
+	// the number ends where the room ends: the digits come in on its left
+	double right = left + beforeWidth + room;
+	double x = right - widthOf( number ) - beforeWidth;
+	QString text = before + number + after;
+	// what is after the number stays where it is, what is before goes with it
+	QPainterPath path;
+	for ( int i = 0; i < text.size(); ++i ) {
+		double w1 = metrics.horizontalAdvance( text[i] );
+		if ( i == before.size() + number.size() )
+			x = right;
+		path.addText( x + ( advance( text[i] ) - w1 ) / 2, baseline, font, QString( text[i] ) );
+		x += advance( text[i] );
+	}
+	p.save();
+	p.setOpacity( a );
+	fillWithShadow( p, path, spec.textColor, 3 * u );
+	p.restore();
+	double subX = w / 2 + spec.xOffset / 100.0 * w - sub.width / 2;
+	drawLine( p, sub, subX, top + numberHeight + gap + sub.ascent, spec.accentColor, QRectF( 0, 0, w, h ), b, 2 * u );
+	p.end();
+	return image;
+}
+
 // A bar across the picture with a text going by from the right to the left, again and again: the
 // title is the text, the subtitle is the label at the left end.
 QImage renderTicker( const TitleSpec &spec, int width, int height, double sar, double time, double length, QRect &area, QRectF &layout )
@@ -970,6 +1097,8 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	}
 	if ( spec.style == TitleSpec::SUBTITLES )
 		return renderSubtitle( spec, width, height, sar, area, layout );
+	if ( spec.style == TitleSpec::COUNTER )
+		return renderCounter( spec, width, height, sar, time, length, area, layout );
 	if ( spec.style == TitleSpec::TICKER )
 		return renderTicker( spec, width, height, sar, time, length, area, layout );
 

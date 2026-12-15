@@ -1817,6 +1817,36 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Repeat the text</source>
         <translation>Répéter le texte</translation>
     </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Counter</source>
+        <translation>Compteur</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Count from:</source>
+        <translation>Compter de :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Count to:</source>
+        <translation>Compter jusqu'à :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Decimals:</source>
+        <translation>Décimales :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Counting time:</source>
+        <translation>Durée du comptage :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Counter: the # is replaced by the number ("# €", "+# %"). Without #, the text follows the number.</source>
+        <translation>Compteur : le # est remplacé par le nombre (« # € », « +# % »). Sans #, le texte suit le nombre.</translation>
+    </message>
 </context>
 <context>
     <name>GLOldFilm</name>
@@ -3468,6 +3498,11 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Scrolling ticker</source>
         <translation>Bandeau défilant</translation>
     </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="306"/>
+        <source>Counter</source>
+        <translation>Compteur</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -4532,6 +4567,11 @@ Merci d&apos;avoir regardé</translation>
         <location filename="core/vfx/titlerenderer.cpp" line="60"/>
         <source>NEWS</source>
         <translation>INFO</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="60"/>
+        <source>Views</source>
+        <translation>Vues</translation>
     </message>
 </context>
 <context>

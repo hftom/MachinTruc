@@ -15,11 +15,11 @@
 class TitleSpec
 {
 public:
-	enum Style{ BAR, BOX, UNDERLINE, CENTERED, CREDITS, SUBTITLES, TICKER, STYLECOUNT };
+	enum Style{ BAR, BOX, UNDERLINE, CENTERED, CREDITS, SUBTITLES, TICKER, COUNTER, STYLECOUNT };
 	// how the letters of the first four styles appear
 	enum Reveal{ WHOLE, TYPEWRITER, LETTERS, WORDS, LINES, FLYING, DECODE, OUTLINE, BOUNCE };
 	// ready made titles, in the order of the titles tab
-	enum Preset{ PRESETBAR, PRESETBOX, PRESETUNDERLINE, PRESETCENTERED, PRESETTYPEWRITER, PRESETFLYING, PRESETDECODE, PRESETOUTLINE, PRESETBOUNCE, PRESETTICKER, PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
+	enum Preset{ PRESETBAR, PRESETBOX, PRESETUNDERLINE, PRESETCENTERED, PRESETTYPEWRITER, PRESETFLYING, PRESETDECODE, PRESETOUTLINE, PRESETBOUNCE, PRESETTICKER, PRESETCOUNTER, PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
 
 	TitleSpec();
 	// the settings of a ready made title
@@ -41,6 +41,10 @@ public:
 	// ticker: speed in percent of the usual one, and whether the text goes by again and again
 	double tickerSpeed;
 	bool tickerRepeat;
+	// counter: from, to, digits after the point, seconds the count takes (the title holds the "#" which is replaced by the number)
+	double counterFrom, counterTo;
+	int counterDecimals;
+	double counterDuration;
 };
 
 
@@ -82,6 +86,9 @@ public:
 	static double creditsTop( const TitleSpec &spec, const CreditsRoll &roll, int height, double time, double length );
 
 	// what changes the picture over time, to avoid drawing the same one again
+	// the number the counter shows at a moment, and the text around it
+	static double counterValue( const TitleSpec &spec, double time );
+	static QString counterText( const TitleSpec &spec, double value );
 	static double state( const TitleSpec &spec, double time, double length );
 };
 

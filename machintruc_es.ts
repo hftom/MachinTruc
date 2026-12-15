@@ -1784,6 +1784,36 @@
         <source>Repeat the text</source>
         <translation>Repetir el texto</translation>
     </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Counter</source>
+        <translation>Contador</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Count from:</source>
+        <translation>Contar desde:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Count to:</source>
+        <translation>Contar hasta:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Decimals:</source>
+        <translation>Decimales:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Counting time:</source>
+        <translation>Duración de la cuenta:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Counter: the # is replaced by the number ("# €", "+# %"). Without #, the text follows the number.</source>
+        <translation>Contador: el # se sustituye por el número ("# €", "+# %"). Sin #, el texto sigue al número.</translation>
+    </message>
 </context>
 <context>
     <name>GLOldFilm</name>
@@ -3435,6 +3465,11 @@
         <source>Scrolling ticker</source>
         <translation>Banda desplazante</translation>
     </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="306"/>
+        <source>Counter</source>
+        <translation>Contador</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -4499,6 +4534,11 @@ Gracias por vernos</translation>
         <location filename="core/vfx/titlerenderer.cpp" line="60"/>
         <source>NEWS</source>
         <translation>NOTICIAS</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="60"/>
+        <source>Views</source>
+        <translation>Visualizaciones</translation>
     </message>
 </context>
 <context>

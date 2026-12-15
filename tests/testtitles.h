@@ -14,6 +14,7 @@ private slots:
 	void outlineIsDrawnThenFilled();
 	void lettersBounceOnTheirPlace();
 	void tickerGoesBy();
+	void counterCounts();
 	void creditsRollInAndOut();
 	void creditsOptionsChangeTheRows();
 	void creditsOptionsHoldUntilReset();

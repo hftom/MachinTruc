@@ -66,6 +66,7 @@ private:
 	Parameter *style, *title, *subtitle, *font, *size, *textColor, *accentColor;
 	Parameter *xOffset, *yOffset, *opacity, *inDuration, *outDuration;
 	Parameter *reveal, *seed, *credits, *srtFile, *srtDelay, *tickerSpeed, *tickerRepeat;
+	Parameter *counterFrom, *counterTo, *counterDecimals, *counterDuration;
 	QVariant ovdOffset;
 };
 

@@ -1,4 +1,5 @@
 #include <QImage>
+#include <QRegularExpression>
 #include <QPainter>
 
 #include "vfx/titlerenderer.h"
@@ -321,6 +322,56 @@ void TestTitles::tickerGoesBy()
 	// without a text there is no bar
 	spec.title = "";
 	QCOMPARE( drawnPixels( draw( spec, 3.0, 10.0 ) ), 0 );
+}
+
+
+
+// a number which counts from a value to another, and stays on the last one
+void TestTitles::counterCounts()
+{
+	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETCOUNTER );
+	QCOMPARE( spec.style, (int)TitleSpec::COUNTER );
+	spec.counterFrom = 0;
+	spec.counterTo = 12500;
+	spec.counterDuration = 2.0;
+	spec.inDuration = 0.2;
+	// the values: from the first to the last, and it stays there
+	QCOMPARE( TitleRenderer::counterValue( spec, 0.0 ), 0.0 );
+	QCOMPARE( TitleRenderer::counterValue( spec, 2.0 ), 12500.0 );
+	QCOMPARE( TitleRenderer::counterValue( spec, 9.0 ), 12500.0 );
+	double middle = TitleRenderer::counterValue( spec, 1.0 );
+	QVERIFY( middle > 6250 && middle < 12500 );
+	// the text around the number
+	spec.title = "# EUR";
+	QVERIFY( TitleRenderer::counterText( spec, 42 ).endsWith( " EUR" ) );
+	spec.title = "+#%";
+	QVERIFY( TitleRenderer::counterText( spec, 42 ).startsWith( "+42" ) );
+	spec.title = "km";
+	QVERIFY( TitleRenderer::counterText( spec, 42 ).startsWith( "42 km" ) );
+	spec.title = "#";
+	spec.counterDecimals = 2;
+	QVERIFY( TitleRenderer::counterText( spec, 42 ).contains( QRegularExpression( "42[.,]00" ) ) );
+	spec.counterDecimals = 0;
+
+	// the picture changes while it counts, and not once it has finished
+	QImage early = draw( spec, 0.6, 10.0 ), later = draw( spec, 1.2, 10.0 );
+	QVERIFY( early != later );
+	QCOMPARE( draw( spec, 2.0, 10.0 ), draw( spec, 5.0, 10.0 ) );
+	QCOMPARE( draw( spec, 1.2, 10.0 ), later );
+	// the number grows on its left: its right end does not move, it takes more room later
+	QRect a = drawnBounds( draw( spec, 0.6, 10.0 ) ), b = drawnBounds( draw( spec, 5.0, 10.0 ) );
+	QVERIFY( b.width() > a.width() );
+	QVERIFY( qAbs( a.right() - b.right() ) <= 3 );
+	// the label is there, and the title leaves at the end
+	QVERIFY( drawnPixels( draw( spec, 5.0, 10.0 ) ) > 500 );
+	QCOMPARE( drawnPixels( draw( spec, 10.0, 10.0 ) ), 0 );
+	QCOMPARE( drawnPixels( draw( spec, 0.0, 10.0 ) ), 0 );
+	// counting down starts on the widest
+	TitleSpec down = spec;
+	down.counterFrom = 12500;
+	down.counterTo = 3;
+	QVERIFY( drawnBounds( draw( down, 0.6, 10.0 ) ).width() > drawnBounds( draw( down, 5.0, 10.0 ) ).width() );
+	QVERIFY( qAbs( drawnBounds( draw( down, 0.6, 10.0 ) ).right() - drawnBounds( draw( down, 5.0, 10.0 ) ).right() ) <= 3 );
 }
 
 
