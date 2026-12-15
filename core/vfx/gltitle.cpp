@@ -17,7 +17,7 @@ GLTitle::GLTitle( QString id, QString name ) : GLFilter( id, name )
 	title = addParameter( "title", tr("Title:"), Parameter::PLINETEXT, s.title, "", "", false );
 	subtitle = addParameter( "subtitle", tr("Subtitle:"), Parameter::PLINETEXT, s.subtitle, "", "", false );
 	reveal = addParameter( "reveal", tr("Reveal:"), Parameter::PCHOICE, s.reveal, 0,
-		QStringList() << tr("Style animation") << tr("Typewriter") << tr("Letter by letter") << tr("Word by word") << tr("Line by line") << tr("Flying letters"), false );
+		QStringList() << tr("Style animation") << tr("Typewriter") << tr("Letter by letter") << tr("Word by word") << tr("Line by line") << tr("Flying letters") << tr("Decoding"), false );
 	seed = addParameter( "seed", tr("Variation:"), Parameter::PINT, s.seed, 0, 999, false );
 	credits = addParameter( "credits", tr("Credits (role : name, # heading, {options}):"), Parameter::PTEXTBLOCK, s.credits, "", "", false );
 	credits->help = tr( "One line per row:\n"
@@ -54,7 +54,7 @@ GLTitle::GLTitle( QString id, QString name ) : GLFilter( id, name )
 	}
 	// the flying letters only
 	seed->dependsOn = "reveal";
-	seed->shownFor << TitleSpec::FLYING;
+	seed->shownFor << TitleSpec::FLYING << TitleSpec::DECODE;
 	credits->dependsOn = srtFile->dependsOn = srtDelay->dependsOn = "style";
 	credits->shownFor << TitleSpec::CREDITS;
 	srtFile->shownFor = srtDelay->shownFor = QList<int>() << TitleSpec::SUBTITLES;

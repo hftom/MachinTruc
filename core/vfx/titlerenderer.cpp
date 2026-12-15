@@ -52,6 +52,7 @@ TitleSpec TitleSpec::preset( int number )
 		case PRESETCENTERED:
 		case PRESETTYPEWRITER:
 		case PRESETFLYING:
+		case PRESETDECODE:
 			s.style = CENTERED;
 			s.title = QCoreApplication::translate( "TitleSpec", "TITLE" );
 			s.subtitle = QCoreApplication::translate( "TitleSpec", "Subtitle" );
@@ -68,6 +69,13 @@ TitleSpec TitleSpec::preset( int number )
 				s.reveal = FLYING;
 				s.inDuration = 2.2;
 				s.outDuration = 1.6;
+			}
+			else if ( number == PRESETDECODE ) {
+				s.reveal = DECODE;
+				// the letters which are not yet the right ones, and the subtitle, are green
+				s.accentColor = QColor( 90, 255, 140 );
+				s.inDuration = 2.0;
+				s.outDuration = 1.0;
 			}
 			break;
 		case PRESETCREDITS:
@@ -131,6 +139,7 @@ namespace {
 // a part of a line which appears on its own: a letter, a word
 struct Unit {
 	QPainterPath path;
+	QString text;
 	double end;  // right side, where a cursor goes
 };
 
@@ -138,6 +147,7 @@ struct Line {
 	QPainterPath path;  // baseline at the origin, starting at x = 0
 	double width, ascent, descent;
 	QVector<Unit> units;
+	QFont font;
 };
 
 QFont makeFont( const QString &family, double pixels, bool bold, double spacing, bool italic = false )
@@ -157,6 +167,7 @@ Line makeLine( const QString &text, const QString &family, double pixels, bool b
 	QFont font = makeFont( family, pixels, bold, spacing );
 	QFontMetricsF metrics( font );
 	Line line;
+	line.font = font;
 	line.path.addText( 0, 0, font, text );
 	line.width = text.isEmpty() ? 0 : metrics.horizontalAdvance( text ) - (spacing > 0 ? spacing : 0);
 	line.ascent = text.isEmpty() ? 0 : metrics.ascent();
@@ -167,7 +178,7 @@ Line makeLine( const QString &text, const QString &family, double pixels, bool b
 	// where the parts begin and end
 	QVector<int> cuts;
 	cuts << 0;
-	if ( reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::LETTERS || reveal == TitleSpec::FLYING ) {
+	if ( reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::LETTERS || reveal == TitleSpec::FLYING || reveal == TitleSpec::DECODE ) {
 		// letters as seen, not the code units
 		QTextBoundaryFinder finder( QTextBoundaryFinder::Grapheme, text );
 		int pos;
@@ -187,7 +198,8 @@ Line makeLine( const QString &text, const QString &family, double pixels, bool b
 	for ( int i = 0; i + 1 < cuts.count(); ++i ) {
 		Unit u;
 		double x = metrics.horizontalAdvance( text.left( cuts[i] ) );
-		u.path.addText( x, 0, font, text.mid( cuts[i], cuts[i + 1] - cuts[i] ) );
+		u.text = text.mid( cuts[i], cuts[i + 1] - cuts[i] );
+		u.path.addText( x, 0, font, u.text );
 		u.end = metrics.horizontalAdvance( text.left( cuts[i + 1] ) );
 		line.units << u;
 	}
@@ -241,12 +253,24 @@ QPointF edgePoint( int rank, const QSizeF &frame, double margin )
 	return QPointF( frame.width() / 2 + dx * t, frame.height() / 2 + dy * t );
 }
 
+// a letter to be taken for the one which is looked for: of the same kind, and not the same
+QChar scrambledLetter( QChar real, double r )
+{
+	static const QString upper( "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" ), lower( "abcdefghijklmnopqrstuvwxyz" ),
+		digits( "0123456789" ), other( "#$%&*+=<>?@/\\" );
+	const QString &pool = real.isUpper() ? upper : (real.isLower() ? lower : (real.isDigit() ? digits : other));
+	int i = qMin( int( r * pool.size() ), pool.size() - 1 );
+	if ( pool[i] == real )
+		i = ( i + 1 ) % pool.size();
+	return pool[i];
+}
+
 // The letters, words or lines of the title appearing one after the other.
 // "progress" counts them from the first one of the title, "first" is the rank
 // of the first one of this line. The flying letters need the size of the picture
 // (in square pixels) and the rank of the letter in the title.
 void drawUnits( QPainter &p, const Line &line, double x, double baseline, const QColor &color, double shadow,
-	int reveal, double progress, int first, const QSizeF &frame = QSizeF(), int rank = 0 )
+	int reveal, double progress, int first, const QSizeF &frame = QSizeF(), int rank = 0, const QColor &accent = QColor() )
 {
 	for ( int i = 0; i < line.units.count(); ++i ) {
 		double shown = qBound( 0.0, progress - first - i, 1.0 );
@@ -254,6 +278,20 @@ void drawUnits( QPainter &p, const Line &line, double x, double baseline, const 
 			shown = shown >= 1.0 ? 1.0 : 0.0;
 		if ( shown <= 0 )
 			continue;
+		if ( reveal == TitleSpec::DECODE && shown < 1.0 && !line.units[i].text.trimmed().isEmpty() ) {
+			// other letters, changing ten times, in the color of the accent, then the right one
+			int step = int( shown * 10 );
+			QPainterPath glyph;
+			glyph.addText( 0, 0, line.font, QString( scrambledLetter( line.units[i].text[0], chance( rank + i, 10 + step ) ) ) );
+			// centered on the place of the letter
+			double shift = line.units[i].path.boundingRect().center().x() - glyph.boundingRect().center().x();
+			p.save();
+			p.setOpacity( qMin( 1.0, shown * 6 ) );
+			p.translate( x + shift, baseline );
+			fillWithShadow( p, glyph, accent.isValid() ? accent : color, shadow );
+			p.restore();
+			continue;
+		}
 		if ( reveal == TitleSpec::FLYING ) {
 			QRectF box = line.units[i].path.boundingRect();
 			if ( box.isEmpty() )
@@ -276,7 +314,7 @@ void drawUnits( QPainter &p, const Line &line, double x, double baseline, const 
 			p.restore();
 			continue;
 		}
-		double rise = reveal == TitleSpec::TYPEWRITER ? 0 : pow( 1.0 - shown, 2 ) * 0.5 * line.ascent;
+		double rise = reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::DECODE ? 0 : pow( 1.0 - shown, 2 ) * 0.5 * line.ascent;
 		p.save();
 		p.setOpacity( shown );
 		p.translate( x, baseline + rise );
@@ -776,7 +814,7 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	int count = title.units.count() + sub.units.count();
 	// each one fades in while the next ones start
 	// (a flight lasts longer, so that several letters are on their way together)
-	double fade = spec.reveal == TitleSpec::TYPEWRITER ? 1 : (spec.reveal == TitleSpec::LETTERS ? 4 : (spec.reveal == TitleSpec::FLYING ? 6 : 1.5));
+	double fade = spec.reveal == TitleSpec::TYPEWRITER ? 1 : (spec.reveal == TitleSpec::LETTERS ? 4 : (spec.reveal == TitleSpec::FLYING ? 6 : (spec.reveal == TitleSpec::DECODE ? 5 : 1.5)));
 
 	// margin of the lower thirds
 	double left = 0.07 * w + dx, bottom = 0.87 * h + dy;
@@ -840,7 +878,7 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 				continue;
 			Line single = line;
 			single.units = QVector<Unit>() << line.units[i];
-			drawUnits( p, single, x, baseline, color, shadowSize, spec.reveal, done, 0, QSizeF( w, h ), seed + first + i );
+			drawUnits( p, single, x, baseline, color, shadowSize, spec.reveal, done, 0, QSizeF( w, h ), seed + first + i, spec.accentColor );
 		}
 		if ( spec.reveal == TitleSpec::TYPEWRITER )
 			drawUnits( p, line, x, baseline, color, shadowSize, spec.reveal, position, first );

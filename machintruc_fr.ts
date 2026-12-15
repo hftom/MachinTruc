@@ -1787,6 +1787,11 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Disappearance:</source>
         <translation>Disparition :</translation>
     </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="20"/>
+        <source>Decoding</source>
+        <translation>Décodage</translation>
+    </message>
 </context>
 <context>
     <name>GLOldFilm</name>
@@ -3417,6 +3422,11 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <location filename="app/gui/projectclipspage.cpp" line="1"/>
         <source>%1 of %2</source>
         <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="306"/>
+        <source>Decoding</source>
+        <translation>Décodage</translation>
     </message>
 </context>
 <context>

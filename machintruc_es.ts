@@ -1754,6 +1754,11 @@
         <source>Disappearance:</source>
         <translation>Desaparición:</translation>
     </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="20"/>
+        <source>Decoding</source>
+        <translation>Decodificación</translation>
+    </message>
 </context>
 <context>
     <name>GLOldFilm</name>
@@ -3384,6 +3389,11 @@
         <location filename="app/gui/projectclipspage.cpp" line="1"/>
         <source>%1 of %2</source>
         <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="306"/>
+        <source>Decoding</source>
+        <translation>Decodificación</translation>
     </message>
 </context>
 <context>

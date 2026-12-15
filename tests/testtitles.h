@@ -10,6 +10,7 @@ private slots:
 	void revealsEndOnTheFullTitle();
 	void typewriterCompletesOnTheLastFrame();
 	void flyingLettersComeFromTheEdges();
+	void decodingShowsOtherLettersFirst();
 	void creditsRollInAndOut();
 	void creditsOptionsChangeTheRows();
 	void creditsOptionsHoldUntilReset();

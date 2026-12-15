@@ -55,7 +55,7 @@ void TestTitles::everyPresetShowsUp()
 
 void TestTitles::revealsEndOnTheFullTitle()
 {
-	for ( int reveal = TitleSpec::TYPEWRITER; reveal <= TitleSpec::FLYING; ++reveal ) {
+	for ( int reveal = TitleSpec::TYPEWRITER; reveal <= TitleSpec::DECODE; ++reveal ) {
 		TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETUNDERLINE );
 		spec.inDuration = 1.0;
 		spec.reveal = TitleSpec::WHOLE;
@@ -139,6 +139,43 @@ void TestTitles::flyingLettersComeFromTheEdges()
 	// and they leave the same way
 	QVERIFY( !drawnBounds( draw( spec, 5.0 - 0.4 * spec.outDuration, 5.0 ) ).isEmpty() );
 	QCOMPARE( drawnPixels( draw( spec, 5.0, 5.0 ) ), 0 );
+}
+
+
+
+// the letters are taken for others, in the color of the accent, before being themselves
+void TestTitles::decodingShowsOtherLettersFirst()
+{
+	// it is one of the ready made titles
+	QCOMPARE( TitleSpec::preset( TitleSpec::PRESETDECODE ).reveal, (int)TitleSpec::DECODE );
+	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETUNDERLINE );
+	spec.title = "DECODING";
+	spec.subtitle = "";
+	spec.inDuration = 2.0;
+	spec.accentColor = QColor( 255, 0, 0 );
+	spec.textColor = QColor( 255, 255, 255 );
+	spec.reveal = TitleSpec::WHOLE;
+	QImage full = draw( spec, 3.0, 6.0 );
+	QRect place = drawnBounds( full );
+	spec.reveal = TitleSpec::DECODE;
+	// red letters, apart from the line under the title, which is all of the accent color but low
+	auto redLetters = [&]( const QImage &image ) {
+		int n = 0;
+		for ( int y = 0; y < place.top() + place.height() * 3 / 4; ++y )
+			for ( int x = 0; x < W; ++x ) {
+				QRgb c = image.pixel( x, y );
+				n += qAlpha( c ) > 100 && qRed( c ) > 150 && qGreen( c ) < 90;
+			}
+		return n;
+	};
+	QImage mid = draw( spec, 0.8, 6.0 );
+	QVERIFY( redLetters( mid ) > 50 );
+	// they change while the title is coming, and they stay where the letters will be
+	QVERIFY( draw( spec, 0.85, 6.0 ) != mid );
+	QCOMPARE( draw( spec, 0.8, 6.0 ), mid );
+	QVERIFY( place.adjusted( -W / 20, -H / 20, W / 20, H / 20 ).contains( drawnBounds( mid ) ) );
+	// the title is there at the end, with none of them
+	QCOMPARE( redLetters( draw( spec, 3.0, 6.0 ) ), 0 );
 }
 
 
