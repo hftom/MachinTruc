@@ -11,6 +11,7 @@ private slots:
 	void typewriterCompletesOnTheLastFrame();
 	void flyingLettersComeFromTheEdges();
 	void decodingShowsOtherLettersFirst();
+	void outlineIsDrawnThenFilled();
 	void creditsRollInAndOut();
 	void creditsOptionsChangeTheRows();
 	void creditsOptionsHoldUntilReset();

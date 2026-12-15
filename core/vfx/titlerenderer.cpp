@@ -53,6 +53,7 @@ TitleSpec TitleSpec::preset( int number )
 		case PRESETTYPEWRITER:
 		case PRESETFLYING:
 		case PRESETDECODE:
+		case PRESETOUTLINE:
 			s.style = CENTERED;
 			s.title = QCoreApplication::translate( "TitleSpec", "TITLE" );
 			s.subtitle = QCoreApplication::translate( "TitleSpec", "Subtitle" );
@@ -75,6 +76,13 @@ TitleSpec TitleSpec::preset( int number )
 				// the letters which are not yet the right ones, and the subtitle, are green
 				s.accentColor = QColor( 90, 255, 140 );
 				s.inDuration = 2.0;
+				s.outDuration = 1.0;
+			}
+			else if ( number == PRESETOUTLINE ) {
+				s.reveal = OUTLINE;
+				// the outline, and the subtitle, are amber
+				s.accentColor = QColor( 255, 190, 60 );
+				s.inDuration = 2.4;
 				s.outDuration = 1.0;
 			}
 			break;
@@ -178,7 +186,7 @@ Line makeLine( const QString &text, const QString &family, double pixels, bool b
 	// where the parts begin and end
 	QVector<int> cuts;
 	cuts << 0;
-	if ( reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::LETTERS || reveal == TitleSpec::FLYING || reveal == TitleSpec::DECODE ) {
+	if ( reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::LETTERS || reveal == TitleSpec::FLYING || reveal == TitleSpec::DECODE || reveal == TitleSpec::OUTLINE ) {
 		// letters as seen, not the code units
 		QTextBoundaryFinder finder( QTextBoundaryFinder::Grapheme, text );
 		int pos;
@@ -265,6 +273,33 @@ QChar scrambledLetter( QChar real, double r )
 	return pool[i];
 }
 
+// the first part, from 0 to 1, of the outlines of a shape, each of them from its own start
+QPainterPath partialOutline( const QPainterPath &shape, double part )
+{
+	QPainterPath out;
+	foreach ( const QPolygonF &poly, shape.toSubpathPolygons( QTransform() ) ) {
+		double total = 0;
+		for ( int i = 1; i < poly.count(); ++i )
+			total += QLineF( poly[i - 1], poly[i] ).length();
+		double left = total * part;
+		if ( poly.isEmpty() || left <= 0 )
+			continue;
+		out.moveTo( poly[0] );
+		for ( int i = 1; i < poly.count() && left > 0; ++i ) {
+			QLineF segment( poly[i - 1], poly[i] );
+			if ( segment.length() <= left ) {
+				out.lineTo( poly[i] );
+				left -= segment.length();
+			}
+			else {
+				out.lineTo( segment.pointAt( left / segment.length() ) );
+				left = 0;
+			}
+		}
+	}
+	return out;
+}
+
 // The letters, words or lines of the title appearing one after the other.
 // "progress" counts them from the first one of the title, "first" is the rank
 // of the first one of this line. The flying letters need the size of the picture
@@ -289,6 +324,25 @@ void drawUnits( QPainter &p, const Line &line, double x, double baseline, const 
 			p.setOpacity( qMin( 1.0, shown * 6 ) );
 			p.translate( x + shift, baseline );
 			fillWithShadow( p, glyph, accent.isValid() ? accent : color, shadow );
+			p.restore();
+			continue;
+		}
+		if ( reveal == TitleSpec::OUTLINE && shown < 1.0 ) {
+			// the outline is drawn, then the letter fills and the outline goes
+			double fill = qBound( 0.0, ( shown - 0.55 ) / 0.45, 1.0 );
+			p.save();
+			p.translate( x, baseline );
+			if ( fill > 0 ) {
+				p.setOpacity( fill );
+				fillWithShadow( p, line.units[i].path, color, shadow );
+			}
+			QPen pen( accent.isValid() ? accent : color, qMax( 1.5, line.ascent * 0.035 ) );
+			pen.setCapStyle( Qt::RoundCap );
+			pen.setJoinStyle( Qt::RoundJoin );
+			p.setOpacity( 1.0 - fill );
+			p.setPen( pen );
+			p.setBrush( Qt::NoBrush );
+			p.drawPath( partialOutline( line.units[i].path, qMin( 1.0, shown / 0.6 ) ) );
 			p.restore();
 			continue;
 		}
@@ -814,7 +868,7 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	int count = title.units.count() + sub.units.count();
 	// each one fades in while the next ones start
 	// (a flight lasts longer, so that several letters are on their way together)
-	double fade = spec.reveal == TitleSpec::TYPEWRITER ? 1 : (spec.reveal == TitleSpec::LETTERS ? 4 : (spec.reveal == TitleSpec::FLYING ? 6 : (spec.reveal == TitleSpec::DECODE ? 5 : 1.5)));
+	double fade = spec.reveal == TitleSpec::TYPEWRITER ? 1 : (spec.reveal == TitleSpec::LETTERS ? 4 : (spec.reveal == TitleSpec::FLYING ? 6 : (spec.reveal == TitleSpec::DECODE ? 5 : (spec.reveal == TitleSpec::OUTLINE ? 6 : 1.5))));
 
 	// margin of the lower thirds
 	double left = 0.07 * w + dx, bottom = 0.87 * h + dy;

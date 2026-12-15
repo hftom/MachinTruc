@@ -1759,6 +1759,11 @@
         <source>Decoding</source>
         <translation>Decodificación</translation>
     </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="20"/>
+        <source>Drawn outline</source>
+        <translation>Contorno dibujado</translation>
+    </message>
 </context>
 <context>
     <name>GLOldFilm</name>
@@ -3394,6 +3399,11 @@
         <location filename="app/gui/projectclipspage.cpp" line="306"/>
         <source>Decoding</source>
         <translation>Decodificación</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="306"/>
+        <source>Drawn outline</source>
+        <translation>Contorno dibujado</translation>
     </message>
 </context>
 <context>

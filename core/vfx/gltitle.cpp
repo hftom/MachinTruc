@@ -17,7 +17,7 @@ GLTitle::GLTitle( QString id, QString name ) : GLFilter( id, name )
 	title = addParameter( "title", tr("Title:"), Parameter::PLINETEXT, s.title, "", "", false );
 	subtitle = addParameter( "subtitle", tr("Subtitle:"), Parameter::PLINETEXT, s.subtitle, "", "", false );
 	reveal = addParameter( "reveal", tr("Reveal:"), Parameter::PCHOICE, s.reveal, 0,
-		QStringList() << tr("Style animation") << tr("Typewriter") << tr("Letter by letter") << tr("Word by word") << tr("Line by line") << tr("Flying letters") << tr("Decoding"), false );
+		QStringList() << tr("Style animation") << tr("Typewriter") << tr("Letter by letter") << tr("Word by word") << tr("Line by line") << tr("Flying letters") << tr("Decoding") << tr("Drawn outline"), false );
 	seed = addParameter( "seed", tr("Variation:"), Parameter::PINT, s.seed, 0, 999, false );
 	credits = addParameter( "credits", tr("Credits (role : name, # heading, {options}):"), Parameter::PTEXTBLOCK, s.credits, "", "", false );
 	credits->help = tr( "One line per row:\n"

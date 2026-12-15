@@ -1792,6 +1792,11 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Decoding</source>
         <translation>Décodage</translation>
     </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="20"/>
+        <source>Drawn outline</source>
+        <translation>Contour dessiné</translation>
+    </message>
 </context>
 <context>
     <name>GLOldFilm</name>
@@ -3427,6 +3432,11 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <location filename="app/gui/projectclipspage.cpp" line="306"/>
         <source>Decoding</source>
         <translation>Décodage</translation>
+    </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="306"/>
+        <source>Drawn outline</source>
+        <translation>Contour dessiné</translation>
     </message>
 </context>
 <context>

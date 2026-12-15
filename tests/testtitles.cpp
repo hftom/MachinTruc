@@ -55,7 +55,7 @@ void TestTitles::everyPresetShowsUp()
 
 void TestTitles::revealsEndOnTheFullTitle()
 {
-	for ( int reveal = TitleSpec::TYPEWRITER; reveal <= TitleSpec::DECODE; ++reveal ) {
+	for ( int reveal = TitleSpec::TYPEWRITER; reveal <= TitleSpec::OUTLINE; ++reveal ) {
 		TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETUNDERLINE );
 		spec.inDuration = 1.0;
 		spec.reveal = TitleSpec::WHOLE;
@@ -176,6 +176,46 @@ void TestTitles::decodingShowsOtherLettersFirst()
 	QVERIFY( place.adjusted( -W / 20, -H / 20, W / 20, H / 20 ).contains( drawnBounds( mid ) ) );
 	// the title is there at the end, with none of them
 	QCOMPARE( redLetters( draw( spec, 3.0, 6.0 ) ), 0 );
+}
+
+
+
+// the outline of the letters is drawn, in the color of the accent, then they are filled
+void TestTitles::outlineIsDrawnThenFilled()
+{
+	QCOMPARE( TitleSpec::preset( TitleSpec::PRESETOUTLINE ).reveal, (int)TitleSpec::OUTLINE );
+	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETUNDERLINE );
+	spec.title = "OUTLINE";
+	spec.subtitle = "";
+	spec.inDuration = 2.0;
+	spec.accentColor = QColor( 255, 0, 0 );
+	spec.textColor = QColor( 255, 255, 255 );
+	spec.reveal = TitleSpec::WHOLE;
+	QRect place = drawnBounds( draw( spec, 3.0, 6.0 ) );
+	spec.reveal = TitleSpec::OUTLINE;
+	// red above the line of the underline, and white inside the letters
+	auto count = [&]( const QImage &image, bool red ) {
+		int n = 0;
+		for ( int y = 0; y < place.top() + place.height() * 3 / 4; ++y )
+			for ( int x = 0; x < W; ++x ) {
+				QRgb c = image.pixel( x, y );
+				n += red ? ( qAlpha( c ) > 100 && qRed( c ) > 150 && qGreen( c ) < 90 )
+					: ( qAlpha( c ) > 200 && qGreen( c ) > 200 && qBlue( c ) > 200 );
+			}
+		return n;
+	};
+	// at the start of a letter: only a thread
+	QImage early = draw( spec, 0.6, 6.0 );
+	QVERIFY( count( early, true ) > 20 );
+	// the thread is shorter than the outline of the letter
+	QImage later = draw( spec, 1.0, 6.0 );
+	QVERIFY( count( later, true ) > count( early, true ) );
+	QVERIFY( count( later, false ) > 0 );
+	QCOMPARE( draw( spec, 1.0, 6.0 ), later );
+	QVERIFY( place.adjusted( -W / 20, -H / 20, W / 20, H / 20 ).contains( drawnBounds( later ) ) );
+	// at the end: the title, with no thread
+	QCOMPARE( count( draw( spec, 3.0, 6.0 ), true ), 0 );
+	QVERIFY( count( draw( spec, 3.0, 6.0 ), false ) > 100 );
 }
 
 
