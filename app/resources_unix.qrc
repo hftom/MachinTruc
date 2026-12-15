@@ -150,6 +150,8 @@
     <file>demo/voice_uneven.m4a</file>
     <file>demo/voice_noisy.m4a</file>
     <file>demo/voice_gaps.m4a</file>
+    <file>demo/voice_hum.m4a</file>
+    <file>demo/voice_sharp.m4a</file>
     <file>demo/music.m4a</file>
     <file>icons/fx/AudioCompressor.png</file>
     <file>icons/fx/AudioDenoise.png</file>
@@ -159,6 +161,21 @@
     <file>icons/fx/AudioFadeOut.png</file>
     <file>icons/fx/AudioNormalize.png</file>
     <file>icons/fx/AudioVolume.png</file>
+    <file>icons/fx/AudioGate.png</file>
+    <file>icons/fx/AudioPassFilter.png</file>
+    <file>icons/fx/AudioHum.png</file>
+    <file>icons/fx/AudioDeEsser.png</file>
+    <file>icons/fx/AudioPeakLimiter.png</file>
+    <file>icons/fx/AudioPan.png</file>
+    <file>icons/fx/AudioChannels.png</file>
+    <file>icons/fx/AudioEcho.png</file>
+    <file>icons/fx/AudioReverb.png</file>
+    <file>icons/fx/AudioModulation.png</file>
+    <file>icons/fx/AudioDistortion.png</file>
+    <file>icons/fx/AudioTremolo.png</file>
+    <file>icons/fx/AudioRobot.png</file>
+    <file>icons/fx/AudioRadio.png</file>
+    <file>icons/fx/AudioPitch.png</file>
     <file>icons/fx/GLBackgroundColor.png</file>
     <file>icons/fx/GLBlur.png</file>
     <file>icons/fx/GLBorder.png</file>

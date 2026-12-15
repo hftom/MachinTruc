@@ -18,6 +18,19 @@ private slots:
 	void analysisMeasuresLoudness();
 	void normalizeReachesTheTarget();
 	void denoiseLowersTheNoise();
+	void gateLowersWhatIsUnderTheThreshold();
+	void passFilterCuts();
+	void humIsRemoved();
+	void deEsserLowersOnlyTheHighs();
+	void panAndChannels();
+	void echoRepeats();
+	void reverbHasATail();
+	void modulationEffects();
+	void distortionTypes();
+	void tremoloRobotAndRadio();
+	void pitchIsShifted();
+	void peakLimiterKeepsTheCeiling();
+	void everyEffectHandlesEveryLayout();
 };
 
 DECLARE_TEST(TestAudio)

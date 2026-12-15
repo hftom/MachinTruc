@@ -160,6 +160,22 @@ HEADERS = \
 	afx/audioanalyzedfilter.h \
 	afx/audiodenoise.h \
 	afx/audioducker.h \
+	afx/audiogate.h \
+	afx/audiopassfilter.h \
+	afx/audiohum.h \
+	afx/audiodeesser.h \
+	afx/audiopeaklimiter.h \
+	afx/audiopan.h \
+	afx/audiochannels.h \
+	afx/audioecho.h \
+	afx/audioreverb.h \
+	afx/audiomodulation.h \
+	afx/audiodistortion.h \
+	afx/audiotremolo.h \
+	afx/audiorobot.h \
+	afx/audioradio.h \
+	afx/audiopitch.h \
+	afx/audiodsp.h \
 	engine/audioanalysis.h \
 	engine/thumbstrip.h \
 	input/rotation.h \

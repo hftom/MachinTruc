@@ -12,6 +12,12 @@
 class AudioLimiter
 {
 public:
+	AudioLimiter() : level( 0.966f ) {}
+
+	// linear, -0.3 dBFS by default
+	void setCeiling( float c ) { level = c; }
+	float ceiling() const { return level; }
+
 	// samples are interleaved
 	void process( float *data, int samples, int channels, int rate, double pts ) {
 		if ( samples <= 0 || channels <= 0 || rate <= 0 )
@@ -45,10 +51,8 @@ public:
 		s->gain = gain;
 	}
 
-	// -0.3 dBFS
-	static float ceiling() { return 0.966f; }
-
 private:
+	float level;
 	struct State {
 		State() : gain( 1.0f ) {}
 		float gain;

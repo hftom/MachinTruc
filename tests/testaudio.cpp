@@ -1,5 +1,7 @@
 #include <math.h>
 #include <string.h>
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 #include <QDataStream>
@@ -13,7 +15,23 @@
 #include "afx/audionormalize.h"
 #include "engine/audioanalysis.h"
 
+#include "afx/audiochannels.h"
 #include "afx/audiocrossfade.h"
+#include "afx/audiodeesser.h"
+#include "afx/audiodistortion.h"
+#include "afx/audioecho.h"
+#include "afx/audiogate.h"
+#include "afx/audiohum.h"
+#include "afx/audiomodulation.h"
+#include "afx/audiopan.h"
+#include "afx/audiopassfilter.h"
+#include "afx/audiopeaklimiter.h"
+#include "afx/audiopitch.h"
+#include "afx/audioradio.h"
+#include "afx/audioreverb.h"
+#include "afx/audiorobot.h"
+#include "afx/audiotremolo.h"
+#include "engine/filtercollection.h"
 #include "testaudio.h"
 #include "testutil.h"
 
@@ -386,4 +404,382 @@ void TestAudio::crossfadeLaws()
 	}
 	crossfadeGains( 1, 1, 0.5, a, b );
 	QVERIFY( fabs( a - sqrt( 0.5 ) ) < 1e-3 );
+}
+
+
+
+namespace {
+
+// the gain of a filter on a sine, between two instants of the output
+double gainAt( AudioFilter &filter, double hz, double db = -20, double from = 0.5, double to = 1.5 )
+{
+	Sound in = sine( db, 2, hz );
+	return rmsDb( process( filter, in ), from, to ) - rmsDb( in, from, to );
+}
+
+// the number of times a sound goes up through zero, per second, in its left channel
+double frequencyOf( const Sound &s, double from, double to )
+{
+	int crossings = 0;
+	for ( size_t i = (size_t)(from * RATE) + 1; i < (size_t)(to * RATE); ++i ) {
+		if ( s[2 * (i - 1)] < 0 && s[2 * i] >= 0 )
+			++crossings;
+	}
+	return crossings / (to - from);
+}
+
+}
+
+
+
+void TestAudio::gateLowersWhatIsUnderTheThreshold()
+{
+	AudioGate g( "AudioGate", "g" );
+	// 2 s of quiet noise, then a loud sound
+	Sound s = noise( 0.001, 4 ), tone = sine( -10, 4, 400 );
+	for ( size_t i = s.size() / 2; i < s.size(); ++i )
+		s[i] = tone[i];
+	Sound out = process( g, s );
+	QVERIFY( fabs( rmsDb( out, 0.5, 1.9 ) - rmsDb( s, 0.5, 1.9 ) + 40 ) < 1 );
+	QVERIFY( fabs( rmsDb( out, 2.5, 3.9 ) - rmsDb( s, 2.5, 3.9 ) ) < 0.2 );
+	// and it closes again
+	AudioGate g2( "AudioGate", "g" );
+	Sound back = tone;
+	Sound quiet = noise( 0.001, 4 );
+	for ( size_t i = back.size() / 2; i < back.size(); ++i )
+		back[i] = quiet[i];
+	QVERIFY( rmsDb( process( g2, back ), 3.0, 3.9 ) < rmsDb( back, 3.0, 3.9 ) - 30 );
+}
+
+
+
+void TestAudio::passFilterCuts()
+{
+	struct Case { double low, high, hz, expected, tolerance; };
+	const Case cases[] = {
+		{ 200, 20000, 30, -30, 12 }, { 200, 20000, 1000, 0, 0.5 },
+		{ 0, 4000, 14000, -20, 8 }, { 0, 4000, 1000, 0, 0.5 }
+	};
+	for ( const Case &c : cases ) {
+		AudioPassFilter f( "AudioPassFilter", "f" );
+		set( f, "lowCut", c.low );
+		set( f, "highCut", c.high );
+		double gain = gainAt( f, c.hz );
+		QVERIFY2( fabs( gain - c.expected ) <= c.tolerance, qPrintable( QString( "%1 Hz: %2 dB" ).arg( c.hz ).arg( gain ) ) );
+	}
+	// the steeper slope cuts more
+	AudioPassFilter soft( "AudioPassFilter", "f" ), steep( "AudioPassFilter", "f" );
+	set( steep, "slope", 1 );
+	QVERIFY( gainAt( steep, 50 ) < gainAt( soft, 50 ) - 6 );
+}
+
+
+
+void TestAudio::humIsRemoved()
+{
+	for ( int mains = 0; mains < 2; ++mains ) {
+		AudioHum h( "AudioHum", "h" );
+		set( h, "mains", mains );
+		double hz = mains ? 60 : 50;
+		QVERIFY( gainAt( h, hz ) < -30 );
+		AudioHum h2( "AudioHum", "h" );
+		set( h2, "mains", mains );
+		QVERIFY( gainAt( h2, hz * 3 ) < -30 );
+		AudioHum h3( "AudioHum", "h" );
+		set( h3, "mains", mains );
+		QVERIFY( fabs( gainAt( h3, 1000 ) ) < 0.3 );
+	}
+}
+
+
+
+void TestAudio::deEsserLowersOnlyTheHighs()
+{
+	AudioDeEsser d( "AudioDeEsser", "d" );
+	// 6 kHz at -20 dB is 10 dB over the threshold: lowered by 7.5 dB
+	double high = gainAt( d, 6000 );
+	QVERIFY2( high < -5 && high > -10, qPrintable( QString::number( high ) ) );
+	AudioDeEsser d2( "AudioDeEsser", "d" );
+	QVERIFY( fabs( gainAt( d2, 500, -10 ) ) < 0.3 );
+	// nothing under the threshold
+	AudioDeEsser d3( "AudioDeEsser", "d" );
+	QVERIFY( fabs( gainAt( d3, 6000, -50 ) ) < 0.3 );
+}
+
+
+
+void TestAudio::panAndChannels()
+{
+	Sound s = sine( -10, 1, 500 );
+	AudioPan right( "AudioPan", "p" );
+	set( right, "pan", 100.0 );
+	Sound out = process( right, s );
+	QVERIFY( peakDb( out, 0, 1 ) > -10.1 );
+	bool leftSilent = true;
+	for ( size_t i = 0; i < out.size(); i += 2 )
+		leftSilent = leftSilent && out[i] == 0;
+	QVERIFY( leftSilent );
+	AudioPan centered( "AudioPan", "p" );
+	QCOMPARE( maxDifference( s, process( centered, s ) ), 0.0 );
+	// no width: the same thing on both sides
+	AudioPan narrow( "AudioPan", "p" );
+	set( narrow, "width", 0.0 );
+	Sound left = s;
+	for ( size_t i = 0; i < left.size(); i += 2 )
+		left[i + 1] *= 0.5f;
+	Sound mono = process( narrow, left );
+	for ( size_t i = 0; i < mono.size(); i += 2 )
+		QVERIFY( mono[i] == mono[i + 1] );
+
+	Sound lr = silence( 1 );
+	for ( size_t i = 0; i < lr.size(); i += 2 ) {
+		lr[i] = 0.5f;
+		lr[i + 1] = -0.25f;
+	}
+	const struct { int mode; float l, r; } modes[] = { { 0, 0.125f, 0.125f }, { 1, 0.5f, 0.5f }, { 2, -0.25f, -0.25f }, { 3, -0.25f, 0.5f }, { 4, 0.5f, 0.25f } };
+	for ( const auto &m : modes ) {
+		AudioChannels c( "AudioChannels", "c" );
+		set( c, "mode", m.mode );
+		Sound o = process( c, lr );
+		QVERIFY2( o[100] == m.l && o[101] == m.r, qPrintable( QString::number( m.mode ) ) );
+	}
+}
+
+
+
+void TestAudio::echoRepeats()
+{
+	AudioEcho e( "AudioEcho", "e" );
+	set( e, "delay", 100.0 );
+	set( e, "feedback", 50.0 );
+	set( e, "tone", 20000.0 );
+	set( e, "mix", 100.0 );
+	Sound s = silence( 1 );
+	s[2 * 4800] = 1.0f;
+	Sound out = process( e, s );
+	// the sound itself, then a repeat every 100 ms, half as loud
+	QCOMPARE( out[2 * 4800], 1.0f );
+	double first = 0, second = 0;
+	for ( int i = 9600 - 4; i < 9600 + 5; ++i )
+		first = fmax( first, fabs( out[2 * i] ) );
+	for ( int i = 14400 - 6; i < 14400 + 7; ++i )
+		second = fmax( second, fabs( out[2 * i] ) );
+	QVERIFY2( first > 0.3, qPrintable( QString::number( first ) ) );
+	QVERIFY2( fabs( second / first - 0.5 ) < 0.15, qPrintable( QString::number( second / first ) ) );
+	// and nothing between
+	QVERIFY( fabs( out[2 * 12000] ) < 1e-6 );
+	AudioEcho dry( "AudioEcho", "e" );
+	set( dry, "mix", 0.0 );
+	QCOMPARE( maxDifference( s, process( dry, s ) ), 0.0 );
+}
+
+
+
+void TestAudio::reverbHasATail()
+{
+	AudioReverb r( "AudioReverb", "r" );
+	set( r, "mix", 100.0 );
+	Sound s = silence( 4 );
+	s[2 * 4800] = 0.5f;
+	Sound out = process( r, s );
+	// a tail, which is gone in the end
+	double early = rmsDb( out, 0.3, 0.6 ), late = rmsDb( out, 3.0, 3.9 );
+	QVERIFY2( early > -70, qPrintable( QString::number( early ) ) );
+	QVERIFY2( late < early - 25, qPrintable( QString::number( late ) ) );
+	// a bigger room goes on longer
+	AudioReverb big( "AudioReverb", "r" );
+	set( big, "mix", 100.0 );
+	set( big, "room", 100.0 );
+	QVERIFY( rmsDb( process( big, s ), 1.5, 2.5 ) > rmsDb( out, 1.5, 2.5 ) + 3 );
+	// as loud as the sound it is made of
+	AudioReverb level( "AudioReverb", "r" );
+	set( level, "mix", 100.0 );
+	Sound n = noise( 0.1, 3 );
+	double gain = rmsDb( process( level, n ), 1, 3 ) - rmsDb( n, 1, 3 );
+	QVERIFY2( fabs( gain ) < 3, qPrintable( QString::number( gain ) ) );
+	AudioReverb dry( "AudioReverb", "r" );
+	set( dry, "mix", 0.0 );
+	QCOMPARE( maxDifference( s, process( dry, s ) ), 0.0 );
+}
+
+
+
+void TestAudio::modulationEffects()
+{
+	for ( int mode = 0; mode < 4; ++mode ) {
+		AudioModulation m( "AudioModulation", "m" );
+		set( m, "mode", mode );
+		set( m, "mix", 100.0 );
+		Sound s = sine( -10, 3, 1000 );
+		Sound out = process( m, s );
+		double gain = rmsDb( out, 1, 3 ) - rmsDb( s, 1, 3 );
+		// a flanger has deep notches, more than the others
+		QVERIFY2( fabs( gain ) < 6 && out != s, qPrintable( QString( "%1: %2" ).arg( mode ).arg( gain ) ) );
+		// without the effect
+		AudioModulation off( "AudioModulation", "m" );
+		set( off, "mode", mode );
+		set( off, "mix", 0.0 );
+		if ( mode != 3 )
+			QVERIFY( maxDifference( s, process( off, s ) ) < 1e-6 );
+	}
+	// the vibrato moves the pitch around
+	AudioModulation v( "AudioModulation", "v" );
+	set( v, "mode", 3 );
+	set( v, "depth", 100.0 );
+	Sound out = process( v, sine( -10, 3, 1000 ) );
+	double lo = 1e9, hi = 0;
+	for ( double t = 0.5; t < 2.5; t += 0.05 ) {
+		double hz = frequencyOf( out, t, t + 0.05 );
+		lo = fmin( lo, hz );
+		hi = fmax( hi, hz );
+	}
+	QVERIFY2( hi - lo > 40, qPrintable( QString( "%1 %2" ).arg( lo ).arg( hi ) ) );
+}
+
+
+
+void TestAudio::distortionTypes()
+{
+	Sound s = sine( -20, 1, 300 );
+	AudioDistortion soft( "AudioDistortion", "d" );
+	set( soft, "drive", 24.0 );
+	set( soft, "level", 0.0 );
+	Sound out = process( soft, s );
+	// flattened: much louder than the input and held under the full scale
+	QVERIFY( rmsDb( out, 0.2, 0.9 ) > rmsDb( s, 0.2, 0.9 ) + 10 );
+	QVERIFY( peakDb( out, 0, 1 ) <= 0.001 );
+
+	AudioDistortion hard( "AudioDistortion", "d" );
+	set( hard, "mode", 1 );
+	set( hard, "drive", 24.0 );
+	set( hard, "level", -6.0 );
+	QVERIFY( fabs( peakDb( process( hard, s ), 0, 1 ) + 6 ) < 0.1 );
+
+	// few bits, few values
+	AudioDistortion crush( "AudioDistortion", "d" );
+	set( crush, "mode", 2 );
+	set( crush, "drive", 0.0 );
+	set( crush, "bits", 3 );
+	set( crush, "reduction", 1 );
+	set( crush, "level", 0.0 );
+	Sound loud = sine( -3, 1, 300 ), c = process( crush, loud );
+	std::vector<float> values;
+	for ( size_t i = 0; i < c.size(); i += 2 ) {
+		if ( std::find( values.begin(), values.end(), c[i] ) == values.end() )
+			values.push_back( c[i] );
+	}
+	QVERIFY2( values.size() <= 7, qPrintable( QString::number( values.size() ) ) );
+	// the sample rate divider holds the values
+	AudioDistortion hold( "AudioDistortion", "d" );
+	set( hold, "mode", 2 );
+	set( hold, "drive", 0.0 );
+	set( hold, "bits", 16 );
+	set( hold, "reduction", 8 );
+	set( hold, "level", 0.0 );
+	Sound h = process( hold, loud );
+	for ( size_t i = 8; i < 800; i += 8 ) {
+		for ( size_t k = 1; k < 8; ++k )
+			QCOMPARE( h[2 * (i + k)], h[2 * i] );
+	}
+}
+
+
+
+void TestAudio::tremoloRobotAndRadio()
+{
+	// one cycle per second: silent at 0.75 s, untouched at 0.25 s
+	AudioTremolo t( "AudioTremolo", "t" );
+	set( t, "rate", 1.0 );
+	set( t, "depth", 100.0 );
+	Sound s = sine( -10, 2, 1000 ), out = process( t, s );
+	QVERIFY( rmsDb( out, 0.74, 0.76 ) < rmsDb( s, 0.74, 0.76 ) - 25 );
+	QVERIFY( fabs( rmsDb( out, 0.24, 0.26 ) - rmsDb( s, 0.24, 0.26 ) ) < 0.5 );
+	AudioTremolo none( "AudioTremolo", "t" );
+	set( none, "depth", 0.0 );
+	QCOMPARE( maxDifference( s, process( none, s ) ), 0.0 );
+
+	// a tone multiplied by a tone: half the power
+	AudioRobot robot( "AudioRobot", "r" );
+	set( robot, "frequency", 100.0 );
+	Sound n = noise( 0.2, 2 );
+	QVERIFY( fabs( rmsDb( process( robot, n ), 0.5, 1.5 ) - rmsDb( n, 0.5, 1.5 ) + 3 ) < 0.6 );
+	AudioRobot off( "AudioRobot", "r" );
+	set( off, "mix", 0.0 );
+	QCOMPARE( maxDifference( n, process( off, n ) ), 0.0 );
+
+	// the band of a telephone
+	AudioRadio phone( "AudioRadio", "p" );
+	set( phone, "distortion", 0.0 );
+	QVERIFY( fabs( gainAt( phone, 1000 ) ) < 3.5 );
+	AudioRadio low( "AudioRadio", "p" );
+	QVERIFY( gainAt( low, 50 ) < -25 );
+	AudioRadio high( "AudioRadio", "p" );
+	QVERIFY( gainAt( high, 12000 ) < -25 );
+}
+
+
+
+void TestAudio::pitchIsShifted()
+{
+	const struct { double semitones, expected; } cases[] = { { 12, 880 }, { -12, 220 }, { 7, 659.3 }, { -5, 329.6 } };
+	for ( const auto &c : cases ) {
+		AudioPitch p( "AudioPitch", "p" );
+		set( p, "semitones", c.semitones );
+		Sound out = process( p, sine( -10, 3, 440 ) );
+		double hz = frequencyOf( out, 1, 2 );
+		QVERIFY2( fabs( hz - c.expected ) < c.expected * 0.04, qPrintable( QString( "%1: %2 Hz" ).arg( c.semitones ).arg( hz ) ) );
+		QVERIFY2( fabs( rmsDb( out, 1, 2 ) - rmsDb( sine( -10, 3, 440 ), 1, 2 ) ) < 1.5, qPrintable( QString::number( c.semitones ) ) );
+	}
+	// the same sound, only late
+	AudioPitch same( "AudioPitch", "p" );
+	set( same, "semitones", 0.0 );
+	Sound s = noise( 0.2, 2 );
+	QVERIFY( fabs( rmsDb( process( same, s ), 0.5, 1.5 ) - rmsDb( s, 0.5, 1.5 ) ) < 0.5 );
+}
+
+
+
+void TestAudio::peakLimiterKeepsTheCeiling()
+{
+	AudioPeakLimiter l( "AudioPeakLimiter", "l" );
+	set( l, "gain", 12.0 );
+	set( l, "ceiling", -6.0 );
+	Sound out = process( l, sine( -3, 2, 300 ) );
+	QVERIFY2( peakDb( out, 0.3, 2 ) <= -5.99, qPrintable( QString::number( peakDb( out, 0.3, 2 ) ) ) );
+	QVERIFY( peakDb( out, 0.3, 2 ) > -6.5 );
+	// below the ceiling, nothing is touched
+	AudioPeakLimiter quiet( "AudioPeakLimiter", "l" );
+	Sound s = sine( -20, 1, 300 );
+	QCOMPARE( maxDifference( s, process( quiet, s ) ), 0.0 );
+}
+
+
+
+// every new effect on mono, stereo and surround sounds: no crash, no garbage
+void TestAudio::everyEffectHandlesEveryLayout()
+{
+	const char *ids[] = { "AudioGate", "AudioPassFilter", "AudioHum", "AudioDeEsser", "AudioPeakLimiter", "AudioPan", "AudioChannels",
+		"AudioEcho", "AudioReverb", "AudioModulation", "AudioDistortion", "AudioTremolo", "AudioRobot", "AudioRadio", "AudioPitch" };
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	for ( const char *id : ids ) {
+		for ( int channels : { 1, 2, 6 } ) {
+			QSharedPointer<Filter> f = fc->createAudioFilter( id );
+			QVERIFY2( !f.isNull(), id );
+			AudioFilter *filter = static_cast<AudioFilter*>( f.data() );
+			Sound s = noise( 0.5, 1 );
+			for ( size_t n = 0; n < 25; ++n ) {
+				Frame frame;
+				frame.setAudioFrame( channels, RATE, 4, CHUNK, n * CHUNKTIME );
+				frame.profile.setAudioChannels( channels );
+				frame.profile.setAudioSampleRate( RATE );
+				frame.setAudioSamples( CHUNK );
+				float *data = (float*)frame.data();
+				for ( int i = 0; i < CHUNK * channels; ++i )
+					data[i] = s[(n * CHUNK * 2 + i) % s.size()];
+				filter->process( &frame, frame.getBuffer(), frame.getBuffer(), NULL );
+				for ( int i = 0; i < CHUNK * channels; ++i )
+					QVERIFY2( std::isfinite( data[i] ) && fabs( data[i] ) < 20, qPrintable( QString( "%1, %2 channels" ).arg( id ).arg( channels ) ) );
+			}
+		}
+	}
 }

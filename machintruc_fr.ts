@@ -124,6 +124,39 @@
     </message>
 </context>
 <context>
+    <name>AudioChannels</name>
+    <message>
+        <location filename="core/afx/audiochannels.h" line="1"/>
+        <source>Mode:</source>
+        <translation>Mode :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiochannels.h" line="1"/>
+        <source>Mix to mono</source>
+        <translation>Mélanger en mono</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiochannels.h" line="1"/>
+        <source>Left channel on both sides</source>
+        <translation>Canal gauche des deux côtés</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiochannels.h" line="1"/>
+        <source>Right channel on both sides</source>
+        <translation>Canal droit des deux côtés</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiochannels.h" line="1"/>
+        <source>Swap left and right</source>
+        <translation>Inverser gauche et droite</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiochannels.h" line="1"/>
+        <source>Invert the phase</source>
+        <translation>Inverser la phase</translation>
+    </message>
+</context>
+<context>
     <name>AudioCompressor</name>
     <message>
         <location filename="core/afx/audiocompressor.h" line="17"/>
@@ -170,6 +203,24 @@
     </message>
 </context>
 <context>
+    <name>AudioDeEsser</name>
+    <message>
+        <location filename="core/afx/audiodeesser.h" line="1"/>
+        <source>Frequency:</source>
+        <translation>Fréquence :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodeesser.h" line="1"/>
+        <source>Threshold:</source>
+        <translation>Seuil :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodeesser.h" line="1"/>
+        <source>Strength:</source>
+        <translation>Force :</translation>
+    </message>
+</context>
+<context>
     <name>AudioDenoise</name>
     <message>
         <location filename="core/afx/audiodenoise.h" line="23"/>
@@ -185,6 +236,54 @@
         <location filename="core/afx/audiodenoise.h" line="25"/>
         <source>Sensitivity:</source>
         <translation>Sensibilité :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioDistortion</name>
+    <message>
+        <location filename="core/afx/audiodistortion.h" line="1"/>
+        <source>Type:</source>
+        <translation>Type :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodistortion.h" line="1"/>
+        <source>Soft saturation</source>
+        <translation>Saturation douce</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodistortion.h" line="1"/>
+        <source>Hard clipping</source>
+        <translation>Écrêtage dur</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodistortion.h" line="1"/>
+        <source>Bit crusher</source>
+        <translation>Réducteur de bits</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodistortion.h" line="1"/>
+        <source>Drive:</source>
+        <translation>Gain de saturation :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodistortion.h" line="1"/>
+        <source>Bits:</source>
+        <translation>Bits :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodistortion.h" line="1"/>
+        <source>Sample rate divider:</source>
+        <translation>Diviseur de fréquence d'échantillonnage :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodistortion.h" line="1"/>
+        <source>Mix:</source>
+        <translation>Mélange :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiodistortion.h" line="1"/>
+        <source>Output level:</source>
+        <translation>Niveau de sortie :</translation>
     </message>
 </context>
 <context>
@@ -208,6 +307,29 @@
         <location filename="core/afx/audioducker.h" line="23"/>
         <source>Fade up:</source>
         <translation>Remontée :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioEcho</name>
+    <message>
+        <location filename="core/afx/audioecho.h" line="1"/>
+        <source>Delay:</source>
+        <translation>Retard :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audioecho.h" line="1"/>
+        <source>Repeats:</source>
+        <translation>Répétitions :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audioecho.h" line="1"/>
+        <source>Tone:</source>
+        <translation>Tonalité :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audioecho.h" line="1"/>
+        <source>Level:</source>
+        <translation>Niveau :</translation>
     </message>
 </context>
 <context>
@@ -239,11 +361,100 @@
     </message>
 </context>
 <context>
+    <name>AudioGate</name>
+    <message>
+        <location filename="core/afx/audiogate.h" line="1"/>
+        <source>Threshold:</source>
+        <translation>Seuil :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiogate.h" line="1"/>
+        <source>Reduction:</source>
+        <translation>Réduction :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiogate.h" line="1"/>
+        <source>Attack:</source>
+        <translation>Attaque :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiogate.h" line="1"/>
+        <source>Release:</source>
+        <translation>Relâchement :</translation>
+    </message>
+</context>
+<context>
     <name>AudioHardCut</name>
     <message>
         <location filename="core/afx/audiohardcut.h" line="13"/>
         <source>Cut position:</source>
         <translation>Position de coupe :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioHum</name>
+    <message>
+        <location filename="core/afx/audiohum.h" line="1"/>
+        <source>Mains:</source>
+        <translation>Secteur :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiohum.h" line="1"/>
+        <source>50 Hz</source>
+        <translation>50 Hz</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiohum.h" line="1"/>
+        <source>60 Hz</source>
+        <translation>60 Hz</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiohum.h" line="1"/>
+        <source>Harmonics:</source>
+        <translation>Harmoniques :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioModulation</name>
+    <message>
+        <location filename="core/afx/audiomodulation.h" line="1"/>
+        <source>Effect:</source>
+        <translation>Effet :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiomodulation.h" line="1"/>
+        <source>Chorus</source>
+        <translation>Chorus</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiomodulation.h" line="1"/>
+        <source>Flanger</source>
+        <translation>Flanger</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiomodulation.h" line="1"/>
+        <source>Phaser</source>
+        <translation>Phaser</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiomodulation.h" line="1"/>
+        <source>Vibrato</source>
+        <translation>Vibrato</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiomodulation.h" line="1"/>
+        <source>Speed:</source>
+        <translation>Vitesse :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiomodulation.h" line="1"/>
+        <source>Depth:</source>
+        <translation>Profondeur :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiomodulation.h" line="1"/>
+        <source>Level:</source>
+        <translation>Niveau :</translation>
     </message>
 </context>
 <context>
@@ -257,6 +468,140 @@
         <location filename="core/afx/audionormalize.h" line="17"/>
         <source>Target:</source>
         <translation>Cible :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioPan</name>
+    <message>
+        <location filename="core/afx/audiopan.h" line="1"/>
+        <source>Balance:</source>
+        <translation>Balance :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiopan.h" line="1"/>
+        <source>Width:</source>
+        <translation>Largeur :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioPassFilter</name>
+    <message>
+        <location filename="core/afx/audiopassfilter.h" line="1"/>
+        <source>Low cut:</source>
+        <translation>Coupe-bas :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiopassfilter.h" line="1"/>
+        <source>High cut:</source>
+        <translation>Coupe-haut :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiopassfilter.h" line="1"/>
+        <source>Slope:</source>
+        <translation>Pente :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiopassfilter.h" line="1"/>
+        <source>12 dB per octave</source>
+        <translation>12 dB par octave</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiopassfilter.h" line="1"/>
+        <source>24 dB per octave</source>
+        <translation>24 dB par octave</translation>
+    </message>
+</context>
+<context>
+    <name>AudioPeakLimiter</name>
+    <message>
+        <location filename="core/afx/audiopeaklimiter.h" line="1"/>
+        <source>Input gain:</source>
+        <translation>Gain d'entrée :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiopeaklimiter.h" line="1"/>
+        <source>Ceiling:</source>
+        <translation>Plafond :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioPitch</name>
+    <message>
+        <location filename="core/afx/audiopitch.h" line="1"/>
+        <source>Pitch:</source>
+        <translation>Hauteur :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioRadio</name>
+    <message>
+        <location filename="core/afx/audioradio.h" line="1"/>
+        <source>Device:</source>
+        <translation>Appareil :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audioradio.h" line="1"/>
+        <source>Telephone</source>
+        <translation>Téléphone</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audioradio.h" line="1"/>
+        <source>Walkie-talkie</source>
+        <translation>Talkie-walkie</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audioradio.h" line="1"/>
+        <source>Megaphone</source>
+        <translation>Mégaphone</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audioradio.h" line="1"/>
+        <source>Distortion:</source>
+        <translation>Distorsion :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioReverb</name>
+    <message>
+        <location filename="core/afx/audioreverb.h" line="1"/>
+        <source>Room size:</source>
+        <translation>Taille de la pièce :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audioreverb.h" line="1"/>
+        <source>Damping:</source>
+        <translation>Amortissement :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audioreverb.h" line="1"/>
+        <source>Level:</source>
+        <translation>Niveau :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioRobot</name>
+    <message>
+        <location filename="core/afx/audiorobot.h" line="1"/>
+        <source>Frequency:</source>
+        <translation>Fréquence :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiorobot.h" line="1"/>
+        <source>Level:</source>
+        <translation>Niveau :</translation>
+    </message>
+</context>
+<context>
+    <name>AudioTremolo</name>
+    <message>
+        <location filename="core/afx/audiotremolo.h" line="1"/>
+        <source>Speed:</source>
+        <translation>Vitesse :</translation>
+    </message>
+    <message>
+        <location filename="core/afx/audiotremolo.h" line="1"/>
+        <source>Depth:</source>
+        <translation>Profondeur :</translation>
     </message>
 </context>
 <context>
@@ -674,6 +1019,81 @@
         <location filename="core/engine/filtercollection.cpp" line="37"/>
         <source>Snow</source>
         <translation>Neige</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Noise gate</source>
+        <translation>Porte de bruit</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>High and low cut</source>
+        <translation>Coupe-bas et coupe-haut</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Hum removal</source>
+        <translation>Suppression du bourdonnement</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>De-esser</source>
+        <translation>De-esser</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Limiter</source>
+        <translation>Limiteur</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Balance and width</source>
+        <translation>Balance et largeur</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Channels</source>
+        <translation>Canaux</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Echo</source>
+        <translation>Écho</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Reverb</source>
+        <translation>Réverbération</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Chorus and phaser</source>
+        <translation>Chorus et phaser</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Distortion</source>
+        <translation>Distorsion</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Tremolo</source>
+        <translation>Trémolo</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Robot voice</source>
+        <translation>Voix de robot</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Telephone and radio</source>
+        <translation>Téléphone et radio</translation>
+    </message>
+    <message>
+        <location filename="core/engine/filtercollection.cpp" line="1"/>
+        <source>Pitch shift</source>
+        <translation>Changement de hauteur</translation>
     </message>
 </context>
 <context>

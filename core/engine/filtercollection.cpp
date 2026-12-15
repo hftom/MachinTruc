@@ -87,11 +87,41 @@ FilterCollection::FilterCollection()
 	audioFilters.append( FilterEntry( "fx/AudioNormalize", "AudioNormalize", tr("Normalize loudness"), &Maker<AudioNormalize>::make ) );
 	audioFilters.append( FilterEntry( "fx/AudioDenoise", "AudioDenoise", tr("Noise reduction"), &Maker<AudioDenoise>::make ) );
 	audioFilters.append( FilterEntry( "fx/AudioDucker", "AudioDucker", tr("Duck under other tracks"), &Maker<AudioDucker>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioGate", "AudioGate", tr("Noise gate"), &Maker<AudioGate>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioPassFilter", "AudioPassFilter", tr("High and low cut"), &Maker<AudioPassFilter>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioHum", "AudioHum", tr("Hum removal"), &Maker<AudioHum>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioDeEsser", "AudioDeEsser", tr("De-esser"), &Maker<AudioDeEsser>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioPeakLimiter", "AudioPeakLimiter", tr("Limiter"), &Maker<AudioPeakLimiter>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioPan", "AudioPan", tr("Balance and width"), &Maker<AudioPan>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioChannels", "AudioChannels", tr("Channels"), &Maker<AudioChannels>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioEcho", "AudioEcho", tr("Echo"), &Maker<AudioEcho>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioReverb", "AudioReverb", tr("Reverb"), &Maker<AudioReverb>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioModulation", "AudioModulation", tr("Chorus and phaser"), &Maker<AudioModulation>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioDistortion", "AudioDistortion", tr("Distortion"), &Maker<AudioDistortion>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioTremolo", "AudioTremolo", tr("Tremolo"), &Maker<AudioTremolo>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioRobot", "AudioRobot", tr("Robot voice"), &Maker<AudioRobot>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioRadio", "AudioRadio", tr("Telephone and radio"), &Maker<AudioRadio>::make ) );
+	audioFilters.append( FilterEntry( "fx/AudioPitch", "AudioPitch", tr("Pitch shift"), &Maker<AudioPitch>::make ) );
 	
 	// source audio filters, a subset of audioFilters
 	sourceAudioFilters.append( FilterEntry( "sound", "AudioVolume", tr("Volume"), &Maker<AudioVolume>::make ) );
 	sourceAudioFilters.append( FilterEntry( "sound", "AudioCompressor", tr("Voice compressor"), &Maker<AudioCompressor>::make ) );
 	sourceAudioFilters.append( FilterEntry( "sound", "AudioEqualizer", tr("Equalizer"), &Maker<AudioEqualizer>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioGate", tr("Noise gate"), &Maker<AudioGate>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioPassFilter", tr("High and low cut"), &Maker<AudioPassFilter>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioHum", tr("Hum removal"), &Maker<AudioHum>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioDeEsser", tr("De-esser"), &Maker<AudioDeEsser>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioPeakLimiter", tr("Limiter"), &Maker<AudioPeakLimiter>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioPan", tr("Balance and width"), &Maker<AudioPan>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioChannels", tr("Channels"), &Maker<AudioChannels>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioEcho", tr("Echo"), &Maker<AudioEcho>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioReverb", tr("Reverb"), &Maker<AudioReverb>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioModulation", tr("Chorus and phaser"), &Maker<AudioModulation>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioDistortion", tr("Distortion"), &Maker<AudioDistortion>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioTremolo", tr("Tremolo"), &Maker<AudioTremolo>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioRobot", tr("Robot voice"), &Maker<AudioRobot>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioRadio", tr("Telephone and radio"), &Maker<AudioRadio>::make ) );
+	sourceAudioFilters.append( FilterEntry( "sound", "AudioPitch", tr("Pitch shift"), &Maker<AudioPitch>::make ) );
 	
 	// audio transitions
 	audioTransitions.append( FilterEntry( "sound", "AudioCrossFade", tr("Crossfade"), &Maker<AudioCrossFade>::make ) );

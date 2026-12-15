@@ -9,7 +9,8 @@ voice*.m4a
     https://archive.org/details/fables_de_la_fontaine_01_jl_0809_librivox
     A sentence of it, said twice: as it is (voice), quieter (voice_quiet),
     loud then soft (voice_uneven), with pink noise added (voice_noisy) and
-    with silences around (voice_gaps).
+    with silences around (voice_gaps), with a 50 Hz hum and its
+    harmonics added (voice_hum) and with the highs raised (voice_sharp).
 
 music.m4a
     Synthesized for MachinTruc.

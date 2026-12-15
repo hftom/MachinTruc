@@ -80,6 +80,30 @@ bool soundDemo( const QString &id, SoundDemo &demo )
 		demo.part = 8.2 * MICROSECOND;
 		v << with( "amount", 30.0 ) << with( "strength", 2.0 );
 	}
+	else if ( id == "AudioGate" ) {
+		// the noise of the second before the sentence, and between its words
+		demo.voice = "voice_noisy.m4a";
+		demo.part = 8.2 * MICROSECOND;
+		v << with( "threshold", -20.0 ) << with( "reduction", 50.0 );
+	}
+	else if ( id == "AudioPassFilter" )
+		v << with( "lowCut", 400.0 ) << with( "highCut", 3000.0 ) << with( "slope", 1 );
+	else if ( id == "AudioHum" )
+		demo.voice = "voice_hum.m4a";
+	else if ( id == "AudioDeEsser" ) {
+		demo.voice = "voice_sharp.m4a";
+		v << with( "threshold", -35.0 ) << with( "amount", 14.0 );
+	}
+	else if ( id == "AudioPeakLimiter" )
+		v << with( "gain", 14.0 ) << with( "ceiling", -6.0 );
+	else if ( id == "AudioPan" )
+		v << with( "pan", 100.0 );
+	else if ( id == "AudioReverb" )
+		v << with( "room", 80.0 ) << with( "mix", 40.0 );
+	else if ( id == "AudioModulation" )
+		v << with( "mode", 1 ) << with( "rate", 0.3 ) << with( "depth", 100.0 ) << with( "mix", 100.0 );
+	else if ( id == "AudioDistortion" )
+		v << with( "drive", 20.0 );
 	else if ( id == "AudioDucker" ) {
 		demo.voice = "voice_gaps.m4a";
 		demo.music = "music.m4a";
