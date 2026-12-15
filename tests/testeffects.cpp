@@ -49,8 +49,10 @@ QImage picture()
 class Chain
 {
 public:
-	// pts is the time of the first image, which decides the structure of some effects
-	Chain( GLFilter *filter, const QImage &first, const QImage *second = NULL, double pts = 0 )
+	// pts is the time of the first image, which decides the structure of some effects.
+	// linear: instead of first, W * H pixels of 4 floats in linear light, as a video
+	// leaves them once converted, with its blacks a little below zero
+	Chain( GLFilter *filter, const QImage &first, const QImage *second = NULL, double pts = 0, const float *linear = NULL )
 		: chain( W, H, &pool ), filter( filter ), texture( 0 ), fbo( 0 )
 	{
 		profile.setVideoWidth( W );
@@ -71,8 +73,9 @@ public:
 
 		ImageFormat format;
 		format.color_space = COLORSPACE_sRGB;
-		format.gamma_curve = GAMMA_REC_709;
-		FlatInput *in = new FlatInput( format, FORMAT_BGRA_POSTMULTIPLIED_ALPHA, GL_UNSIGNED_BYTE, W, H );
+		format.gamma_curve = linear ? GAMMA_LINEAR : GAMMA_REC_709;
+		FlatInput *in = linear ? new FlatInput( format, FORMAT_RGBA_POSTMULTIPLIED_ALPHA, GL_FLOAT, W, H )
+			: new FlatInput( format, FORMAT_BGRA_POSTMULTIPLIED_ALPHA, GL_UNSIGNED_BYTE, W, H );
 		Effect *last = chain.add_input( in );
 		if ( !second ) {
 			effects = filter->getMovitEffects();
@@ -98,7 +101,10 @@ public:
 		chain.add_output( format, OUTPUT_ALPHA_FORMAT_POSTMULTIPLIED );
 		chain.set_dither_bits( 0 );
 		chain.finalize();
-		in->set_pixel_data( first.constBits() );
+		if ( linear )
+			in->set_pixel_data( linear );
+		else
+			in->set_pixel_data( first.constBits() );
 
 		glGenTextures( 1, &texture );
 		glBindTexture( GL_TEXTURE_2D, texture );
@@ -162,9 +168,9 @@ GLFilter* gl( const QSharedPointer<Filter> &f )
 
 // render_to_fbo writes the first line of the input at the bottom of the
 // framebuffer, so the lines come back in reverse order
-QImage renderOnce( const QSharedPointer<Filter> &f, const QImage &source, double pts = 0 )
+QImage renderOnce( const QSharedPointer<Filter> &f, const QImage &source, double pts = 0, const float *linear = NULL )
 {
-	Chain chain( gl( f ), source );
+	Chain chain( gl( f ), source, NULL, 0, linear );
 	chain.process( pts );
 	return chain.render().mirrored();
 }
@@ -664,6 +670,43 @@ void TestEffects::chromaKeyRemovesTheScreen()
 	QVERIFY( qAlpha( out.pixel( 600, 320 ) ) < 5 );
 	QVERIFY( qAlpha( out.pixel( W / 2, H / 2 ) ) > 250 );
 	QVERIFY( qAbs( qRed( out.pixel( W / 2, H / 2 ) ) - 190 ) < 6 );
+}
+
+
+// the blacks of a video, once converted to RGB, hover around zero and some are below
+void TestEffects::chromaKeyDarkSubjectNoise()
+{
+	QVector<float> pixels( W * H * 4 );
+	unsigned seed = 12345;
+	auto noise = [&seed]() {
+		seed = seed * 1664525u + 1013904223u;
+		return ((seed >> 8) & 0xffff) / 65535.0f;
+	};
+	for ( int y = 0; y < H; ++y ) {
+		for ( int x = 0; x < W; ++x ) {
+			float *p = &pixels[(y * W + x) * 4];
+			bool subject = x >= 220 && x < 420 && y >= 100 && y < 260;
+			p[0] = subject ? 0.02f * noise() - 0.01f : 0.0f;
+			p[1] = subject ? 0.02f * noise() - 0.01f : 0.44f;
+			p[2] = subject ? 0.02f * noise() - 0.01f : 0.05f;
+			p[3] = 1.0f;
+		}
+	}
+	QSharedPointer<Filter> key = FilterCollection::getGlobalInstance()->createVideoFilter( "GLChromaKey" );
+	key->setLength( MICROSECOND );
+	QImage out = renderOnce( key, QImage( W, H, QImage::Format_ARGB32 ), 0, pixels.constData() );
+	QVERIFY( qAlpha( out.pixel( 40, 40 ) ) < 5 );
+	QVERIFY( qAlpha( out.pixel( W / 2, H / 2 ) ) > 250 );
+	// the subject stays black everywhere, edges included
+	int bright = 0;
+	for ( int y = 90; y < 270; ++y ) {
+		for ( int x = 210; x < 430; ++x ) {
+			QRgb c = out.pixel( x, y );
+			if ( qAlpha( c ) > 128 && qMax( qRed( c ), qMax( qGreen( c ), qBlue( c ) ) ) > 60 )
+				++bright;
+		}
+	}
+	QCOMPARE( bright, 0 );
 }
 
 

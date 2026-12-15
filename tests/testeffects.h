@@ -40,6 +40,7 @@ private slots:
 	void stabilizeKeepsTheDetail();
 	void neutralSettingsChangeNothing();
 	void chromaKeyRemovesTheScreen();
+	void chromaKeyDarkSubjectNoise();
 	void shapeMaskMatchesItsFrame();
 	void titlePlaybackEndsOnTheFullTitle();
 	void cleanupTestCase();

@@ -52,7 +52,8 @@ vec3 PREFIX(innerColor)( vec2 tc, vec3 fg, float alpha ) {
 		if ( solid <= 0.0 )
 			continue;
 		vec4 s = INPUT1( pos );
-		vec3 c = PREFIX(despill)( s.rgb / max( s.a, 0.0001 ) );
+		// dark pixels of a video can be a little below zero: neither colors nor square roots of that
+		vec3 c = max( PREFIX(despill)( s.rgb / max( s.a, 0.0001 ) ), 0.0 );
 		float y = dot( c, coefficients );
 		float difference = (sqrt( y ) - sqrt( luma )) / 0.08;
 		// the deeper inside, the more reliable
@@ -70,7 +71,7 @@ vec3 PREFIX(innerColor)( vec2 tc, vec3 fg, float alpha ) {
 	float excess = (own.g - 0.5 * (own.r + own.b)) - (chroma.g - 0.5 * (chroma.r + chroma.b));
 	vec3 corrected = own;
 	corrected.g -= far * max( excess, 0.0 );
-	corrected = mix( corrected, chroma, near );
+	corrected = max( mix( corrected, chroma, near ), 0.0 );
 	corrected /= max( dot( corrected, coefficients ), 0.001 );
 	return mix( fg, corrected * dot( fg, coefficients ), confidence );
 }
@@ -121,7 +122,7 @@ vec4 FUNCNAME( vec2 tc ) {
 	float weight = PREFIX(edge_color) * (1.0 - smoothstep( 0.7, 0.98, alpha ))
 		* smoothstep( 0.002, 0.03, solid.a );
 	if ( weight > 0.0 ) {
-		vec3 front = PREFIX(despill)( solid.rgb / solid.a );
+		vec3 front = max( PREFIX(despill)( solid.rgb / solid.a ), 0.0 );
 		const vec3 coefficients = vec3( 0.2126, 0.7152, 0.0722 );
 		float gain = dot( fg, coefficients ) / max( dot( front, coefficients ), 0.001 );
 		fg = mix( fg, front * min( gain, 4.0 ), weight );
@@ -130,5 +131,5 @@ vec4 FUNCNAME( vec2 tc ) {
 	if ( PREFIX(edge_color) > 0.0 )
 		fg = PREFIX(innerColor)( tc, fg, alpha );
 
-	return vec4( min( fg, vec3( alpha ) ), alpha ) * src.a;
+	return vec4( clamp( fg, 0.0, alpha ), alpha ) * src.a;
 }
