@@ -13,6 +13,7 @@ private slots:
 	void decodingShowsOtherLettersFirst();
 	void outlineIsDrawnThenFilled();
 	void lettersBounceOnTheirPlace();
+	void tickerGoesBy();
 	void creditsRollInAndOut();
 	void creditsOptionsChangeTheRows();
 	void creditsOptionsHoldUntilReset();

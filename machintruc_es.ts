@@ -1769,6 +1769,21 @@
         <source>Bouncing letters</source>
         <translation>Letras rebotando</translation>
     </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="20"/>
+        <source>Scrolling ticker</source>
+        <translation>Banda desplazante</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Scrolling speed:</source>
+        <translation>Velocidad de desplazamiento:</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Repeat the text</source>
+        <translation>Repetir el texto</translation>
+    </message>
 </context>
 <context>
     <name>GLOldFilm</name>
@@ -3415,6 +3430,11 @@
         <source>Bouncing letters</source>
         <translation>Letras rebotando</translation>
     </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="306"/>
+        <source>Scrolling ticker</source>
+        <translation>Banda desplazante</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -4469,6 +4489,16 @@ Gracias por vernos</translation>
         <location filename="core/vfx/titlerenderer.cpp" line="54"/>
         <source>Subtitle</source>
         <translation>Subtítulo</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="60"/>
+        <source>The text of the ticker goes by from the right to the left of the picture</source>
+        <translation>El texto de la banda se desplaza de derecha a izquierda de la imagen</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="60"/>
+        <source>NEWS</source>
+        <translation>NOTICIAS</translation>
     </message>
 </context>
 <context>

@@ -15,11 +15,11 @@
 class TitleSpec
 {
 public:
-	enum Style{ BAR, BOX, UNDERLINE, CENTERED, CREDITS, SUBTITLES, STYLECOUNT };
+	enum Style{ BAR, BOX, UNDERLINE, CENTERED, CREDITS, SUBTITLES, TICKER, STYLECOUNT };
 	// how the letters of the first four styles appear
 	enum Reveal{ WHOLE, TYPEWRITER, LETTERS, WORDS, LINES, FLYING, DECODE, OUTLINE, BOUNCE };
 	// ready made titles, in the order of the titles tab
-	enum Preset{ PRESETBAR, PRESETBOX, PRESETUNDERLINE, PRESETCENTERED, PRESETTYPEWRITER, PRESETFLYING, PRESETDECODE, PRESETOUTLINE, PRESETBOUNCE, PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
+	enum Preset{ PRESETBAR, PRESETBOX, PRESETUNDERLINE, PRESETCENTERED, PRESETTYPEWRITER, PRESETFLYING, PRESETDECODE, PRESETOUTLINE, PRESETBOUNCE, PRESETTICKER, PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
 
 	TitleSpec();
 	// the settings of a ready made title
@@ -38,6 +38,9 @@ public:
 	QString credits;
 	// subtitles: what is shown at the moment
 	QString caption;
+	// ticker: speed in percent of the usual one, and whether the text goes by again and again
+	double tickerSpeed;
+	bool tickerRepeat;
 };
 
 

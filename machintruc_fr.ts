@@ -1802,6 +1802,21 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Bouncing letters</source>
         <translation>Lettres rebondissantes</translation>
     </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="20"/>
+        <source>Scrolling ticker</source>
+        <translation>Bandeau défilant</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Scrolling speed:</source>
+        <translation>Vitesse de défilement :</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/gltitle.cpp" line="50"/>
+        <source>Repeat the text</source>
+        <translation>Répéter le texte</translation>
+    </message>
 </context>
 <context>
     <name>GLOldFilm</name>
@@ -3448,6 +3463,11 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Bouncing letters</source>
         <translation>Lettres rebondissantes</translation>
     </message>
+    <message>
+        <location filename="app/gui/projectclipspage.cpp" line="306"/>
+        <source>Scrolling ticker</source>
+        <translation>Bandeau défilant</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -4502,6 +4522,16 @@ Merci d&apos;avoir regardé</translation>
         <location filename="core/vfx/titlerenderer.cpp" line="54"/>
         <source>Subtitle</source>
         <translation>Sous-titre</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="60"/>
+        <source>The text of the ticker goes by from the right to the left of the picture</source>
+        <translation>Le texte du bandeau défile de la droite vers la gauche de l'image</translation>
+    </message>
+    <message>
+        <location filename="core/vfx/titlerenderer.cpp" line="60"/>
+        <source>NEWS</source>
+        <translation>INFO</translation>
     </message>
 </context>
 <context>

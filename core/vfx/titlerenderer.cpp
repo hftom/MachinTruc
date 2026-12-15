@@ -31,6 +31,8 @@ TitleSpec::TitleSpec()
 	outDuration( 0.6 ),
 	reveal( WHOLE ),
 	seed( 0 ),
+	tickerSpeed( 100 ),
+	tickerRepeat( true ),
 	credits( QCoreApplication::translate( "TitleSpec", "# Cast\nThe journalist : First Last\nThe witness : First Last\n\n# Crew\nDirector : First Last\nCamera : First Last\nEditing : First Last\n\nThanks for watching" ) )
 {
 }
@@ -92,6 +94,14 @@ TitleSpec TitleSpec::preset( int number )
 				s.outDuration = 1.0;
 			}
 			break;
+		case PRESETTICKER:
+			s.style = TICKER;
+			s.title = QCoreApplication::translate( "TitleSpec", "The text of the ticker goes by from the right to the left of the picture" );
+			s.subtitle = QCoreApplication::translate( "TitleSpec", "NEWS" );
+			s.accentColor = QColor( 205, 30, 40 );
+			s.inDuration = 0.6;
+			s.outDuration = 0.6;
+			break;
 		case PRESETCREDITS:
 			s.style = CREDITS;
 			s.accentColor = QColor( 255, 196, 70 );
@@ -139,7 +149,7 @@ double TitleRenderer::state( const TitleSpec &spec, double time, double length )
 {
 	// moving all the time: the credits scroll, and the letters of the
 	// centered title keep drifting apart
-	if ( spec.style == TitleSpec::CREDITS || spec.style == TitleSpec::CENTERED )
+	if ( spec.style == TitleSpec::CREDITS || spec.style == TitleSpec::CENTERED || spec.style == TitleSpec::TICKER )
 		return time;
 	if ( spec.style == TitleSpec::SUBTITLES )
 		return 0;
@@ -712,6 +722,84 @@ CreditsRoll* drawCredits( const TitleSpec &spec, int width, int height, double s
 
 
 
+// A bar across the picture with a text going by from the right to the left, again and again: the
+// title is the text, the subtitle is the label at the left end.
+QImage renderTicker( const TitleSpec &spec, int width, int height, double sar, double time, double length, QRect &area, QRectF &layout )
+{
+	double w = width * sar, h = height;
+	double u = h / 1080.0 * qMax( 1.0, spec.size ) / 100.0;
+	QString text = spec.title.simplified();
+	double v = visibility( spec, time, length );
+	if ( text.isEmpty() || v <= 0 )
+		return QImage();
+
+	Cell cell = makeCell( text, spec.family, 40 * u, false, 0 );
+	QString labelText = spec.subtitle.simplified();
+	Cell label = makeCell( labelText, spec.family, 34 * u, true, 2 * u );
+	QFontMetricsF metrics( cell.font ), labelMetrics( label.font );
+	double barHeight = 76 * u;
+	double bottom = 0.93 * h + spec.yOffset / 100.0 * h, top = bottom - barHeight;
+	double labelWidth = labelText.isEmpty() ? 0 : label.width + 2 * 28 * u;
+	double gap = 90 * u, item = cell.width + gap;
+	// the speed is that of the picture, whatever its size: a distance in a second
+	double speed = 280 * u * qBound( 1.0, spec.tickerSpeed, 1000.0 ) / 100.0;
+	double gone = qMax( 0.0, time ) * speed;
+
+	QRectF bar( 0, top, w, barHeight );
+	layout = QRectF( bar.x() / sar, bar.y(), bar.width() / sar, bar.height() );
+	area = layout.adjusted( -2, -4 * u - 2, 2, 4 * u + 2 ).toAlignedRect() & QRect( 0, 0, width, height );
+	if ( area.isEmpty() )
+		return QImage();
+
+	QImage image( area.size(), QImage::Format_ARGB32_Premultiplied );
+	image.fill( Qt::transparent );
+	QPainter p( &image );
+	p.setRenderHints( QPainter::Antialiasing | QPainter::TextAntialiasing );
+	p.translate( -area.x(), -area.y() );
+	p.scale( 1.0 / sar, 1.0 );
+
+	// the bar grows from the bottom, then the texts appear
+	double grow = part( v, 0.0, 0.5 ), content = part( v, 0.35, 1.0 );
+	QRectF shown( 0, bottom - barHeight * grow, w, barHeight * grow );
+	p.fillRect( shown, QColor( 18, 18, 22, 230 ) );
+	p.fillRect( QRectF( 0, shown.top(), w, qMax( 2.0, 3 * u ) ), spec.accentColor );
+
+	// the text, repeated, going by in what is left of the bar by the label
+	p.save();
+	p.setClipRect( QRectF( labelWidth, shown.top(), w - labelWidth, shown.height() ) );
+	double baseline = top + barHeight / 2 + ( metrics.ascent() - metrics.descent() ) / 2;
+	int first = qMax( 0, (int)floor( ( labelWidth + gone - w ) / item ) );
+	int last = (int)ceil( gone / item ) - 1;
+	// once: only the first time, then nothing more comes
+	if ( !spec.tickerRepeat )
+		last = qMin( last, 0 );
+	for ( int k = first; k <= last; ++k ) {
+		double x = w + k * item - gone;
+		drawCell( p, cell, x, baseline, spec.textColor, content, 1.5 * u );
+		// the dot which separates two passes of the text: none after the only one
+		if ( spec.tickerRepeat ) {
+			p.setPen( Qt::NoPen );
+			p.setBrush( spec.accentColor );
+			p.setOpacity( content );
+			p.drawEllipse( QPointF( x + cell.width + gap / 2, top + barHeight / 2 ), 5 * u, 5 * u );
+		}
+	}
+	p.restore();
+
+	if ( labelWidth > 0 ) {
+		p.fillRect( QRectF( 0, shown.top(), labelWidth, shown.height() ), spec.accentColor );
+		// readable on whichever color it is
+		QColor ink = spec.accentColor.lightness() < 140 ? QColor( 255, 255, 255 ) : QColor( 20, 20, 24 );
+		double labelBaseline = top + barHeight / 2 + ( labelMetrics.ascent() - labelMetrics.descent() ) / 2;
+		p.save();
+		p.setClipRect( QRectF( 0, shown.top(), labelWidth, shown.height() ) );
+		drawCell( p, label, 28 * u, labelBaseline, ink, content, 0 );
+		p.restore();
+	}
+	p.end();
+	return image;
+}
+
 // centered at the bottom, long lines are broken
 QImage renderSubtitle( const TitleSpec &spec, int width, int height, double sar, QRect &area, QRectF &layout )
 {
@@ -882,6 +970,8 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	}
 	if ( spec.style == TitleSpec::SUBTITLES )
 		return renderSubtitle( spec, width, height, sar, area, layout );
+	if ( spec.style == TitleSpec::TICKER )
+		return renderTicker( spec, width, height, sar, time, length, area, layout );
 
 	// laid out in square pixels, squeezed horizontally when drawn
 	double w = width * sar, h = height;

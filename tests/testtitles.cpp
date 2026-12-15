@@ -244,6 +244,87 @@ void TestTitles::lettersBounceOnTheirPlace()
 
 
 
+// a bar across the picture, with a text which goes by from the right to the left
+void TestTitles::tickerGoesBy()
+{
+	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETTICKER );
+	QCOMPARE( spec.style, (int)TitleSpec::TICKER );
+	spec.title = "ONE TWO THREE FOUR FIVE";
+	spec.subtitle = "NEWS";
+	spec.accentColor = QColor( 200, 0, 0 );
+	spec.textColor = QColor( 255, 255, 255 );
+	// the bar is across the picture, and the text is in it
+	QImage a = draw( spec, 3.0, 10.0 );
+	QRect bar = drawnBounds( a );
+	QVERIFY( bar.width() >= W - 4 );
+	QVERIFY( bar.height() < H / 6 );
+	auto whiteColumns = [&]( const QImage &image ) {
+		QList<int> columns;
+		// on the right of the label
+		for ( int x = W / 4; x < W; ++x ) {
+			for ( int y = bar.top(); y <= bar.bottom(); ++y ) {
+				QRgb c = image.pixel( x, y );
+				if ( qAlpha( c ) > 200 && qRed( c ) > 200 && qGreen( c ) > 200 && qBlue( c ) > 200 ) {
+					columns << x;
+					break;
+				}
+			}
+		}
+		return columns;
+	};
+	QList<int> before = whiteColumns( a );
+	QVERIFY( before.count() > 30 );
+	// the label is red, at the left end
+	QRgb label = a.pixel( 2, bar.center().y() );
+	QVERIFY( qRed( label ) > 150 && qGreen( label ) < 60 );
+	// later the same text is further to the left
+	QList<int> after = whiteColumns( draw( spec, 3.5, 10.0 ) );
+	QVERIFY( !after.isEmpty() );
+	QVERIFY( after.first() < before.first() );
+	// it comes in from the right edge, and the same moment is the same picture
+	QList<int> start = whiteColumns( draw( spec, 1.0, 10.0 ) );
+	QVERIFY( start.isEmpty() || start.first() > W / 2 );
+	QVERIFY( !whiteColumns( draw( spec, 2.0, 10.0 ) ).isEmpty() );
+	QCOMPARE( draw( spec, 3.5, 10.0 ), draw( spec, 3.5, 10.0 ) );
+	// it goes on for as long as the clip lasts, and the bar leaves at the end
+	QVERIFY( whiteColumns( draw( spec, 8.0, 10.0 ) ).count() > 30 );
+	QCOMPARE( drawnPixels( draw( spec, 10.0, 10.0 ) ), 0 );
+	QCOMPARE( drawnPixels( draw( spec, 0.0, 10.0 ) ), 0 );
+	// twice as fast: twice as far at the same moment
+	TitleSpec fast = spec;
+	fast.tickerSpeed = 200;
+	QList<int> slow = whiteColumns( draw( spec, 2.0, 10.0 ) );
+	QList<int> quick = whiteColumns( draw( fast, 1.0, 10.0 ) );
+	QVERIFY( !slow.isEmpty() && !quick.isEmpty() );
+	QVERIFY( qAbs( slow.first() - quick.first() ) <= 2 );
+	// once: it goes by, then the bar stays empty, where it would go on if it repeated
+	TitleSpec once = spec;
+	once.tickerRepeat = false;
+	QVERIFY( !whiteColumns( draw( once, 3.0, 20.0 ) ).isEmpty() );
+	QVERIFY( whiteColumns( draw( once, 19.0, 20.0 ) ).isEmpty() );
+	QVERIFY( !whiteColumns( draw( spec, 19.0, 20.0 ) ).isEmpty() );
+	QVERIFY( drawnPixels( draw( once, 19.0, 20.0 ) ) > 100 );
+	// and no separating dot after the text, which is not followed by another: at the moment the text
+	// has gone by in the middle of the bar, there is nothing but the bar
+	auto accentOutsideLabel = [&]( const QImage &image ) {
+		int n = 0;
+		for ( int y = bar.top(); y <= bar.bottom(); ++y )
+			for ( int x = W / 4; x < W; ++x ) {
+				QRgb c = image.pixel( x, y );
+				n += qAlpha( c ) > 200 && qRed( c ) > 150 && qGreen( c ) < 60;
+			}
+		return n;
+	};
+	// (the line along the top of the bar is of the accent color too: it is the same in both)
+	QVERIFY( accentOutsideLabel( draw( spec, 19.0, 20.0 ) ) > accentOutsideLabel( draw( once, 19.0, 20.0 ) ) );
+	QVERIFY( accentOutsideLabel( draw( once, 3.0, 20.0 ) ) == accentOutsideLabel( draw( once, 19.0, 20.0 ) ) );
+	// without a text there is no bar
+	spec.title = "";
+	QCOMPARE( drawnPixels( draw( spec, 3.0, 10.0 ) ), 0 );
+}
+
+
+
 void TestTitles::creditsRollInAndOut()
 {
 	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETCREDITS );

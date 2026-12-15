@@ -303,7 +303,7 @@ void ProjectSourcesPage::populateTitles()
 {
 	QStringList names;
 	names << tr("Name with accent bar") << tr("Name in boxes") << tr("Underlined name") << tr("Centered title")
-		<< tr("Typewriter") << tr("Flying letters") << tr("Decoding") << tr("Drawn outline") << tr("Bouncing letters") << tr("Rolling credits") << tr("Subtitles (.srt)");
+		<< tr("Typewriter") << tr("Flying letters") << tr("Decoding") << tr("Drawn outline") << tr("Bouncing letters") << tr("Scrolling ticker") << tr("Rolling credits") << tr("Subtitles (.srt)");
 	// a dragged title is identified by its row: it must stay the number of the preset
 	titlesListWidget->setSortingEnabled( false );
 	titlesListWidget->clear();
@@ -323,6 +323,8 @@ void ProjectSourcesPage::populateTitles()
 		// lower thirds and subtitles are small in a whole frame: zoom on them
 		if ( spec.style == TitleSpec::SUBTITLES )
 			icon = icon.copy( 160, 180, 320, 180 );
+		else if ( spec.style == TitleSpec::TICKER )
+			icon = icon.copy( 0, 180, 640, 180 );
 		else if ( spec.style != TitleSpec::CENTERED && spec.style != TitleSpec::CREDITS )
 			icon = icon.copy( 0, 180, 320, 180 );
 		QListWidgetItem *it = new QListWidgetItem( QPixmap::fromImage( icon.scaled( ICONSIZEWIDTH * 2, ICONSIZEHEIGHT * 2,
