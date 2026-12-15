@@ -11,6 +11,7 @@
 #include "DarkStyle.h"
 #include "gui/topwindow.h"
 #include "gui/wheelguard.h"
+#include "gui/focusguard.h"
 
 
 #ifdef Q_OS_UNIX
@@ -35,6 +36,7 @@ int SDL_main(int argc, char **argv)
 	//qDebug() << QStyleFactory::keys();
 	app.setStyle(new DarkStyle);
 	app.installEventFilter( new WheelGuard( &app ) );
+	app.installEventFilter( new FocusGuard( &app ) );
 
 	// Follows the language of the system, LANGUAGE=en gets the original texts.
 	// Translators must be installed before anything calls tr().

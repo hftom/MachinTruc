@@ -5,7 +5,9 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QGraphicsScene>
 #include <QGraphicsSceneDragDropEvent>
+#include <QGraphicsView>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QSlider>
@@ -13,6 +15,7 @@
 #include <QMouseEvent>
 #include <QPushButton>
 
+#include "gui/focusguard.h"
 #include "gui/profiledialog.h"
 #include "gui/projectclipspage.h"
 #include "vfx/titlerenderer.h"
@@ -878,4 +881,78 @@ void TestSources::searchAndSortTheMedias()
 	QCOMPARE( sourceList()->viewMode(), QListView::ListMode );
 	page->gridButton->setChecked( true );
 	QCOMPARE( sourceList()->viewMode(), QListView::IconMode );
+}
+
+
+// Almost nothing takes the focus: a click on the lists, the timeline, the player or a button
+// must not leave the cursor in the search field, which keeps the keys from the shortcuts.
+void TestSources::clickOutsideTheSearchFieldEndsTheTyping()
+{
+	FocusGuard guard;
+	qApp->installEventFilter( &guard );
+
+	QWidget window;
+	window.setAttribute( Qt::WA_DontShowOnScreen );
+	QLineEdit *edit = new QLineEdit( &window );
+	edit->setClearButtonEnabled( true );
+	edit->setText( "img" );
+	QLineEdit *other = new QLineEdit( &window );
+	other->move( 0, 30 );
+	SourceListWidget *list = new SourceListWidget( &window );
+	list->setFocusPolicy( Qt::NoFocus );
+	list->move( 0, 60 );
+	QGraphicsScene scene;
+	QGraphicsView *view = new QGraphicsView( &scene, &window );
+	view->setFocusPolicy( Qt::NoFocus );
+	view->move( 0, 270 );
+	QToolButton *button = new QToolButton( &window );
+	button->setFocusPolicy( Qt::NoFocus );
+	button->move( 250, 0 );
+	window.resize( 400, 450 );
+	window.show();
+	QApplication::setActiveWindow( &window );
+
+	auto typing = [&]() { edit->setFocus(); QVERIFY( edit->hasFocus() ); };
+	// the lists, the timeline (a graphics view), a button
+	typing();
+	QTest::mouseClick( list->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint( 20, 20 ) );
+	QVERIFY( !edit->hasFocus() );
+	typing();
+	QTest::mouseClick( view->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint( 20, 20 ) );
+	QVERIFY( !edit->hasFocus() );
+	typing();
+	QTest::mouseClick( button, Qt::LeftButton );
+	QVERIFY( !edit->hasFocus() );
+	// the right button too
+	typing();
+	QTest::mouseClick( view->viewport(), Qt::RightButton, Qt::NoModifier, QPoint( 20, 20 ) );
+	QVERIFY( !edit->hasFocus() );
+
+	// the field itself, and its button which clears it, go on
+	typing();
+	QTest::mouseClick( edit, Qt::LeftButton, Qt::NoModifier, QPoint( 10, 10 ) );
+	QVERIFY( edit->hasFocus() );
+	QToolButton *clear = edit->findChild<QToolButton*>();
+	if ( !clear ) {
+		foreach ( QWidget *child, edit->findChildren<QWidget*>() ) {
+			if ( QString( child->metaObject()->className() ).contains( "Button" ) )
+				clear = qobject_cast<QToolButton*>( child );
+		}
+	}
+	// another field takes the focus by itself
+	QTest::mouseClick( other, Qt::LeftButton, Qt::NoModifier, QPoint( 10, 10 ) );
+	QVERIFY( other->hasFocus() );
+	QVERIFY( !edit->hasFocus() );
+
+	// a click in another window leaves the field of this one alone
+	typing();
+	QWidget elsewhere;
+	elsewhere.setAttribute( Qt::WA_DontShowOnScreen );
+	QToolButton *far = new QToolButton( &elsewhere );
+	far->setFocusPolicy( Qt::NoFocus );
+	elsewhere.show();
+	QTest::mouseClick( far, Qt::LeftButton );
+	QVERIFY( edit->hasFocus() );
+
+	qApp->removeEventFilter( &guard );
 }

@@ -26,6 +26,7 @@ private slots:
 	void titleOnlyProject();
 	void recentProjects();
 	void searchAndSortTheMedias();
+	void clickOutsideTheSearchFieldEndsTheTyping();
 };
 
 DECLARE_TEST(TestSources)

@@ -6,6 +6,7 @@
 #include <QGraphicsSceneMouseEvent>
 #include <QGraphicsSceneWheelEvent>
 
+#include "gui/focusguard.h"
 #include "gui/projectclipspage.h"
 #include "engine/filtercollection.h"
 #include "gui/appdrag.h"
@@ -1303,4 +1304,48 @@ void TestEditing::anEffectDroppedOnAClipIsFoundUnderThePointer()
 	QCOMPARE( clip->videoFilters.count(), before + 1 );
 	undo();
 	QCOMPARE( clip->videoFilters.count(), before );
+}
+
+
+
+// the timeline takes no focus: a click on one of its clips must end the typing in the search field
+void TestEditing::clickOnAClipEndsTheTypingInTheSearchField()
+{
+	Source *source = addSource( "typed", 20 );
+	Clip *clip = addClip( source, 0, 3, 5 );
+	TopWindow *window = get();
+	// the other tests never show the window: put it back as it was, whatever happens
+	struct Hide {
+		TopWindow *w;
+		~Hide() { w->hide(); QApplication::setActiveWindow( NULL ); }
+	} hide = { window };
+	window->show();
+	QApplication::setActiveWindow( window );
+	QLineEdit *search = window->sourcePage->searchEdit;
+	QGraphicsView *gv = window->timelineView;
+	QPoint at = gv->mapFromScene( view( clip )->sceneBoundingRect().center() );
+
+	// two clicks on a clip in a row are a double click, which shows the effects: wait between them
+	int pause = qApp->doubleClickInterval() + 100;
+	QTest::qWait( pause );
+
+	// nothing moves the focus by itself...
+	search->setFocus();
+	QVERIFY( search->hasFocus() );
+	QTest::mouseClick( gv->viewport(), Qt::LeftButton, Qt::NoModifier, at );
+	QCOMPARE( window->stackedWidget->currentIndex(), 0 );
+	QVERIFY( search->hasFocus() );
+
+	// ...but the guard of the application does
+	FocusGuard guard;
+	qApp->installEventFilter( &guard );
+	QTest::qWait( pause );
+	QVERIFY( search->hasFocus() );
+	QTest::mouseClick( gv->viewport(), Qt::LeftButton, Qt::NoModifier, at );
+	QCOMPARE( window->stackedWidget->currentIndex(), 0 );
+	QVERIFY( !search->hasFocus() );
+	QVERIFY( QApplication::focusWidget() != search );
+	// the clip is selected all the same
+	QVERIFY( get()->timeline->selectedClips().contains( clip ) );
+	qApp->removeEventFilter( &guard );
 }

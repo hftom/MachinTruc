@@ -47,6 +47,7 @@ private slots:
 	void addTransitionsOfASelectionOrAtThePlayhead();
 	void soundAndPictureCanBeCut();
 	void cutSoundAndPictureAreSavedAndCopied();
+	void clickOnAClipEndsTheTypingInTheSearchField();
 };
 
 DECLARE_TEST(TestEditing)
