@@ -1304,117 +1304,123 @@ void Sampler::updateAudioFrame( Frame *dst )
 
 
 
+// What a clip needs is opened before it is read, so that its first picture is not waited for. A timeline shown in a clip is read
+// by a player of its own, at the place of its input: its clips are to be prepared in the same way.
 void Sampler::prepareInputs()
 {
-	if ( playBackward ) {
-		prepareInputsBackward();
+	double minPTS, maxPTS;
+	if ( bufferedPlaybackPts != -1 )
+		minPTS = maxPTS = bufferedPlaybackPts;
+	else if ( reading->pts < reading->ptsAudio ) {
+		minPTS = reading->pts;
+		maxPTS = reading->ptsAudio;
+	}
+	else {
+		minPTS = reading->ptsAudio;
+		maxPTS = reading->pts;
+	}
+
+	{
+		QMutexLocker ml( &currentScene->mutex );
+		prepareInputs( currentScene, reading, reading->pts, minPTS, maxPTS, playBackward, 0 );
+	}
+	bufferedPlaybackPts = -1;
+}
+
+
+
+// The inputs of the timeline a clip shows, if it is one, from where its player reads it.
+void Sampler::prepareNestedInputs( InputBase *in, int depth )
+{
+	// a timeline can not show itself, but a chain of them is not a reason to go on without end
+	if ( in->getType() != InputBase::TIMELINE || depth >= 8 )
+		return;
+	InputTimeline *timeline = static_cast<InputTimeline*>( in );
+	Scene *inside = timeline->timeline();
+	ScenePlayer *player = timeline->scenePlayer();
+	if ( !inside || !player )
+		return;
+	double video = timeline->videoPts(), audio = timeline->audioPts();
+	// the lock of the scene shown comes after the one of the scene which shows it, as when it is read
+	QMutexLocker ml( &inside->mutex );
+	prepareInputs( inside, player, video, qMin( video, audio ), qMax( video, audio ), timeline->isBackward(), depth + 1 );
+}
+
+
+
+void Sampler::prepareInputs( Scene *scene, ScenePlayer *player, double videoPts, double minPTS, double maxPTS, bool backward, int depth )
+{
+	if ( backward ) {
+		prepareInputsBackward( scene, player, videoPts, minPTS, maxPTS, depth );
 		return;
 	}
 
 	int i, j;
 	Clip *c = NULL;
 	InputBase *in = NULL;
-	double minPTS, maxPTS;
-	double margin = currentScene->getProfile().getVideoFrameDuration() / 4.0;
+	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
 
-	if ( bufferedPlaybackPts != -1 )
-		minPTS = maxPTS = bufferedPlaybackPts;
-	else if ( reading->pts < reading->ptsAudio ) {
-		minPTS = reading->pts;
-		maxPTS = reading->ptsAudio;
-	}
-	else {
-		minPTS = reading->ptsAudio;
-		maxPTS = reading->pts;
-	}
+	for ( j = 0; j < scene->tracks.count(); ++j ) {
+		Track *t = scene->tracks.at(j);
+		if ( player->update )
+			player->resetIndexes( t, false );
 
-	QMutexLocker ml( &currentScene->mutex );
-
-	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
-		Track *t = currentScene->tracks.at(j);
-		if ( reading->update )
-			reading->resetIndexes( t, playBackward );
-
-		if ( minPTS == reading->pts )
-			i = qMax( 0, reading->clipIndex( t ) - 1 );
+		if ( minPTS == videoPts )
+			i = qMax( 0, player->clipIndex( t ) - 1 );
 		else
-			i = qMax( 0, reading->clipIndexAudio( t ) - 1 );
+			i = qMax( 0, player->clipIndexAudio( t ) - 1 );
 
 		for ( ; i < t->clipCount(); ++i ) {
 			c = t->clipAt( i );
 			if ( (c->position() + c->length()) < minPTS - margin ) {
-				reading->setInput( c, NULL );
+				player->setInput( c, NULL );
 			}
 			else if ( c->position() <= (maxPTS + FORWARDLOOKUP) ) {
-				//if ( inputs.count() >= MAXINPUTS )
-					//break;
-				if ( !(in = reading->input( c )) ) {
-					in = getClipInput( c, minPTS );
-					//break;
-				}
+				if ( !(in = player->input( c )) )
+					in = getClipInput( c, minPTS, scene, player, false );
+				prepareNestedInputs( in, depth );
 			}
 			else
 				break;
 		}
 	}
 
-	bufferedPlaybackPts = -1;
-	reading->update = false;
-	//printf("******************************************** inputs=%d\n", inputs.count() );
+	player->update = false;
 }
 
 
 
-void Sampler::prepareInputsBackward()
+void Sampler::prepareInputsBackward( Scene *scene, ScenePlayer *player, double videoPts, double minPTS, double maxPTS, int depth )
 {
 	int i, j;
 	Clip *c = NULL;
 	InputBase *in = NULL;
-	double minPTS, maxPTS;
-	double margin = currentScene->getProfile().getVideoFrameDuration() / 4.0;
+	double margin = scene->getProfile().getVideoFrameDuration() / 4.0;
 
-	if ( bufferedPlaybackPts != -1 )
-		minPTS = maxPTS = bufferedPlaybackPts;
-	else if ( reading->pts < reading->ptsAudio ) {
-		minPTS = reading->pts;
-		maxPTS = reading->ptsAudio;
-	}
-	else {
-		minPTS = reading->ptsAudio;
-		maxPTS = reading->pts;
-	}
+	for ( j = 0; j < scene->tracks.count(); ++j ) {
+		Track *t = scene->tracks.at(j);
+		if ( player->update )
+			player->resetIndexes( t, true );
 
-	QMutexLocker ml( &currentScene->mutex );
-
-	for ( j = 0; j < currentScene->tracks.count(); ++j ) {
-		Track *t = currentScene->tracks.at(j);
-		if ( reading->update )
-			reading->resetIndexes( t, playBackward );
-
-		if ( minPTS == reading->pts )
-			i = qMin( t->clipCount() - 1, reading->clipIndex( t ) + 1 );
+		if ( minPTS == videoPts )
+			i = qMin( t->clipCount() - 1, player->clipIndex( t ) + 1 );
 		else
-			i = qMin( t->clipCount() - 1, reading->clipIndexAudio( t ) + 1 );
+			i = qMin( t->clipCount() - 1, player->clipIndexAudio( t ) + 1 );
 
 		for ( ; i >= 0; --i ) {
 			c = t->clipAt( i );
 			if ( c->position() > maxPTS + margin ) {
-				reading->setInput( c, NULL );
+				player->setInput( c, NULL );
 			}
 			else if ( (c->position() + c->length()) >= (minPTS - FORWARDLOOKUP) ) {
-				//if ( inputs.count() >= MAXINPUTS )
-					//break;
-				if ( !(in = reading->input( c )) ) {
-					in = getClipInput( c, maxPTS );
-					//break;
-				}
+				if ( !(in = player->input( c )) )
+					in = getClipInput( c, maxPTS, scene, player, true );
+				prepareNestedInputs( in, depth );
 			}
 			else
 				break;
 		}
 	}
 
-	bufferedPlaybackPts = -1;
-	reading->update = false;
-	//printf("******************************************** inputs=%d\n", inputs.count() );
+	player->update = false;
 }

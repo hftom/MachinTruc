@@ -34,6 +34,11 @@ public:
 	// the timeline to show, NULL for none; the renderer being the one of the sampler
 	void setTimeline( Scene *s, TimelineRenderer *r );
 	Scene* timeline() const { return scene; }
+	// where it reads the timeline, for the sampler to prepare the inputs of what it will read
+	ScenePlayer* scenePlayer() const { return player; }
+	double videoPts() const { return currentVideoPTS; }
+	double audioPts() const { return currentAudioPTS; }
+	bool isBackward() const { return backward; }
 
 	bool probe( QString, Profile* ) { return false; }
 	bool open( QString fn );

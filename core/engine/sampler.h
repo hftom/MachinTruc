@@ -137,7 +137,10 @@ private:
 	void stopComposer();
 	Clip* searchCurrentClip( int &i, Track *t, int clipIndex, double pts, double margin );
 	Clip* searchCurrentClip( int &i, Track *t, int clipIndex, double pts, double margin, bool playBackward );
-	void prepareInputsBackward();
+	// the inputs of the clips a player will read soon, in the scene it reads and in the timelines shown by those clips
+	void prepareInputs( Scene *scene, ScenePlayer *player, double videoPts, double minPTS, double maxPTS, bool backward, int depth );
+	void prepareInputsBackward( Scene *scene, ScenePlayer *player, double videoPts, double minPTS, double maxPTS, int depth );
+	void prepareNestedInputs( InputBase *in, int depth );
 	int updateVideoFrame( Frame *dst );
 	void updateAudioFrame( Frame *dst );
 	InputBase* getInput( QString fn, InputBase::InputType type );

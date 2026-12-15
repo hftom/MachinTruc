@@ -1286,6 +1286,75 @@ void TestPlayback::steppingBackInANestedTimeline()
 
 
 
+// the clips of a timeline shown in a clip are opened before they are read, as the ones of the timeline shown
+void TestPlayback::nestedTimelinePreparesItsInputs()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	Sampler *sampler = p->sampler;
+	sampler->switchMode( true );
+	QTest::qWait( 300 );
+
+	QFile::copy( "test.mp4", "nestedprepare.mp4" );
+	InputFF probe;
+	Profile profile;
+	QVERIFY( probe.probe( "nestedprepare.mp4", &profile ) );
+	Source *video = new Source( InputBase::FFMPEG, "nestedprepare.mp4", profile );
+	// one under the playhead, one which comes in a second, one far away
+	Scene *inner = sampler->addTimeline();
+	Clip *first = inner->createClip( video, 0, 0, 1 * SECONDS ), *soon = inner->createClip( video, 1 * SECONDS, 0, 1 * SECONDS ),
+		*late = inner->createClip( video, 20 * SECONDS, 0, 1 * SECONDS );
+	inner->addClip( first, 0 );
+	inner->addClip( soon, 0 );
+	inner->addClip( late, 0 );
+	Scene *outer = sampler->addTimeline();
+	Profile inside = sampler->getProfile();
+	inside.setStreamDuration( 21 * SECONDS );
+	inside.setStreamStartTime( 0 );
+	inside.setHasVideo( true );
+	inside.setHasAudio( false );
+	Source *nested = new Source( InputBase::TIMELINE, "timeline:prepare", inside, "prepare" );
+	nested->setTimeline( inner );
+	Clip *shown = outer->createClip( nested, 0, 0, 21 * SECONDS );
+	outer->addClip( shown, 0 );
+
+	QVERIFY( sampler->selectTimeline( sampler->getSceneList().indexOf( outer ), 0 ) );
+	sampler->slideSeek( 0.04 * SECONDS, false );
+	p->waitFrames( 1 );
+	QTest::qWait( 300 );
+	sampler->prepareInputs();
+
+	InputBase *in = sampler->reading->input( shown );
+	QVERIFY( in && in->getType() == InputBase::TIMELINE );
+	ScenePlayer *player = static_cast<InputTimeline*>( in )->scenePlayer();
+	QVERIFY( player );
+	QVERIFY( player->input( first ) );
+	// not read yet, and not before it is needed
+	QVERIFY( player->input( soon ) );
+	QVERIFY( !player->input( late ) );
+
+	// going back to the place of the last one, it is the one before which is ahead
+	sampler->slideSeek( 20.5 * SECONDS, false );
+	p->waitFrames( 1 );
+	QTest::qWait( 300 );
+	sampler->prepareInputs();
+	in = sampler->reading->input( shown );
+	QVERIFY( in );
+	player = static_cast<InputTimeline*>( in )->scenePlayer();
+	QVERIFY( player->input( late ) );
+	QVERIFY( !player->input( first ) );
+
+	QVERIFY( sampler->selectTimeline( 0, 0 ) );
+	while ( sampler->getSceneList().count() > 1 )
+		sampler->removeTimeline( 1 );
+	sampler->slideSeek( 10 * SECONDS, false );
+	p->waitFrames( 1 );
+}
+
+
+
 // the thumbnail of a source frees its picture once: a second time is a crash in the thread of the thumbnails
 void TestPlayback::thumbnailsOfSourcesAreMadeOnce()
 {

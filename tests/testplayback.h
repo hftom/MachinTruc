@@ -31,6 +31,7 @@ private slots:
 	void engineReadsTheTracksWithoutDetachingThem();
 	void thumbnailsOfSourcesAreMadeOnce();
 	void steppingBackInANestedTimeline();
+	void nestedTimelinePreparesItsInputs();
 	void soundIsFinishedWhenThePicturesEnd();
 	void redrawnPictureHasTheProfileOfTheProject();
 	void pictureDrawnAgainWhilePausedIsTheOneShown();
