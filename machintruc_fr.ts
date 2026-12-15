@@ -3835,6 +3835,10 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <translation>Vecteurscope</translation>
     </message>
     <message>
+        <source>Audio spectrum</source>
+        <translation>Spectre audio</translation>
+    </message>
+    <message>
         <source>Scopes</source>
         <translation>Oscilloscopes</translation>
     </message>

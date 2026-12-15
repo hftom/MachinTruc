@@ -460,7 +460,7 @@ TopWindow::TopWindow()
 	connect( actionSaveImage, SIGNAL(triggered()), vw, SLOT(shot()) );
 
 	// video scopes beside the player, hidden until asked for
-	scopePanel = new ScopePanel( vw );
+	scopePanel = new ScopePanel( vw, sampler->getMetronom()->getAudioMeter() );
 	timelineSplitter->addWidget( scopePanel );
 	timelineSplitter->setCollapsible( timelineSplitter->indexOf( scopePanel ), false );
 	timelineSplitter->setStretchFactor( timelineSplitter->indexOf( scopePanel ), 0 );

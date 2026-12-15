@@ -6,6 +6,7 @@
 #include <QWidgetAction>
 #include <QVector>
 
+#include "audioout/audiometer.h"
 #include "videoout/videowidget.h"
 
 #include "scopes.h"
@@ -294,8 +295,246 @@ void ScopeView::paintEvent( QPaintEvent* )
 }
 
 
+// ---- the spectrum of the audio
 
-ScopePanel::ScopePanel( VideoWidget *video, QWidget *parent ) : QWidget( parent ),
+#define SPECTRUMFLOOR -90.0f
+#define SPECTRUMTOP 0.0f
+#define SPECTRUMLOWHZ 20.0
+#define SPECTRUMHIGHHZ 20000.0
+// the levels fall at this speed, dB per second
+#define SPECTRUMFALL 45.0f
+#define SPECTRUMMS 33
+
+
+
+// in place, n a power of two
+static void fft( float *re, float *im, int n )
+{
+	for ( int i = 1, j = 0; i < n; ++i ) {
+		int bit = n >> 1;
+		for ( ; j & bit; bit >>= 1 )
+			j ^= bit;
+		j ^= bit;
+		if ( i < j ) {
+			qSwap( re[i], re[j] );
+			qSwap( im[i], im[j] );
+		}
+	}
+	for ( int len = 2; len <= n; len <<= 1 ) {
+		double angle = -2.0 * M_PI / len;
+		float wr = cos( angle ), wi = sin( angle );
+		for ( int i = 0; i < n; i += len ) {
+			float cr = 1, ci = 0;
+			for ( int k = 0; k < len / 2; ++k ) {
+				int a = i + k, b = i + k + len / 2;
+				float tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+				re[b] = re[a] - tr;
+				im[b] = im[a] - ti;
+				re[a] += tr;
+				im[a] += ti;
+				float next = cr * wr - ci * wi;
+				ci = cr * wi + ci * wr;
+				cr = next;
+			}
+		}
+	}
+}
+
+
+
+QVector<float> SpectrumView::spectrum( const float *samples )
+{
+	static QVector<float> window;
+	static double sum = 0;
+	if ( window.isEmpty() ) {
+		window.resize( SIZE );
+		for ( int i = 0; i < SIZE; ++i ) {
+			window[i] = 0.5f - 0.5f * cos( 2.0 * M_PI * i / SIZE );
+			sum += window[i];
+		}
+	}
+	QVector<float> re( SIZE ), im( SIZE, 0.0f ), levels( SIZE / 2 );
+	for ( int i = 0; i < SIZE; ++i )
+		re[i] = samples[i] * window[i];
+	fft( re.data(), im.data(), SIZE );
+	for ( int k = 0; k < SIZE / 2; ++k ) {
+		// a sine of amplitude 1 makes 1 here
+		double magnitude = 2.0 * sqrt( (double)re[k] * re[k] + (double)im[k] * im[k] ) / sum;
+		levels[k] = magnitude > 1e-6 ? (float)qBound( (double)SPECTRUMFLOOR, 20.0 * log10( magnitude ), 20.0 ) : SPECTRUMFLOOR;
+	}
+	return levels;
+}
+
+
+
+SpectrumView::SpectrumView( AudioMeter *m, QWidget *parent ) : QWidget( parent ),
+	meter( m ),
+	serial( 0 ),
+	rate( 48000 ),
+	lastTick( 0 )
+{
+	shown.fill( SPECTRUMFLOOR, SIZE / 2 );
+	setMinimumSize( 256, 140 );
+	clock.start();
+	connect( &timer, SIGNAL(timeout()), this, SLOT(refresh()) );
+}
+
+
+
+void SpectrumView::showEvent( QShowEvent* )
+{
+	lastTick = clock.elapsed();
+	timer.start( SPECTRUMMS );
+}
+
+
+
+void SpectrumView::hideEvent( QHideEvent* )
+{
+	timer.stop();
+}
+
+
+
+void SpectrumView::refresh()
+{
+	qint64 now = clock.elapsed();
+	float fall = SPECTRUMFALL * qBound( 0.0f, (now - lastTick) / 1000.0f, 0.5f );
+	lastTick = now;
+
+	QVector<float> target;
+	if ( meter ) {
+		QVector<float> got( SIZE, 0.0f );
+		quint32 changes;
+		int r;
+		int n = meter->lastSamples( got.data(), SIZE, &r, &changes );
+		if ( changes != serial ) {
+			serial = changes;
+			idle.restart();
+		}
+		// what is still sounding, not what was played a while ago: paused, it falls to silence
+		if ( n > 0 && idle.isValid() && idle.elapsed() < 300 ) {
+			rate = r;
+			// the samples are the older ones first: when there are fewer than needed, the start is silence
+			QVector<float> samples( SIZE, 0.0f );
+			memcpy( samples.data() + SIZE - n, got.constData(), n * sizeof( float ) );
+			target = spectrum( samples.constData() );
+		}
+	}
+	bool moving = false;
+	for ( int k = 0; k < SIZE / 2; ++k ) {
+		float goal = target.isEmpty() ? SPECTRUMFLOOR : target[k];
+		float v = qMax( goal, shown[k] - fall );
+		moving = moving || v != shown[k];
+		shown[k] = v;
+	}
+	if ( moving )
+		update();
+}
+
+
+
+QRect SpectrumView::plotArea() const
+{
+	return rect().adjusted( 30, 6, -6, -16 );
+}
+
+
+
+double SpectrumView::xOf( double hz, const QRect &r ) const
+{
+	double high = qMin( SPECTRUMHIGHHZ, rate / 2.0 );
+	return r.left() + log( qMax( hz, SPECTRUMLOWHZ ) / SPECTRUMLOWHZ ) / log( high / SPECTRUMLOWHZ ) * (r.width() - 1);
+}
+
+
+
+void SpectrumView::paintEvent( QPaintEvent* )
+{
+	QPainter p( this );
+	p.fillRect( rect(), QColor( 24, 24, 24 ) );
+	QRect r = plotArea();
+	QFont f = font();
+	f.setPixelSize( 10 );
+	p.setFont( f );
+	const QPen graticule( QColor( 90, 90, 90 ) );
+	const QColor text( 160, 160, 160 );
+
+	// levels, every 20 dB
+	for ( float db = SPECTRUMTOP; db >= SPECTRUMFLOOR + 1; db -= 20 ) {
+		int y = r.top() + (int)((SPECTRUMTOP - db) / (SPECTRUMTOP - SPECTRUMFLOOR) * (r.height() - 1));
+		p.setPen( graticule );
+		p.drawLine( r.left(), y, r.right(), y );
+		p.setPen( text );
+		p.drawText( QRect( 0, qBound( 0, y - 6, height() - 12 ), 27, 12 ), Qt::AlignRight | Qt::AlignVCenter, QString::number( (int)db ) );
+	}
+	// frequencies, a line for each of the usual ones
+	const double marks[] = { 50, 100, 200, 500, 1000, 2000, 5000, 10000 };
+	for ( double hz : marks ) {
+		if ( hz > rate / 2.0 )
+			continue;
+		int x = (int)xOf( hz, r );
+		bool main = hz == 100 || hz == 1000 || hz == 10000;
+		p.setPen( main ? QPen( QColor( 110, 110, 110 ) ) : QPen( QColor( 55, 55, 55 ) ) );
+		p.drawLine( x, r.top(), x, r.bottom() );
+		if ( main ) {
+			p.setPen( text );
+			p.drawText( QRect( x - 20, r.bottom() + 2, 40, 12 ), Qt::AlignCenter, hz >= 1000 ? QString::number( hz / 1000 ) + "k" : QString::number( hz ) );
+		}
+	}
+
+	// one value for each column of pixels: the highest of the frequencies it holds
+	double high = qMin( SPECTRUMHIGHHZ, rate / 2.0 );
+	double perBin = (double)rate / SIZE;
+	QPainterPath path;
+	path.moveTo( r.left(), r.bottom() );
+	QVector<float> top( r.width() );
+	for ( int i = 0; i < r.width(); ++i ) {
+		double f1 = SPECTRUMLOWHZ * pow( high / SPECTRUMLOWHZ, (double)i / r.width() );
+		double f2 = SPECTRUMLOWHZ * pow( high / SPECTRUMLOWHZ, (double)(i + 1) / r.width() );
+		double k1 = f1 / perBin, k2 = f2 / perBin;
+		float level;
+		if ( k2 - k1 < 1.0 ) {
+			// less than a bin: in between the two around
+			double k = qMin( (k1 + k2) / 2, SIZE / 2 - 2.0 );
+			int a = (int)k;
+			level = shown[a] + (shown[a + 1] - shown[a]) * (float)(k - a);
+		}
+		else {
+			level = SPECTRUMFLOOR;
+			for ( int k = (int)k1; k <= (int)k2 && k < SIZE / 2; ++k )
+				level = qMax( level, shown[k] );
+		}
+		top[i] = r.bottom() - qBound( 0.0f, (level - SPECTRUMFLOOR) / (SPECTRUMTOP - SPECTRUMFLOOR), 1.0f ) * (r.height() - 1);
+		path.lineTo( r.left() + i, top[i] );
+	}
+	path.lineTo( r.right(), r.bottom() );
+	path.closeSubpath();
+
+	QLinearGradient gradient( 0, r.top(), 0, r.bottom() );
+	gradient.setColorAt( 0.0, QColor( 255, 90, 60, 200 ) );
+	gradient.setColorAt( 0.25, QColor( 255, 190, 60, 190 ) );
+	gradient.setColorAt( 0.6, QColor( 70, 200, 110, 170 ) );
+	gradient.setColorAt( 1.0, QColor( 40, 110, 200, 150 ) );
+	p.fillPath( path, gradient );
+	QPainterPath line;
+	for ( int i = 0; i < r.width(); ++i ) {
+		if ( i )
+			line.lineTo( r.left() + i, top[i] );
+		else
+			line.moveTo( r.left(), top[0] );
+	}
+	p.setRenderHint( QPainter::Antialiasing );
+	p.strokePath( line, QPen( QColor( 235, 235, 235 ), 1 ) );
+
+	p.setPen( QColor( 120, 120, 120 ) );
+	// at the top: the bottom holds the frequencies
+	p.drawText( rect().adjusted( 0, 2, -4, 0 ), Qt::AlignRight | Qt::AlignTop, caption );
+}
+
+
+
+ScopePanel::ScopePanel( VideoWidget *video, AudioMeter *meter, QWidget *parent ) : QWidget( parent ),
 	vw( video ),
 	dirty( true ),
 	grabbing( false )
@@ -304,7 +543,7 @@ ScopePanel::ScopePanel( VideoWidget *video, QWidget *parent ) : QWidget( parent 
 	box->setContentsMargins( 2, 2, 2, 2 );
 
 	// the scopes shown are the ones checked in this list, which stays open while checking
-	const QString names[4] = { tr("Histogram"), tr("Waveform (luma)"), tr("RGB parade"), tr("Vectorscope") };
+	const QString names[TYPES] = { tr("Histogram"), tr("Waveform (luma)"), tr("RGB parade"), tr("Vectorscope"), tr("Audio spectrum") };
 	chooser = new QToolButton( this );
 	chooser->setText( tr("Scopes") );
 	chooser->setPopupMode( QToolButton::InstantPopup );
@@ -312,19 +551,23 @@ ScopePanel::ScopePanel( VideoWidget *video, QWidget *parent ) : QWidget( parent 
 	menu = new QMenu( chooser );
 	chooser->setMenu( menu );
 	box->addWidget( chooser );
-	for ( int i = 0; i < 4; ++i ) {
+	for ( int i = 0; i < TYPES; ++i ) {
 		checks[i] = new QCheckBox( names[i], menu );
 		checks[i]->setChecked( i == ScopeView::HISTOGRAM );
 		QWidgetAction *action = new QWidgetAction( menu );
 		action->setDefaultWidget( checks[i] );
 		menu->addAction( action );
 		connect( checks[i], SIGNAL(toggled(bool)), this, SLOT(checkChanged()) );
-
+	}
+	for ( int i = 0; i < 4; ++i ) {
 		views[i] = new ScopeView( this );
 		views[i]->setType( i );
 		views[i]->setCaption( names[i] );
 		box->addWidget( views[i], 1 );
 	}
+	spectrum = new SpectrumView( meter, this );
+	spectrum->setCaption( names[SPECTRUM] );
+	box->addWidget( spectrum, 1 );
 	showChecked();
 
 	connect( &timer, SIGNAL(timeout()), this, SLOT(tick()) );
@@ -336,7 +579,7 @@ ScopePanel::ScopePanel( VideoWidget *video, QWidget *parent ) : QWidget( parent 
 void ScopePanel::checkChanged()
 {
 	bool any = false;
-	for ( int i = 0; i < 4; ++i )
+	for ( int i = 0; i < TYPES; ++i )
 		any = any || checks[i]->isChecked();
 	if ( !any ) {
 		QCheckBox *last = qobject_cast<QCheckBox*>( sender() );
@@ -355,6 +598,7 @@ void ScopePanel::showChecked()
 {
 	for ( int i = 0; i < 4; ++i )
 		views[i]->setVisible( checks[i]->isChecked() );
+	spectrum->setVisible( checks[SPECTRUM]->isChecked() );
 	dirty = true;
 }
 
@@ -363,7 +607,7 @@ void ScopePanel::showChecked()
 QList<int> ScopePanel::types() const
 {
 	QList<int> list;
-	for ( int i = 0; i < 4; ++i ) {
+	for ( int i = 0; i < TYPES; ++i ) {
 		if ( checks[i]->isChecked() )
 			list << i;
 	}
@@ -375,9 +619,9 @@ QList<int> ScopePanel::types() const
 void ScopePanel::setTypes( const QList<int> &list )
 {
 	bool any = false;
-	for ( int i = 0; i < 4; ++i )
+	for ( int i = 0; i < TYPES; ++i )
 		any = any || list.contains( i );
-	for ( int i = 0; i < 4; ++i ) {
+	for ( int i = 0; i < TYPES; ++i ) {
 		checks[i]->blockSignals( true );
 		checks[i]->setChecked( any ? list.contains( i ) : i == ScopeView::HISTOGRAM );
 		checks[i]->blockSignals( false );
@@ -417,6 +661,12 @@ void ScopePanel::tick()
 	}
 	else if ( dirty ) {
 		dirty = false;
+		// only the audio spectrum: nothing to read back
+		bool video = false;
+		for ( int i = 0; i < 4; ++i )
+			video = video || checks[i]->isChecked();
+		if ( !video )
+			return;
 		grabbing = vw->startScopeGrab( 480, 270 );
 		if ( !grabbing ) {
 			for ( int i = 0; i < 4; ++i )

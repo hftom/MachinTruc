@@ -21,6 +21,9 @@ private slots:
 	void animationEditorIsDrawn();
 	void animationEditorSelectsWithARectangle();
 	void scopesAreStackedWhenChecked();
+	void spectrumReadsASine();
+	void meterKeepsTheLastSamples();
+	void spectrumIsInTheScopePanel();
 	void wheelDoesNotChangeTheSettingsOfAnEffect();
 	void transitionDialogShowsTheTransitionWhichIsThere();
 	void newKeyKeepsTheMarksOnTheirKeys();

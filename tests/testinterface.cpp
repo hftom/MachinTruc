@@ -26,6 +26,7 @@
 #include "gui/fxpage.h"
 #include "gui/graph.h"
 #include "gui/addtransitiondialog.h"
+#include "audioout/audiometer.h"
 #include "gui/vumeter.h"
 #include "gui/wheelguard.h"
 #include "gui/filter/filterwidget.h"
@@ -841,6 +842,116 @@ void TestInterface::deletingTheKeyWhichIsHeldEndsTheDrag()
 		delete item->keys.takeFirst();
 	item->clearMarks();
 	item->currentParam = NULL;
+}
+
+
+
+// full scale reads 0 dB, at the right frequency, with nothing elsewhere
+void TestInterface::spectrumReadsASine()
+{
+	const int bin = 85;
+	const double rate = 48000;
+	QVector<float> sine( SpectrumView::SIZE );
+	for ( int i = 0; i < SpectrumView::SIZE; ++i )
+		sine[i] = 0.5f * sin( 2 * M_PI * bin * i / SpectrumView::SIZE );
+	QVector<float> levels = SpectrumView::spectrum( sine.constData() );
+	QCOMPARE( levels.size(), (int)SpectrumView::SIZE / 2 );
+	int top = 0;
+	for ( int k = 1; k < levels.size(); ++k ) {
+		if ( levels[k] > levels[top] )
+			top = k;
+	}
+	QCOMPARE( top, bin );
+	// 996 Hz, at -6 dBFS
+	QVERIFY2( qAbs( levels[bin] + 6.02f ) < 0.3f, qPrintable( QString::number( levels[bin] ) ) );
+	Q_UNUSED( rate );
+	for ( int k = 0; k < levels.size(); ++k ) {
+		if ( qAbs( k - bin ) > 10 )
+			QVERIFY2( levels[k] < -60.0f, qPrintable( QString( "%1: %2" ).arg( k ).arg( levels[k] ) ) );
+	}
+	// silence is at the bottom
+	QVector<float> none( SpectrumView::SIZE, 0.0f );
+	QVERIFY( SpectrumView::spectrum( none.constData() )[bin] <= -89.0f );
+}
+
+
+
+// the meter keeps the last samples, the two channels in one
+void TestInterface::meterKeepsTheLastSamples()
+{
+	AudioMeter meter;
+	float out[16];
+	int rate = 0;
+	quint32 serial = 0;
+	QCOMPARE( meter.lastSamples( out, 16, &rate, &serial ), 0 );
+
+	// 10 stereo samples: left i, right -i
+	QVector<float> stereo( 20 );
+	for ( int i = 0; i < 10; ++i ) {
+		stereo[i * 2] = i * 0.01f;
+		stereo[i * 2 + 1] = i * 0.03f;
+	}
+	meter.process( stereo.constData(), 10, 2, 44100 );
+	quint32 first = 0;
+	meter.lastSamples( out, 16, &rate, &first );
+	QCOMPARE( meter.lastSamples( out, 16, &rate, &serial ), 10 );
+	QCOMPARE( rate, 44100 );
+	QCOMPARE( serial, first );
+	for ( int i = 0; i < 10; ++i )
+		QVERIFY( qAbs( out[i] - i * 0.02f ) < 1e-6f );
+	// the last four only, still older first
+	QCOMPARE( meter.lastSamples( out, 4, &rate, &serial ), 4 );
+	QVERIFY( qAbs( out[0] - 6 * 0.02f ) < 1e-6f && qAbs( out[3] - 9 * 0.02f ) < 1e-6f );
+
+	// more than it keeps: the end of it, in order
+	QVector<float> mono( AudioMeter::KEPT + 100 );
+	for ( int i = 0; i < mono.size(); ++i )
+		mono[i] = (i % 1000) * 1e-4f;
+	meter.process( mono.constData(), mono.size(), 1, 48000 );
+	QVector<float> kept( AudioMeter::KEPT );
+	QCOMPARE( meter.lastSamples( kept.data(), kept.size(), &rate, &serial ), (int)AudioMeter::KEPT );
+	QVERIFY( serial != first );
+	for ( int i = 0; i < kept.size(); ++i )
+		QVERIFY( qAbs( kept[i] - mono[mono.size() - kept.size() + i] ) < 1e-7f );
+	// a new start: nothing is left
+	meter.reset();
+	QCOMPARE( meter.lastSamples( out, 16, &rate, &serial ), 0 );
+}
+
+
+
+// the spectrum is one more scope of the panel, and follows the sound that is played
+void TestInterface::spectrumIsInTheScopePanel()
+{
+	AudioMeter meter;
+	ScopePanel *panel = new ScopePanel( get()->vw, &meter );
+	panel->setTypes( QList<int>() << ScopePanel::SPECTRUM << ScopeView::WAVEFORM );
+	QCOMPARE( panel->types(), QList<int>() << ScopeView::WAVEFORM << ScopePanel::SPECTRUM );
+	QVERIFY( panel->spectrum->isVisibleTo( panel ) );
+	panel->setTypes( QList<int>() << ScopePanel::SPECTRUM );
+	QCOMPARE( panel->types(), QList<int>() << ScopePanel::SPECTRUM );
+	QVERIFY( !panel->views[ScopeView::HISTOGRAM]->isVisibleTo( panel ) );
+	// one is always shown, the spectrum may be the one
+	panel->checks[ScopePanel::SPECTRUM]->setChecked( false );
+	QCOMPARE( panel->types(), QList<int>() << ScopePanel::SPECTRUM );
+
+	// a second of 1 kHz at full scale, as the audio output feeds it
+	QVector<float> samples( 48000 * 2 );
+	for ( int i = 0; i < 48000; ++i )
+		samples[i * 2] = samples[i * 2 + 1] = sin( 2 * M_PI * 996.09375 * i / 48000 );
+	meter.process( samples.constData(), 48000, 2, 48000 );
+	QMetaObject::invokeMethod( panel->spectrum, "refresh" );
+	QCOMPARE( panel->spectrum->shown[85] > -1.0f, true );
+	QVERIFY( panel->spectrum->shown[400] < -60.0f );
+
+	// nothing more is played: it falls, to the bottom
+	QTest::qWait( 400 );
+	for ( int i = 0; i < 40; ++i ) {
+		QTest::qWait( 40 );
+		QMetaObject::invokeMethod( panel->spectrum, "refresh" );
+	}
+	QVERIFY2( panel->spectrum->shown[85] < -80.0f, qPrintable( QString::number( panel->spectrum->shown[85] ) ) );
+	delete panel;
 }
 
 

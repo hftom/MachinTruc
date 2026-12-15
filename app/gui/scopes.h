@@ -2,12 +2,14 @@
 #define SCOPES_H
 
 #include <QCheckBox>
+#include <QElapsedTimer>
 #include <QToolButton>
 #include <QMenu>
 #include <QImage>
 #include <QTimer>
 #include <QWidget>
 
+class AudioMeter;
 class VideoWidget;
 
 
@@ -50,14 +52,60 @@ private:
 
 
 
-// The scopes panel. Only reads the video back while it is visible.
+// The spectrum of the audio being played, from 20 Hz to 20 kHz on a logarithmic
+// scale, in dBFS: a sine at full scale reads 0 dB. It rises at once and falls
+// slowly, to be read.
+class SpectrumView : public QWidget
+{
+	Q_OBJECT
+public:
+	// samples per analysis: 11.7 Hz between two values at 48 kHz
+	enum { SIZE = 4096 };
+
+	SpectrumView( AudioMeter *m, QWidget *parent = 0 );
+
+	// The levels in dBFS of the frequencies from 0 to half the rate, SIZE / 2 of them,
+	// of SIZE samples (Hann window).
+	static QVector<float> spectrum( const float *samples );
+
+	void setCaption( const QString &text ) { caption = text; update(); }
+
+protected:
+	void paintEvent( QPaintEvent* );
+	void showEvent( QShowEvent* );
+	void hideEvent( QHideEvent* );
+
+private slots:
+	void refresh();
+
+private:
+	QRect plotArea() const;
+	double xOf( double hz, const QRect &r ) const;
+
+	AudioMeter *meter;
+	QTimer timer;
+	QElapsedTimer clock, idle;
+	QString caption;
+	QVector<float> shown;
+	quint32 serial;
+	int rate;
+	qint64 lastTick;
+};
+
+
+
+// The scopes panel. Only reads the video back while one of its scopes is shown.
 class ScopePanel : public QWidget
 {
 	Q_OBJECT
 public:
-	ScopePanel( VideoWidget *video, QWidget *parent = 0 );
+	// the audio spectrum comes after the four scopes of the video
+	enum { SPECTRUM = 4, TYPES = 5 };
 
-	// the scopes shown, one above the other, as ScopeView::Type
+	// the meter is the one of the audio output, without it the spectrum stays empty
+	ScopePanel( VideoWidget *video, AudioMeter *meter = 0, QWidget *parent = 0 );
+
+	// the scopes shown, one above the other, as ScopeView::Type or SPECTRUM
 	QList<int> types() const;
 	void setTypes( const QList<int> &list );
 
@@ -78,8 +126,9 @@ private:
 	VideoWidget *vw;
 	QToolButton *chooser;
 	QMenu *menu;
-	QCheckBox *checks[4];
+	QCheckBox *checks[TYPES];
 	ScopeView *views[4];
+	SpectrumView *spectrum;
 	QTimer timer;
 	bool dirty, grabbing;
 };

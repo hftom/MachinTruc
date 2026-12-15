@@ -49,6 +49,9 @@ public:
 
 	AudioMeter() : serial( 0 ) { reset(); }
 
+	// how many of the last samples are kept for the spectrum
+	enum { KEPT = 8192 };
+
 	static float silence() { return -120.0f; }
 
 	void reset() {
@@ -60,6 +63,8 @@ public:
 		blockSamples = 0;
 		blockCount = 0;
 		blockIndex = 0;
+		ringPos = ringFilled = 0;
+		ringRate = 48000;
 	}
 
 	// interleaved samples, the K weighting filters are designed for 48 kHz
@@ -78,6 +83,10 @@ public:
 			}
 			if ( channels == 1 )
 				peak[1] = peak[0];
+			// the first two channels mixed in one, for the spectrum
+			ring[ringPos] = channels > 1 ? 0.5f * (data[i * channels] + data[i * channels + 1]) : data[i * channels];
+			ringPos = (ringPos + 1) % KEPT;
+			ringFilled = qMin( ringFilled + 1, int( KEPT ) );
 			// 100 ms blocks
 			if ( ++blockSamples >= rate / 10 ) {
 				blocks[blockIndex] = blockSum / blockSamples;
@@ -87,7 +96,21 @@ public:
 				blockSamples = 0;
 			}
 		}
+		ringRate = rate;
 		++serial;
+	}
+
+	// The last n samples played (both channels mixed in one), the older ones first, as
+	// many as there are: the number of samples copied. Their rate and the serial, which
+	// changes whenever new samples have been measured, are given back.
+	int lastSamples( float *out, int n, int *rate, quint32 *changes ) {
+		QMutexLocker ml( &mutex );
+		n = qMin( qMin( n, int( KEPT ) ), ringFilled );
+		for ( int i = 0; i < n; ++i )
+			out[i] = ring[(ringPos - n + i + KEPT) % KEPT];
+		*rate = ringRate;
+		*changes = serial;
+		return n;
 	}
 
 	Levels read() {
@@ -124,6 +147,8 @@ private:
 	double blocks[NBLOCKS];
 	int blockCount, blockIndex;
 	quint32 serial;
+	float ring[KEPT];
+	int ringPos, ringFilled, ringRate;
 };
 
 #endif //AUDIOMETER_H

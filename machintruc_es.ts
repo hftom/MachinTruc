@@ -3802,6 +3802,10 @@
         <translation>Vectorscopio</translation>
     </message>
     <message>
+        <source>Audio spectrum</source>
+        <translation>Espectro de audio</translation>
+    </message>
+    <message>
         <source>Scopes</source>
         <translation>Osciloscopios</translation>
     </message>
