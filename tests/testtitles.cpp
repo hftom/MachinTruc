@@ -55,7 +55,7 @@ void TestTitles::everyPresetShowsUp()
 
 void TestTitles::revealsEndOnTheFullTitle()
 {
-	for ( int reveal = TitleSpec::TYPEWRITER; reveal <= TitleSpec::OUTLINE; ++reveal ) {
+	for ( int reveal = TitleSpec::TYPEWRITER; reveal <= TitleSpec::BOUNCE; ++reveal ) {
 		TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETUNDERLINE );
 		spec.inDuration = 1.0;
 		spec.reveal = TitleSpec::WHOLE;
@@ -216,6 +216,30 @@ void TestTitles::outlineIsDrawnThenFilled()
 	// at the end: the title, with no thread
 	QCOMPARE( count( draw( spec, 3.0, 6.0 ), true ), 0 );
 	QVERIFY( count( draw( spec, 3.0, 6.0 ), false ) > 100 );
+}
+
+
+
+// the letters fall from above their place and bounce on it
+void TestTitles::lettersBounceOnTheirPlace()
+{
+	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETBOUNCE );
+	QCOMPARE( spec.reveal, (int)TitleSpec::BOUNCE );
+	QRect place = drawnBounds( draw( spec, 3.0, 6.0 ) );
+	QVERIFY( !place.isEmpty() );
+	QCOMPARE( drawnPixels( draw( spec, 0.0, 6.0 ) ), 0 );
+	// a letter is above its place while it falls, and none goes below it
+	bool above = false;
+	for ( double t = 0.05; t < 2.0; t += 0.03 ) {
+		QRect r = drawnBounds( draw( spec, t, 6.0 ) );
+		if ( r.isEmpty() )
+			continue;
+		above = above || r.top() < place.top() - place.height() / 2;
+		QVERIFY( r.bottom() <= place.bottom() + 3 );
+	}
+	QVERIFY( above );
+	// and they leave the same way
+	QCOMPARE( drawnPixels( draw( spec, 6.0, 6.0 ) ), 0 );
 }
 
 

@@ -54,6 +54,7 @@ TitleSpec TitleSpec::preset( int number )
 		case PRESETFLYING:
 		case PRESETDECODE:
 		case PRESETOUTLINE:
+		case PRESETBOUNCE:
 			s.style = CENTERED;
 			s.title = QCoreApplication::translate( "TitleSpec", "TITLE" );
 			s.subtitle = QCoreApplication::translate( "TitleSpec", "Subtitle" );
@@ -83,6 +84,11 @@ TitleSpec TitleSpec::preset( int number )
 				// the outline, and the subtitle, are amber
 				s.accentColor = QColor( 255, 190, 60 );
 				s.inDuration = 2.4;
+				s.outDuration = 1.0;
+			}
+			else if ( number == PRESETBOUNCE ) {
+				s.reveal = BOUNCE;
+				s.inDuration = 2.0;
 				s.outDuration = 1.0;
 			}
 			break;
@@ -186,7 +192,7 @@ Line makeLine( const QString &text, const QString &family, double pixels, bool b
 	// where the parts begin and end
 	QVector<int> cuts;
 	cuts << 0;
-	if ( reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::LETTERS || reveal == TitleSpec::FLYING || reveal == TitleSpec::DECODE || reveal == TitleSpec::OUTLINE ) {
+	if ( reveal == TitleSpec::TYPEWRITER || reveal == TitleSpec::LETTERS || reveal == TitleSpec::FLYING || reveal == TitleSpec::DECODE || reveal == TitleSpec::OUTLINE || reveal == TitleSpec::BOUNCE ) {
 		// letters as seen, not the code units
 		QTextBoundaryFinder finder( QTextBoundaryFinder::Grapheme, text );
 		int pos;
@@ -273,6 +279,24 @@ QChar scrambledLetter( QChar real, double r )
 	return pool[i];
 }
 
+// a ball dropped: gets to 1, bounces back a little, three times
+double bounceOut( double t )
+{
+	const double n = 7.5625, d = 2.75;
+	if ( t < 1 / d )
+		return n * t * t;
+	if ( t < 2 / d ) {
+		t -= 1.5 / d;
+		return n * t * t + 0.75;
+	}
+	if ( t < 2.5 / d ) {
+		t -= 2.25 / d;
+		return n * t * t + 0.9375;
+	}
+	t -= 2.625 / d;
+	return n * t * t + 0.984375;
+}
+
 // the first part, from 0 to 1, of the outlines of a shape, each of them from its own start
 QPainterPath partialOutline( const QPainterPath &shape, double part )
 {
@@ -343,6 +367,16 @@ void drawUnits( QPainter &p, const Line &line, double x, double baseline, const 
 			p.setPen( pen );
 			p.setBrush( Qt::NoBrush );
 			p.drawPath( partialOutline( line.units[i].path, qMin( 1.0, shown / 0.6 ) ) );
+			p.restore();
+			continue;
+		}
+		if ( reveal == TitleSpec::BOUNCE ) {
+			// dropped from above its place, it bounces on the baseline
+			double fall = 1.6 * line.ascent * ( 1.0 - bounceOut( shown ) );
+			p.save();
+			p.setOpacity( qMin( 1.0, shown * 8 ) );
+			p.translate( x, baseline - fall );
+			fillWithShadow( p, line.units[i].path, color, shadow );
 			p.restore();
 			continue;
 		}
@@ -868,7 +902,7 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	int count = title.units.count() + sub.units.count();
 	// each one fades in while the next ones start
 	// (a flight lasts longer, so that several letters are on their way together)
-	double fade = spec.reveal == TitleSpec::TYPEWRITER ? 1 : (spec.reveal == TitleSpec::LETTERS ? 4 : (spec.reveal == TitleSpec::FLYING ? 6 : (spec.reveal == TitleSpec::DECODE ? 5 : (spec.reveal == TitleSpec::OUTLINE ? 6 : 1.5))));
+	double fade = spec.reveal == TitleSpec::TYPEWRITER ? 1 : (spec.reveal == TitleSpec::LETTERS ? 4 : (spec.reveal == TitleSpec::FLYING ? 6 : (spec.reveal == TitleSpec::DECODE ? 5 : (spec.reveal == TitleSpec::OUTLINE ? 6 : (spec.reveal == TitleSpec::BOUNCE ? 5 : 1.5)))));
 
 	// margin of the lower thirds
 	double left = 0.07 * w + dx, bottom = 0.87 * h + dy;
@@ -898,7 +932,7 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 	area = pixels.toAlignedRect() & QRect( 0, 0, width, height );
 	layout = QRectF( layout.x() / sar, layout.y(), layout.width() / sar, layout.height() );
 	// the letters come from the edges of the picture: while they fly, it is all drawn
-	if ( spec.reveal == TitleSpec::FLYING && v < 1.0 )
+	if ( ( spec.reveal == TitleSpec::FLYING || spec.reveal == TitleSpec::BOUNCE ) && v < 1.0 )
 		area = QRect( 0, 0, width, height );
 	if ( area.isEmpty() || v <= 0 )
 		return QImage();

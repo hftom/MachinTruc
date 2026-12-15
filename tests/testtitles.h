@@ -12,6 +12,7 @@ private slots:
 	void flyingLettersComeFromTheEdges();
 	void decodingShowsOtherLettersFirst();
 	void outlineIsDrawnThenFilled();
+	void lettersBounceOnTheirPlace();
 	void creditsRollInAndOut();
 	void creditsOptionsChangeTheRows();
 	void creditsOptionsHoldUntilReset();
