@@ -2376,7 +2376,7 @@ void Timeline::filterReordered( Clip *c, bool video, int index, int newIndex )
 
 void Timeline::addPreset( Clip *clip, int row )
 {
-	foreach ( QSharedPointer<GLFilter> f, topParent->presetFilters( row, clip->position(), clip->length() ) )
+	foreach ( QSharedPointer<GLFilter> f, topParent->presetFilters( row, clip->position(), clip->length(), true ) )
 		clip->videoFilters.append( f );
 }
 
@@ -2449,7 +2449,7 @@ void Timeline::dropPreset( ClipViewItem *target, int row )
 	Preset preset = topParent->presetAt( row );
 	if ( preset.key.isEmpty() )
 		return;
-	// over all of the clip, as the effects put on it one by one are; the fades stay at its start and its end
+	// as they were on the clip they were saved from, in proportion to its length; the fades stay at its start and its end
 	QList< QSharedPointer<GLFilter> > filters = topParent->presetFilters( row, c->position(), c->length(), true );
 	if ( filters.isEmpty() )
 		return;

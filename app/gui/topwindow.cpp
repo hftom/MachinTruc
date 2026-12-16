@@ -1277,9 +1277,9 @@ void TopWindow::showPattern( Source *source )
 
 
 
-QList< QSharedPointer<GLFilter> > TopWindow::presetFilters( int row, double position, double length, bool snapped )
+QList< QSharedPointer<GLFilter> > TopWindow::presetFilters( int row, double position, double length, bool keepTiming )
 {
-	return sourcePage->presetAt( row ).createFilters( position, length, snapped );
+	return sourcePage->presetAt( row ).createFilters( position, length, keepTiming );
 }
 
 
@@ -1292,7 +1292,7 @@ void TopWindow::showPreset( int row )
 	if ( !blank || preset.key.isEmpty() )
 		return;
 	double length = preset.length * MICROSECOND;
-	QList< QSharedPointer<GLFilter> > filters = preset.createFilters( 0, length );
+	QList< QSharedPointer<GLFilter> > filters = preset.createFilters( 0, length, true );
 	if ( filters.isEmpty() )
 		return;
 	demoName = preset.displayName();

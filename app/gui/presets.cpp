@@ -19,6 +19,9 @@ const char *NOBASE = "none";
 
 const char *EXTENSION = ".mtpreset";
 
+// the length of a clip is saved to a tenth of a second: what is that near to the start or the end of it is at it
+const double TIMETOLERANCE = 0.06 * MICROSECOND;
+
 }
 
 
@@ -79,7 +82,7 @@ static void translateText( const QSharedPointer<Filter> &f )
 
 
 
-QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double clipLength, bool snapped ) const
+QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double clipLength, bool keepTiming ) const
 {
 	QList< QSharedPointer<GLFilter> > list;
 	QDomElement root = doc.documentElement();
@@ -91,15 +94,21 @@ QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double
 		if ( !user && f->getIdentifier() == "GLOverlayText" )
 			translateText( f );
 		f->setPosition( position );
+		double offset = f->getPositionOffset(), saved = f->getLength(), made = length * MICROSECOND;
 		f->setPositionOffset( 0 );
-		if ( snapped && ( f->getSnap() == Filter::SNAPSTART || f->getSnap() == Filter::SNAPEND ) ) {
-			double length = qMin( f->getLength(), clipLength );
-			f->setLength( length );
+		f->setLength( clipLength );
+		if ( keepTiming && ( f->getSnap() == Filter::SNAPSTART || f->getSnap() == Filter::SNAPEND ) ) {
+			double l = qMin( saved > 0 ? saved : clipLength, clipLength );
+			f->setLength( l );
 			if ( f->getSnap() == Filter::SNAPEND )
-				f->setPositionOffset( clipLength - length );
+				f->setPositionOffset( clipLength - l );
 		}
-		else
-			f->setLength( clipLength );
+		// the ones of the application say nothing of the time, and the length of a clip is kept to a tenth of a second
+		else if ( keepTiming && saved > 0 && made > 0 && !( offset <= TIMETOLERANCE && offset + saved >= made - TIMETOLERANCE ) ) {
+			double start = qBound( 0.0, offset / made, 1.0 ), end = qBound( start, ( offset + saved ) / made, 1.0 );
+			f->setPositionOffset( start * clipLength );
+			f->setLength( qMax( ( end - start ) * clipLength, 0.0 ) );
+		}
 		list << f.staticCast<GLFilter>();
 	}
 	return list;

@@ -1137,6 +1137,43 @@ void TestSources::compoundEffectsAreDroppedOnAClip()
 	QCOMPARE( clip->videoFilters.count(), 0 );
 	stack->clear();
 
+	// an effect which was on a part of the clip it was saved from is on the same part of this one
+	QSharedPointer<Filter> part = FilterCollection::getGlobalInstance()->createVideoFilter( "GLSaturation" ),
+		whole = FilterCollection::getGlobalInstance()->createVideoFilter( "GLSaturation" );
+	part->setPositionOffset( 2.5 * SECONDS );
+	part->setLength( 5 * SECONDS );
+	whole->setLength( 10 * SECONDS );
+	QVERIFY( !Preset::save( "Parts", Preset::EFFECTS, 10.0, QList< QSharedPointer<GLFilter> >() << part.staticCast<GLFilter>()
+		<< whole.staticCast<GLFilter>(), false, QString() ).isEmpty() );
+	w->sourcePage->populatePresets();
+	int parts = -1;
+	for ( int i = 0; i < w->sourcePage->presets.count(); ++i ) {
+		if ( w->sourcePage->presets[i].name == "Parts" )
+			parts = i;
+		if ( w->sourcePage->presets[i].name == "Grade" )
+			grade = i;
+		if ( w->sourcePage->presets[i].name == "Lower third" )
+			title = i;
+	}
+	QVERIFY( parts >= 0 );
+	stack->clear();
+	QVERIFY( drag( QEvent::GraphicsSceneDrop, parts, onClip ) );
+	QCOMPARE( clip->videoFilters.count(), 2 );
+	// the clip is 12 s: from a quarter to three quarters of it
+	QCOMPARE( clip->videoFilters.at( 0 )->getPositionOffset(), 3.0 * SECONDS );
+	QCOMPARE( clip->videoFilters.at( 0 )->getLength(), 6.0 * SECONDS );
+	QCOMPARE( clip->videoFilters.at( 1 )->getPositionOffset(), 0.0 );
+	QCOMPARE( clip->videoFilters.at( 1 )->getLength(), clip->length() );
+	// and on a clip of its own length, as it was
+	QList< QSharedPointer<GLFilter> > same = w->sourcePage->presetAt( parts ).createFilters( 0, 10 * SECONDS, true );
+	QCOMPARE( same.at( 0 )->getPositionOffset(), 2.5 * SECONDS );
+	QCOMPARE( same.at( 0 )->getLength(), 5.0 * SECONDS );
+	// the picture of the list shows them all
+	QCOMPARE( w->sourcePage->presetAt( parts ).createFilters( 0, 10 * SECONDS ).at( 0 )->getLength(), 10.0 * SECONDS );
+	stack->undo();
+	QCOMPARE( clip->videoFilters.count(), 0 );
+	stack->clear();
+
 	// chosen in the list, the effects of a video are shown on the picture of the demonstrations, a title on the blank clip
 	QListWidget *list = w->sourcePage->findChild<QListWidget*>( "presetsListWidget" );
 	selectSource( source );

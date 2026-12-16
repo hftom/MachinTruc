@@ -42,9 +42,10 @@ public:
 	static QString categoryId( int category );
 	static QString categoryName( int category );
 
-	// new effects as saved, over the whole clip (positions in the units of the project); "snapped": as when effects are put on a clip
-	// one by one, the ones which stay at its start or at its end (the fades) keep their own length
-	QList< QSharedPointer<GLFilter> > createFilters( double position, double clipLength, bool snapped = false ) const;
+	// new effects as saved, over the whole clip (positions in the units of the project). "keepTiming": as they were put on the clip it was made
+	// of, the ones which began later or ended sooner keep their share of the clip, and the ones which stay at its start or at its end (the
+	// fades) keep their own length, as when effects are put on a clip one by one
+	QList< QSharedPointer<GLFilter> > createFilters( double position, double clipLength, bool keepTiming = false ) const;
 	// what the effects show once there, over a dark background (or the picture given) and as large as it can be
 	QImage thumbnail( int width, int height, const QImage &background = QImage() ) const;
 
