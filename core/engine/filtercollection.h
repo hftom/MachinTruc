@@ -38,6 +38,7 @@
 #include "vfx/glstabilize.h"
 #include "vfx/gltext.h"
 #include "vfx/gltitle.h"
+#include "vfx/glshape.h"
 #include "vfx/glvideotext.h"
 #include "vfx/glflames.h"
 #include "vfx/gllut.h"

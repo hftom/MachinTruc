@@ -22,6 +22,8 @@ public:
 
 	// a premultiplied image drawn pixel for pixel
 	void setImage( const QImage &img, const QPoint &pos );
+	// where the image is, without sending it again
+	void moveImage( const QPointF &pos ) { position = pos; }
 	// a tall image scrolling, its top left corner at "pos"
 	void setRoll( const QSharedPointer<const CreditsRoll> &r, const QPointF &pos );
 

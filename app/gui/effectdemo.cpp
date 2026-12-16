@@ -232,6 +232,9 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 	else if ( id == "GLText" || id == "GLVideoText" )
 		v << with( "editor", QVariant( QString( "Sans,12,-1,5,75,0,0,0,0,0|%1|1|0|#ffffff.255|#000000.0|1|%2|#000000.255|0|50|50\n%3" )
 			.arg( id == "GLText" ? 200 : 420 ).arg( id == "GLText" ? 10 : 0 ).arg( id == "GLText" ? "Text" : "VIDEO" ) ) );
+	else if ( id == "GLShape" )
+		// a banner which slides in, with its text
+		v << with( "text", QVariant( QString( "Shape" ) ) ) << with( "animation", QVariant( 3 ) ) << with( "yOffset", QVariant( 30.0 ) );
 	else if ( id == "GLFlames" )
 		// the default settings, but from the bottom: nothing else has an outline
 		v << with( "fromBottom", 1 );
@@ -255,7 +258,7 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 		list << make( id, v, 0, 2.5 * MICROSECOND );
 	else if ( id == "GLFadeOut" )
 		list << make( id, v, DEMOLENGTH - 2.5 * MICROSECOND, 2.5 * MICROSECOND );
-	else if ( id == "GLTitle" || id == "GLPanZoom" )
+	else if ( id == "GLTitle" || id == "GLPanZoom" || id == "GLShape" )
 		list << make( id, v, 0, DEMOLENGTH );
 	else if ( id == "GLDropShadow" ) {
 		Values shadow;

@@ -48,6 +48,12 @@ private slots:
 	void chromaKeyDarkSubjectNoise();
 	void shapeMaskMatchesItsFrame();
 	void titlePlaybackEndsOnTheFullTitle();
+	void shapesAreDrawn();
+	void shapeFillBorderShadowAndTurn();
+	void shapeText();
+	void shapeAnimations();
+	void shapeHandles();
+	void shapeKeepsItsSettingsInTheProject();
 	void cleanupTestCase();
 
 private:

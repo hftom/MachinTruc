@@ -1095,6 +1095,10 @@
         <source>Pitch shift</source>
         <translation>Cambio de tono</translation>
     </message>
+    <message>
+        <source>Shape</source>
+        <translation>Forma</translation>
+    </message>
 </context>
 <context>
     <name>FiltersDlg</name>
@@ -5849,6 +5853,205 @@ La luz roja sobre una barra: los picos han llegado al límite. Haga clic para ap
     <message>
         <source>Timeline</source>
         <translation>Línea de tiempo</translation>
+    </message>
+</context>
+<context>
+    <name>GLShape</name>
+    <message>
+        <source>Alignment:</source>
+        <translation>Alineación:</translation>
+    </message>
+    <message>
+        <source>Animation:</source>
+        <translation>Animación:</translation>
+    </message>
+    <message>
+        <source>Appearance:</source>
+        <translation>Aparición:</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Flecha</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Negrita</translation>
+    </message>
+    <message>
+        <source>Border:</source>
+        <translation>Borde:</translation>
+    </message>
+    <message>
+        <source>Border color:</source>
+        <translation>Color del borde:</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centrado</translation>
+    </message>
+    <message>
+        <source>Diamond</source>
+        <translation>Rombo</translation>
+    </message>
+    <message>
+        <source>Disappearance:</source>
+        <translation>Desaparición:</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elipse</translation>
+    </message>
+    <message>
+        <source>Fade</source>
+        <translation>Fundido</translation>
+    </message>
+    <message>
+        <source>Fill:</source>
+        <translation>Relleno:</translation>
+    </message>
+    <message>
+        <source>Fill color:</source>
+        <translation>Color de relleno:</translation>
+    </message>
+    <message>
+        <source>Fixed</source>
+        <translation>Fijo</translation>
+    </message>
+    <message>
+        <source>Font:</source>
+        <translation>Fuente:</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Alto:</translation>
+    </message>
+    <message>
+        <source>Horizontal gradient</source>
+        <translation>Degradado horizontal</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Ninguna</translation>
+    </message>
+    <message>
+        <source>Opacity:</source>
+        <translation>Opacidad:</translation>
+    </message>
+    <message>
+        <source>Pop</source>
+        <translation>Aparición brusca</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Rectángulo</translation>
+    </message>
+    <message>
+        <source>Repeat the text</source>
+        <translation>Repetir el texto</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Rotation angle:</source>
+        <translation>Ángulo de rotación:</translation>
+    </message>
+    <message>
+        <source>Rounded corners:</source>
+        <translation>Esquinas redondeadas:</translation>
+    </message>
+    <message>
+        <source>Rounded rectangle</source>
+        <translation>Rectángulo redondeado</translation>
+    </message>
+    <message>
+        <source>Scrolling</source>
+        <translation>Desplazamiento</translation>
+    </message>
+    <message>
+        <source>Scrolling speed:</source>
+        <translation>Velocidad de desplazamiento:</translation>
+    </message>
+    <message>
+        <source>Second color:</source>
+        <translation>Segundo color:</translation>
+    </message>
+    <message>
+        <source>Shadow:</source>
+        <translation>Sombra:</translation>
+    </message>
+    <message>
+        <source>Shape:</source>
+        <translation>Forma:</translation>
+    </message>
+    <message>
+        <source>Slide from the bottom</source>
+        <translation>Deslizar desde abajo</translation>
+    </message>
+    <message>
+        <source>Slide from the left</source>
+        <translation>Deslizar desde la izquierda</translation>
+    </message>
+    <message>
+        <source>Slide from the right</source>
+        <translation>Deslizar desde la derecha</translation>
+    </message>
+    <message>
+        <source>Slide from the top</source>
+        <translation>Deslizar desde arriba</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Uniforme</translation>
+    </message>
+    <message>
+        <source>Star</source>
+        <translation>Estrella</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>Texto:</translation>
+    </message>
+    <message>
+        <source>Text color:</source>
+        <translation>Color del texto:</translation>
+    </message>
+    <message>
+        <source>Text movement:</source>
+        <translation>Movimiento del texto:</translation>
+    </message>
+    <message>
+        <source>Text size:</source>
+        <translation>Tamaño del texto:</translation>
+    </message>
+    <message>
+        <source>Triangle</source>
+        <translation>Triángulo</translation>
+    </message>
+    <message>
+        <source>Vertical gradient</source>
+        <translation>Degradado vertical</translation>
+    </message>
+    <message>
+        <source>Width:</source>
+        <translation>Ancho:</translation>
+    </message>
+    <message>
+        <source>X offset:</source>
+        <translation>Desplazamiento X:</translation>
+    </message>
+    <message>
+        <source>Y offset:</source>
+        <translation>Desplazamiento Y:</translation>
+    </message>
+    <message>
+        <source>Of the height of the shape. A text which stays is made smaller when it does not fit.</source>
+        <translation>De la altura de la forma. Un texto fijo se reduce si no cabe.</translation>
     </message>
 </context>
 </TS>

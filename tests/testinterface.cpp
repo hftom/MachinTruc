@@ -1041,3 +1041,104 @@ void TestInterface::vuMeterColorsCanBeChosen()
 	}
 	QCOMPARE( vu->palette(), int( VuMeter::ICEFIRE ) );
 }
+
+// the shape is moved, stretched on its sides and corners, with the mouse on the video, whatever its turn
+void TestInterface::shapeHandlesOnTheVideo()
+{
+	const int W = 1280, H = 720;
+	VideoWidget video;
+	video.resize( 640, 360 );
+	video.right = 1;
+	video.playing = false;
+	QSharedPointer<GLFilter> shape = FilterCollection::getGlobalInstance()->createVideoFilter( "GLShape" ).staticCast<GLFilter>();
+	shape->setLength( SECONDS );
+	shape->enableOVD( true );
+	set( *shape, "shape", 0 );
+	set( *shape, "width", 25.0 );
+	set( *shape, "height", 40.0 );
+	set( *shape, "xOffset", 0.0 );
+	set( *shape, "yOffset", 0.0 );
+	Profile profile;
+	Frame *frame = new Frame( NULL ), *input = new Frame( NULL );
+	frame->glWidth = W;
+	frame->glHeight = H;
+	frame->glSAR = 1;
+	frame->sample = new ProjectSample();
+	FrameSample *frameSample = new FrameSample();
+	frame->sample->frames.append( frameSample );
+	frameSample->frame = input;
+	frameSample->videoFilters.append( shape );
+	video.lastFrame = frame;
+	QList<Effect*> effects = shape->getMovitEffects();
+
+	auto draw = [&]() {
+		input->glWidth = W;
+		input->glHeight = H;
+		input->glSAR = 1;
+		input->glOVD = 0;
+		input->glOVDTransformList.clear();
+		input->editing = true;
+		shape->process( effects, 0, input, &profile );
+		QImage image( 640, 360, QImage::Format_RGB32 );
+		image.fill( QColor( 120, 160, 90 ) );
+		QPainter painter( &image );
+		video.drawOVD( &painter, false );
+		return image;
+	};
+	auto mouse = [&]( QEvent::Type type, QPointF at, Qt::KeyboardModifiers modifiers ) {
+		QMouseEvent event( type, at, at, type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+			type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, modifiers );
+		if ( type == QEvent::MouseButtonPress )
+			video.mousePressEvent( &event );
+		else if ( type == QEvent::MouseMove )
+			video.mouseMoveEvent( &event );
+		else
+			video.mouseReleaseEvent( &event );
+	};
+	QObject::connect( &video, &VideoWidget::ovdUpdateSignal, []( QList<OVDUpdateMessage> messages ) {
+		for ( auto &m : messages )
+			m.filter->ovdUpdate( m.messageType, m.values );
+	} );
+	auto drag = [&]( QPointF from, QPointF to, Qt::KeyboardModifiers modifiers = Qt::NoModifier ) {
+		draw();
+		mouse( QEvent::MouseMove, from, modifiers );
+		mouse( QEvent::MouseButtonPress, from, modifiers );
+		for ( int i = 1; i <= 5; ++i ) {
+			mouse( QEvent::MouseMove, from + (to - from) * i / 5.0, modifiers );
+			draw();
+		}
+		mouse( QEvent::MouseButtonRelease, to, modifiers );
+		draw();
+	};
+	auto value = [&]( const char *id ) { return param( *shape, id )->value.toDouble(); };
+
+	// widget pixels are half image pixels: the shape is 160 x 144 in the middle, from 240 to 400 and from 108 to 252
+	// the right side goes 80 further: the width grows by 160 pixels, and the left side stays
+	drag( QPointF( 400, 180 ), QPointF( 480, 180 ) );
+	QVERIFY2( qAbs( value( "width" ) - 37.5 ) < 0.3, qPrintable( QString::number( value( "width" ) ) ) );
+	QVERIFY( qAbs( value( "height" ) - 40.0 ) < 0.01 );
+	QVERIFY( qAbs( value( "xOffset" ) - 6.25 ) < 0.3 );
+	QVERIFY( qAbs( value( "yOffset" ) ) < 0.01 );
+	// a corner: the opposite one stays
+	drag( QPointF( 240, 108 ), QPointF( 280, 128 ) );
+	QVERIFY( qAbs( value( "width" ) - 31.25 ) < 0.3 );
+	QVERIFY( qAbs( value( "height" ) - 248.0 * 100 / 720 ) < 0.3 );
+	// inside: it moves, with its size
+	double width = value( "width" ), height = value( "height" ), x = value( "xOffset" ), y = value( "yOffset" );
+	drag( QPointF( 400, 200 ), QPointF( 300, 150 ) );
+	QVERIFY( qAbs( value( "width" ) - width ) < 0.01 && qAbs( value( "height" ) - height ) < 0.01 );
+	QVERIFY( qAbs( value( "xOffset" ) - ( x - 200.0 * 100 / W ) ) < 0.3 );
+	QVERIFY( qAbs( value( "yOffset" ) - ( y - 100.0 * 100 / H ) ) < 0.3 );
+	// turned a quarter, a side still changes the size it has before the turn: the width is along the long side
+	set( *shape, "rotation", 90.0 );
+	set( *shape, "xOffset", 0.0 );
+	set( *shape, "yOffset", 0.0 );
+	set( *shape, "width", 25.0 );
+	set( *shape, "height", 40.0 );
+	// 160 high and 144 wide on the screen: its top side is at 180 - 80, the width of the shape is now vertical
+	drag( QPointF( 320, 100 ), QPointF( 320, 60 ) );
+	QVERIFY2( qAbs( value( "width" ) - 31.25 ) < 0.5, qPrintable( QString::number( value( "width" ) ) ) );
+	QVERIFY( qAbs( value( "height" ) - 40.0 ) < 0.01 );
+	video.lastFrame = NULL;
+}
+

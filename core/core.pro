@@ -90,6 +90,7 @@ SOURCES = \
 	vfx/glnoise.cpp \
 	vfx/gltext.cpp \
 	vfx/gltitle.cpp \
+	vfx/glshape.cpp \
 	vfx/titlerenderer.cpp \
 	vfx/subtitles.cpp \
 	engine/audioanalysis.cpp \
@@ -229,6 +230,7 @@ HEADERS = \
 	vfx/glnoise.h \
 	vfx/gltext.h \
 	vfx/gltitle.h \
+	vfx/glshape.h \
 	vfx/titlerenderer.h \
 	vfx/subtitles.h \
 	vfx/glvideotext.h \

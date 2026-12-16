@@ -17,6 +17,7 @@
 
 #include "gui/effectdemo.h"
 #include "vfx/glstabilize.h"
+#include "vfx/glshape.h"
 #include "vfx/glcustom.h"
 #include "input/input_ff.h"
 
@@ -1574,4 +1575,306 @@ void TestEffects::snow()
 		b.save( QString( "%1/Snow_1.png" ).arg( dir ) );
 		c.save( QString( "%1/Snow_2.png" ).arg( dir ) );
 	}
+}
+
+
+namespace {
+
+QSharedPointer<Filter> shapeEffect( int shape = 0, double seconds = 0 )
+{
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLShape" );
+	if ( seconds > 0 )
+		f->setLength( seconds * MICROSECOND );
+	set( *f, "shape", shape );
+	set( *f, "fillColor", QColor( 255, 0, 0 ) );
+	// in the middle of the picture, a quarter of it wide and high
+	set( *f, "width", 25.0 );
+	set( *f, "height", 40.0 );
+	set( *f, "xOffset", 0.0 );
+	set( *f, "yOffset", 0.0 );
+	return f;
+}
+
+}
+
+
+
+// the shapes are where they are asked, as large as asked, in the fill color
+void TestEffects::shapesAreDrawn()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	// a quarter of the width and 40 percent of the height, centered
+	QImage rect = renderOnce( shapeEffect( ShapeSpec::RECTANGLE ), source );
+	QRect r = drawn( rect );
+	QVERIFY2( qAbs( r.width() - 160 ) <= 2 && qAbs( r.height() - 144 ) <= 2, qPrintable( QString( "%1x%2" ).arg( r.width() ).arg( r.height() ) ) );
+	QVERIFY( qAbs( r.center().x() - W / 2 ) <= 1 && qAbs( r.center().y() - H / 2 ) <= 1 );
+	QVERIFY( isRed( rect.pixel( r.left() + 2, r.top() + 2 ) ) && isRed( rect.pixel( r.right() - 2, r.bottom() - 2 ) ) );
+
+	// moved: percents of the picture from its center
+	QSharedPointer<Filter> moved = shapeEffect( ShapeSpec::RECTANGLE );
+	set( *moved, "xOffset", 25.0 );
+	set( *moved, "yOffset", -25.0 );
+	QRect mr = drawn( renderOnce( moved, source ) );
+	QVERIFY( qAbs( mr.center().x() - ( W / 2 + W / 4 ) ) <= 1 && qAbs( mr.center().y() - ( H / 2 - H / 4 ) ) <= 1 );
+
+	// the corners of the other shapes stay empty, their middle is full
+	QImage ellipse = renderOnce( shapeEffect( ShapeSpec::ELLIPSE ), source );
+	QVERIFY( !isRed( ellipse.pixel( r.left() + 4, r.top() + 4 ) ) );
+	QVERIFY( isRed( ellipse.pixel( W / 2, H / 2 ) ) );
+	QImage rounded = renderOnce( shapeEffect( ShapeSpec::ROUNDED ), source );
+	QVERIFY( !isRed( rounded.pixel( r.left() + 1, r.top() + 1 ) ) && isRed( rounded.pixel( W / 2, r.top() + 3 ) ) );
+	QImage triangle = renderOnce( shapeEffect( ShapeSpec::TRIANGLE ), source );
+	QVERIFY( !isRed( triangle.pixel( r.left() + 4, r.top() + 4 ) ) && isRed( triangle.pixel( r.left() + 4, r.bottom() - 3 ) ) );
+	QVERIFY( isRed( triangle.pixel( W / 2, r.top() + 12 ) ) );
+	QImage diamond = renderOnce( shapeEffect( ShapeSpec::DIAMOND ), source );
+	QVERIFY( !isRed( diamond.pixel( r.left() + 4, r.top() + 4 ) ) && isRed( diamond.pixel( W / 2, H / 2 ) ) );
+	QImage arrow = renderOnce( shapeEffect( ShapeSpec::ARROW ), source );
+	// a shaft which goes to the left, a head on the right
+	QVERIFY( isRed( arrow.pixel( r.left() + 4, H / 2 ) ) && !isRed( arrow.pixel( r.left() + 4, r.top() + 4 ) ) );
+	QVERIFY( !isRed( arrow.pixel( r.right() - 4, r.top() + 4 ) ) && isRed( arrow.pixel( r.right() - 8, H / 2 ) ) );
+	QImage star = renderOnce( shapeEffect( ShapeSpec::STAR ), source );
+	QVERIFY( isRed( star.pixel( W / 2, H / 2 ) ) && !isRed( star.pixel( r.left() + 4, r.top() + 4 ) ) );
+	QVERIFY( isRed( star.pixel( W / 2, r.top() + 6 ) ) );
+}
+
+
+
+void TestEffects::shapeFillBorderShadowAndTurn()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QSharedPointer<Filter> f = shapeEffect( ShapeSpec::RECTANGLE );
+	QRect plain = drawn( renderOnce( f, source ) );
+
+	// a gradient from the first color to the second
+	set( *f, "fillMode", 1 );
+	set( *f, "fillColor", QColor( 255, 255, 255 ) );
+	set( *f, "fillColor2", QColor( 0, 0, 255 ) );
+	QImage gradient = renderOnce( f, source );
+	QVERIFY( qRed( gradient.pixel( W / 2, plain.top() + 4 ) ) > 200 );
+	QVERIFY( qRed( gradient.pixel( W / 2, plain.bottom() - 4 ) ) < 80 && qBlue( gradient.pixel( W / 2, plain.bottom() - 4 ) ) > 150 );
+	set( *f, "fillMode", 2 );
+	QImage across = renderOnce( f, source );
+	QVERIFY( qRed( across.pixel( plain.left() + 4, H / 2 ) ) > 200 && qRed( across.pixel( plain.right() - 4, H / 2 ) ) < 80 );
+
+	// no fill, a border: the middle shows the picture, the edge is drawn
+	f = shapeEffect( ShapeSpec::RECTANGLE );
+	set( *f, "fillColor", QColor( 255, 0, 0, 0 ) );
+	set( *f, "borderSize", 8.0 );
+	set( *f, "borderColor", QColor( 0, 255, 0 ) );
+	QImage ring = renderOnce( f, source );
+	QVERIFY( qGreen( ring.pixel( W / 2, H / 2 ) ) < 20 );
+	QVERIFY( qGreen( ring.pixel( plain.left(), H / 2 ) ) > 150 && qGreen( ring.pixel( W / 2, plain.top() ) ) > 150 );
+	// the border grows on both sides of the edge
+	QRect ringArea = drawn( ring );
+	QVERIFY( ringArea.width() > plain.width() + 1 && ringArea.width() < plain.width() + 6 );
+
+	// a shadow goes lower and to the right, with a dark picture it is invisible: over a light one it darkens
+	QImage light( W, H, QImage::Format_ARGB32 );
+	light.fill( Qt::white );
+	f = shapeEffect( ShapeSpec::RECTANGLE );
+	set( *f, "shadow", 30.0 );
+	QImage shaded = renderOnce( f, light );
+	QVERIFY( qGray( shaded.pixel( plain.right() + 2, plain.bottom() + 2 ) ) < 235 );
+	QVERIFY( qGray( shaded.pixel( plain.left() - 8, plain.top() - 8 ) ) > 250 );
+
+	// turned a quarter: the width and the height are exchanged
+	f = shapeEffect( ShapeSpec::RECTANGLE );
+	set( *f, "rotation", 90.0 );
+	QRect turned = drawn( renderOnce( f, source ) );
+	QVERIFY2( qAbs( turned.width() - plain.height() ) <= 2 && qAbs( turned.height() - plain.width() ) <= 2, qPrintable( QString( "%1x%2" ).arg( turned.width() ).arg( turned.height() ) ) );
+	// a half turn of the arrow: the head to the left
+	f = shapeEffect( ShapeSpec::ARROW );
+	set( *f, "rotation", 180.0 );
+	QImage back = renderOnce( f, source );
+	QVERIFY( isRed( back.pixel( plain.left() + 8, H / 2 ) ) && !isRed( back.pixel( plain.left() + 4, plain.top() + 4 ) ) );
+	QVERIFY( !isRed( back.pixel( plain.right() - 4, plain.top() + 4 ) ) && isRed( back.pixel( plain.right() - 4, H / 2 ) ) );
+}
+
+
+
+void TestEffects::shapeText()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	auto white = [&]( const QImage &image, const QRect &where ) {
+		int n = 0;
+		for ( int y = where.top(); y <= where.bottom(); ++y )
+			for ( int x = where.left(); x <= where.right(); ++x )
+				if ( qGreen( image.pixel( x, y ) ) > 150 )
+					++n;
+		return n;
+	};
+	QSharedPointer<Filter> f = shapeEffect( ShapeSpec::RECTANGLE );
+	set( *f, "width", 60.0 );
+	set( *f, "height", 20.0 );
+	QRect box = drawn( renderOnce( f, source ) );
+	QCOMPARE( white( renderOnce( f, source ), box ), 0 );
+	set( *f, "text", "Hello" );
+	QImage shown = renderOnce( f, source );
+	int letters = white( shown, box );
+	QVERIFY( letters > 150 );
+	// the text is in the box, which has not changed
+	QCOMPARE( drawn( shown ), box );
+	// a text which is too long is made smaller, and stays inside
+	set( *f, "text", QString( 80, 'W' ) );
+	QImage crowded = renderOnce( f, source );
+	QCOMPARE( drawn( crowded ), box );
+	QVERIFY( white( crowded, box ) > 100 );
+	QVERIFY( white( crowded, QRect( box.left(), box.top(), 5, box.height() ) ) == 0 );
+
+	// left, center, right
+	set( *f, "text", "Hi" );
+	auto middleOfWhite = [&]() {
+		QImage image = renderOnce( f, source );
+		double sum = 0;
+		int n = 0;
+		for ( int y = box.top(); y <= box.bottom(); ++y )
+			for ( int x = box.left(); x <= box.right(); ++x )
+				if ( qGreen( image.pixel( x, y ) ) > 150 ) {
+					sum += x;
+					++n;
+				}
+		return n ? sum / n : -1.0;
+	};
+	set( *f, "align", 0 );
+	double left = middleOfWhite();
+	set( *f, "align", 1 );
+	double center = middleOfWhite();
+	set( *f, "align", 2 );
+	double right = middleOfWhite();
+	QVERIFY( left < center - 20 && center < right - 20 );
+	QVERIFY( qAbs( center - box.center().x() ) < 4 );
+
+	// scrolling: nothing at the start, coming in from the right, then going out on the left
+	set( *f, "scroll", 1 );
+	set( *f, "text", "NEWS" );
+	f->setLength( 20 * MICROSECOND );
+	QCOMPARE( white( renderOnce( f, source, 0 ), box ), 0 );
+	QImage early = renderOnce( f, source, MICROSECOND );
+	QImage later = renderOnce( f, source, 2 * MICROSECOND );
+	int e = white( early, box ), l = white( later, box );
+	QVERIFY( e > 0 );
+	// it moved to the left
+	auto firstWhite = [&]( const QImage &image ) {
+		for ( int x = box.left(); x <= box.right(); ++x )
+			for ( int y = box.top(); y <= box.bottom(); ++y )
+				if ( qGreen( image.pixel( x, y ) ) > 150 )
+					return x;
+		return -1;
+	};
+	QVERIFY( firstWhite( early ) > 0 && firstWhite( later ) < firstWhite( early ) - 70 );
+	// the text goes out of the box on the edge, and does not come back when it is not repeated
+	set( *f, "scrollRepeat", 0 );
+	QCOMPARE( white( renderOnce( f, source, 15 * MICROSECOND ), box ), 0 );
+	set( *f, "scrollRepeat", 1 );
+	QVERIFY( white( renderOnce( f, source, 15 * MICROSECOND ), box ) > 0 );
+	// the speed
+	set( *f, "scrollSpeed", 200.0 );
+	QVERIFY( firstWhite( renderOnce( f, source, MICROSECOND ) ) < firstWhite( early ) - 60 );
+	Q_UNUSED( l );
+}
+
+
+
+void TestEffects::shapeAnimations()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QSharedPointer<Filter> f = shapeEffect( ShapeSpec::RECTANGLE, 4 );
+	set( *f, "animation", 1 );
+	QCOMPARE( drawn( renderOnce( f, source, 0 ) ), QRect() );
+	int half = qGreen( renderOnce( f, source, 0.2 * MICROSECOND ).pixel( W / 2, H / 2 ) ) + qRed( renderOnce( f, source, 0.2 * MICROSECOND ).pixel( W / 2, H / 2 ) );
+	QVERIFY( half > 60 && half < 250 );
+	QVERIFY( isRed( renderOnce( f, source, 2 * MICROSECOND ).pixel( W / 2, H / 2 ) ) );
+	QCOMPARE( drawn( renderOnce( f, source, 4 * MICROSECOND - 1000 ) ), drawn( renderOnce( f, source, 0.3 * MICROSECOND ) ).isNull() ? QRect() : drawn( renderOnce( f, source, 4 * MICROSECOND - 1000 ) ) );
+
+	// from the left: out of the picture at first, then in its place
+	set( *f, "animation", 3 );
+	QCOMPARE( drawn( renderOnce( f, source, 0 ) ), QRect() );
+	QRect during = drawn( renderOnce( f, source, 0.2 * MICROSECOND ) );
+	QVERIFY( !during.isNull() && during.center().x() < W / 2 - 40 );
+	QRect still = drawn( renderOnce( f, source, 2 * MICROSECOND ) );
+	QVERIFY( qAbs( still.center().x() - W / 2 ) <= 1 );
+	// leaves the same way
+	QRect leaving = drawn( renderOnce( f, source, 3.9 * MICROSECOND ) );
+	QVERIFY( leaving.isNull() || leaving.center().x() < W / 2 - 40 );
+	// from the top and from the right
+	set( *f, "animation", 5 );
+	QRect top = drawn( renderOnce( f, source, 0.1 * MICROSECOND ) );
+	QVERIFY( !top.isNull() && top.center().y() < H / 2 - 40 && qAbs( top.center().x() - W / 2 ) <= 1 );
+	set( *f, "animation", 4 );
+	QRect right = drawn( renderOnce( f, source, 0.1 * MICROSECOND ) );
+	QVERIFY( !right.isNull() && right.center().x() > W / 2 + 40 );
+
+	// a pop: smaller at first, then its size
+	set( *f, "animation", 2 );
+	QRect small = drawn( renderOnce( f, source, 0.1 * MICROSECOND ) );
+	QRect full = drawn( renderOnce( f, source, 2 * MICROSECOND ) );
+	QVERIFY( !small.isNull() && small.width() < full.width() - 20 );
+}
+
+
+
+void TestEffects::shapeHandles()
+{
+	// a chain, for the frame drawn over the video
+	QSharedPointer<Filter> f = shapeEffect( ShapeSpec::RECTANGLE );
+	f->enableOVD( true );
+	Chain chain( gl( f ), picture() );
+	auto draw = [&]() {
+		Chain::resetFrame( chain.frame );
+		chain.frame.editing = true;
+		chain.processFrame( 0 );
+	};
+	draw();
+	QVERIFY( ( chain.frame.glOVD & FilterTransform::SCALE ) && ( chain.frame.glOVD & FilterTransform::STRETCH ) );
+	QCOMPARE( chain.frame.glOVDRect.width(), W * 0.25 );
+	QCOMPARE( chain.frame.glOVDRect.height(), H * 0.4 );
+
+	// a side goes to the middle: the size, then the center, as the video widget sends them
+	f->ovdUpdate( "stretch", QPointF( W * 0.5, H * 0.1 ) );
+	f->ovdUpdate( "translate", QPointF( 40, -30 ) );
+	draw();
+	QVERIFY( qAbs( param( *f, "width" )->value.toDouble() - 50 ) < 0.01 );
+	QVERIFY( qAbs( param( *f, "height" )->value.toDouble() - 10 ) < 0.01 );
+	QVERIFY( qAbs( param( *f, "xOffset" )->value.toDouble() - 40 * 100.0 / W ) < 0.01 );
+	QVERIFY( qAbs( param( *f, "yOffset" )->value.toDouble() + 30 * 100.0 / H ) < 0.01 );
+	QCOMPARE( chain.frame.glOVDRect.width(), W * 0.5 );
+
+	// the turn is in the frame of the handles
+	set( *f, "rotation", 30.0 );
+	draw();
+	bool turned = false;
+	foreach ( const FilterTransform &t, chain.frame.glOVDTransformList ) {
+		if ( t.transformType == FilterTransform::ROTATE )
+			turned = qAbs( t.v1 - 30.0 * M_PI / 180.0 ) < 1e-9;
+	}
+	QVERIFY( turned );
+
+	// an animated size is not changed by the handles
+	param( *f, "width" )->graph.keys.append( AnimationKey( AnimationKey::LINEAR, 0, 0.5 ) );
+	double width = param( *f, "width" )->value.toDouble();
+	f->ovdUpdate( "stretch", QPointF( W * 0.9, H * 0.9 ) );
+	draw();
+	QCOMPARE( param( *f, "width" )->value.toDouble(), width );
+}
+
+
+
+void TestEffects::shapeKeepsItsSettingsInTheProject()
+{
+	QSharedPointer<Filter> f = shapeEffect( ShapeSpec::STAR );
+	set( *f, "text", "Breaking" );
+	set( *f, "fillColor2", QColor( 10, 20, 30, 200 ) );
+	set( *f, "borderSize", 5.0 );
+	QString before = saved( f );
+	QVERIFY( before.contains( "Breaking" ) );
+	QSharedPointer<Filter> other = FilterCollection::getGlobalInstance()->createVideoFilter( "GLShape" );
+	QVERIFY( saved( other ) != before );
 }

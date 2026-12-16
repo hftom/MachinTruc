@@ -1095,6 +1095,10 @@
         <source>Pitch shift</source>
         <translation>Changement de hauteur</translation>
     </message>
+    <message>
+        <source>Shape</source>
+        <translation>Forme</translation>
+    </message>
 </context>
 <context>
     <name>FiltersDlg</name>
@@ -5882,6 +5886,205 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
     <message>
         <source>Timeline</source>
         <translation>Timeline</translation>
+    </message>
+</context>
+<context>
+    <name>GLShape</name>
+    <message>
+        <source>Alignment:</source>
+        <translation>Alignement :</translation>
+    </message>
+    <message>
+        <source>Animation:</source>
+        <translation>Animation :</translation>
+    </message>
+    <message>
+        <source>Appearance:</source>
+        <translation>Apparition :</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Flèche</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Gras</translation>
+    </message>
+    <message>
+        <source>Border:</source>
+        <translation>Contour :</translation>
+    </message>
+    <message>
+        <source>Border color:</source>
+        <translation>Couleur du contour :</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centré</translation>
+    </message>
+    <message>
+        <source>Diamond</source>
+        <translation>Losange</translation>
+    </message>
+    <message>
+        <source>Disappearance:</source>
+        <translation>Disparition :</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Ellipse</translation>
+    </message>
+    <message>
+        <source>Fade</source>
+        <translation>Fondu</translation>
+    </message>
+    <message>
+        <source>Fill:</source>
+        <translation>Remplissage :</translation>
+    </message>
+    <message>
+        <source>Fill color:</source>
+        <translation>Couleur de remplissage :</translation>
+    </message>
+    <message>
+        <source>Fixed</source>
+        <translation>Fixe</translation>
+    </message>
+    <message>
+        <source>Font:</source>
+        <translation>Police :</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Hauteur :</translation>
+    </message>
+    <message>
+        <source>Horizontal gradient</source>
+        <translation>Dégradé horizontal</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucune</translation>
+    </message>
+    <message>
+        <source>Opacity:</source>
+        <translation>Opacité :</translation>
+    </message>
+    <message>
+        <source>Pop</source>
+        <translation>Surgissement</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Rectangle</translation>
+    </message>
+    <message>
+        <source>Repeat the text</source>
+        <translation>Répéter le texte</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Droite</translation>
+    </message>
+    <message>
+        <source>Rotation angle:</source>
+        <translation>Angle de rotation :</translation>
+    </message>
+    <message>
+        <source>Rounded corners:</source>
+        <translation>Coins arrondis :</translation>
+    </message>
+    <message>
+        <source>Rounded rectangle</source>
+        <translation>Rectangle arrondi</translation>
+    </message>
+    <message>
+        <source>Scrolling</source>
+        <translation>Défilant</translation>
+    </message>
+    <message>
+        <source>Scrolling speed:</source>
+        <translation>Vitesse de défilement :</translation>
+    </message>
+    <message>
+        <source>Second color:</source>
+        <translation>Seconde couleur :</translation>
+    </message>
+    <message>
+        <source>Shadow:</source>
+        <translation>Ombre :</translation>
+    </message>
+    <message>
+        <source>Shape:</source>
+        <translation>Forme :</translation>
+    </message>
+    <message>
+        <source>Slide from the bottom</source>
+        <translation>Glissement depuis le bas</translation>
+    </message>
+    <message>
+        <source>Slide from the left</source>
+        <translation>Glissement depuis la gauche</translation>
+    </message>
+    <message>
+        <source>Slide from the right</source>
+        <translation>Glissement depuis la droite</translation>
+    </message>
+    <message>
+        <source>Slide from the top</source>
+        <translation>Glissement depuis le haut</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Uni</translation>
+    </message>
+    <message>
+        <source>Star</source>
+        <translation>Étoile</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>Texte :</translation>
+    </message>
+    <message>
+        <source>Text color:</source>
+        <translation>Couleur du texte :</translation>
+    </message>
+    <message>
+        <source>Text movement:</source>
+        <translation>Mouvement du texte :</translation>
+    </message>
+    <message>
+        <source>Text size:</source>
+        <translation>Taille du texte :</translation>
+    </message>
+    <message>
+        <source>Triangle</source>
+        <translation>Triangle</translation>
+    </message>
+    <message>
+        <source>Vertical gradient</source>
+        <translation>Dégradé vertical</translation>
+    </message>
+    <message>
+        <source>Width:</source>
+        <translation>Largeur :</translation>
+    </message>
+    <message>
+        <source>X offset:</source>
+        <translation>Décalage X :</translation>
+    </message>
+    <message>
+        <source>Y offset:</source>
+        <translation>Décalage Y :</translation>
+    </message>
+    <message>
+        <source>Of the height of the shape. A text which stays is made smaller when it does not fit.</source>
+        <translation>De la hauteur de la forme. Un texte fixe est réduit s'il ne tient pas.</translation>
     </message>
 </context>
 </TS>
