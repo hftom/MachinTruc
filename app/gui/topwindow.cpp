@@ -499,7 +499,13 @@ TopWindow::TopWindow()
 	scrubAction->setCheckable( true );
 	scrubAction->setChecked( true );
 	connect( scrubAction, &QAction::toggled, [this]( bool b ){ sampler->getMetronom()->setScrubSound( b ); } );
+	scrubAction->setShortcut( QKeySequence( "Ctrl+M" ) );
+	// said on the picture, the menu being closed
+	connect( scrubAction, &QAction::triggered, [this]( bool b ){
+		vw->showOSDMessage( b ? tr("Sound while moving the playhead: on") : tr("Sound while moving the playhead: off"), 2 );
+	} );
 	menuPlayer->addAction( scrubAction );
+	addAction( scrubAction );
 	QMenu *meterMenu = menuPlayer->addMenu( tr("Level meter colors") );
 	QActionGroup *meterColors = new QActionGroup( this );
 	const QString meterNames[] = { tr("Ice to fire"), tr("Natural"), tr("Amber") };
@@ -537,7 +543,7 @@ TopWindow::TopWindow()
 	connect( waveformAction, SIGNAL(toggled(bool)), this, SLOT(showWaveforms(bool)) );
 	menuTimeline->addAction( waveformAction );
 
-	new QShortcut( QKeySequence( "Ctrl+M" ), this, SLOT(showMemoryInfo()) );
+	new QShortcut( QKeySequence( "Ctrl+Shift+M" ), this, SLOT(showMemoryInfo()) );
 	new QShortcut( QKeySequence( "Space" ), this, SLOT(videoPlayPause()) );
 
 	showTimeline();

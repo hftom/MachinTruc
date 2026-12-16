@@ -5552,6 +5552,16 @@ Esta acción no se puede deshacer.</translation>
         <source>The compound effect could not be saved.</source>
         <translation>No se pudo guardar el efecto compuesto.</translation>
     </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Sound while moving the playhead: on</source>
+        <translation>Sonido al mover el cabezal de reproducción: activado</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Sound while moving the playhead: off</source>
+        <translation>Sonido al mover el cabezal de reproducción: desactivado</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>

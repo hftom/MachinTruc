@@ -5566,6 +5566,16 @@ Cette action ne peut pas être annulée.</translation>
         <source>The compound effect could not be saved.</source>
         <translation>L'effet composé n'a pas pu être enregistré.</translation>
     </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Sound while moving the playhead: on</source>
+        <translation>Son au déplacement de la tête de lecture : activé</translation>
+    </message>
+    <message>
+        <location filename="app/gui/topwindow.cpp" line="1"/>
+        <source>Sound while moving the playhead: off</source>
+        <translation>Son au déplacement de la tête de lecture : désactivé</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>
