@@ -182,7 +182,7 @@ public:
 	// "preset" is the row of the preset when what is dragged is one, -1 otherwise
 	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int *preset = NULL );
 	// the effects of a preset of the list, for a clip
-	QList< QSharedPointer<GLFilter> > presetFilters( int row, double position, double length );
+	QList< QSharedPointer<GLFilter> > presetFilters( int row, double position, double length, bool snapped = false );
 	Preset presetAt( int row ) const { return sourcePage->presetAt( row ); }
 	Sampler* getSampler() { return sampler; };
 	void timelineTrackAddRemove( int index, bool remove );

@@ -79,7 +79,7 @@ static void translateText( const QSharedPointer<Filter> &f )
 
 
 
-QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double clipLength ) const
+QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double clipLength, bool snapped ) const
 {
 	QList< QSharedPointer<GLFilter> > list;
 	QDomElement root = doc.documentElement();
@@ -92,7 +92,14 @@ QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double
 			translateText( f );
 		f->setPosition( position );
 		f->setPositionOffset( 0 );
-		f->setLength( clipLength );
+		if ( snapped && ( f->getSnap() == Filter::SNAPSTART || f->getSnap() == Filter::SNAPEND ) ) {
+			double length = qMin( f->getLength(), clipLength );
+			f->setLength( length );
+			if ( f->getSnap() == Filter::SNAPEND )
+				f->setPositionOffset( clipLength - length );
+		}
+		else
+			f->setLength( clipLength );
 		list << f.staticCast<GLFilter>();
 	}
 	return list;

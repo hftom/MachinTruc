@@ -1082,7 +1082,7 @@ void TestSources::compoundEffectsAreDroppedOnAClip()
 	stack->undo();
 	stack->clear();
 
-	// with a base: the same on a clip, with the length it was made for, and a clip where there is none
+	// with a base: the same on a clip, and a clip where there is none
 	QVERIFY( drag( QEvent::GraphicsSceneDragEnter, title, onClip ) );
 	QVERIFY( !timeline->droppedCut.clip );
 	QVERIFY( drag( QEvent::GraphicsSceneDragMove, title, empty ) );
@@ -1094,12 +1094,45 @@ void TestSources::compoundEffectsAreDroppedOnAClip()
 	QVERIFY( drag( QEvent::GraphicsSceneDrop, title, onClip ) );
 	QVERIFY( !timeline->droppedCut.clip );
 	QCOMPARE( clip->videoFilters.count(), 3 );
-	double made = w->sourcePage->presetAt( title ).length * SECONDS;
+	// over all the clip, whatever the length it was made for
+	QVERIFY( w->sourcePage->presetAt( title ).length * SECONDS < clip->length() );
 	for ( int i = 0; i < 3; ++i ) {
 		QCOMPARE( clip->videoFilters.at( i )->getPosition(), clip->position() );
-		QCOMPARE( clip->videoFilters.at( i )->getLength(), qMin( made, clip->length() ) );
+		QCOMPARE( clip->videoFilters.at( i )->getPositionOffset(), 0.0 );
+		QCOMPARE( clip->videoFilters.at( i )->getLength(), clip->length() );
 	}
 	QCOMPARE( stack->count(), 1 );
+	stack->undo();
+	QCOMPARE( clip->videoFilters.count(), 0 );
+	stack->clear();
+
+	// the fades keep their length, at the start and at the end of the clip, as when they are put on it alone
+	QSharedPointer<Filter> in = FilterCollection::getGlobalInstance()->createVideoFilter( "GLFadeIn" ),
+		out = FilterCollection::getGlobalInstance()->createVideoFilter( "GLFadeOut" );
+	in->setLength( 1.5 * SECONDS );
+	out->setLength( 2.5 * SECONDS );
+	QVERIFY( !Preset::save( "Fades", Preset::EFFECTS, 4.0, QList< QSharedPointer<GLFilter> >() << in.staticCast<GLFilter>()
+		<< f.staticCast<GLFilter>() << out.staticCast<GLFilter>(), false, QString() ).isEmpty() );
+	w->sourcePage->populatePresets();
+	// the rows have moved
+	int fades = -1;
+	for ( int i = 0; i < w->sourcePage->presets.count(); ++i ) {
+		if ( w->sourcePage->presets[i].name == "Fades" )
+			fades = i;
+		if ( w->sourcePage->presets[i].name == "Grade" )
+			grade = i;
+		if ( w->sourcePage->presets[i].name == "Lower third" )
+			title = i;
+	}
+	QVERIFY( fades >= 0 );
+	stack->clear();
+	QVERIFY( drag( QEvent::GraphicsSceneDrop, fades, onClip ) );
+	QCOMPARE( clip->videoFilters.count(), 3 );
+	QCOMPARE( clip->videoFilters.at( 0 )->getPositionOffset(), 0.0 );
+	QCOMPARE( clip->videoFilters.at( 0 )->getLength(), 1.5 * SECONDS );
+	QCOMPARE( clip->videoFilters.at( 1 )->getLength(), clip->length() );
+	QCOMPARE( clip->videoFilters.at( 2 )->getLength(), 2.5 * SECONDS );
+	QCOMPARE( clip->videoFilters.at( 2 )->getPositionOffset(), clip->length() - 2.5 * SECONDS );
 	stack->undo();
 	QCOMPARE( clip->videoFilters.count(), 0 );
 	stack->clear();

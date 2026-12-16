@@ -2449,9 +2449,8 @@ void Timeline::dropPreset( ClipViewItem *target, int row )
 	Preset preset = topParent->presetAt( row );
 	if ( preset.key.isEmpty() )
 		return;
-	// a title keeps its length, from the start of the clip; the effects of a video go over all of the clip
-	double length = preset.needsClip() ? c->length() : qMin( preset.length * MICROSECOND, c->length() );
-	QList< QSharedPointer<GLFilter> > filters = topParent->presetFilters( row, c->position(), length );
+	// over all of the clip, as the effects put on it one by one are; the fades stay at its start and its end
+	QList< QSharedPointer<GLFilter> > filters = topParent->presetFilters( row, c->position(), c->length(), true );
 	if ( filters.isEmpty() )
 		return;
 	UndoEffectAdd *u = new UndoEffectAdd(this);

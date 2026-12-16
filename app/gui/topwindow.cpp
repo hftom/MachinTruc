@@ -1277,9 +1277,9 @@ void TopWindow::showPattern( Source *source )
 
 
 
-QList< QSharedPointer<GLFilter> > TopWindow::presetFilters( int row, double position, double length )
+QList< QSharedPointer<GLFilter> > TopWindow::presetFilters( int row, double position, double length, bool snapped )
 {
-	return sourcePage->presetAt( row ).createFilters( position, length );
+	return sourcePage->presetAt( row ).createFilters( position, length, snapped );
 }
 
 
