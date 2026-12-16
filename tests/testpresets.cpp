@@ -351,7 +351,7 @@ void TestPresets::shippedCreditsAreTranslated()
 // the names are translated from a list of the source, which the translation files are made from
 void TestPresets::shippedNamesAreTranslated()
 {
-	foreach ( const char *language, QList<const char*>() << "fr" << "es" ) {
+	foreach ( const char *language, QList<const char*>() << "fr" << "es" << "de" << "pt" << "it" ) {
 		QTranslator translator;
 		QVERIFY( translator.load( QString( ":/translations/machintruc_%1.qm" ).arg( language ) ) );
 		foreach ( const Preset &preset, Preset::shipped() )

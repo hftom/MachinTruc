@@ -241,6 +241,9 @@
   </qresource>
   <qresource prefix="translations">
     <file alias="machintruc_es.qm">../machintruc_es.qm</file>
+    <file alias="machintruc_de.qm">../machintruc_de.qm</file>
+    <file alias="machintruc_pt.qm">../machintruc_pt.qm</file>
+    <file alias="machintruc_it.qm">../machintruc_it.qm</file>
     <file alias="machintruc_fr.qm">../machintruc_fr.qm</file>
   </qresource>
   <qresource prefix="presets">
