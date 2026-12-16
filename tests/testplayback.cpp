@@ -57,6 +57,7 @@ public:
 				glBindTexture( GL_TEXTURE_2D, 0 );
 				reader->doneCurrent();
 				corner = qRgb( pixels[0], pixels[1], pixels[2] );
+				picture = QImage( pixels.constData(), f->fbo()->width(), f->fbo()->height(), QImage::Format_RGBA8888 ).copy();
 				// a quarter of the picture in each direction
 				int w = f->fbo()->width(), h = f->fbo()->height();
 				for ( int q = 0; q < 4; ++q ) {
@@ -116,6 +117,8 @@ public:
 	int lastShown = -1;
 	bool readCorner = false;
 	QRgb corner = 0;
+	// the whole picture, upside down
+	QImage picture;
 	// of the picture: top left, top right, bottom left, bottom right
 	QRgb quarters[4] = { 0, 0, 0, 0 };
 	QGLWidget *reader;
@@ -370,6 +373,77 @@ void TestPlayback::checkerboardBehindADemonstration()
 	p->readCorner = false;
 	p->sampler->switchMode( true );
 	QTest::qWait( 500 );
+}
+
+
+
+// A photo which has not the shape of the project, over a blurred copy of itself:
+// only the composer showed it distorted, the effect alone did not
+void TestPlayback::blurredBackgroundKeepsTheShapes()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+
+	QImage photo( 1500, 1000, QImage::Format_RGB32 );
+	photo.fill( QColor( 40, 40, 40 ) );
+	{
+		QPainter painter( &photo );
+		painter.fillRect( 600, 350, 300, 300, Qt::white );
+	}
+	QVERIFY( photo.save( "threetwo.jpg", "JPG", 95 ) );
+	InputImage probe;
+	Profile profile;
+	QVERIFY( probe.probe( "threetwo.jpg", &profile ) );
+	profile.setStreamDuration( 10 * SECONDS );
+	static Source *source = new Source( InputBase::IMAGE, "threetwo.jpg", profile );
+
+	// alone on the timeline, the other clips being put back afterwards
+	p->sampler->switchMode( true );
+	Scene *scene = p->sampler->getCurrentScene();
+	QList< QPair<Clip*, int> > others;
+	for ( int t = 0; t < scene->tracks.count(); ++t ) {
+		while ( scene->tracks[t]->clipCount() ) {
+			others << qMakePair( scene->tracks[t]->clipAt( 0 ), t );
+			scene->removeClip( others.last().first );
+		}
+	}
+	Clip *clip = scene->createClip( source, 0, 0, 10 * SECONDS );
+	QSharedPointer<Filter> filter = FilterCollection::getGlobalInstance()->createVideoFilter( "GLSize" );
+	foreach ( Parameter *parameter, filter->getParameters() ) {
+		if ( parameter->id == "blurFiller" )
+			parameter->value = 1;
+	}
+	filter->setPosition( 0 );
+	filter->setLength( 10 * SECONDS );
+	clip->videoFilters.append( filter.staticCast<GLFilter>() );
+	scene->addClip( clip, 0 );
+
+	p->readCorner = true;
+	p->shown.clear();
+	p->sampler->updateFrame();
+	p->sampler->slideSeek( 2 * SECONDS );
+	p->waitFrames( 2 );
+	QTest::qWait( 500 );
+	p->readCorner = false;
+
+	scene->removeClip( clip );
+	for ( auto &other : others )
+		scene->addClip( other.first, other.second );
+	p->sampler->updateFrame();
+	QTest::qWait( 500 );
+
+	QRect square;
+	for ( int y = 0; y < p->picture.height(); ++y ) {
+		for ( int x = 0; x < p->picture.width(); ++x ) {
+			if ( qRed( p->picture.pixel( x, y ) ) > 200 && qBlue( p->picture.pixel( x, y ) ) > 200 )
+				square |= QRect( x, y, 1, 1 );
+		}
+	}
+	QVERIFY( !square.isEmpty() );
+	QVERIFY2( qAbs( square.width() - square.height() ) <= 2,
+		qPrintable( QString( "%1 x %2" ).arg( square.width() ).arg( square.height() ) ) );
 }
 
 

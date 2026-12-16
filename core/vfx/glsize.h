@@ -13,12 +13,17 @@
 
 
 
+// Stretches the picture, wherever it is in the frame, over the whole of it.
 class MyResizeOpaqueEffect : public Effect {
 public:
 	MyResizeOpaqueEffect() 	: width(1280), height(720)
 	{
 		register_int("width", &width);
 		register_int("height", &height);
+		register_vec2("offset", offset);
+		register_vec2("scale", scale);
+		offset[0] = offset[1] = 0;
+		scale[0] = scale[1] = 1;
 	}
 	std::string effect_type_id() const override { return "MyResizeOpaqueEffect"; }
 	std::string output_fragment_shader() override { return GLFilter::getShader("resize_opaque.frag"); }
@@ -33,10 +38,14 @@ public:
 
 private:
 	int width, height;
+	float offset[2], scale[2];
 };
 
 
 
+// The picture is placed in the frame, over a blurred copy of itself stretched to
+// fill it. The copy is made from the placed picture: movit distorts a resampled
+// picture which is read back from a texture, as two effects reading it would need.
 class MyBlurFillerEffect : public Effect {
 public:
 	MyBlurFillerEffect() : blur(new BlurEffect), resize(new MyResizeOpaqueEffect), padding(new PaddingEffect), overlay(new OverlayEffect) {
@@ -46,16 +55,15 @@ public:
 
 	void rewrite_graph(EffectChain *graph, Node *self) {
 		assert(self->incoming_links.size() == 1);
-		Node *input = self->incoming_links[0];
 
+		Node *padding_node = graph->add_node(padding);
 		Node *resize_node = graph->add_node(resize);
 		Node *blur_node = graph->add_node(blur);
-		Node *padding_node = graph->add_node(padding);
 		Node *overlay_node = graph->add_node(overlay);
 
-		graph->replace_receiver(self, resize_node);
+		graph->replace_receiver(self, padding_node);
+		graph->connect_nodes(padding_node, resize_node);
 		graph->connect_nodes(resize_node, blur_node);
-		graph->connect_nodes(input, padding_node);
 		graph->connect_nodes(blur_node, overlay_node);
 		graph->connect_nodes(padding_node, overlay_node);
 		graph->replace_sender(self, overlay_node);
@@ -63,15 +71,22 @@ public:
 		self->disabled = true;
 	}
 
-	bool setPadding(int ow, int oh, float top, float left) {
-		bool ok = resize->set_int("width", ow);
-		ok = resize->set_int("height", oh);
-		ok = padding->set_int( "width", ow );
-		ok = padding->set_int( "height", oh );
-		ok = padding->set_float( "top", top );
-		ok = padding->set_float( "left", left );
-		ok = blur->set_float("radius", ow * 0.05f);
-		return ok;
+	// ow, oh: the frame; top, left, iw, ih: where the picture goes, from the top left
+	bool setPadding(int ow, int oh, float top, float left, float iw, float ih) {
+		// the part of the frame the picture covers, from the bottom left as textures are
+		float x1 = qBound(0.0f, left / ow, 1.0f), x2 = qBound(0.0f, (left + iw) / ow, 1.0f);
+		float y1 = qBound(0.0f, (oh - top - ih) / oh, 1.0f), y2 = qBound(0.0f, (oh - top) / oh, 1.0f);
+		float offset[2] = { x1, y1 }, scale[2] = { x2 - x1, y2 - y1 };
+
+		return resize->set_int("width", ow)
+			&& resize->set_int("height", oh)
+			&& resize->set_vec2("offset", offset)
+			&& resize->set_vec2("scale", scale)
+			&& padding->set_int( "width", ow )
+			&& padding->set_int( "height", oh )
+			&& padding->set_float( "top", top )
+			&& padding->set_float( "left", left )
+			&& blur->set_float("radius", ow * 0.05f);
 	}
 
 private:

@@ -272,8 +272,7 @@ bool GLSize::process( const QList<Effect*> &el, double pts, Frame *src, Profile 
 	else {
 		if (blurFillerActive) {
 			MyBlurFillerEffect *e = (MyBlurFillerEffect*)el[index];
-			e->setPadding(pw, ph, top, left);
-			ok |= true;
+			ok &= e->setPadding(pw, ph, top, left, resizeOutputWidth, resizeOutputHeight);
 		}
 		else {
 			Effect *e = el[index];

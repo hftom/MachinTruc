@@ -15,6 +15,7 @@ private slots:
 	void timelineKeepsItsPlayhead_data();
 	void timelineKeepsItsPlayhead();
 	void checkerboardBehindADemonstration();
+	void blurredBackgroundKeepsTheShapes();
 	void demonstrationPlaysAgain();
 	void anotherTimelineShowsAlone();
 	void updateRightAfterSwitchingKeepsThePosition();
