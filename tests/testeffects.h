@@ -55,6 +55,17 @@ private slots:
 	void shapeAnimations();
 	void shapeHandles();
 	void shapeKeepsItsSettingsInTheProject();
+	void overlayTextIsDrawn();
+	void overlayTextBox();
+	void overlayTextLines();
+	void overlayTextReveals();
+	void overlayTextScrollsAndCounts();
+	void overlayTextAnimations();
+	void overlayTextBubbleAndTimecode();
+	void legacyTextBecomesTheNewOne();
+	void projectsWithTheOldTextAreRead();
+	void overlayTextHandles();
+	void overlayTextKeepsItsSettingsInTheProject();
 	void cleanupTestCase();
 
 private:

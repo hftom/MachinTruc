@@ -376,8 +376,8 @@ void TestInterface::demonstrationInThePlayer()
 	// a still picture saying that there is nothing to show of these ones
 	emit list->clicked( index( "GLStabilize" ) );
 	QVERIFY( w->demo && !w->demoLoop->isRunning() );
-	QCOMPARE( played(), QString( "Contrast,Text" ) );
-	QVERIFY( param( *w->sampler->preview->tracks[0]->clipAt( 0 )->videoFilters.at( 1 ), "editor" )->value.toString().contains( "Stabilize" ) );
+	QCOMPARE( played(), QString( "Contrast,OverlayText" ) );
+	QVERIFY( param( *w->sampler->preview->tracks[0]->clipAt( 0 )->videoFilters.at( 1 ), "text" )->value.toString().contains( "Stabilize" ) );
 	// the audio ones are heard: the sound on a track under the picture, without
 	// then with the effect, the music on another one for the ducking
 	QListView *audio = page->findChild<QListView*>( "audioEffectsListView" );
@@ -398,7 +398,7 @@ void TestInterface::demonstrationInThePlayer()
 		return tracks.join( ", " );
 	};
 	QCOMPARE( heard( "AudioDenoise" ), QString( "voice_noisy.m4a AudioDenoise" ) );
-	QCOMPARE( played(), QString( "Text,Text" ) );
+	QCOMPARE( played(), QString( "OverlayText,OverlayText" ) );
 	QCOMPARE( w->demoLength, 16.4 * SECONDS );
 	QCOMPARE( heard( "AudioDucker" ), QString( "voice_gaps.m4a, music.m4a AudioDucker" ) );
 	QCOMPARE( heard( "AudioVolume" ), QString( "voice.m4a AudioVolume" ) );

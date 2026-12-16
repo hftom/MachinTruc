@@ -19,6 +19,7 @@
 #include "vfx/glstabilize.h"
 #include "vfx/glshape.h"
 #include "vfx/overlayanim.h"
+#include "vfx/overlaytext.h"
 #include "vfx/glcustom.h"
 #include "input/input_ff.h"
 
@@ -1863,3 +1864,562 @@ void TestEffects::shapeKeepsItsSettingsInTheProject()
 	QVERIFY( saved( other ) != before );
 }
 
+
+
+namespace {
+
+QSharedPointer<Filter> overlayText( const QString &text = "Hello", double seconds = 0 )
+{
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLOverlayText" );
+	if ( seconds > 0 )
+		f->setLength( seconds * MICROSECOND );
+	set( *f, "text", text );
+	set( *f, "size", 10.0 );
+	return f;
+}
+
+// the pixels of the part of a picture which are not black
+QRect drawnIn( const QImage &image, const QRect &part )
+{
+	return drawn( image.copy( part ) ).translated( part.topLeft() );
+}
+
+}
+
+
+
+// the text is where it is asked, as large as asked, in its color
+void TestEffects::overlayTextIsDrawn()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QRect r = drawn( renderOnce( overlayText(), source ) );
+	// 10 percent of the height for the font: a line of about that height, centered
+	QVERIFY2( r.width() > 50 && r.width() < 200 && r.height() > 15 && r.height() < 50, qPrintable( QString( "%1x%2" ).arg( r.width() ).arg( r.height() ) ) );
+	QVERIFY2( qAbs( r.center().x() - W / 2 ) <= 4 && qAbs( r.center().y() - H / 2 ) <= 12, qPrintable( QString( "%1,%2" ).arg( r.center().x() ).arg( r.center().y() ) ) );
+
+	// twice the size: twice as large
+	QSharedPointer<Filter> big = overlayText();
+	set( *big, "size", 20.0 );
+	QRect b = drawn( renderOnce( big, source ) );
+	QVERIFY( qAbs( b.width() - 2 * r.width() ) <= 6 && qAbs( b.height() - 2 * r.height() ) <= 6 );
+
+	// moved: percents of the picture from the center
+	QSharedPointer<Filter> moved = overlayText();
+	set( *moved, "xOffset", 25.0 );
+	set( *moved, "yOffset", -25.0 );
+	QRect m = drawn( renderOnce( moved, source ) );
+	QVERIFY( qAbs( m.center().x() - ( W / 2 + W / 4 ) ) <= 4 && qAbs( m.center().y() - ( H / 2 - H / 4 ) ) <= 12 );
+
+	// its color, and the room it takes with a shadow and an outline
+	QSharedPointer<Filter> red = overlayText();
+	set( *red, "textColor", QColor( 255, 0, 0 ) );
+	QImage redImage = renderOnce( red, source );
+	QVERIFY( isRed( redImage.pixel( r.center().x(), r.center().y() ) ) || drawn( redImage ).width() > 0 );
+	QSharedPointer<Filter> outlined = overlayText();
+	set( *outlined, "outline", 6.0 );
+	set( *outlined, "outlineColor", QColor( 0, 0, 255 ) );
+	QRect o = drawn( renderOnce( outlined, source ) );
+	QVERIFY( o.width() >= r.width() + 4 && o.height() >= r.height() + 4 );
+
+	// a rotation of a quarter turn
+	QSharedPointer<Filter> turned = overlayText();
+	set( *turned, "rotation", 90.0 );
+	QRect t = drawn( renderOnce( turned, source ) );
+	QVERIFY( qAbs( t.width() - r.height() ) <= 4 && qAbs( t.height() - r.width() ) <= 4 );
+
+	// no text, nothing
+	QCOMPARE( drawn( renderOnce( overlayText( "" ), source ) ), QRect() );
+	QVERIFY( glGetError() == GL_NO_ERROR );
+}
+
+
+
+// the box is the size of the text and of the room around it
+void TestEffects::overlayTextBox()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QRect text = drawn( renderOnce( overlayText(), source ) );
+
+	QSharedPointer<Filter> f = overlayText();
+	set( *f, "boxColor", QColor( 255, 0, 0 ) );
+	set( *f, "boxShape", ShapeSpec::RECTANGLE );
+	set( *f, "padding", 50.0 );
+	QImage image = renderOnce( f, source );
+	QRect box = drawn( image );
+	// 50 percent of the size of the text (36 pixels) on each side
+	QVERIFY2( qAbs( box.width() - ( 2 * 18 + qRound( text.width() * 1.0 ) ) ) < 30, qPrintable( QString( "%1 for %2" ).arg( box.width() ).arg( text.width() ) ) );
+	QVERIFY( box.width() > text.width() + 20 && box.height() > text.height() + 20 );
+	QVERIFY( isRed( image.pixel( box.left() + 2, box.top() + 2 ) ) && isRed( image.pixel( box.right() - 2, box.bottom() - 2 ) ) );
+	QVERIFY( qAbs( box.center().x() - W / 2 ) <= 2 && qAbs( box.center().y() - H / 2 ) <= 2 );
+
+	// more room: a larger box
+	QSharedPointer<Filter> roomy = overlayText();
+	set( *roomy, "boxColor", QColor( 255, 0, 0 ) );
+	set( *roomy, "boxShape", ShapeSpec::RECTANGLE );
+	set( *roomy, "padding", 100.0 );
+	QVERIFY( drawn( renderOnce( roomy, source ) ).width() > box.width() + 20 );
+
+	// a minimum size, from the picture: it stays the same when the text changes
+	QSharedPointer<Filter> fixed = overlayText( "Hi" );
+	set( *fixed, "boxColor", QColor( 255, 0, 0 ) );
+	set( *fixed, "boxShape", ShapeSpec::RECTANGLE );
+	set( *fixed, "minWidth", 50.0 );
+	set( *fixed, "minHeight", 30.0 );
+	QRect minimum = drawn( renderOnce( fixed, source ) );
+	QVERIFY( qAbs( minimum.width() - W / 2 ) <= 2 && qAbs( minimum.height() - H * 0.3 ) <= 2 );
+
+	// the corners of an ellipse stay empty, the text is inside it
+	QSharedPointer<Filter> ellipse = overlayText();
+	set( *ellipse, "boxColor", QColor( 255, 0, 0 ) );
+	set( *ellipse, "boxShape", ShapeSpec::ELLIPSE );
+	QImage e = renderOnce( ellipse, source );
+	QRect eb = drawn( e );
+	QVERIFY( !isRed( e.pixel( eb.left() + 3, eb.top() + 3 ) ) );
+	QVERIFY( eb.width() > text.width() );
+
+	// a border
+	QSharedPointer<Filter> bordered = overlayText();
+	set( *bordered, "boxShape", ShapeSpec::RECTANGLE );
+	set( *bordered, "borderSize", 6.0 );
+	set( *bordered, "borderColor", QColor( 0, 255, 0 ) );
+	QImage bi = renderOnce( bordered, source );
+	QRect bb = drawn( bi );
+	QVERIFY( bb.width() > text.width() + 20 );
+	// the border is centered on the edge of the box, two pixels wide here
+	int green = 0;
+	for ( int x = bb.left(); x < bb.left() + 4; ++x )
+		green = qMax( green, qGreen( bi.pixel( x, H / 2 ) ) );
+	QVERIFY( green > 200 );
+}
+
+
+
+// several lines are one block, aligned inside it
+void TestEffects::overlayTextLines()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QRect one = drawn( renderOnce( overlayText( "Hello world" ), source ) );
+	QSharedPointer<Filter> f = overlayText( "Hello world\nHi" );
+	QImage image = renderOnce( f, source );
+	QRect two = drawn( image );
+	// a line apart plus the height of the letters of the second one
+	QVERIFY( two.height() > one.height() * 1.7 && two.height() < one.height() * 3.2 );
+	QVERIFY( qAbs( two.width() - one.width() ) <= 3 );
+
+	// the short line, which is the lower one, is where it is asked
+	QRect lower( 0, two.center().y() + 4, W, H );
+	QRect centered = drawnIn( image, lower );
+	QVERIFY( qAbs( centered.center().x() - W / 2 ) <= 3 );
+	set( *f, "align", 0 );
+	QRect left = drawnIn( renderOnce( f, source ), lower );
+	QVERIFY2( qAbs( left.left() - two.left() ) <= 6, qPrintable( QString( "%1 for %2" ).arg( left.left() ).arg( two.left() ) ) );
+	set( *f, "align", 2 );
+	QRect right = drawnIn( renderOnce( f, source ), lower );
+	QVERIFY2( qAbs( right.right() - two.right() ) <= 6, qPrintable( QString( "%1 for %2" ).arg( right.right() ).arg( two.right() ) ) );
+
+	// the letters apart from one another
+	QSharedPointer<Filter> spaced = overlayText( "Hello world" );
+	set( *spaced, "spacing", 50.0 );
+	QVERIFY( drawn( renderOnce( spaced, source ) ).width() > one.width() + 40 );
+	// and more of it at the end of the clip
+	QSharedPointer<Filter> drifting = overlayText( "Hello world", 4 );
+	set( *drifting, "drift", 50.0 );
+	int start = drawn( renderOnce( drifting, source, 0 ) ).width();
+	int end = drawn( renderOnce( drifting, source, 3.9 * MICROSECOND ) ).width();
+	QVERIFY2( end > start + 40, qPrintable( QString( "%1 then %2" ).arg( start ).arg( end ) ) );
+}
+
+
+
+// the letters appear in turn, and all of them are there at the end of the appearance
+void TestEffects::overlayTextReveals()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QRect whole = drawn( renderOnce( overlayText( "Hello world" ), source ) );
+	const int kinds = 9;
+	for ( int kind = 1; kind < kinds; ++kind ) {
+		QSharedPointer<Filter> f = overlayText( "Hello world", 6 );
+		set( *f, "reveal", kind );
+		set( *f, "inDuration", 2.0 );
+		set( *f, "outDuration", 0.0 );
+		QString name = QString( "reveal %1" ).arg( kind );
+		QCOMPARE( drawn( renderOnce( f, source, 0 ) ), QRect() );
+		// when it is over, the text is where it is without it
+		QImage end = renderOnce( f, source, 3 * MICROSECOND );
+		QRect done = drawn( end );
+		QVERIFY2( qAbs( done.width() - whole.width() ) <= 6 && qAbs( done.height() - whole.height() ) <= 6, qPrintable( name ) );
+		QVERIFY2( qAbs( done.center().x() - whole.center().x() ) <= 4, qPrintable( name ) );
+		// on the way, something else
+		QImage during = renderOnce( f, source, 1 * MICROSECOND );
+		QVERIFY2( during != end, qPrintable( name ) );
+		QVERIFY2( glGetError() == GL_NO_ERROR, qPrintable( name ) );
+	}
+
+	// the typewriter: more letters as time goes by, from the left
+	QSharedPointer<Filter> f = overlayText( "Hello world", 6 );
+	set( *f, "reveal", 1 );
+	set( *f, "inDuration", 2.0 );
+	int previous = 0;
+	for ( int k = 1; k <= 4; ++k ) {
+		QRect r = drawn( renderOnce( f, source, 0.4 * k * MICROSECOND ) );
+		QVERIFY( r.width() > previous );
+		previous = r.width();
+		QCOMPARE( r.left(), whole.left() );
+	}
+
+	// it leaves the same way, backwards
+	QRect leaving = drawn( renderOnce( f, source, 5.9 * MICROSECOND ) );
+	QVERIFY( leaving.isNull() || leaving.width() < whole.width() );
+
+	// pictures to look at
+	const char *dir = getenv( "MIRES_DIR" );
+	if ( dir ) {
+		QImage photo = picture();
+		const char *names[] = { "", "typewriter", "letters", "words", "lines", "flying", "decode", "outline", "bounce" };
+		for ( int kind = 1; kind < kinds; ++kind ) {
+			QSharedPointer<Filter> g = overlayText( "Hello world", 6 );
+			set( *g, "reveal", kind );
+			set( *g, "inDuration", 2.0 );
+			set( *g, "boxColor", QColor( 20, 20, 30, 200 ) );
+			set( *g, "accentColor", QColor( 90, 255, 140 ) );
+			set( *g, "shadow", 4.0 );
+			renderOnce( g, photo, 1.0 * MICROSECOND ).save( QString( "%1/OverlayText_%2.png" ).arg( dir ).arg( names[kind] ) );
+		}
+	}
+}
+
+
+
+// scrolling in a window, and counting
+void TestEffects::overlayTextScrollsAndCounts()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QSharedPointer<Filter> f = overlayText( "Some news which go by", 20 );
+	set( *f, "motion", 1 );
+	// nothing at the start: the text is about to come in on the right
+	QCOMPARE( drawn( renderOnce( f, source, 0 ) ), QRect() );
+	QRect first = drawn( renderOnce( f, source, 0.5 * MICROSECOND ) );
+	QVERIFY( !first.isNull() && first.left() > W / 2 );
+	QRect second = drawn( renderOnce( f, source, 1.5 * MICROSECOND ) );
+	// 93 pixels a second at this size, the beginning of the text entering on the right
+	QVERIFY( !second.isNull() && second.left() < first.left() - 60 );
+	// it goes at the speed which is asked
+	QSharedPointer<Filter> fast = overlayText( "Some news which go by", 20 );
+	set( *fast, "motion", 1 );
+	set( *fast, "scrollSpeed", 200.0 );
+	QRect quick = drawn( renderOnce( fast, source, 1.5 * MICROSECOND ) );
+	QVERIFY( quick.left() < second.left() - 100 );
+
+	// it only shows inside the window: a narrow one, in the middle, in a color
+	QSharedPointer<Filter> windowed = overlayText( "Some news which go by", 20 );
+	set( *windowed, "motion", 1 );
+	set( *windowed, "window", 40.0 );
+	set( *windowed, "boxColor", QColor( 0, 0, 255 ) );
+	set( *windowed, "boxShape", ShapeSpec::RECTANGLE );
+	QImage image = renderOnce( windowed, source, 2 * MICROSECOND );
+	QRect box = drawn( image );
+	QVERIFY2( qAbs( box.width() - W * 0.4 ) <= 3, qPrintable( QString::number( box.width() ) ) );
+	int whites = 0;
+	for ( int y = 0; y < H; ++y )
+		for ( int x = 0; x < W; ++x ) {
+			QRgb c = image.pixel( x, y );
+			if ( qRed( c ) > 200 && qGreen( c ) > 200 && qBlue( c ) > 200 ) {
+				++whites;
+				QVERIFY( x >= box.left() && x <= box.right() );
+			}
+		}
+	QVERIFY( whites > 50 );
+
+	// the text repeats, with its separator, or goes by once
+	QSharedPointer<Filter> once = overlayText( "Hi", 40 );
+	set( *once, "motion", 1 );
+	set( *once, "scrollRepeat", false );
+	QCOMPARE( drawn( renderOnce( once, source, 30 * MICROSECOND ) ), QRect() );
+	QSharedPointer<Filter> again = overlayText( "Hi", 40 );
+	set( *again, "motion", 1 );
+	QVERIFY( !drawn( renderOnce( again, source, 30 * MICROSECOND ) ).isNull() );
+
+	// a counter: the number changes, slowing down, and is the one asked for at the end
+	QSharedPointer<Filter> counter = overlayText( "#", 10 );
+	set( *counter, "content", 1 );
+	set( *counter, "countFrom", 0.0 );
+	set( *counter, "countTo", 9999.0 );
+	set( *counter, "countDuration", 2.0 );
+	QImage zero = renderOnce( counter, source, 0 );
+	QImage half = renderOnce( counter, source, 0.5 * MICROSECOND );
+	QImage all = renderOnce( counter, source, 3 * MICROSECOND );
+	QVERIFY( zero != half && half != all );
+	// the digits keep their room: it is centered on the room of the longest number
+	QVERIFY( drawn( all ).width() > drawn( zero ).width() * 2.5 );
+	QVERIFY( qAbs( drawn( all ).center().x() - W / 2 ) <= 4 );
+	// the text around it, and the label of the clip
+	set( *counter, "text", "+# %" );
+	QVERIFY( drawn( renderOnce( counter, source, 3 * MICROSECOND ) ).width() > drawn( all ).width() );
+	QCOMPARE( ((GLOverlayText*)counter.data())->labelText(), QString( "+9,999 %" ).replace( ',', QLocale().groupSeparator() ) );
+}
+
+
+
+// the appearances: wipes, masks, slides, a delay
+void TestEffects::overlayTextAnimations()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QCOMPARE( OverlayAnimation::names().count(), (int)OverlayAnimation::KINDCOUNT );
+	QImage source = blackPicture();
+	auto banner = [&]( int animation ) {
+		QSharedPointer<Filter> f = overlayText( "Hello", 6 );
+		set( *f, "boxColor", QColor( 255, 0, 0 ) );
+		set( *f, "boxShape", ShapeSpec::RECTANGLE );
+		set( *f, "minWidth", 50.0 );
+		set( *f, "animation", animation );
+		set( *f, "inDuration", 1.0 );
+		set( *f, "outDuration", 1.0 );
+		return f;
+	};
+	QRect rest = drawn( renderOnce( banner( 0 ), source, 3 * MICROSECOND ) );
+	QVERIFY( qAbs( rest.width() - W / 2 ) <= 3 );
+
+	// a wipe from the left: the left side is there at once, the right one comes
+	QSharedPointer<Filter> wipe = banner( OverlayAnimation::WIPELEFT );
+	QCOMPARE( drawn( renderOnce( wipe, source, 0 ) ), QRect() );
+	QRect part = drawn( renderOnce( wipe, source, 0.3 * MICROSECOND ) );
+	QVERIFY( !part.isNull() && part.width() < rest.width() - 20 && qAbs( part.left() - rest.left() ) <= 2 );
+	QCOMPARE( drawn( renderOnce( wipe, source, 3 * MICROSECOND ) ), rest );
+	// and from the right
+	QRect fromRight = drawn( renderOnce( banner( OverlayAnimation::WIPERIGHT ), source, 0.3 * MICROSECOND ) );
+	QVERIFY( !fromRight.isNull() && fromRight.width() < rest.width() - 20 && qAbs( fromRight.right() - rest.right() ) <= 2 );
+	// from the top
+	QRect fromTop = drawn( renderOnce( banner( OverlayAnimation::WIPETOP ), source, 0.3 * MICROSECOND ) );
+	QVERIFY( !fromTop.isNull() && fromTop.height() < rest.height() - 5 && qAbs( fromTop.top() - rest.top() ) <= 2 );
+
+	// a mask: it moves, and is only seen inside its own rectangle
+	QSharedPointer<Filter> mask = banner( OverlayAnimation::MASKLEFT );
+	QCOMPARE( drawn( renderOnce( mask, source, 0 ) ), QRect() );
+	QRect coming = drawn( renderOnce( mask, source, 0.3 * MICROSECOND ) );
+	QVERIFY( !coming.isNull() );
+	QVERIFY( coming.left() >= rest.left() - 1 && coming.right() <= rest.right() + 1 );
+	QVERIFY( coming.width() < rest.width() - 20 );
+	// the text goes with the box: what is drawn is not the same as a wipe
+	QCOMPARE( drawn( renderOnce( mask, source, 3 * MICROSECOND ) ), rest );
+
+	// a slide from the left is not cut: it comes from outside the picture
+	QRect sliding = drawn( renderOnce( banner( OverlayAnimation::SLIDELEFT ), source, 0.3 * MICROSECOND ) );
+	QVERIFY( !sliding.isNull() && sliding.center().x() < rest.center().x() - 20 );
+
+	// the appearance starts after the delay
+	QSharedPointer<Filter> late = banner( OverlayAnimation::FADE );
+	set( *late, "delay", 2.0 );
+	QCOMPARE( drawn( renderOnce( late, source, 1.5 * MICROSECOND ) ), QRect() );
+	QVERIFY( !drawn( renderOnce( late, source, 3.5 * MICROSECOND ) ).isNull() );
+	QVERIFY( glGetError() == GL_NO_ERROR );
+}
+
+
+
+// a bubble box has its pointer, and the time of the film can be written
+void TestEffects::overlayTextBubbleAndTimecode()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QSharedPointer<Filter> plain = overlayText();
+	set( *plain, "boxColor", QColor( 255, 0, 0 ) );
+	set( *plain, "boxShape", ShapeSpec::ROUNDED );
+	QRect box = drawn( renderOnce( plain, source ) );
+	QSharedPointer<Filter> bubble = overlayText();
+	set( *bubble, "boxColor", QColor( 255, 0, 0 ) );
+	set( *bubble, "boxShape", ShapeSpec::BUBBLE );
+	set( *bubble, "tipX", 0.0 );
+	set( *bubble, "tipY", 150.0 );
+	QImage image = renderOnce( bubble, source );
+	QRect r = drawn( image );
+	// the same box, then a pointer below it, half of its height further
+	QVERIFY2( qAbs( r.width() - box.width() ) <= 2 && r.height() > box.height() + box.height() / 3, qPrintable( QString( "%1x%2 for %3x%4" ).arg( r.width() ).arg( r.height() ).arg( box.width() ).arg( box.height() ) ) );
+	QVERIFY( qAbs( r.top() - box.top() ) <= 1 );
+	QVERIFY( isRed( image.pixel( W / 2, r.bottom() - 6 ) ) );
+
+	// the time of the film: seconds and images of the moment
+	QSharedPointer<Filter> clock = overlayText( "##mm##:##ss##" );
+	QSharedPointer<Filter> same = overlayText( "01:05" );
+	QImage a = renderOnce( clock, source, 65 * MICROSECOND ), b = renderOnce( same, source, 65 * MICROSECOND );
+	QVERIFY( !drawn( a ).isNull() );
+	QCOMPARE( a, b );
+	QVERIFY( renderOnce( clock, source, 66 * MICROSECOND ) != a );
+
+	const char *dir = getenv( "MIRES_DIR" );
+	if ( dir ) {
+		QImage photo = picture();
+		QSharedPointer<Filter> look = overlayText( "Hello, bubble" );
+		set( *look, "boxColor", QColor( 250, 250, 250 ) );
+		set( *look, "textColor", QColor( 20, 20, 30 ) );
+		set( *look, "boxShape", ShapeSpec::BUBBLE );
+		set( *look, "tipX", -30.0 );
+		set( *look, "tipY", 180.0 );
+		set( *look, "borderSize", 4.0 );
+		set( *look, "borderColor", QColor( 30, 30, 120 ) );
+		set( *look, "boxShadow", 12.0 );
+		set( *look, "xOffset", 15.0 );
+		set( *look, "yOffset", -15.0 );
+		renderOnce( look, photo ).save( QString( "%1/OverlayText_bubble.png" ).arg( dir ) );
+		QSharedPointer<Filter> shape = shapeEffect( ShapeSpec::BUBBLE );
+		set( *shape, "fillColor", QColor( 255, 220, 60 ) );
+		set( *shape, "tipX", 60.0 );
+		set( *shape, "tipY", 110.0 );
+		set( *shape, "xOffset", -20.0 );
+		set( *shape, "yOffset", -15.0 );
+		set( *shape, "shadow", 12.0 );
+		renderOnce( shape, photo ).save( QString( "%1/Shape_bubble.png" ).arg( dir ) );
+	}
+}
+
+
+
+// the old text effect is read as the new one, which draws the same
+void TestEffects::legacyTextBecomesTheNewOne()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	auto compare = [&]( const QString &settings, const char *what ) {
+		QSharedPointer<Filter> old = textEffect( settings );
+		QSharedPointer<Filter> fresh = GLOverlayText::fromLegacyText( old.data() );
+		QCOMPARE( fresh->getIdentifier(), QString( "GLOverlayText" ) );
+		QRect ra = drawn( renderOnce( old, source ) ), rb = drawn( renderOnce( fresh, source ) );
+		QString text = QString( "%1: %2,%3 %4x%5 became %6,%7 %8x%9" ).arg( what ).arg( ra.x() ).arg( ra.y() ).arg( ra.width() ).arg( ra.height() )
+			.arg( rb.x() ).arg( rb.y() ).arg( rb.width() ).arg( rb.height() );
+		QVERIFY2( !ra.isNull() && !rb.isNull(), qPrintable( text ) );
+		// the margins and the line heights are not the same to the pixel
+		int tolerance = 6 + ra.width() / 12;
+		QVERIFY2( qAbs( ra.width() - rb.width() ) <= tolerance && qAbs( ra.height() - rb.height() ) <= 4 + ra.height() / 8, qPrintable( text ) );
+		QVERIFY2( qAbs( ra.center().x() - rb.center().x() ) <= tolerance / 2 + 2 && qAbs( ra.center().y() - rb.center().y() ) <= 8, qPrintable( text ) );
+	};
+	compare( textSettings( "Hello", 24, "#000000.0" ), "plain" );
+	compare( textSettings( "Hello\nworld wide", 24, "#000000.0" ), "two lines" );
+	compare( textSettings( "Hello", 24, "#ff0000.255" ), "background" );
+	compare( textSettings( "Hello", 24, "#ff0000.255", 0, "1|50|4|#00ff00.255|0|0|30|30|0" ), "rounded with a border" );
+	compare( textSettings( "Hello", 24, "#ff0000.255", 0, "2|25|0|#000000.255|0|0|30|30|0" ), "ellipse" );
+	compare( textSettings( "Hello", 24, "#ff0000.255", 0, "0|25|0|#000000.255|40|20|30|30|0" ), "minimum size" );
+	compare( textSettings( "Hello", 24, "#ff0000.255", 4, "0|25|0|#000000.255|0|0|30|30|0" ), "pointer below" );
+	compare( textSettings( "Hello", 24, "#ff0000.255", 5, "1|25|0|#000000.255|0|0|10|20|0" ), "free pointer" );
+
+	// the settings which are not in the text
+	QSharedPointer<Filter> old = textEffect( textSettings( "Hello", 24, "#000000.0" ), 5 );
+	set( *old, "opacity", 0.5 );
+	set( *old, "xOffset", 12.0 );
+	set( *old, "animation", 2 );
+	param( *old, "yOffset" )->graph.keys.append( AnimationKey( AnimationKey::LINEAR, 0, 0.25 ) );
+	old->setPosition( 3 * MICROSECOND );
+	QSharedPointer<Filter> fresh = GLOverlayText::fromLegacyText( old.data() );
+	QCOMPARE( fresh->getLength(), old->getLength() );
+	QCOMPARE( fresh->getPosition(), old->getPosition() );
+	QCOMPARE( param( *fresh, "opacity" )->value.toDouble(), 0.5 );
+	QCOMPARE( param( *fresh, "xOffset" )->value.toDouble(), 12.0 );
+	QCOMPARE( param( *fresh, "animation" )->value.toInt(), 2 );
+	QCOMPARE( param( *fresh, "yOffset" )->graph.keys.count(), 1 );
+	QCOMPARE( param( *fresh, "text" )->value.toString(), QString( "Hello" ) );
+
+	// the size is in points of a picture of 1080 lines, whatever the size of the project: 24 points of 96 dpi are 32 lines
+	QImage probe( 1, 1, QImage::Format_ARGB32_Premultiplied );
+	QVERIFY( qAbs( param( *fresh, "size" )->value.toDouble() - 24 * probe.logicalDpiY() / 72.0 / 1080.0 * 100.0 ) < 0.01 );
+}
+
+
+
+// a project made with the old effect has the new one when it is read
+void TestEffects::projectsWithTheOldTextAreRead()
+{
+	QSharedPointer<Filter> old = textEffect( textSettings( "Old title", 40, "#ff0000.255" ), 4 );
+	QString xml = saved( old );
+	QVERIFY( xml.contains( "GLText" ) );
+	QDomDocument document;
+	QVERIFY( document.setContent( xml ) );
+	QDomElement element = document.documentElement().firstChildElement();
+	bool error = false;
+	QSharedPointer<Filter> read = XMLizer::readFilter( element, false, error );
+	QVERIFY( !error );
+	QVERIFY( !read.isNull() );
+	QCOMPARE( read->getIdentifier(), QString( "GLOverlayText" ) );
+	QCOMPARE( read->getLength(), old->getLength() );
+	QCOMPARE( param( *read, "text" )->value.toString(), QString( "Old title" ) );
+	QCOMPARE( param( *read, "boxColor" )->value.value<QColor>(), QColor( 255, 0, 0 ) );
+	// and the new one is read as it is
+	QString fresh = saved( read );
+	QVERIFY( fresh.contains( "GLOverlayText" ) );
+}
+
+
+
+void TestEffects::overlayTextHandles()
+{
+	QSharedPointer<Filter> f = overlayText();
+	set( *f, "boxColor", QColor( 255, 0, 0 ) );
+	f->enableOVD( true );
+	Chain chain( gl( f ), picture() );
+	auto draw = [&]() {
+		Chain::resetFrame( chain.frame );
+		chain.frame.editing = true;
+		chain.processFrame( 0 );
+	};
+	draw();
+	QVERIFY( chain.frame.glOVD & FilterTransform::TRANSLATE );
+	QVERIFY( chain.frame.glOVDRect.width() > 50 && chain.frame.glOVDRect.height() > 20 );
+	QVERIFY( qAbs( chain.frame.glOVDRect.center().x() ) <= 2 && qAbs( chain.frame.glOVDRect.center().y() ) <= 2 );
+
+	f->ovdUpdate( "translate", QPointF( 40, -30 ) );
+	draw();
+	QVERIFY( qAbs( param( *f, "xOffset" )->value.toDouble() - 40 * 100.0 / W ) < 0.01 );
+	QVERIFY( qAbs( param( *f, "yOffset" )->value.toDouble() + 30 * 100.0 / H ) < 0.01 );
+
+	// a bubble has the handle of its pointer, in pixels from the center of the box, also when it is turned
+	QVERIFY( !( chain.frame.glOVD & FilterTransform::POINTER ) );
+	set( *f, "boxShape", ShapeSpec::BUBBLE );
+	set( *f, "tipX", 0.0 );
+	set( *f, "tipY", 200.0 );
+	draw();
+	QVERIFY( chain.frame.glOVD & FilterTransform::POINTER );
+	QVERIFY( qAbs( chain.frame.glOVDPoint.x() ) < 0.01 && chain.frame.glOVDPoint.y() > 20 );
+	double below = chain.frame.glOVDPoint.y();
+	f->ovdUpdate( "pointer", QPointF( 50, below ) );
+	draw();
+	QVERIFY2( param( *f, "tipX" )->value.toDouble() > 10, qPrintable( QString::number( param( *f, "tipX" )->value.toDouble() ) ) );
+	QVERIFY( qAbs( param( *f, "tipY" )->value.toDouble() - 200.0 ) < 0.5 );
+	set( *f, "rotation", 90.0 );
+	set( *f, "tipX", 0.0 );
+	draw();
+	// a quarter turn, counterclockwise: what was below is on the right
+	QVERIFY( chain.frame.glOVDPoint.x() > 20 && qAbs( chain.frame.glOVDPoint.y() ) < 0.5 );
+	set( *f, "rotation", 0.0 );
+	set( *f, "boxShape", ShapeSpec::ROUNDED );
+
+	// an animated place is not changed by the handles
+	param( *f, "xOffset" )->graph.keys.append( AnimationKey( AnimationKey::LINEAR, 0, 0.5 ) );
+	double x = param( *f, "xOffset" )->value.toDouble();
+	f->ovdUpdate( "translate", QPointF( 100, 0 ) );
+	draw();
+	QCOMPARE( param( *f, "xOffset" )->value.toDouble(), x );
+}
+
+
+
+void TestEffects::overlayTextKeepsItsSettingsInTheProject()
+{
+	QSharedPointer<Filter> f = overlayText( "Breaking\nnews" );
+	set( *f, "boxColor", QColor( 10, 20, 30, 200 ) );
+	set( *f, "reveal", 5 );
+	set( *f, "animation", OverlayAnimation::WIPELEFT );
+	QString before = saved( f );
+	QVERIFY( before.contains( "Breaking" ) );
+	QSharedPointer<Filter> other = FilterCollection::getGlobalInstance()->createVideoFilter( "GLOverlayText" );
+	QVERIFY( saved( other ) != before );
+}

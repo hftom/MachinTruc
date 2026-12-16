@@ -39,6 +39,7 @@
 #include "vfx/gltext.h"
 #include "vfx/gltitle.h"
 #include "vfx/glshape.h"
+#include "vfx/overlaytext.h"
 #include "vfx/glvideotext.h"
 #include "vfx/glflames.h"
 #include "vfx/gllut.h"
@@ -140,6 +141,8 @@ public:
 	QSharedPointer<Filter> createAudioTransitionFilter(QString filterName);
 
 	QList<FilterEntry> videoFilters;
+	// the effects which are not offered any more
+	QList<FilterEntry> legacyVideoFilters;
 	QList<FilterEntry> sourceVideoFilters;
 	QList<FilterEntry> videoTransitions;
 	QList<FilterEntry> audioFilters;

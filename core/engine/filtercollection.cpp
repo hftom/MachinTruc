@@ -35,7 +35,7 @@ FilterCollection::FilterCollection()
 	videoFilters.append( FilterEntry( "fx/GLOldFilm", "GLOldFilm", tr("Old film"), &Maker<GLOldFilm>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLRainOnGlass", "GLRainOnGlass", tr("Rain on glass"), &Maker<GLRainOnGlass>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLSnow", "GLSnow", tr("Snow"), &Maker<GLSnow>::make ) );
-	videoFilters.append( FilterEntry( "fx/GLText", "GLText", tr("Text"), &Maker<GLText>::make ) );
+	videoFilters.append( FilterEntry( "fx/GLOverlayText", "GLOverlayText", tr("Text"), &Maker<GLOverlayText>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLTitle", "GLTitle", tr("Animated title"), &Maker<GLTitle>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLShape", "GLShape", tr("Shape"), &Maker<GLShape>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLVideoText", "GLVideoText", tr("Video text"), &Maker<GLVideoText>::make ) );
@@ -57,6 +57,9 @@ FilterCollection::FilterCollection()
 	videoFilters.append( FilterEntry( "fx/GLKaleidoscope", "GLKaleidoscope", tr("Kaleidoscope"), &Maker<GLKaleidoscope>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLCustom", "GLCustom", tr("Custom"), &Maker<GLCustom>::make ) );
 	
+	// not offered any more, but the projects which use them are still read
+	legacyVideoFilters.append( FilterEntry( "fx/GLText", "GLText", tr("Text"), &Maker<GLText>::make ) );
+
 	// source video filters, a subset of videoFilters
 	sourceVideoFilters.append( FilterEntry( "colors", "GLSaturation", tr("Saturation"), &Maker<GLSaturation>::make ) );
 	sourceVideoFilters.append( FilterEntry( "colors", "GLWhiteBalance", tr("White balance"), &Maker<GLWhiteBalance>::make ) );
@@ -149,6 +152,10 @@ QSharedPointer<Filter> FilterCollection::createVideoFilter(QString filterName)
 			f = videoFilters[i].create();
 			break;
 		}
+	}
+	for ( int i = 0; f.isNull() && i < legacyVideoFilters.count(); ++i ) {
+		if ( legacyVideoFilters.at(i).identifier == filterName )
+			f = legacyVideoFilters[i].create();
 	}
 	
 	return f;

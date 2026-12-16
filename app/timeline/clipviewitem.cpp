@@ -21,6 +21,7 @@
 #include "engine/thumbstrip.h"
 #include "afx/audiovolume.h"
 #include "vfx/gltitle.h"
+#include "vfx/overlaytext.h"
 
 // height of the waveform over thumbnails, for a clip 39 pixels high
 #define WAVEHEIGHT 15
@@ -354,6 +355,12 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 			GLTitle *title = dynamic_cast<GLTitle*>( clip->videoFilters.at( i ).data() );
 			if ( title ) {
 				label = title->titleText();
+				break;
+			}
+			// the first text of the clip, which may be the only thing it says
+			GLOverlayText *words = dynamic_cast<GLOverlayText*>( clip->videoFilters.at( i ).data() );
+			if ( words && !words->labelText().isEmpty() ) {
+				label = words->labelText();
 				break;
 			}
 		}

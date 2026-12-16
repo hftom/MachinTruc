@@ -256,6 +256,7 @@
     <file>icons/fx/GLStabilize.png</file>
     <file>icons/fx/GLText.png</file>
     <file>icons/fx/GLShape.png</file>
+    <file>icons/fx/GLOverlayText.png</file>
     <file>icons/fx/GLTitle.png</file>
     <file>icons/fx/GLVideoText.png</file>
     <file>icons/fx/GLVignette.png</file>

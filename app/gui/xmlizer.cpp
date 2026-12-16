@@ -1,6 +1,7 @@
 #include <cmath>
 
 #include "xmlizer.h"
+#include "vfx/overlaytext.h"
 
 
 
@@ -232,6 +233,9 @@ QSharedPointer<Filter> XMLizer::readFilter( QDomElement &element, bool audio, bo
 					break;
 				}
 			}
+			// the text effect which was replaced: read as it was, then made into the new one
+			if ( filter.isNull() && name == "GLText" )
+				filter = fc->createVideoFilter( name );
 		}
 	}
 	
@@ -305,6 +309,9 @@ QSharedPointer<Filter> XMLizer::readFilter( QDomElement &element, bool audio, bo
 		}
 	}
 	
+	if ( filter->getIdentifier() == "GLText" )
+		filter = GLOverlayText::fromLegacyText( filter.data() );
+
 	if ( filter->getIdentifier() == "GLCustom" ) {
 		// restore the shader that has been overwritten
 		// by the preceding loop

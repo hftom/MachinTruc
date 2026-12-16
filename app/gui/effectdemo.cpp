@@ -135,13 +135,16 @@ bool soundDemo( const QString &id, SoundDemo &demo )
 
 QList< QSharedPointer<GLFilter> > soundDemoTexts( const QString &without, const QString &withIt, double part )
 {
-	const QString format( "Sans,12,-1,5,75,0,0,0,0,0|70|1|0|%1.255|#000000.0|2|6|#000000.255|0|50|50\n%2" );
-	Values first, second;
-	first << with( "editor", format.arg( "#ffffff" ).arg( without ) ) << with( "yOffset", 36.0 );
-	second << with( "editor", format.arg( "#ffd000" ).arg( withIt ) ) << with( "yOffset", 36.0 );
-
+	// the text of the sound without the effect, then with it
+	auto settings = [&]( const QString &text, const QColor &color ) {
+		Values v;
+		v << with( "text", text ) << with( "size", 6.5 ) << with( "textColor", color ) << with( "yOffset", 36.0 )
+			<< with( "outline", 3.0 ) << with( "outlineColor", QColor( 0, 0, 0 ) );
+		return v;
+	};
 	QList< QSharedPointer<GLFilter> > list;
-	list << make( "GLText", first, 0, part ) << make( "GLText", second, part, part );
+	list << make( "GLOverlayText", settings( without, QColor( 255, 255, 255 ) ), 0, part )
+		<< make( "GLOverlayText", settings( withIt, QColor( 255, 208, 0 ) ), part, part );
 	list.removeAll( QSharedPointer<GLFilter>() );
 	return list;
 }
@@ -170,10 +173,10 @@ QList< QSharedPointer<GLFilter> > noDemoFilters( const QString &message )
 	Values dark;
 	dark << with( "brightness", 0.35 );
 	Values text;
-	text << with( "editor", QString( "Sans,12,-1,5,75,0,0,0,0,0|56|1|0|#ffffff.255|#000000.0|2|0|#000000.255|0|50|50\n%1" ).arg( message ) );
+	text << with( "text", message ) << with( "size", 5.5 ) << with( "outline", 3.0 ) << with( "outlineColor", QColor( 0, 0, 0 ) );
 
 	QList< QSharedPointer<GLFilter> > list;
-	list << make( "GLContrast", dark, 0, DEMOLENGTH ) << make( "GLText", text, 0, DEMOLENGTH );
+	list << make( "GLContrast", dark, 0, DEMOLENGTH ) << make( "GLOverlayText", text, 0, DEMOLENGTH );
 	list.removeAll( QSharedPointer<GLFilter>() );
 	return list;
 }
@@ -229,9 +232,12 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 		v << with( "amount", QVariant( 0.7 ) );
 	else if ( id == "GLOldFilm" )
 		v << with( "grain", QVariant( 0.7 ) ) << with( "scratches", QVariant( 0.8 ) ) << with( "dust", QVariant( 0.8 ) );
-	else if ( id == "GLText" || id == "GLVideoText" )
-		v << with( "editor", QVariant( QString( "Sans,12,-1,5,75,0,0,0,0,0|%1|1|0|#ffffff.255|#000000.0|1|%2|#000000.255|0|50|50\n%3" )
-			.arg( id == "GLText" ? 200 : 420 ).arg( id == "GLText" ? 10 : 0 ).arg( id == "GLText" ? "Text" : "VIDEO" ) ) );
+	else if ( id == "GLVideoText" )
+		v << with( "editor", QVariant( QString( "Sans,12,-1,5,75,0,0,0,0,0|420|1|0|#ffffff.255|#000000.0|1|0|#000000.255|0|50|50\nVIDEO" ) ) );
+	else if ( id == "GLOverlayText" )
+		// a title which comes out of its box, letter by letter
+		v << with( "text", QVariant( QString( "Text" ) ) ) << with( "size", QVariant( 14.0 ) ) << with( "reveal", QVariant( 2 ) )
+			<< with( "boxColor", QVariant( QColor( 205, 30, 40 ) ) );
 	else if ( id == "GLShape" )
 		// a bubble which slides in
 		v << with( "shape", QVariant( 7 ) ) << with( "animation", QVariant( 3 ) ) << with( "yOffset", QVariant( 15.0 ) ) << with( "width", QVariant( 40.0 ) )
@@ -259,7 +265,7 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 		list << make( id, v, 0, 2.5 * MICROSECOND );
 	else if ( id == "GLFadeOut" )
 		list << make( id, v, DEMOLENGTH - 2.5 * MICROSECOND, 2.5 * MICROSECOND );
-	else if ( id == "GLTitle" || id == "GLPanZoom" || id == "GLShape" )
+	else if ( id == "GLTitle" || id == "GLPanZoom" || id == "GLShape" || id == "GLOverlayText" )
 		list << make( id, v, 0, DEMOLENGTH );
 	else if ( id == "GLDropShadow" ) {
 		Values shadow;

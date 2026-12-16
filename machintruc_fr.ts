@@ -6120,6 +6120,325 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
     </message>
 </context>
 <context>
+    <name>GLOverlayText</name>
+    <message>
+        <source>Text:</source>
+        <translation>Texte :</translation>
+    </message>
+    <message>
+        <source>Font:</source>
+        <translation>Police :</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Gras</translation>
+    </message>
+    <message>
+        <source>Italic</source>
+        <translation>Italique</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Taille :</translation>
+    </message>
+    <message>
+        <source>Of the height of the picture.</source>
+        <translation>De la hauteur de l'image.</translation>
+    </message>
+    <message>
+        <source>Text color:</source>
+        <translation>Couleur du texte :</translation>
+    </message>
+    <message>
+        <source>Accent color:</source>
+        <translation>Couleur d'accent :</translation>
+    </message>
+    <message>
+        <source>The color of the letters which are not yet the right ones, of the drawn outline and of the separator of a scrolling text.</source>
+        <translation>La couleur des lettres qui ne sont pas encore les bonnes, du contour dessiné et du séparateur d'un texte défilant.</translation>
+    </message>
+    <message>
+        <source>Alignment:</source>
+        <translation>Alignement :</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centre</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Droite</translation>
+    </message>
+    <message>
+        <source>Letter spacing:</source>
+        <translation>Espacement des lettres :</translation>
+    </message>
+    <message>
+        <source>Spacing added by the end:</source>
+        <translation>Espacement ajouté à la fin :</translation>
+    </message>
+    <message>
+        <source>The letters slowly drift apart during the clip.</source>
+        <translation>Les lettres s'écartent lentement pendant le clip.</translation>
+    </message>
+    <message>
+        <source>Shadow:</source>
+        <translation>Ombre :</translation>
+    </message>
+    <message>
+        <source>Outline:</source>
+        <translation>Contour :</translation>
+    </message>
+    <message>
+        <source>Outline color:</source>
+        <translation>Couleur du contour :</translation>
+    </message>
+    <message>
+        <source>X offset:</source>
+        <translation>Décalage X :</translation>
+    </message>
+    <message>
+        <source>Y offset:</source>
+        <translation>Décalage Y :</translation>
+    </message>
+    <message>
+        <source>Rotation angle:</source>
+        <translation>Angle de rotation :</translation>
+    </message>
+    <message>
+        <source>Opacity:</source>
+        <translation>Opacité :</translation>
+    </message>
+    <message>
+        <source>Letters:</source>
+        <translation>Lettres :</translation>
+    </message>
+    <message>
+        <source>All at once</source>
+        <translation>Toutes à la fois</translation>
+    </message>
+    <message>
+        <source>Typewriter</source>
+        <translation>Machine à écrire</translation>
+    </message>
+    <message>
+        <source>Letter by letter</source>
+        <translation>Lettre par lettre</translation>
+    </message>
+    <message>
+        <source>Word by word</source>
+        <translation>Mot par mot</translation>
+    </message>
+    <message>
+        <source>Line by line</source>
+        <translation>Ligne par ligne</translation>
+    </message>
+    <message>
+        <source>Flying letters</source>
+        <translation>Lettres volantes</translation>
+    </message>
+    <message>
+        <source>Decoding</source>
+        <translation>Décodage</translation>
+    </message>
+    <message>
+        <source>Drawn outline</source>
+        <translation>Contour dessiné</translation>
+    </message>
+    <message>
+        <source>Bouncing letters</source>
+        <translation>Lettres rebondissantes</translation>
+    </message>
+    <message>
+        <source>Variation:</source>
+        <translation>Variante :</translation>
+    </message>
+    <message>
+        <source>Content:</source>
+        <translation>Contenu :</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
+    </message>
+    <message>
+        <source>Counter</source>
+        <translation>Compteur</translation>
+    </message>
+    <message>
+        <source>Counter: the # is replaced by the number ("# €", "+# %"). Without #, the text follows the number.</source>
+        <translation>Compteur : le # est remplacé par le nombre ("# €", "+# %"). Sans #, le texte suit le nombre.</translation>
+    </message>
+    <message>
+        <source>Count from:</source>
+        <translation>Compter de :</translation>
+    </message>
+    <message>
+        <source>Count to:</source>
+        <translation>Compter jusqu'à :</translation>
+    </message>
+    <message>
+        <source>Decimals:</source>
+        <translation>Décimales :</translation>
+    </message>
+    <message>
+        <source>Counting time:</source>
+        <translation>Durée du comptage :</translation>
+    </message>
+    <message>
+        <source>Text movement:</source>
+        <translation>Mouvement du texte :</translation>
+    </message>
+    <message>
+        <source>Fixed</source>
+        <translation>Fixe</translation>
+    </message>
+    <message>
+        <source>Scrolling</source>
+        <translation>Défilant</translation>
+    </message>
+    <message>
+        <source>Window width:</source>
+        <translation>Largeur de la fenêtre :</translation>
+    </message>
+    <message>
+        <source>Of the width of the picture. The text goes by in the box, which is this wide, and is only seen inside it.</source>
+        <translation>De la largeur de l'image. Le texte défile dans la boîte, qui a cette largeur, et n'est vu que dedans.</translation>
+    </message>
+    <message>
+        <source>Scrolling speed:</source>
+        <translation>Vitesse de défilement :</translation>
+    </message>
+    <message>
+        <source>Repeat the text</source>
+        <translation>Répéter le texte</translation>
+    </message>
+    <message>
+        <source>Separator:</source>
+        <translation>Séparateur :</translation>
+    </message>
+    <message>
+        <source>Box shape:</source>
+        <translation>Forme de la boîte :</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Rectangle</translation>
+    </message>
+    <message>
+        <source>Rounded rectangle</source>
+        <translation>Rectangle arrondi</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Ellipse</translation>
+    </message>
+    <message>
+        <source>Triangle</source>
+        <translation>Triangle</translation>
+    </message>
+    <message>
+        <source>Diamond</source>
+        <translation>Losange</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Flèche</translation>
+    </message>
+    <message>
+        <source>Star</source>
+        <translation>Étoile</translation>
+    </message>
+    <message>
+        <source>Box color:</source>
+        <translation>Couleur de la boîte :</translation>
+    </message>
+    <message>
+        <source>A box which is transparent is not drawn.</source>
+        <translation>Une boîte transparente n'est pas dessinée.</translation>
+    </message>
+    <message>
+        <source>Rounded corners:</source>
+        <translation>Coins arrondis :</translation>
+    </message>
+    <message>
+        <source>Room around the text:</source>
+        <translation>Marge autour du texte :</translation>
+    </message>
+    <message>
+        <source>Of the size of the text.</source>
+        <translation>De la taille du texte.</translation>
+    </message>
+    <message>
+        <source>Minimum width:</source>
+        <translation>Largeur minimale :</translation>
+    </message>
+    <message>
+        <source>Minimum height:</source>
+        <translation>Hauteur minimale :</translation>
+    </message>
+    <message>
+        <source>Border:</source>
+        <translation>Bordure :</translation>
+    </message>
+    <message>
+        <source>Border color:</source>
+        <translation>Couleur du contour :</translation>
+    </message>
+    <message>
+        <source>Box shadow:</source>
+        <translation>Ombre de la boîte :</translation>
+    </message>
+    <message>
+        <source>Animation:</source>
+        <translation>Animation :</translation>
+    </message>
+    <message>
+        <source>Appearance:</source>
+        <translation>Apparition :</translation>
+    </message>
+    <message>
+        <source>Disappearance:</source>
+        <translation>Disparition :</translation>
+    </message>
+    <message>
+        <source>Delay:</source>
+        <translation>Délai :</translation>
+    </message>
+    <message>
+        <source>The appearance starts this long after the beginning of the clip.</source>
+        <translation>L'apparition commence après ce délai depuis le début du clip.</translation>
+    </message>
+    <message>
+        <source>Speech bubble</source>
+        <translation>Bulle</translation>
+    </message>
+    <message>
+        <source>Pointer X:</source>
+        <translation>Pointe X :</translation>
+    </message>
+    <message>
+        <source>Pointer Y:</source>
+        <translation>Pointe Y :</translation>
+    </message>
+    <message>
+        <source>Pointer width:</source>
+        <translation>Largeur de la pointe :</translation>
+    </message>
+    <message>
+        <source>Where the pointer goes, from the center of the box, in percents of its width.</source>
+        <translation>Où va la pointe, depuis le centre de la boîte, en % de sa largeur.</translation>
+    </message>
+    <message>
+        <source>Where the pointer goes, from the center of the box, in percents of its height.</source>
+        <translation>Où va la pointe, depuis le centre de la boîte, en % de sa hauteur.</translation>
+    </message>
+</context>
+<context>
     <name>OverlayAnimation</name>
     <message>
         <source>None</source>
