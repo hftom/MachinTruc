@@ -20,7 +20,8 @@
 #include "engine/audioanalysis.h"
 #include "engine/thumbstrip.h"
 #include "afx/audiovolume.h"
-#include "vfx/gltitle.h"
+#include "vfx/glcredits.h"
+#include "vfx/glsubtitles.h"
 #include "vfx/overlaytext.h"
 
 // height of the waveform over thumbnails, for a clip 39 pixels high
@@ -352,9 +353,14 @@ void ClipViewItem::paint( QPainter *painter, const QStyleOptionGraphicsItem *opt
 		label = clip->getSource()->getDisplayName();
 	if ( clip->getSource()->getType() == InputBase::GLSL ) {
 		for ( int i = 0; i < clip->videoFilters.count(); ++i ) {
-			GLTitle *title = dynamic_cast<GLTitle*>( clip->videoFilters.at( i ).data() );
-			if ( title ) {
-				label = title->titleText();
+			GLCredits *credits = dynamic_cast<GLCredits*>( clip->videoFilters.at( i ).data() );
+			if ( credits ) {
+				label = credits->labelText();
+				break;
+			}
+			GLSubtitles *subtitles = dynamic_cast<GLSubtitles*>( clip->videoFilters.at( i ).data() );
+			if ( subtitles ) {
+				label = subtitles->labelText();
 				break;
 			}
 			// the first text of the clip, which may be the only thing it says

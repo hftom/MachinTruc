@@ -11,12 +11,33 @@
 
 static const int W = 640, H = 360;
 
-// the title alone, on a transparent image of the size of the video
-static QImage draw( const TitleSpec &spec, double time, double length )
+// the subtitles are on a dark background, as the effect has them
+static TitleSpec subtitleSpec()
+{
+	TitleSpec spec;
+	spec.accentColor = QColor( 0, 0, 0, 150 );
+	return spec;
+}
+
+// the subtitle alone, on a transparent image of the size of the video
+static QImage draw( const TitleSpec &spec, double, double )
 {
 	QRect area;
 	QRectF layout;
-	QImage title = TitleRenderer::render( spec, W, H, 1.0, time, length, area, layout );
+	QImage title = TitleRenderer::renderSubtitle( spec, W, H, 1.0, area, layout );
+	QImage image( W, H, QImage::Format_ARGB32_Premultiplied );
+	image.fill( Qt::transparent );
+	QPainter painter( &image );
+	painter.drawImage( area.topLeft(), title );
+	return image;
+}
+
+// the credits at a time, as a still picture
+static QImage drawCredits( const TitleSpec &spec, double time, double length )
+{
+	QRect area;
+	QRectF layout;
+	QImage title = TitleRenderer::renderCredits( spec, W, H, 1.0, time, length, area, layout );
 	QImage image( W, H, QImage::Format_ARGB32_Premultiplied );
 	image.fill( Qt::transparent );
 	QPainter painter( &image );
@@ -34,29 +55,21 @@ static int drawnPixels( const QImage &image )
 	return n;
 }
 
-static TitleSpec preset( int number )
+void TestTitles::creditsAndSubtitlesShowUp()
 {
-	TitleSpec spec = TitleSpec::preset( number );
-	if ( number == TitleSpec::PRESETSUBTITLES )
-		spec.caption = "A subtitle";
-	return spec;
-}
-
-
-
-void TestTitles::everyPresetShowsUp()
-{
-	for ( int i = 0; i < TitleSpec::PRESETCOUNT; ++i ) {
-		int n = drawnPixels( draw( preset( i ), 5.0, 10.0 ) );
-		QVERIFY2( n > 100, qPrintable( QString( "preset %1: %2 pixels" ).arg( i ).arg( n ) ) );
-	}
+	int credits = drawnPixels( drawCredits( TitleSpec(), 5.0, 10.0 ) );
+	QVERIFY2( credits > 100, qPrintable( QString( "credits: %1 pixels" ).arg( credits ) ) );
+	TitleSpec spec = subtitleSpec();
+	spec.caption = "A subtitle";
+	int subtitle = drawnPixels( draw( spec, 5.0, 10.0 ) );
+	QVERIFY2( subtitle > 100, qPrintable( QString( "subtitle: %1 pixels" ).arg( subtitle ) ) );
 }
 
 
 
 void TestTitles::creditsRollInAndOut()
 {
-	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETCREDITS );
+	TitleSpec spec = TitleSpec();
 	QSharedPointer<const CreditsRoll> roll = TitleRenderer::credits( spec, W, H, 1.0 );
 	QVERIFY( !roll.isNull() );
 	// below the image at the start, above at the end, and always going up
@@ -74,7 +87,7 @@ void TestTitles::creditsRollInAndOut()
 // the credits drawn alone, as the effect does
 static QSharedPointer<const CreditsRoll> credits( const QString &text )
 {
-	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETCREDITS );
+	TitleSpec spec = TitleSpec();
 	spec.credits = text;
 	return TitleRenderer::credits( spec, W, H, 1.0 );
 }
@@ -154,7 +167,7 @@ void TestTitles::creditsOptionsColor()
 {
 	QSharedPointer<const CreditsRoll> roll = credits( "{color=#ff0000} WWWWWW\n{color=accent} WWWWWW" );
 	QVERIFY( !roll.isNull() );
-	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETCREDITS );
+	TitleSpec spec = TitleSpec();
 	const QColor wanted[2] = { QColor( 255, 0, 0 ), spec.accentColor };
 	const QImage image = roll->all();
 	for ( int row = 0; row < 2; ++row ) {
@@ -238,7 +251,7 @@ void TestTitles::creditsJustifiedParagraph()
 
 void TestTitles::noCaptionDrawsNothing()
 {
-	TitleSpec spec = TitleSpec::preset( TitleSpec::PRESETSUBTITLES );
+	TitleSpec spec = subtitleSpec();
 	spec.caption = "";
 	QCOMPARE( drawnPixels( draw( spec, 1, 5 ) ), 0 );
 }

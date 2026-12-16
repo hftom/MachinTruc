@@ -6,7 +6,7 @@ class TestTitles : public QObject
 {
 	Q_OBJECT
 private slots:
-	void everyPresetShowsUp();
+	void creditsAndSubtitlesShowUp();
 	void creditsRollInAndOut();
 	void creditsOptionsChangeTheRows();
 	void creditsOptionsHoldUntilReset();

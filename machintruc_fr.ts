@@ -870,9 +870,12 @@
         <translation>Flou d&apos;objectif</translation>
     </message>
     <message>
-        <location filename="core/engine/filtercollection.cpp" line="36"/>
-        <source>Credits and subtitles</source>
-        <translation>Générique et sous-titres</translation>
+        <source>Rolling credits</source>
+        <translation>Générique déroulant</translation>
+    </message>
+    <message>
+        <source>Subtitles</source>
+        <translation>Sous-titres</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="40"/>
@@ -2030,101 +2033,16 @@
     </message>
 </context>
 <context>
-    <name>GLTitle</name>
+    <name>GLCredits</name>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="15"/>
-        <source>Style:</source>
-        <translation>Style :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="16"/>
-        <source>Accent bar</source>
-        <translation>Barre colorée</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="16"/>
-        <source>Boxes</source>
-        <translation>Cartouches</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="16"/>
-        <source>Underline</source>
-        <translation>Soulignement</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="16"/>
-        <source>Centered title</source>
-        <translation>Titre centré</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="16"/>
-        <location filename="core/vfx/gltitle.cpp" line="65"/>
         <source>Rolling credits</source>
         <translation>Générique déroulant</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="16"/>
-        <location filename="core/vfx/gltitle.cpp" line="68"/>
-        <source>Subtitles</source>
-        <translation>Sous-titres</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="17"/>
-        <source>Title:</source>
-        <translation>Titre :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="18"/>
-        <source>Subtitle:</source>
-        <translation>Sous-titre :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="19"/>
-        <source>Reveal:</source>
-        <translation>Révélation :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Style animation</source>
-        <translation>Animation du style</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Typewriter</source>
-        <translation>Machine à écrire</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Letter by letter</source>
-        <translation>Lettre par lettre</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Word by word</source>
-        <translation>Mot par mot</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Line by line</source>
-        <translation>Ligne par ligne</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Flying letters</source>
-        <translation>Lettres en vol</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="22"/>
-        <source>Variation:</source>
-        <translation>Variation :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="21"/>
         <source>Credits (role : name, # heading, {options}):</source>
         <translation>Générique (rôle : nom, # titre, {options}) :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="22"/>
         <source>One line per row:
   role : name        two columns
   # heading           in the accent color
@@ -2157,119 +2075,79 @@ bold, italic (bold=no)   font=Famille   space=100% (espace au-dessus)
 Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="22"/>
-        <source>Subtitles file:</source>
-        <translation>Fichier de sous-titres :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="23"/>
-        <source>Delay:</source>
-        <translation>Décalage :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="24"/>
         <source>Font:</source>
         <translation>Police :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="25"/>
         <source>Size:</source>
         <translation>Taille :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="26"/>
         <source>Text color:</source>
         <translation>Couleur du texte :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="27"/>
         <source>Accent color:</source>
         <translation>Couleur d&apos;accent :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="28"/>
         <source>X offset:</source>
         <translation>Décalage X :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="29"/>
         <source>Y offset:</source>
         <translation>Décalage Y :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="30"/>
         <source>Opacity:</source>
         <translation>Opacité :</translation>
     </message>
+</context>
+<context>
+    <name>GLSubtitles</name>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="31"/>
-        <source>Appearance:</source>
-        <translation>Apparition :</translation>
+        <source>Subtitles</source>
+        <translation>Sous-titres</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="32"/>
-        <source>Disappearance:</source>
-        <translation>Disparition :</translation>
+        <source>Subtitle of the video</source>
+        <translation>Sous-titre de la vidéo</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Decoding</source>
-        <translation>Décodage</translation>
+        <source>Subtitles file:</source>
+        <translation>Fichier de sous-titres :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Drawn outline</source>
-        <translation>Contour dessiné</translation>
+        <source>Delay:</source>
+        <translation>Décalage :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Bouncing letters</source>
-        <translation>Lettres rebondissantes</translation>
+        <source>Font:</source>
+        <translation>Police :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="20"/>
-        <source>Scrolling ticker</source>
-        <translation>Bandeau défilant</translation>
+        <source>Size:</source>
+        <translation>Taille :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="50"/>
-        <source>Scrolling speed:</source>
-        <translation>Vitesse de défilement :</translation>
+        <source>Text color:</source>
+        <translation>Couleur du texte :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="50"/>
-        <source>Repeat the text</source>
-        <translation>Répéter le texte</translation>
+        <source>Background color:</source>
+        <translation>Couleur de fond :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="50"/>
-        <source>Counter</source>
-        <translation>Compteur</translation>
+        <source>X offset:</source>
+        <translation>Décalage X :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="50"/>
-        <source>Count from:</source>
-        <translation>Compter de :</translation>
+        <source>Y offset:</source>
+        <translation>Décalage Y :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gltitle.cpp" line="50"/>
-        <source>Count to:</source>
-        <translation>Compter jusqu'à :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="50"/>
-        <source>Decimals:</source>
-        <translation>Décimales :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="50"/>
-        <source>Counting time:</source>
-        <translation>Durée du comptage :</translation>
-    </message>
-    <message>
-        <location filename="core/vfx/gltitle.cpp" line="50"/>
-        <source>Counter: the # is replaced by the number ("# €", "+# %"). Without #, the text follows the number.</source>
-        <translation>Compteur : le # est remplacé par le nombre (« # € », « +# % »). Sans #, le texte suit le nombre.</translation>
+        <source>Opacity:</source>
+        <translation>Opacité :</translation>
     </message>
 </context>
 <context>
@@ -6555,6 +6433,14 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
 </context>
 <context>
     <name>Preset</name>
+    <message>
+        <source>Rolling credits</source>
+        <translation>Générique déroulant</translation>
+    </message>
+    <message>
+        <source>Subtitles</source>
+        <translation>Sous-titres</translation>
+    </message>
     <message>
         <source>Banners</source>
         <translation>Bandeaux</translation>

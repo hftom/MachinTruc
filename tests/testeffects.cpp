@@ -1027,8 +1027,7 @@ void TestEffects::creditsScrollThroughTheirSlices()
 	QStringList lines;
 	for ( int i = 0; i < 150; ++i )
 		lines << QString( "Role %1 : Name of somebody %1" ).arg( i );
-	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLTitle" );
-	set( *f, "style", 0 );  // rolling credits
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLCredits" );
 	set( *f, "credits", lines.join( '\n' ) );
 	f->setPosition( 0 );
 	f->setLength( 5 * MICROSECOND );
@@ -1415,8 +1414,8 @@ void TestEffects::everyDemonstrationShowsSomething()
 		painter.end();
 		QVERIFY2( maxDifference( photo, result ) > 8, qPrintable( entry.identifier ) );
 	}
-	// all but the stabilization, the custom shader and the chroma key
-	QCOMPARE( shown, fc->videoFilters.count() - 3 );
+	// all but the stabilization, the custom shader, the chroma key and the subtitles (which need a file)
+	QCOMPARE( shown, fc->videoFilters.count() - 4 );
 }
 
 
@@ -2357,6 +2356,90 @@ void TestEffects::projectsWithTheOldTextAreRead()
 	// and the new one is read as it is
 	QString fresh = saved( read );
 	QVERIFY( fresh.contains( "GLOverlayText" ) );
+}
+
+
+
+void TestEffects::projectsWithTheOldTitleEffectAreRead()
+{
+	// what the title effect saved: the style said what it was
+	auto filter = [&]( int style, const QString &parameters ) -> QSharedPointer<Filter> {
+		QString xml = QString( "<VideoFilter><Name>GLTitle</Name><PosInTrack>0</PosInTrack><Length>5000000</Length><SnapMode>0</SnapMode>"
+			"<Parameter type=\"choice\" value=\"%1\" name=\"style\"/>%2</VideoFilter>" ).arg( style ).arg( parameters );
+		QDomDocument document;
+		document.setContent( xml );
+		QDomElement element = document.documentElement();
+		bool error = false;
+		QSharedPointer<Filter> read = XMLizer::readFilter( element, false, error );
+		if ( error )
+			return QSharedPointer<Filter>();
+		return read;
+	};
+	// the credits and the subtitles keep their settings
+	QSharedPointer<Filter> credits = filter( 4, "<Parameter type=\"block\" value=\"\" source=\"# Cast\xc2\xb6Role : Name\" name=\"credits\"/>"
+		"<Parameter type=\"double\" value=\"1.5e+02\" name=\"size\"/>" );
+	QVERIFY( !credits.isNull() );
+	QCOMPARE( credits->getIdentifier(), QString( "GLCredits" ) );
+	QCOMPARE( credits->getLength(), 5000000.0 );
+	QCOMPARE( param( *credits, "size" )->value.toDouble(), 150.0 );
+	QSharedPointer<Filter> subtitles = filter( 5, "<Parameter type=\"double\" value=\"2.5e+00\" name=\"srtDelay\"/>" );
+	QVERIFY( !subtitles.isNull() );
+	QCOMPARE( subtitles->getIdentifier(), QString( "GLSubtitles" ) );
+	QCOMPARE( param( *subtitles, "srtDelay" )->value.toDouble(), 2.5 );
+	// the animated styles are texts
+	QSharedPointer<Filter> name = filter( 0, "<Parameter type=\"line\" value=\"Jane Doe\" name=\"title\"/>"
+		"<Parameter type=\"line\" value=\"Reporter\" name=\"subtitle\"/><Parameter type=\"choice\" value=\"1\" name=\"reveal\"/>" );
+	QVERIFY( !name.isNull() );
+	QCOMPARE( name->getIdentifier(), QString( "GLOverlayText" ) );
+	QCOMPARE( param( *name, "text" )->value.toString(), QString( "Jane Doe\nReporter" ) );
+	QCOMPARE( param( *name, "reveal" )->value.toInt(), 1 );
+	QSharedPointer<Filter> count = filter( 7, "<Parameter type=\"line\" value=\"# views\" name=\"title\"/>"
+		"<Parameter type=\"inputdouble\" value=\"5.0e+03\" name=\"counterTo\"/>" );
+	QCOMPARE( count->getIdentifier(), QString( "GLOverlayText" ) );
+	QCOMPARE( param( *count, "text" )->value.toString(), QString( "# views" ) );
+	QCOMPARE( param( *count, "content" )->value.toInt(), 1 );
+	QCOMPARE( param( *count, "countTo" )->value.toDouble(), 5000.0 );
+	QSharedPointer<Filter> ticker = filter( 6, "<Parameter type=\"line\" value=\"News\" name=\"title\"/>" );
+	QCOMPARE( param( *ticker, "motion" )->value.toInt(), 1 );
+}
+
+
+
+void TestEffects::creditsAndSubtitlesAreEffectsOfTheirOwn()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QSharedPointer<Filter> credits = fc->createVideoFilter( "GLCredits" );
+	QVERIFY( !credits.isNull() );
+	credits->setLength( 10 * MICROSECOND );
+	// rolling up: lower in the picture at the beginning than at the end of the first half
+	QRect first = drawn( renderOnce( credits, source, 4 * MICROSECOND ) );
+	QRect later = drawn( renderOnce( credits, source, 6 * MICROSECOND ) );
+	QVERIFY( !first.isNull() && !later.isNull() );
+	QVERIFY( later.center().y() < first.center().y() - 20 || later.top() < first.top() - 20 );
+
+	QSharedPointer<Filter> subtitles = fc->createVideoFilter( "GLSubtitles" );
+	QVERIFY( !subtitles.isNull() );
+	subtitles->setLength( 10 * MICROSECOND );
+	// no file: nothing to show
+	QCOMPARE( drawn( renderOnce( subtitles, source, 2 * MICROSECOND ) ), QRect() );
+	QFile srt( "captions.srt" );
+	QVERIFY( srt.open( QIODevice::WriteOnly ) );
+	srt.write( "1\n00:00:01,000 --> 00:00:03,000\nHello there\n\n" );
+	srt.close();
+	set( *subtitles, "srtFile", QDir::currentPath() + "/captions.srt" );
+	QCOMPARE( drawn( renderOnce( subtitles, source, 0.5 * MICROSECOND ) ), QRect() );
+	QRect shown = drawn( renderOnce( subtitles, source, 2 * MICROSECOND ) );
+	QVERIFY( !shown.isNull() && shown.bottom() > H / 2 );
+	QCOMPARE( drawn( renderOnce( subtitles, source, 4 * MICROSECOND ) ), QRect() );
+	// delayed by two seconds
+	set( *subtitles, "srtDelay", 2.0 );
+	QCOMPARE( drawn( renderOnce( subtitles, source, 2 * MICROSECOND ) ), QRect() );
+	QVERIFY( !drawn( renderOnce( subtitles, source, 4 * MICROSECOND ) ).isNull() );
+	// the old title effect is not an effect any more
+	QVERIFY( fc->createVideoFilter( "GLTitle" ).isNull() );
 }
 
 

@@ -180,7 +180,7 @@ public:
 	TopWindow();
 	
 	// "preset" is the row of the preset when what is dragged is one, -1 otherwise
-	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title, int *preset = NULL );
+	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int *preset = NULL );
 	// the effects of a preset of the list, for a clip
 	QList< QSharedPointer<GLFilter> > presetFilters( int row, double position, double length );
 	Sampler* getSampler() { return sampler; };
@@ -243,9 +243,8 @@ private slots:
 	// the player shows what this effect does on a picture of its own
 	void showDemo( QString identifier, QString name );
 	void showTransitionDemo( QString identifier, QString name, bool video );
-	// the player shows a pattern, or a ready made title by its preset, as it would be in the timeline
+	// the player shows a pattern as it would be in the timeline
 	void showPattern( Source *source );
-	void showTitle( int preset );
 	void showPreset( int row );
 	// the effects of a clip are kept as a preset of the user
 	void saveAsPreset( Clip *clip );

@@ -163,6 +163,12 @@ QList<Shipped> shippedList()
 		add( "arrow", "Arrow", Preset::HIGHLIGHTS, 5, QList<Fx>() << arrow );
 	}
 
+	{
+		// the credits and the subtitles are effects of their own
+		add( "rolling_credits", "Rolling credits", Preset::TITLES, 20, QList<Fx>() << make( "GLCredits" ) );
+		add( "subtitles", "Subtitles", Preset::TITLES, 60, QList<Fx>() << make( "GLSubtitles" ) );
+	}
+
 	// ---- the titles of the title effect: what it drew, with a shape and texts
 
 	{
@@ -336,6 +342,29 @@ void TestPresets::everyShippedPresetIsRead()
 	// in the order of the categories
 	for ( int i = 1; i < list.count(); ++i )
 		QVERIFY( list[i - 1].category <= list[i].category );
+
+	// the credits and the subtitles, which are effects of their own
+	int found = 0;
+	foreach ( const Preset &preset, list ) {
+		QString id;
+		double length = 0;
+		if ( preset.name == "Rolling credits" ) {
+			id = "GLCredits";
+			length = 20;
+		} else if ( preset.name == "Subtitles" ) {
+			id = "GLSubtitles";
+			length = 60;
+		} else
+			continue;
+		++found;
+		QCOMPARE( preset.category, (int)Preset::TITLES );
+		QCOMPARE( preset.length, length );
+		QList< QSharedPointer<GLFilter> > filters = preset.createFilters( 0, length * MICROSECOND );
+		QCOMPARE( filters.count(), 1 );
+		QCOMPARE( filters[0]->getIdentifier(), id );
+		QVERIFY( !preset.thumbnail( 160, 90 ).isNull() );
+	}
+	QCOMPARE( found, 2 );
 }
 
 

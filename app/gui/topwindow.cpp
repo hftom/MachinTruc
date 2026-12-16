@@ -21,8 +21,6 @@
 #include "gui/appdrag.h"
 #include "timeline/typeitem.h"
 #include "gui/vumeter.h"
-#include "vfx/titlerenderer.h"
-#include "vfx/gltitle.h"
 #include "gui/presets.h"
 #include "gui/scopes.h"
 #include "timeline/clipviewitem.h"
@@ -200,7 +198,6 @@ TopWindow::TopWindow()
 	connect( sourcePage, SIGNAL(sourceActivated()), this, SLOT(sourceActivated()) );
 	connect( sourcePage, SIGNAL(activeSourceClicked()), this, SLOT(showActiveSource()) );
 	connect( sourcePage, SIGNAL(patternPreviewed(Source*)), this, SLOT(showPattern(Source*)) );
-	connect( sourcePage, SIGNAL(titlePreviewed(int)), this, SLOT(showTitle(int)) );
 	connect( sourcePage, SIGNAL(presetPreviewed(int)), this, SLOT(showPreset(int)) );
 	connect( sourcePage, SIGNAL(openSourcesBtnClicked()), this, SLOT(openSources()) );
 	connect( sourcePage, SIGNAL(addSelectionToTimeline()), timeline, SLOT(addSelectionToTimeline()) );
@@ -1270,33 +1267,6 @@ void TopWindow::showPattern( Source *source )
 
 
 
-void TopWindow::showTitle( int preset )
-{
-	Source *blank = sourcePage->getBlankSource();
-	if ( !blank )
-		return;
-	// the length it gets once dropped on the timeline
-	double length = blank->getTrimLength();
-	if ( preset == TitleSpec::PRESETCREDITS )
-		length = 20 * MICROSECOND;
-	else if ( preset == TitleSpec::PRESETSUBTITLES )
-		length = 60 * MICROSECOND;
-	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLTitle" );
-	if ( f.isNull() )
-		return;
-	((GLTitle*)f.data())->applyPreset( preset );
-	f->setPosition( 0 );
-	f->setPositionOffset( 0 );
-	f->setLength( length );
-	QList< QSharedPointer<GLFilter> > filters;
-	filters << f.staticCast<GLFilter>();
-	demoName = ((GLTitle*)f.data())->titleText();
-	demoMessage = tr("Title: %1").arg( demoName );
-	startDemo( blank, filters, QList<PreviewSound>(), length, false );
-}
-
-
-
 QList< QSharedPointer<GLFilter> > TopWindow::presetFilters( int row, double position, double length )
 {
 	return sourcePage->presetAt( row ).createFilters( position, length );
@@ -1640,12 +1610,13 @@ void TopWindow::switchMonitor()
 
 
 
-Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title, int *preset )
+Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int *preset )
 {
-	title = -1;
 	if ( preset )
 		*preset = -1;
-	if ( mime == MIMETYPESOURCE && filename == "PRESET" ) {
+	if ( mime != MIMETYPESOURCE )
+		return NULL;
+	if ( filename == "PRESET" ) {
 		// a preset is a blank clip, the length it was made for, with its effects
 		Source *source = sourcePage->getBlankSource();
 		Preset p = sourcePage->presetAt( index );
@@ -1656,26 +1627,12 @@ Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, dou
 		len = p.length * MICROSECOND;
 		return source;
 	}
-	if ( mime == MIMETYPESOURCE ) {
-		Source *source;
-		if ( filename == "TITLE" ) {
-			source = sourcePage->getBlankSource();
-			title = index;
-		}
-		else
-			source = sourcePage->getSource( index, filename );
-		if ( !source )
-			return NULL;
-		start = source->getTrimStart();
-		len = source->getTrimLength();
-		// some titles need more time than a still image
-		if ( title == TitleSpec::PRESETCREDITS )
-			len = 20 * MICROSECOND;
-		else if ( title == TitleSpec::PRESETSUBTITLES )
-			len = 60 * MICROSECOND;
-		return source;
-	}
-	return NULL;
+	Source *source = sourcePage->getSource( index, filename );
+	if ( !source )
+		return NULL;
+	start = source->getTrimStart();
+	len = source->getTrimLength();
+	return source;
 }
 
 

@@ -22,33 +22,14 @@ using namespace TextDraw;
 
 
 TitleSpec::TitleSpec()
-	: style( CREDITS ),
-	family( "Sans Serif" ),
+	: family( "Sans Serif" ),
 	textColor( 255, 255, 255 ),
-	accentColor( 255, 176, 0 ),
+	accentColor( 255, 196, 70 ),
 	size( 100 ),
 	xOffset( 0 ),
 	yOffset( 0 ),
 	credits( QCoreApplication::translate( "TitleSpec", "# Cast\nThe journalist : First Last\nThe witness : First Last\n\n# Crew\nDirector : First Last\nCamera : First Last\nEditing : First Last\n\nThanks for watching" ) )
 {
-}
-
-
-
-TitleSpec TitleSpec::preset( int number )
-{
-	TitleSpec s;
-	switch ( number ) {
-		case PRESETSUBTITLES:
-			s.style = SUBTITLES;
-			// background of the text
-			s.accentColor = QColor( 0, 0, 0, 150 );
-			break;
-		default:
-			s.style = CREDITS;
-			s.accentColor = QColor( 255, 196, 70 );
-	}
-	return s;
 }
 
 
@@ -349,7 +330,11 @@ CreditsRoll* drawCredits( const TitleSpec &spec, int width, int height, double s
 
 
 // centered at the bottom, long lines are broken
-QImage renderSubtitle( const TitleSpec &spec, int width, int height, double sar, QRect &area, QRectF &layout )
+}
+
+
+
+QImage TitleRenderer::renderSubtitle( const TitleSpec &spec, int width, int height, double sar, QRect &area, QRectF &layout )
 {
 	double w = width * sar, h = height;
 	double u = h / 1080.0 * qMax( 1.0, spec.size ) / 100.0;
@@ -401,8 +386,6 @@ QImage renderSubtitle( const TitleSpec &spec, int width, int height, double sar,
 	}
 	p.end();
 	return image;
-}
-
 }
 
 
@@ -496,7 +479,7 @@ double TitleRenderer::creditsTop( const TitleSpec &spec, const CreditsRoll &roll
 
 
 
-QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, double sar,
+QImage TitleRenderer::renderCredits( const TitleSpec &spec, int width, int height, double sar,
 	double time, double length, QRect &area, QRectF &layout )
 {
 	area = QRect();
@@ -505,18 +488,11 @@ QImage TitleRenderer::render( const TitleSpec &spec, int width, int height, doub
 		return QImage();
 	if ( sar <= 0 )
 		sar = 1;
-
-	if ( spec.style == TitleSpec::CREDITS ) {
-		// only used for still pictures, the effect moves the whole roll
-		QSharedPointer<const CreditsRoll> roll = credits( spec, width, height, sar );
-		if ( !roll )
-			return QImage();
-		int top = qRound( creditsTop( spec, *roll, height, time, length ) );
-		layout = QRectF( roll->left, 0, roll->width, height );
-		area = layout.toAlignedRect();
-		return roll->draw( -top, height );
-	}
-	if ( spec.style == TitleSpec::SUBTITLES )
-		return renderSubtitle( spec, width, height, sar, area, layout );
-	return QImage();
+	QSharedPointer<const CreditsRoll> roll = credits( spec, width, height, sar );
+	if ( !roll )
+		return QImage();
+	int top = qRound( creditsTop( spec, *roll, height, time, length ) );
+	layout = QRectF( roll->left, 0, roll->width, height );
+	area = layout.toAlignedRect();
+	return roll->draw( -top, height );
 }

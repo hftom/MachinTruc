@@ -210,7 +210,8 @@
     <file>icons/fx/GLText.png</file>
     <file>icons/fx/GLShape.png</file>
     <file>icons/fx/GLOverlayText.png</file>
-    <file>icons/fx/GLTitle.png</file>
+    <file>icons/fx/GLCredits.png</file>
+    <file>icons/fx/GLSubtitles.png</file>
     <file>icons/fx/GLVideoText.png</file>
     <file>icons/fx/GLVignette.png</file>
     <file>icons/fx/GLOldFilm.png</file>
@@ -256,9 +257,11 @@
     <file alias="name_in_boxes.mtpreset">presets/name_in_boxes.mtpreset</file>
     <file alias="name_label.mtpreset">presets/name_label.mtpreset</file>
     <file alias="name_with_bar.mtpreset">presets/name_with_bar.mtpreset</file>
+    <file alias="rolling_credits.mtpreset">presets/rolling_credits.mtpreset</file>
     <file alias="round_badge.mtpreset">presets/round_badge.mtpreset</file>
     <file alias="scrolling_ticker.mtpreset">presets/scrolling_ticker.mtpreset</file>
     <file alias="speech_bubble.mtpreset">presets/speech_bubble.mtpreset</file>
+    <file alias="subtitles.mtpreset">presets/subtitles.mtpreset</file>
     <file alias="typewriter.mtpreset">presets/typewriter.mtpreset</file>
     <file alias="underlined_name.mtpreset">presets/underlined_name.mtpreset</file>
   </qresource>

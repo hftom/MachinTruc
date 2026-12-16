@@ -206,9 +206,8 @@ signals:
 	void sourceActivated();
 	// the source already selected has been clicked
 	void activeSourceClicked();
-	// a pattern, or a ready made title by its preset, is chosen to be seen
+	// a pattern is chosen to be seen
 	void patternPreviewed( Source *source );
-	void titlePreviewed( int preset );
 	// a preset is chosen to be seen, by its row
 	void presetPreviewed( int row );
 	void inOutPointsCleared();
@@ -234,7 +233,6 @@ private:
 	void updateCount();
 	SourceListWidget* currentList();
 	void setupList( SourceListWidget *list );
-	void populateTitles();
 
 	enum { ALLPRESETS = -1, MYPRESETS = 100 };
 	SourceListWidget *presetsListWidget;

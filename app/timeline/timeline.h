@@ -81,7 +81,6 @@ public:
 	void effectMoved( QPointF clipMouseStart );
 	void effectCanResize( int way, QPointF mouse, double clipStartPos, double clipStartLen, QPointF clipStartMouse, bool unsnap );
 	void effectResized( int way );
-	void addTitle( Clip *clip, int style );
 	// the effects of a preset of the list on a blank clip
 	void addPreset( Clip *clip, int row );
 	// the pictures of the clips of a source which has changed

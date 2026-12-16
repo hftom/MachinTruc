@@ -198,6 +198,22 @@ QSharedPointer<Filter> XMLizer::readFilter( QDomElement &element, bool audio, bo
 		return filter;
 	}
 	
+	// the value a parameter had in the file
+	auto saved = [&]( const char *id ) {
+		for ( int i = 0; i < nodes.count(); ++i ) {
+			QDomElement e = nodes.at( i ).toElement();
+			if ( e.tagName() == "Parameter" && e.attribute( "name" ) == id )
+				return e.attribute( "value" );
+		}
+		return QString();
+	};
+	// The title effect, which is gone: the credits and the subtitles are effects of their own, and the other styles are texts.
+	int oldStyle = -1;
+	if ( !audio && !transition && name == "GLTitle" ) {
+		oldStyle = saved( "style" ).toInt();
+		name = oldStyle == 4 ? "GLCredits" : ( oldStyle == 5 ? "GLSubtitles" : "GLOverlayText" );
+	}
+
 	FilterCollection *fc = FilterCollection::getGlobalInstance();
 	if ( transition ) {
 		if ( audio ) {
@@ -311,6 +327,36 @@ QSharedPointer<Filter> XMLizer::readFilter( QDomElement &element, bool audio, bo
 	
 	if ( filter->getIdentifier() == "GLText" )
 		filter = GLOverlayText::fromLegacyText( filter.data() );
+
+	// the settings of a text which an animated title had
+	if ( oldStyle >= 0 && filter->getIdentifier() == "GLOverlayText" ) {
+		auto setValue = [&]( const char *id, const QVariant &value ) {
+			foreach ( Parameter *p, filter->getParameters() ) {
+				if ( p->id == id )
+					p->value = value;
+			}
+		};
+		QString words = saved( "title" ), second = saved( "subtitle" );
+		if ( !second.isEmpty() && oldStyle != 6 && oldStyle != 7 )
+			words += "\n" + second;
+		setValue( "text", words );
+		// the old size was a percentage of a usual one
+		setValue( "size", oldStyle == 3 ? 12.0 : 6.0 );
+		if ( oldStyle == 6 ) {
+			setValue( "motion", 1 );
+			setValue( "scrollSpeed", saved( "tickerSpeed" ).isEmpty() ? 100.0 : number( saved( "tickerSpeed" ), 100.0 ) );
+			setValue( "scrollRepeat", saved( "tickerRepeat" ) != "0" );
+		}
+		else if ( oldStyle == 7 ) {
+			setValue( "content", 1 );
+			setValue( "countFrom", number( saved( "counterFrom" ), 0.0 ) );
+			setValue( "countTo", number( saved( "counterTo" ), 1000.0 ) );
+			setValue( "decimals", saved( "counterDecimals" ).toInt() );
+			setValue( "countDuration", number( saved( "counterDuration" ), 2.0 ) );
+		}
+		// the animations of the old styles are not the ones of the objects
+		setValue( "animation", OverlayAnimation::FADE );
+	}
 
 	if ( filter->getIdentifier() == "GLCustom" ) {
 		// restore the shader that has been overwritten

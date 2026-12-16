@@ -19,7 +19,6 @@
 #include "gui/projectclipspage.h"
 #include "gui/profiledialog.h"
 #include "gui/filtersdialog.h"
-#include "vfx/titlerenderer.h"
 #include "gui/presets.h"
 
 
@@ -43,11 +42,9 @@ ProjectSourcesPage::ProjectSourcesPage( Sampler *samp )
 	//patternsListWidget->setViewMode(QListView::IconMode);
 	patternsListWidget->setType("GLSL");
 	
-	//titlesListWidget->setViewMode(QListView::IconMode);
-	titlesListWidget->setType("TITLE");
 	buildPresets();
 	// like a media: choosing a pattern or a title shows it in the player
-	foreach ( SourceListWidget *list, QList<SourceListWidget*>() << patternsListWidget << titlesListWidget << presetsListWidget ) {
+	foreach ( SourceListWidget *list, QList<SourceListWidget*>() << patternsListWidget << presetsListWidget ) {
 		// the keys move the current item; with the mouse, the press does it all, once,
 		// even on the item already current
 		connect( list, &QListWidget::currentItemChanged, this, [this]( QListWidgetItem *item ){
@@ -301,7 +298,6 @@ void ProjectSourcesPage::populateBuiltins()
 	}
 	
 
-	populateTitles();
 	populatePresets();
 }
 
@@ -309,7 +305,7 @@ void ProjectSourcesPage::populateBuiltins()
 
 QList<SourceListWidget*> ProjectSourcesPage::allLists()
 {
-	return QList<SourceListWidget*>() << sourceListWidget << patternsListWidget << titlesListWidget << presetsListWidget;
+	return QList<SourceListWidget*>() << sourceListWidget << patternsListWidget << presetsListWidget;
 }
 
 
@@ -380,39 +376,6 @@ void ProjectSourcesPage::presetItemMenu( const QPoint &pos )
 	remove->setEnabled( preset.user );
 	if ( menu.exec( QCursor::pos() ) == remove && Preset::remove( preset ) )
 		populatePresets();
-}
-
-
-
-// one item per ready made title: the ones which are not made of shapes and texts
-void ProjectSourcesPage::populateTitles()
-{
-	QStringList names;
-	names << tr("Rolling credits") << tr("Subtitles (.srt)");
-	// a dragged title is identified by its row: it must stay the number of the preset
-	titlesListWidget->setSortingEnabled( false );
-	titlesListWidget->clear();
-	for ( int preset = 0; preset < TitleSpec::PRESETCOUNT; ++preset ) {
-		// the title as it looks once shown, over a dark background
-		QRect area;
-		QRectF layout;
-		TitleSpec spec = TitleSpec::preset( preset );
-		spec.caption = tr("Subtitle of the video");
-		// the credits are shown halfway through their scroll
-		QImage title = TitleRenderer::render( spec, 640, 360, 1.0, 2.5, 5.0, area, layout );
-		QImage icon( 640, 360, QImage::Format_RGB32 );
-		icon.fill( QColor( 55, 60, 70 ) );
-		QPainter p( &icon );
-		p.drawImage( area.topLeft(), title );
-		p.end();
-		// the subtitles are small in a whole frame: zoom on them
-		if ( spec.style == TitleSpec::SUBTITLES )
-			icon = icon.copy( 160, 180, 320, 180 );
-		QListWidgetItem *it = new QListWidgetItem( QPixmap::fromImage( icon.scaled( ICONSIZEWIDTH * 2, ICONSIZEHEIGHT * 2,
-			Qt::IgnoreAspectRatio, Qt::SmoothTransformation ) ), names[preset] );
-		titlesListWidget->addItem( it );
-	}
-	applyFilter();
 }
 
 
@@ -592,8 +555,6 @@ void ProjectSourcesPage::previewItem( QListWidgetItem *item )
 		emit patternPreviewed( ((SourceListItem*)item)->getSource() );
 	else if ( item->listWidget() == presetsListWidget )
 		emit presetPreviewed( presetsListWidget->row( item ) );
-	else
-		emit titlePreviewed( titlesListWidget->row( item ) );
 }
 
 

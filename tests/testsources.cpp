@@ -20,7 +20,6 @@
 #include "gui/focusguard.h"
 #include "gui/profiledialog.h"
 #include "gui/projectclipspage.h"
-#include "vfx/titlerenderer.h"
 #include "gui/presets.h"
 #include "videoout/videowidget.h"
 
@@ -94,8 +93,7 @@ void TestSources::inAndOutPoints()
 
 	// only that part goes to the timeline
 	double start, length;
-	int title;
-	QCOMPARE( w->getDroppedCut( 0, MIMETYPESOURCE, source->getFileName(), start, length, title ), source );
+	QCOMPARE( w->getDroppedCut( 0, MIMETYPESOURCE, source->getFileName(), start, length ), source );
 	QCOMPARE( start, source->getProfile().getStreamStartTime() + 50 * frame );
 	QCOMPARE( length, 100 * frame );
 
@@ -581,19 +579,28 @@ void TestSources::clickTheSourceToSeeItAgain()
 
 
 
-// choosing a pattern or a title shows it in the player, as a media is
-void TestSources::patternsAndTitlesAreShownInThePlayer()
+// choosing a pattern or a preset shows it in the player, as a media is
+void TestSources::patternsAndPresetsAreShownInThePlayer()
 {
 	TopWindow *w = get();
 	QListWidget *patterns = w->sourcePage->findChild<QListWidget*>( "patternsListWidget" );
-	QListWidget *titles = w->sourcePage->findChild<QListWidget*>( "titlesListWidget" );
+	QListWidget *titles = w->sourcePage->findChild<QListWidget*>( "presetsListWidget" );
+	auto rowOf = [&]( const QString &name ) {
+		for ( int i = 0; i < titles->count(); ++i ) {
+			if ( titles->item( i )->text() == name )
+				return i;
+		}
+		return -1;
+	};
+	const int CREDITS = rowOf( "Rolling credits" ), SUBTITLES = rowOf( "Subtitles" );
+	QVERIFY( CREDITS >= 0 && SUBTITLES >= 0 );
 	if ( !w->sourcePage->getBlankSource() ) {
 		QPixmap pixmap( 40, 30 );
 		pixmap.fill( Qt::gray );
 		w->sourcePage->addBuiltin( "GLSL_Blank", pixmap );
 	}
 	QVERIFY( patterns->count() > 0 );
-	QCOMPARE( titles->count(), (int)TitleSpec::PRESETCOUNT );
+	QCOMPARE( titles->count(), Preset::shipped().count() );
 	Source *media = addSource( "media", 12 );
 	selectSource( media );
 	QVERIFY( !w->demo );
@@ -610,11 +617,12 @@ void TestSources::patternsAndTitlesAreShownInThePlayer()
 	// a pattern does not begin at its first moment, where many are still empty
 	QVERIFY( w->sampler->previewPatternTime() >= 5 * SECONDS );
 
-	titles->setCurrentRow( TitleSpec::PRESETCREDITS );
+	titles->setCurrentRow( CREDITS );
 	QVERIFY( w->demo );
 	shown = w->sampler->preview->tracks.at( 0 )->clipAt( 0 );
 	QCOMPARE( shown->getSource(), w->sourcePage->getBlankSource() );
 	QCOMPARE( shown->videoFilters.count(), 1 );
+	QCOMPARE( shown->videoFilters.at( 0 )->getIdentifier(), QString( "GLCredits" ) );
 	QCOMPARE( shown->length(), 20 * SECONDS );
 	QCOMPARE( w->sampler->previewPatternTime(), 0.0 );
 	QCOMPARE( w->demoLength, 20 * SECONDS );
@@ -626,25 +634,25 @@ void TestSources::patternsAndTitlesAreShownInThePlayer()
 	QVERIFY( !w->demo );
 	// pressing a title shows it, the one already current as the others
 	w->switchButton->setChecked( true );
-	titles->itemPressed( titles->item( TitleSpec::PRESETSUBTITLES ) );
+	titles->itemPressed( titles->item( SUBTITLES ) );
 	QVERIFY( w->demo );
 	QVERIFY( !w->switchButton->isChecked() );
 	w->switchButton->setChecked( true );
 	QVERIFY( !w->demo );
-	titles->itemPressed( titles->item( TitleSpec::PRESETSUBTITLES ) );
+	titles->itemPressed( titles->item( SUBTITLES ) );
 	QVERIFY( w->demo );
 	QVERIFY( !w->switchButton->isChecked() );
 
 	// a click starts it once, whether the item is already current or not (the
 	// press moves the current item, and the release must not start it again)
-	QSignalSpy started( w->sourcePage, SIGNAL(titlePreviewed(int)) );
+	QSignalSpy started( w->sourcePage, SIGNAL(presetPreviewed(int)) );
 	titles->setCurrentRow( -1 );
 	started.clear();
 	QWidget *viewport = titles->viewport();
-	QRect where = titles->visualItemRect( titles->item( TitleSpec::PRESETCREDITS ) );
+	QRect where = titles->visualItemRect( titles->item( CREDITS ) );
 	QTest::mouseClick( viewport, Qt::LeftButton, Qt::NoModifier, where.center() );
 	QCOMPARE( started.count(), 1 );
-	QCOMPARE( started.last().at( 0 ).toInt(), (int)TitleSpec::PRESETCREDITS );
+	QCOMPARE( started.last().at( 0 ).toInt(), (int)CREDITS );
 	QTest::mouseClick( viewport, Qt::LeftButton, Qt::NoModifier, where.center() );
 	QCOMPARE( started.count(), 2 );
 }
@@ -751,12 +759,12 @@ void TestSources::titleOnlyProject()
 	TopWindow *w = get();
 	w->sourcePage->addBuiltin( "GLSL_Blank", QPixmap() );
 	double start, length;
-	int title;
-	Source *blank = w->getDroppedCut( 0, MIMETYPESOURCE, "TITLE", start, length, title );
+	int preset;
+	Source *blank = w->getDroppedCut( 0, MIMETYPESOURCE, "PRESET", start, length, &preset );
 	QVERIFY( blank );
 	Scene *scene = w->sampler->getCurrentScene();
 	Clip *clip = scene->createClip( blank, 0, start, length );
-	w->timeline->addTitle( clip, title );
+	w->timeline->addPreset( clip, preset );
 	scene->addClip( clip, 0 );
 	QVERIFY( w->isProjectModified() );
 	QString file = QDir::currentPath() + "/title.mct";
@@ -832,11 +840,10 @@ void TestSources::presetsAreInTheListAndMakeClips()
 
 	// dropped: a blank clip of that length, with the effects over all of it
 	double start, length;
-	int title, preset;
-	Source *blank = w->getDroppedCut( row, MIMETYPESOURCE, "PRESET", start, length, title, &preset );
+	int preset;
+	Source *blank = w->getDroppedCut( row, MIMETYPESOURCE, "PRESET", start, length, &preset );
 	QCOMPARE( blank, w->sourcePage->getBlankSource() );
 	QCOMPARE( preset, row );
-	QCOMPARE( title, -1 );
 	QCOMPARE( length, shipped[row].length * SECONDS );
 	Scene *scene = w->sampler->getCurrentScene();
 	Clip *clip = scene->createClip( blank, 8 * SECONDS, start, length );
@@ -849,7 +856,7 @@ void TestSources::presetsAreInTheListAndMakeClips()
 	QCOMPARE( clip->videoFilters.at( 0 )->getIdentifier(), QString( "GLShape" ) );
 	QCOMPARE( clip->videoFilters.at( 2 )->getIdentifier(), QString( "GLOverlayText" ) );
 	// not a preset of the list
-	QVERIFY( !w->getDroppedCut( 999, MIMETYPESOURCE, "PRESET", start, length, title, &preset ) );
+	QVERIFY( !w->getDroppedCut( 999, MIMETYPESOURCE, "PRESET", start, length, &preset ) );
 	QCOMPARE( preset, -1 );
 
 	// the same through the drag of the timeline

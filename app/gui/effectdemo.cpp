@@ -186,7 +186,7 @@ QList< QSharedPointer<GLFilter> > noDemoFilters( const QString &message )
 QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 {
 	// a still picture shows nothing of them, or they need something else than it
-	if ( id == "GLStabilize" || id == "GLCustom" || id == "GLChromaKey" )
+	if ( id == "GLStabilize" || id == "GLCustom" || id == "GLChromaKey" || id == "GLSubtitles" )
 		return QList< QSharedPointer<GLFilter> >();
 
 	QList< QSharedPointer<GLFilter> > list;
@@ -265,7 +265,7 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 		list << make( id, v, 0, 2.5 * MICROSECOND );
 	else if ( id == "GLFadeOut" )
 		list << make( id, v, DEMOLENGTH - 2.5 * MICROSECOND, 2.5 * MICROSECOND );
-	else if ( id == "GLTitle" || id == "GLPanZoom" || id == "GLShape" || id == "GLOverlayText" )
+	else if ( id == "GLCredits" || id == "GLPanZoom" || id == "GLShape" || id == "GLOverlayText" )
 		list << make( id, v, 0, DEMOLENGTH );
 	else if ( id == "GLDropShadow" ) {
 		Values shadow;

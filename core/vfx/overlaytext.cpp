@@ -6,7 +6,7 @@
 
 #include "engine/util.h"
 #include "vfx/glshape.h"
-#include "vfx/gltitle.h"
+#include "vfx/titleeffect.h"
 #include "vfx/textdraw.h"
 
 #include "vfx/overlaytext.h"

@@ -1,5 +1,5 @@
-#ifndef GLTITLE_H
-#define GLTITLE_H
+#ifndef TITLEEFFECT_H
+#define TITLEEFFECT_H
 
 #include <movit/effect.h>
 #include <movit/effect_util.h>
@@ -46,28 +46,4 @@ private:
 
 
 
-// The titles which are not made of shapes and texts: the rolling credits, and the subtitles of a file.
-class GLTitle : public GLFilter
-{
-	Q_OBJECT
-public:
-	GLTitle( QString id, QString name );
-
-	// set the parameters of a ready made title
-	void applyPreset( int number );
-	// the text of the title, for the timeline
-	QString titleText();
-
-	bool process( const QList<Effect*> &el, double pts, Frame *src, Profile *p );
-	virtual void ovdUpdate( QString type, QVariant val );
-
-	QList<Effect*> getMovitEffects();
-
-private:
-	Parameter *style, *font, *size, *textColor, *accentColor;
-	Parameter *xOffset, *yOffset, *opacity;
-	Parameter *credits, *srtFile, *srtDelay;
-	QVariant ovdOffset;
-};
-
-#endif //GLTITLE_H
+#endif //TITLEEFFECT_H

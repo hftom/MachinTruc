@@ -2373,21 +2373,6 @@ void Timeline::filterReordered( Clip *c, bool video, int index, int newIndex )
 
 
 
-// a ready made title is a blank clip with the title effect
-void Timeline::addTitle( Clip *clip, int style )
-{
-	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLTitle" );
-	if ( f.isNull() )
-		return;
-	((GLTitle*)f.data())->applyPreset( style );
-	f->setPosition( clip->position() );
-	f->setPositionOffset( 0 );
-	f->setLength( clip->length() );
-	clip->videoFilters.append( f.staticCast<GLFilter>() );
-}
-
-
-
 void Timeline::addPreset( Clip *clip, int row )
 {
 	foreach ( QSharedPointer<GLFilter> f, topParent->presetFilters( row, clip->position(), clip->length() ) )
@@ -2456,8 +2441,8 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 		if ( ok ) {
 			double start, len;
 			QString filename = t.remove( 0, i ).trimmed();
-			int title, preset;
-			Source* source = topParent->getDroppedCut( index, mimeData->formats().at( 0 ), filename, start, len, title, &preset );
+			int preset;
+			Source* source = topParent->getDroppedCut( index, mimeData->formats().at( 0 ), filename, start, len, &preset );
 			if ( source ) {
 				if ( !droppedCut.clip ) {
 					double newPos = event->scenePos().x() * currentZoom;
@@ -2465,9 +2450,7 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 						newPos = 0;
 					
 					droppedCut.clip = scene->createClip( source, newPos, start, len );
-					if ( title >= 0 )
-						addTitle( droppedCut.clip, title );
-					else if ( preset >= 0 )
+					if ( preset >= 0 )
 						addPreset( droppedCut.clip, preset );
 					droppedCut.clipItem = new ClipViewItem( droppedCut.clip, currentZoom );
 					droppedCut.enterPos = event->scenePos().x() - ( droppedCut.clipItem->getPosition() / currentZoom );
@@ -2634,8 +2617,7 @@ bool Timeline::startGroupDrag( const QString &rows, const QString &mime, const Q
 {
 	foreach ( const QString &row, rows.split( ',' ) ) {
 		double start, len;
-		int title;
-		Source *source = topParent->getDroppedCut( row.toInt(), mime, filename, start, len, title );
+		Source *source = topParent->getDroppedCut( row.toInt(), mime, filename, start, len );
 		if ( !source )
 			continue;
 		DroppedCut cut;

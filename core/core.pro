@@ -89,7 +89,9 @@ SOURCES = \
 	vfx/gldefish.cpp \
 	vfx/glnoise.cpp \
 	vfx/gltext.cpp \
-	vfx/gltitle.cpp \
+	vfx/titleeffect.cpp \
+	vfx/glcredits.cpp \
+	vfx/glsubtitles.cpp \
 	vfx/glshape.cpp \
 	vfx/overlaytext.cpp \
 	vfx/titlerenderer.cpp \
@@ -231,7 +233,9 @@ HEADERS = \
 	vfx/gldefish.h \
 	vfx/glnoise.h \
 	vfx/gltext.h \
-	vfx/gltitle.h \
+	vfx/titleeffect.h \
+	vfx/glcredits.h \
+	vfx/glsubtitles.h \
 	vfx/glshape.h \
 	vfx/overlaytext.h \
 	vfx/overlayanim.h \

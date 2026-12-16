@@ -127,39 +127,6 @@
        </item>
       </layout>
      </widget>
-     <widget class="QWidget" name="titlesTab">
-      <attribute name="icon">
-       <iconset resource="../resources_unix.qrc">
-        <normaloff>:/toolbar/icons/text.png</normaloff>:/toolbar/icons/text.png</iconset>
-      </attribute>
-      <attribute name="title">
-       <string>Titles</string>
-      </attribute>
-      <layout class="QGridLayout" name="gridLayout_4">
-       <item row="0" column="0">
-        <widget class="SourceListWidget" name="titlesListWidget">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="focusPolicy">
-          <enum>Qt::NoFocus</enum>
-         </property>
-         <property name="horizontalScrollBarPolicy">
-          <enum>Qt::ScrollBarAlwaysOff</enum>
-         </property>
-         <property name="textElideMode">
-          <enum>Qt::ElideRight</enum>
-         </property>
-         <property name="sortingEnabled">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </widget>
     </widget>
    </item>
   </layout>

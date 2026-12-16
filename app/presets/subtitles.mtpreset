@@ -1,0 +1,17 @@
+<Preset length="60.00" name="Subtitles" version="1" category="titles">
+ <VideoFilter>
+  <Name>GLSubtitles</Name>
+  <PosInTrack>0.00000000000000000e+00</PosInTrack>
+  <Length>0.00000000000000000e+00</Length>
+  <SnapMode>0</SnapMode>
+  <Parameter value="" name="srtFile" type="srt"/>
+  <Parameter value="0.00000000000000000e+00" name="srtDelay" type="double"/>
+  <Parameter value="Sans Serif" name="font" type="font"/>
+  <Parameter value="1.00000000000000000e+02" name="size" type="double"/>
+  <Parameter value="#ffffff.255" name="textColor" type="rgba"/>
+  <Parameter value="#000000.150" name="accentColor" type="rgba"/>
+  <Parameter value="0.00000000000000000e+00" name="xOffset" type="inputdouble"/>
+  <Parameter value="0.00000000000000000e+00" name="yOffset" type="inputdouble"/>
+  <Parameter value="1.00000000000000000e+00" name="opacity" type="double"/>
+ </VideoFilter>
+</Preset>

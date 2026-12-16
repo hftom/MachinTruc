@@ -64,6 +64,8 @@ private slots:
 	void overlayTextBubbleAndTimecode();
 	void legacyTextBecomesTheNewOne();
 	void projectsWithTheOldTextAreRead();
+	void projectsWithTheOldTitleEffectAreRead();
+	void creditsAndSubtitlesAreEffectsOfTheirOwn();
 	void overlayTextHandles();
 	void overlayTextKeepsItsSettingsInTheProject();
 	void cleanupTestCase();

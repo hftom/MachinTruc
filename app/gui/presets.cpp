@@ -106,7 +106,8 @@ QImage Preset::thumbnail( int width, int height ) const
 	{
 		QPainter painter( &frame );
 		painter.setRenderHint( QPainter::SmoothPixmapTransform );
-		double moment = qMin( length / 2.0, 3.0 ) * MICROSECOND;
+		// halfway, but not too late: the credits are well in by then
+		double moment = qMin( length / 2.0, 8.0 ) * MICROSECOND;
 		foreach ( QSharedPointer<GLFilter> f, createFilters( 0, length * MICROSECOND ) ) {
 			QRect where;
 			if ( f->paintPreview( painter, moment, W, H, where ) )

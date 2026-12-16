@@ -11,21 +11,14 @@
 
 
 
-// What a title shows. Distances are given for a 1080 lines image. The other titles (names, banners, tickers, counters...) are
-// stacks of the Shape and Text effects, saved as presets.
+// What the rolling credits and the subtitles show. Distances are given for a 1080 lines image.
 class TitleSpec
 {
 public:
-	enum Style{ CREDITS, SUBTITLES, STYLECOUNT };
-	// ready made titles, in the order of the titles tab
-	enum Preset{ PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
-
 	TitleSpec();
-	// the settings of a ready made title
-	static TitleSpec preset( int number );
 
-	int style;
 	QString family;
+	// the accent color is the one of the headings of the credits, and the background of the subtitles
 	QColor textColor, accentColor;
 	double size;                  // percent
 	double xOffset, yOffset;      // percent of the image
@@ -62,11 +55,12 @@ struct CreditsRoll {
 class TitleRenderer
 {
 public:
-	// Returns the image to put over the frame, premultiplied, at "area".
-	// "layout" is the room taken by the title once fully shown.
-	// time and length are in seconds, sar is the pixel aspect ratio.
-	static QImage render( const TitleSpec &spec, int width, int height, double sar,
+	// The credits at a time, as a still picture (the effect moves the whole roll): the image to put over the frame, premultiplied, at
+	// "area". "layout" is the room taken by the credits. time and length are in seconds, sar is the pixel aspect ratio.
+	static QImage renderCredits( const TitleSpec &spec, int width, int height, double sar,
 		double time, double length, QRect &area, QRectF &layout );
+	// The caption, centered at the bottom, long lines being broken, on its background.
+	static QImage renderSubtitle( const TitleSpec &spec, int width, int height, double sar, QRect &area, QRectF &layout );
 
 	// null if there is nothing to show. The last ones are kept.
 	static QSharedPointer<const CreditsRoll> credits( const TitleSpec &spec, int width, int height, double sar );

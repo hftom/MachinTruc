@@ -1,0 +1,16 @@
+<Preset length="20.00" name="Rolling credits" version="1" category="titles">
+ <VideoFilter>
+  <Name>GLCredits</Name>
+  <PosInTrack>0.00000000000000000e+00</PosInTrack>
+  <Length>0.00000000000000000e+00</Length>
+  <SnapMode>0</SnapMode>
+  <Parameter value="# Cast¶The journalist : First Last¶The witness : First Last¶¶# Crew¶Director : First Last¶Camera : First Last¶Editing : First Last¶¶Thanks for watching" name="credits" type="block"/>
+  <Parameter value="Sans Serif" name="font" type="font"/>
+  <Parameter value="1.00000000000000000e+02" name="size" type="double"/>
+  <Parameter value="#ffffff.255" name="textColor" type="rgba"/>
+  <Parameter value="#ffc446.255" name="accentColor" type="rgba"/>
+  <Parameter value="0.00000000000000000e+00" name="xOffset" type="inputdouble"/>
+  <Parameter value="0.00000000000000000e+00" name="yOffset" type="inputdouble"/>
+  <Parameter value="1.00000000000000000e+00" name="opacity" type="double"/>
+ </VideoFilter>
+</Preset>

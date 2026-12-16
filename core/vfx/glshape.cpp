@@ -8,7 +8,7 @@
 #include <QPolygonF>
 
 #include "engine/util.h"
-#include "vfx/gltitle.h"
+#include "vfx/titleeffect.h"
 #include "vfx/overlayanim.h"
 
 #include "vfx/glshape.h"
