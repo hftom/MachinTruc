@@ -31,6 +31,7 @@ private slots:
 	void clickOutsideTheSearchFieldEndsTheTyping();
 	void monitorSwitchShowsWhatIsShown();
 	void playerShowsTheTimelineAfterDropAndClick();
+	void projectSettingsWaitForTheEndOfTheDrag();
 };
 
 DECLARE_TEST(TestSources)

@@ -252,6 +252,7 @@ private slots:
 	void updateMonitorMode();
 	void switchMonitor();
 	void showTimelineInPlayer();
+	void projectSettingsAfterDrop();
 	// the previewed source, put at the playhead
 	void placeSource( bool overwrite, bool allTracks );
 	void dragFromPreview();

@@ -1024,7 +1024,19 @@ QList<Source*> TopWindow::getBuiltinSources()
 void TopWindow::clipAddedToTimeline( Profile prof )
 {
 	tempProfile = prof;
-	QTimer::singleShot( 1, this, SLOT(projectSettings()) );
+	QTimer::singleShot( 1, this, SLOT(projectSettingsAfterDrop()) );
+}
+
+
+
+// the drop which brings the first clip is not over until the drag has returned
+void TopWindow::projectSettingsAfterDrop()
+{
+	if ( AppDrag::running() ) {
+		QTimer::singleShot( 20, this, SLOT(projectSettingsAfterDrop()) );
+		return;
+	}
+	projectSettings();
 }
 
 

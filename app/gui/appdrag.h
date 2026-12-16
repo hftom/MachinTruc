@@ -24,6 +24,10 @@ public:
 	// which starts the drag. The action made: Qt::CopyAction, or Qt::IgnoreAction if nothing took it.
 	static Qt::DropAction exec( QWidget *source, QMimeData *data, const QPixmap &pixmap = QPixmap() );
 
+	// whether a drag is running: what is done by its drop must not open a dialog before it ends,
+	// the drag holding the mouse and keeping the clicks for itself
+	static bool running() { return runningCount > 0; }
+
 	// the steps of the drag, with positions on the screen
 	void move( const QPoint &global );
 	// the same when the widget under the pointer is known
@@ -35,6 +39,7 @@ public:
 	bool accepted() const { return target && ok; }
 
 private:
+	static int runningCount;
 	Qt::DropAction finish( const QPoint &global );
 	void leave();
 

@@ -13,6 +13,10 @@
 
 
 
+int AppDrag::runningCount = 0;
+
+
+
 AppDrag::AppDrag( QMimeData *data, const QPixmap &pixmap )
 	: mime( data ),
 	icon( NULL ),
@@ -189,6 +193,7 @@ private:
 Qt::DropAction AppDrag::exec( QWidget *source, QMimeData *data, const QPixmap &pixmap )
 {
 	AppDrag drag( data, pixmap );
+	++runningCount;
 	QEventLoop loop;
 	DragFilter filter( &drag, &loop );
 	QPointer<QWidget> guard( source );
@@ -199,5 +204,6 @@ Qt::DropAction AppDrag::exec( QWidget *source, QMimeData *data, const QPixmap &p
 	qApp->removeEventFilter( &filter );
 	if ( guard )
 		guard->releaseMouse();
+	--runningCount;
 	return filter.result;
 }

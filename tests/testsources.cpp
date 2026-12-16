@@ -1,5 +1,6 @@
 #include "testwindow.h"
 #include "gui/monitorswitch.h"
+#include "gui/appdrag.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -1070,4 +1071,34 @@ void TestSources::playerShowsTheTimelineAfterDropAndClick()
 	w->switchButton->setChecked( false );
 	QTest::mouseClick( w->timelineView->viewport(), Qt::MiddleButton, Qt::NoModifier, inView );
 	QVERIFY( !w->switchButton->isChecked() );
+}
+
+
+// the first clip dropped on an empty project asks for its settings, but only once the drag is over:
+// before, the drag holds the mouse and the dialog gets no click
+void TestSources::projectSettingsWaitForTheEndOfTheDrag()
+{
+	TopWindow *w = get();
+	// the dialog is closed by the harness, which notes it
+	QStringList whileDragging;
+
+	// the drop is made while the drag runs; it ends a little later
+	QTimer::singleShot( 0, [&](){ w->clipAddedToTimeline( Profile() ); } );
+	QTimer::singleShot( 150, [&](){
+		whileDragging = unexpectedWindows();
+		QKeyEvent escape( QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier );
+		QApplication::sendEvent( w, &escape );
+	} );
+	QVERIFY( !AppDrag::running() );
+	AppDrag::exec( w, new QMimeData );
+	QVERIFY( !AppDrag::running() );
+	QVERIFY( whileDragging.isEmpty() );
+
+	QStringList opened;
+	for ( int i = 0; i < 100 && opened.isEmpty(); ++i ) {
+		QTest::qWait( 20 );
+		opened = unexpectedWindows();
+	}
+	QCOMPARE( opened.count(), 1 );
+	QVERIFY( opened.first().contains( "ProjectProfileDialog" ) );
 }
