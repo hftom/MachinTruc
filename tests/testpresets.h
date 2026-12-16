@@ -11,6 +11,7 @@ private slots:
 	void writeShippedPresets();
 	void everyShippedPresetIsRead();
 	void shippedCreditsAreTranslated();
+	void shippedNamesAreTranslated();
 	void presetsKeepTheirEffects();
 	void thumbnailsShowTheEffects();
 	void userPresetsAreSavedReplacedAndDeleted();

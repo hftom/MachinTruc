@@ -40,7 +40,8 @@ QString Preset::displayName() const
 		QT_TRANSLATE_NOOP( "Preset", "Frame" ), QT_TRANSLATE_NOOP( "Preset", "Circle" ), QT_TRANSLATE_NOOP( "Preset", "Arrow" ),
 		QT_TRANSLATE_NOOP( "Preset", "Name with accent bar" ), QT_TRANSLATE_NOOP( "Preset", "Name in boxes" ), QT_TRANSLATE_NOOP( "Preset", "Underlined name" ),
 		QT_TRANSLATE_NOOP( "Preset", "Centered title" ), QT_TRANSLATE_NOOP( "Preset", "Decoding" ), QT_TRANSLATE_NOOP( "Preset", "Drawn outline" ),
-		QT_TRANSLATE_NOOP( "Preset", "Bouncing letters" ), QT_TRANSLATE_NOOP( "Preset", "Scrolling ticker" ), QT_TRANSLATE_NOOP( "Preset", "Counter" ) };
+		QT_TRANSLATE_NOOP( "Preset", "Bouncing letters" ), QT_TRANSLATE_NOOP( "Preset", "Scrolling ticker" ), QT_TRANSLATE_NOOP( "Preset", "Counter" ),
+		QT_TRANSLATE_NOOP( "Preset", "Rolling credits" ), QT_TRANSLATE_NOOP( "Preset", "Subtitles" ) };
 	Q_UNUSED( names );
 	return user ? name : QCoreApplication::translate( "Preset", name.toUtf8().constData() );
 }

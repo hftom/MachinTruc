@@ -348,6 +348,19 @@ void TestPresets::shippedCreditsAreTranslated()
 
 
 
+// the names are translated from a list of the source, which the translation files are made from
+void TestPresets::shippedNamesAreTranslated()
+{
+	foreach ( const char *language, QList<const char*>() << "fr" << "es" ) {
+		QTranslator translator;
+		QVERIFY( translator.load( QString( ":/translations/machintruc_%1.qm" ).arg( language ) ) );
+		foreach ( const Preset &preset, Preset::shipped() )
+			QVERIFY2( !translator.translate( "Preset", preset.name.toUtf8().constData() ).isEmpty(), qPrintable( preset.name ) );
+	}
+}
+
+
+
 void TestPresets::everyShippedPresetIsRead()
 {
 	QList<Preset> list = Preset::shipped();
