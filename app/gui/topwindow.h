@@ -352,6 +352,8 @@ private:
 	Source *demoSource;
 	Source *demoSourceB;
 	// the sounds of the demonstrations, never released, NULL if unreadable
+	// the picture the effects are shown on, NULL if it can not be read
+	Source* demoPicture();
 	Source* demoSound( const QString &name );
 	QHash< QString, Source* > demoSounds;
 	double demoLength;

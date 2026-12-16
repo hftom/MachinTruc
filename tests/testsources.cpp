@@ -1104,6 +1104,20 @@ void TestSources::compoundEffectsAreDroppedOnAClip()
 	QCOMPARE( clip->videoFilters.count(), 0 );
 	stack->clear();
 
+	// chosen in the list, the effects of a video are shown on the picture of the demonstrations, a title on the blank clip
+	QListWidget *list = w->sourcePage->findChild<QListWidget*>( "presetsListWidget" );
+	selectSource( source );
+	QVERIFY( !w->demo );
+	list->setCurrentRow( grade );
+	QVERIFY( w->demo );
+	Clip *shown = w->sampler->preview->tracks.at( 0 )->clipAt( 0 );
+	QVERIFY( shown->getSource() == w->demoSource );
+	QCOMPARE( shown->videoFilters.count(), 1 );
+	QCOMPARE( shown->length(), 4.0 * SECONDS );
+	list->setCurrentRow( title );
+	shown = w->sampler->preview->tracks.at( 0 )->clipAt( 0 );
+	QCOMPARE( shown->getSource(), w->sourcePage->getBlankSource() );
+
 	// leaving the timeline with nothing made
 	QVERIFY( drag( QEvent::GraphicsSceneDragEnter, title, empty ) );
 	QVERIFY( timeline->droppedCut.clip );

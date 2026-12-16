@@ -1188,19 +1188,29 @@ void TopWindow::showDemo( QString identifier, QString name )
 	if ( still )
 		filters = noDemoFilters( tr("No demonstration\nfor %1").arg( name ) );
 
-	if ( !demoSource ) {
-		InputImage input;
-		Profile profile;
-		if ( !input.probe( DEMOPICTURE, &profile ) )
-			return;
-		profile.setStreamDuration( DEMOLENGTH );
-		// never released: kept for the next demonstrations
-		demoSource = new Source( InputBase::IMAGE, DEMOPICTURE, profile );
-	}
+	if ( !demoPicture() )
+		return;
 
 	demoName = name;
 	demoMessage = tr("Demonstration: %1").arg( name );
 	startDemo( demoSource, filters, sounds, length, still );
+}
+
+
+
+// the picture the effects are shown on
+Source* TopWindow::demoPicture()
+{
+	if ( !demoSource ) {
+		InputImage input;
+		Profile profile;
+		if ( !input.probe( DEMOPICTURE, &profile ) )
+			return NULL;
+		profile.setStreamDuration( DEMOLENGTH );
+		// never released: kept for the next demonstrations
+		demoSource = new Source( InputBase::IMAGE, DEMOPICTURE, profile );
+	}
+	return demoSource;
 }
 
 
@@ -1277,8 +1287,8 @@ QList< QSharedPointer<GLFilter> > TopWindow::presetFilters( int row, double posi
 void TopWindow::showPreset( int row )
 {
 	Preset preset = sourcePage->presetAt( row );
-	// the effects of a video are shown on the blank clip too: it is all there is to put them on
-	Source *blank = sourcePage->getPatternSource( preset.needsClip() ? Preset::blankBase() : preset.base );
+	// the effects of a video are shown on the picture of the demonstrations, as the other effects are
+	Source *blank = preset.needsClip() ? demoPicture() : sourcePage->getPatternSource( preset.base );
 	if ( !blank || preset.key.isEmpty() )
 		return;
 	double length = preset.length * MICROSECOND;
