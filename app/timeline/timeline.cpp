@@ -29,6 +29,7 @@
 #include "engine/filtercollection.h"
 #include "gui/addtransitiondialog.h"
 #include "gui/mimetypes.h"
+#include "gui/presets.h"
 #include "gui/topwindow.h"
 #include "gui/addclipsdialog.h"
 #include "timeline/timeline.h"
@@ -733,7 +734,7 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 	QAction *mutePicture = menu.addAction( pictureCut ? tr("Unmute picture") : tr("Mute picture") );
 	menu.addSeparator();
 	// the effects of the picture of the clip, to be used again
-	QAction *savePreset = menu.addAction( tr("Save the effects as a preset...") );
+	QAction *savePreset = menu.addAction( tr("Save as a compound effect...") );
 	savePreset->setEnabled( cv->getClip()->videoFilters.count() > 0 );
 	menu.addSeparator();
 	QAction *del = menu.addAction( tr("Delete") + "\t" + tr("Del") );
@@ -2412,6 +2413,72 @@ ClipViewItem* Timeline::effectDropTarget( const QMimeData *mime, const QPointF &
 
 
 
+int Timeline::presetDragged( const QMimeData *mime ) const
+{
+	if ( !mime->hasFormat( MIMETYPESOURCE ) )
+		return -1;
+	// "row PRESET": not the several rows of a group
+	QString t = QString::fromLatin1( mime->data( MIMETYPESOURCE ) );
+	int i = t.indexOf( " " );
+	bool ok = false;
+	int row = i > 0 ? t.left( i ).toInt( &ok ) : -1;
+	return ok && t.mid( i + 1 ).trimmed() == "PRESET" ? row : -1;
+}
+
+
+
+ClipViewItem* Timeline::presetDropTarget( const QMimeData *mime, const QPointF &pos )
+{
+	if ( presetDragged( mime ) < 0 )
+		return NULL;
+	foreach ( QGraphicsItem *item, items( pos, Qt::IntersectsItemShape, Qt::DescendingOrder ) ) {
+		if ( item->data( DATAITEMTYPE ).toInt() == TYPECLIP && item != droppedCut.clipItem ) {
+			ClipViewItem *cv = (ClipViewItem*)item;
+			// they are video effects
+			return cv->getClip()->getSource()->getProfile().hasVideo() ? cv : NULL;
+		}
+	}
+	return NULL;
+}
+
+
+
+void Timeline::dropPreset( ClipViewItem *target, int row )
+{
+	Clip *c = target->getClip();
+	Preset preset = topParent->presetAt( row );
+	if ( preset.key.isEmpty() )
+		return;
+	// a title keeps its length, from the start of the clip; the effects of a video go over all of the clip
+	double length = preset.needsClip() ? c->length() : qMin( preset.length * MICROSECOND, c->length() );
+	QList< QSharedPointer<GLFilter> > filters = topParent->presetFilters( row, c->position(), length );
+	if ( filters.isEmpty() )
+		return;
+	UndoEffectAdd *u = new UndoEffectAdd(this);
+	int track = getTrack( target->sceneBoundingRect().topLeft() );
+	foreach ( QSharedPointer<GLFilter> f, filters )
+		u->append( c, track, f, -1, true );
+	u->setText( tr("Add %1").arg( preset.displayName() ) );
+	undoStack->push(u);
+}
+
+
+
+// what dragLeaveEvent does to the clip being made of what is dragged
+void Timeline::hideDroppedCut()
+{
+	if ( !droppedCut.clip )
+		return;
+	if ( droppedCut.shown ) {
+		itemSelected( NULL );
+		updateTransitions( droppedCut.clipItem, true );
+		removeItem( droppedCut.clipItem );
+	}
+	droppedCut.destroy();
+}
+
+
+
 void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 {
 	const QMimeData *mimeData = event->mimeData();
@@ -2423,6 +2490,15 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 		// refused only when it is over something else, as the drag would end at once
 		event->accept();
 		return;
+	}
+	// over a clip, a compound effect goes to it; it makes a clip only where there is none, and if it has a base
+	int presetRow = presetDragged( mimeData );
+	if ( presetRow >= 0 ) {
+		if ( presetDropTarget( mimeData, event->scenePos() ) || topParent->presetAt( presetRow ).needsClip() ) {
+			// the move says where
+			event->accept();
+			return;
+		}
 	}
 	QString t;
 	if ( mimeData->formats().contains( MIMETYPESOURCE ) )
@@ -2486,6 +2562,22 @@ void Timeline::dragMoveEvent( QGraphicsSceneDragDropEvent *event )
 		event->setAccepted( effectDropTarget( event->mimeData(), event->scenePos() ) != NULL );
 		return;
 	}
+	int presetRow = presetDragged( event->mimeData() );
+	if ( presetRow >= 0 ) {
+		if ( presetDropTarget( event->mimeData(), event->scenePos() ) ) {
+			// no clip is made then
+			hideDroppedCut();
+			event->accept();
+			return;
+		}
+		if ( topParent->presetAt( presetRow ).needsClip() ) {
+			event->ignore();
+			return;
+		}
+		// left the clip: the one to make is there again
+		if ( !droppedCut.clip )
+			dragEnterEvent( event );
+	}
 	bool isVideo;
 	QString identifier;
 	if ( event->mimeData()->hasFormat( MIMETYPETRANSITIONVIDEO ) || event->mimeData()->hasFormat( MIMETYPETRANSITIONAUDIO ) ) {
@@ -2542,14 +2634,8 @@ void Timeline::dragLeaveEvent( QGraphicsSceneDragDropEvent *event )
 		destroyGroupDrag();
 		return;
 	}
-	if ( droppedCut.clip ) {
-		if ( droppedCut.shown ) {
-			itemSelected( NULL );
-			updateTransitions( droppedCut.clipItem, true );
-			removeItem( droppedCut.clipItem );
-		}
-		droppedCut.destroy();
-	}
+	if ( droppedCut.clip )
+		hideDroppedCut();
 	else
 		QGraphicsScene::dragLeaveEvent( event );
 }
@@ -2567,6 +2653,21 @@ void Timeline::dropEvent( QGraphicsSceneDragDropEvent *event )
 		else
 			event->ignore();
 		return;
+	}
+	int presetRow = presetDragged( event->mimeData() );
+	if ( presetRow >= 0 ) {
+		ClipViewItem *target = presetDropTarget( event->mimeData(), event->scenePos() );
+		if ( target ) {
+			hideDroppedCut();
+			dropPreset( target, presetRow );
+			event->accept();
+			return;
+		}
+		// no clip, no base: nothing to make
+		if ( topParent->presetAt( presetRow ).needsClip() ) {
+			event->ignore();
+			return;
+		}
 	}
 	bool isVideo;
 	QString identifier;

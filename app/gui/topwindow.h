@@ -183,6 +183,7 @@ public:
 	Source* getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int *preset = NULL );
 	// the effects of a preset of the list, for a clip
 	QList< QSharedPointer<GLFilter> > presetFilters( int row, double position, double length );
+	Preset presetAt( int row ) const { return sourcePage->presetAt( row ); }
 	Sampler* getSampler() { return sampler; };
 	void timelineTrackAddRemove( int index, bool remove );
 	QList<Source*> getAllSources();
@@ -246,7 +247,7 @@ private slots:
 	// the player shows a pattern as it would be in the timeline
 	void showPattern( Source *source );
 	void showPreset( int row );
-	// the effects of a clip are kept as a preset of the user
+	// the effects of a clip are kept as a compound effect of the user
 	void saveAsPreset( Clip *clip );
 
 	void setInPoint();

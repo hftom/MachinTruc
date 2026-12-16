@@ -3792,28 +3792,28 @@ A line which begins with \{ shows the brace.</source>
         <translation>Contador</translation>
     </message>
     <message>
-        <source>Presets</source>
-        <translation>Preajustes</translation>
+        <source>Compound effects</source>
+        <translation>Efectos compuestos</translation>
     </message>
     <message>
-        <source>Category of presets shown</source>
-        <translation>Categoría de preajustes mostrada</translation>
+        <source>Category of compound effects shown</source>
+        <translation>Categoría de efectos compuestos mostrada</translation>
     </message>
     <message>
-        <source>All presets</source>
-        <translation>Todos los preajustes</translation>
+        <source>All</source>
+        <translation>Todos</translation>
     </message>
     <message>
-        <source>My presets</source>
-        <translation>Mis preajustes</translation>
+        <source>Mine</source>
+        <translation>Míos</translation>
     </message>
     <message>
-        <source>%1 (my presets)</source>
-        <translation>%1 (mis preajustes)</translation>
+        <source>%1 (mine)</source>
+        <translation>%1 (míos)</translation>
     </message>
     <message>
-        <source>Delete the preset</source>
-        <translation>Eliminar el preajuste</translation>
+        <source>Delete the compound effect</source>
+        <translation>Eliminar el efecto compuesto</translation>
     </message>
 </context>
 <context>
@@ -4825,8 +4825,13 @@ Do you want to overwrite?</source>
         <translation>Cambiar las transiciones</translation>
     </message>
     <message>
-        <source>Save the effects as a preset...</source>
-        <translation>Guardar los efectos como preajuste...</translation>
+        <source>Save as a compound effect...</source>
+        <translation>Guardar como efecto compuesto...</translation>
+    </message>
+    <message>
+        <location filename="app/gui/presets.cpp" line="1"/>
+        <source>Add %1</source>
+        <translation>Añadir %1</translation>
     </message>
 </context>
 <context>
@@ -5504,28 +5509,28 @@ Esta acción no se puede deshacer.</translation>
         <translation>Lo que muestra el reproductor: la fuente elegida o la línea de tiempo (S)</translation>
     </message>
     <message>
-        <source>Preset: %1</source>
-        <translation>Preajuste: %1</translation>
+        <source>Compound effect: %1</source>
+        <translation>Efecto compuesto: %1</translation>
     </message>
     <message>
-        <source>Save as a preset</source>
-        <translation>Guardar como preajuste</translation>
+        <source>Save as a compound effect</source>
+        <translation>Guardar como efecto compuesto</translation>
     </message>
     <message>
-        <source>Name of the preset</source>
-        <translation>Nombre del preajuste</translation>
+        <source>Name of the compound effect</source>
+        <translation>Nombre del efecto compuesto</translation>
     </message>
     <message>
         <source>Category:</source>
         <translation>Categoría:</translation>
     </message>
     <message>
-        <source>A preset of that name exists. Replace it?</source>
-        <translation>Ya existe un preajuste con ese nombre. ¿Reemplazarlo?</translation>
+        <source>A compound effect of that name exists. Replace it?</source>
+        <translation>Ya existe un efecto compuesto con ese nombre. ¿Reemplazarlo?</translation>
     </message>
     <message>
-        <source>The preset could not be saved.</source>
-        <translation>No se pudo guardar el preajuste.</translation>
+        <source>The compound effect could not be saved.</source>
+        <translation>No se pudo guardar el efecto compuesto.</translation>
     </message>
 </context>
 <context>
@@ -6560,6 +6565,16 @@ Su cargo</translation>
     <message>
         <source>NEW</source>
         <translation>NUEVO</translation>
+    </message>
+    <message>
+        <location filename="app/gui/presets.cpp" line="1"/>
+        <source>Backgrounds</source>
+        <translation>Fondos</translation>
+    </message>
+    <message>
+        <location filename="app/gui/presets.cpp" line="1"/>
+        <source>Effects</source>
+        <translation>Efectos</translation>
     </message>
 </context>
 </TS>

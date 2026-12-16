@@ -1276,8 +1276,9 @@ QList< QSharedPointer<GLFilter> > TopWindow::presetFilters( int row, double posi
 
 void TopWindow::showPreset( int row )
 {
-	Source *blank = sourcePage->getBlankSource();
 	Preset preset = sourcePage->presetAt( row );
+	// the effects of a video are shown on the blank clip too: it is all there is to put them on
+	Source *blank = sourcePage->getPatternSource( preset.needsClip() ? Preset::blankBase() : preset.base );
 	if ( !blank || preset.key.isEmpty() )
 		return;
 	double length = preset.length * MICROSECOND;
@@ -1285,26 +1286,31 @@ void TopWindow::showPreset( int row )
 	if ( filters.isEmpty() )
 		return;
 	demoName = preset.displayName();
-	demoMessage = tr("Preset: %1").arg( demoName );
+	demoMessage = tr("Compound effect: %1").arg( demoName );
 	startDemo( blank, filters, QList<PreviewSound>(), length, false );
 }
 
 
 
-// the video effects of a clip, kept with a name and a category to be used again from the list of presets
+// the video effects of a clip, kept with a name and a category to be used again from the list of compound effects
 void TopWindow::saveAsPreset( Clip *clip )
 {
 	if ( !clip || clip->videoFilters.count() == 0 )
 		return;
 	QDialog dialog( this );
-	dialog.setWindowTitle( tr("Save as a preset") );
+	dialog.setWindowTitle( tr("Save as a compound effect") );
 	QFormLayout *form = new QFormLayout( &dialog );
 	QLineEdit *name = new QLineEdit( &dialog );
-	name->setPlaceholderText( tr("Name of the preset") );
+	name->setPlaceholderText( tr("Name of the compound effect") );
 	form->addRow( tr("Name:"), name );
+	// made on what the clip is made on: nothing for a video or a picture, which is where it will be put
+	QString base;
+	if ( clip->getSource()->getType() == InputBase::GLSL )
+		base = clip->getSource()->getFileName();
 	QComboBox *category = new QComboBox( &dialog );
 	for ( int c = 0; c < Preset::CATEGORYCOUNT; ++c )
 		category->addItem( Preset::categoryName( c ), c );
+	category->setCurrentIndex( category->findData( base.isEmpty() ? (int)Preset::EFFECTS : base == Preset::blankBase() ? (int)Preset::TITLES : (int)Preset::BACKGROUNDS ) );
 	form->addRow( tr("Category:"), category );
 	QDialogButtonBox *buttons = new QDialogButtonBox( QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog );
 	form->addRow( buttons );
@@ -1314,14 +1320,14 @@ void TopWindow::saveAsPreset( Clip *clip )
 		return;
 	bool replace = false;
 	if ( Preset::exists( name->text() ) ) {
-		if ( QMessageBox::question( this, tr("Save as a preset"), tr("A preset of that name exists. Replace it?" ) ) != QMessageBox::Yes )
+		if ( QMessageBox::question( this, tr("Save as a compound effect"), tr("A compound effect of that name exists. Replace it?" ) ) != QMessageBox::Yes )
 			return;
 		replace = true;
 	}
 	// to the length of the clip, in tenths of seconds
 	double length = qRound( clip->length() / MICROSECOND * 10.0 ) / 10.0;
-	if ( Preset::save( name->text(), category->currentData().toInt(), length, clip->videoFilters.copy(), replace ).isEmpty() ) {
-		QMessageBox::warning( this, tr("Save as a preset"), tr("The preset could not be saved.") );
+	if ( Preset::save( name->text(), category->currentData().toInt(), length, clip->videoFilters.copy(), replace, base ).isEmpty() ) {
+		QMessageBox::warning( this, tr("Save as a compound effect"), tr("The compound effect could not be saved.") );
 		return;
 	}
 	sourcePage->populatePresets();
@@ -1617,10 +1623,13 @@ Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, dou
 	if ( mime != MIMETYPESOURCE )
 		return NULL;
 	if ( filename == "PRESET" ) {
-		// a preset is a blank clip, the length it was made for, with its effects
-		Source *source = sourcePage->getBlankSource();
+		// a preset is a clip of its base (blank, a pattern), the length it was made for, with its effects; the ones
+		// of a video have none: they are for a clip which is there
 		Preset p = sourcePage->presetAt( index );
-		if ( !source || p.key.isEmpty() || !preset )
+		if ( p.key.isEmpty() || p.needsClip() || !preset )
+			return NULL;
+		Source *source = sourcePage->getPatternSource( p.base );
+		if ( !source )
 			return NULL;
 		*preset = index;
 		start = source->getTrimStart();

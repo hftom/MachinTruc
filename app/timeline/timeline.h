@@ -270,6 +270,13 @@ protected:
 	void wheelEvent( QGraphicsSceneWheelEvent *e );
 	
 	ClipViewItem* effectDropTarget( const QMimeData *mime, const QPointF &pos );
+	// the row of the compound effect dragged from the list, -1 if it is not one
+	int presetDragged( const QMimeData *mime ) const;
+	// the clip a compound effect dragged over a point goes to (not the one being made of it), NULL if there is none
+	ClipViewItem* presetDropTarget( const QMimeData *mime, const QPointF &pos );
+	// its effects are added to the clip, all in one step of the undo
+	void dropPreset( ClipViewItem *target, int row );
+	void hideDroppedCut();
 	TransitionViewItem* transitionDropTarget( const QMimeData *mime, const QPointF &pos, bool &video, QString &identifier );
 	void dragEnterEvent( QGraphicsSceneDragDropEvent *event );
 	void dragLeaveEvent( QGraphicsSceneDragDropEvent *event );
@@ -377,7 +384,7 @@ signals:
 	// sources have been dropped on the timeline
 	void clipsDropped();
 	void trackRequest( bool, int );
-	// the effects of a clip are to be kept as a preset
+	// the effects of a clip are to be kept as a compound effect
 	void presetRequested( Clip* );
 };
 

@@ -316,11 +316,11 @@ void ProjectSourcesPage::buildPresets()
 	QWidget *tab = new QWidget( tabWidget );
 	QVBoxLayout *box = new QVBoxLayout( tab );
 	presetCategory = new QComboBox( tab );
-	presetCategory->setToolTip( tr("Category of presets shown") );
-	presetCategory->addItem( tr("All presets"), ALLPRESETS );
+	presetCategory->setToolTip( tr("Category of compound effects shown") );
+	presetCategory->addItem( tr("All"), ALLPRESETS );
 	for ( int c = 0; c < Preset::CATEGORYCOUNT; ++c )
 		presetCategory->addItem( Preset::categoryName( c ), c );
-	presetCategory->addItem( tr("My presets"), MYPRESETS );
+	presetCategory->addItem( tr("Mine"), MYPRESETS );
 	box->addWidget( presetCategory );
 
 	presetsListWidget = new SourceListWidget( tab );
@@ -333,7 +333,7 @@ void ProjectSourcesPage::buildPresets()
 	presetsListWidget->setSortingEnabled( false );
 	presetsListWidget->setContextMenuPolicy( Qt::CustomContextMenu );
 	box->addWidget( presetsListWidget );
-	tabWidget->addTab( tab, QIcon( ":/toolbar/icons/text.png" ), tr("Presets") );
+	tabWidget->addTab( tab, QIcon( ":/toolbar/icons/text.png" ), tr("Compound effects") );
 
 	connect( presetCategory, SIGNAL(currentIndexChanged(int)), this, SLOT(applyFilter()) );
 	connect( presetsListWidget, SIGNAL(customContextMenuRequested(const QPoint&)), this, SLOT(presetItemMenu(const QPoint&)) );
@@ -347,9 +347,20 @@ void ProjectSourcesPage::populatePresets()
 	presets = Preset::all();
 	presetsListWidget->clear();
 	foreach ( const Preset &preset, presets ) {
-		QImage icon = preset.thumbnail( ICONSIZEWIDTH * 2, ICONSIZEHEIGHT * 2 );
+		// what they are made on: a pattern is seen as it is, the effects of a video are on a picture
+		QImage background;
+		if ( preset.needsClip() )
+			background = QImage( ":/images/demo/photo.jpg" );
+		else if ( preset.base != Preset::blankBase() ) {
+			for ( int i = 0; i < patternsListWidget->count(); ++i ) {
+				SourceListItem *pattern = static_cast<SourceListItem*>( patternsListWidget->item( i ) );
+				if ( pattern->getSource()->getFileName() == preset.base )
+					background = pattern->icon().pixmap( patternsListWidget->iconSize() ).toImage();
+			}
+		}
+		QImage icon = preset.thumbnail( ICONSIZEWIDTH * 2, ICONSIZEHEIGHT * 2, background );
 		QListWidgetItem *it = new QListWidgetItem( QPixmap::fromImage( icon ), preset.displayName() );
-		it->setToolTip( preset.user ? tr("%1 (my presets)").arg( Preset::categoryName( preset.category ) ) : Preset::categoryName( preset.category ) );
+		it->setToolTip( preset.user ? tr("%1 (mine)").arg( Preset::categoryName( preset.category ) ) : Preset::categoryName( preset.category ) );
 		presetsListWidget->addItem( it );
 	}
 	applyFilter();
@@ -371,7 +382,7 @@ void ProjectSourcesPage::presetItemMenu( const QPoint &pos )
 		return;
 	Preset preset = presetAt( presetsListWidget->row( item ) );
 	QMenu menu;
-	QAction *remove = menu.addAction( tr("Delete the preset") );
+	QAction *remove = menu.addAction( tr("Delete the compound effect") );
 	// the ones of the application are not the user's to delete
 	remove->setEnabled( preset.user );
 	if ( menu.exec( QCursor::pos() ) == remove && Preset::remove( preset ) )
@@ -382,9 +393,17 @@ void ProjectSourcesPage::presetItemMenu( const QPoint &pos )
 
 Source* ProjectSourcesPage::getBlankSource()
 {
+	return getPatternSource( Preset::blankBase() );
+}
+
+
+
+// a pattern by its file name ("GLSL_Blank", "GLSL_Clouds"...)
+Source* ProjectSourcesPage::getPatternSource( const QString &filename )
+{
 	for ( int i = 0; i < patternsListWidget->count(); ++i ) {
 		SourceListItem *it = (SourceListItem*)patternsListWidget->item( i );
-		if ( it->getSource()->getFileName() == "GLSL_Blank" )
+		if ( it->getSource()->getFileName() == filename )
 			return it->getSource();
 	}
 	return NULL;

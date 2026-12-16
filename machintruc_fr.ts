@@ -3806,28 +3806,28 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <translation>Compteur</translation>
     </message>
     <message>
-        <source>Presets</source>
-        <translation>Préréglages</translation>
+        <source>Compound effects</source>
+        <translation>Effets composés</translation>
     </message>
     <message>
-        <source>Category of presets shown</source>
-        <translation>Catégorie de préréglages affichée</translation>
+        <source>Category of compound effects shown</source>
+        <translation>Catégorie d'effets composés affichée</translation>
     </message>
     <message>
-        <source>All presets</source>
-        <translation>Tous les préréglages</translation>
+        <source>All</source>
+        <translation>Tous</translation>
     </message>
     <message>
-        <source>My presets</source>
-        <translation>Mes préréglages</translation>
+        <source>Mine</source>
+        <translation>Les miens</translation>
     </message>
     <message>
-        <source>%1 (my presets)</source>
-        <translation>%1 (mes préréglages)</translation>
+        <source>%1 (mine)</source>
+        <translation>%1 (les miens)</translation>
     </message>
     <message>
-        <source>Delete the preset</source>
-        <translation>Supprimer le préréglage</translation>
+        <source>Delete the compound effect</source>
+        <translation>Supprimer l'effet composé</translation>
     </message>
 </context>
 <context>
@@ -4839,8 +4839,13 @@ Voulez-vous le remplacer ?</translation>
         <translation>Changer les transitions</translation>
     </message>
     <message>
-        <source>Save the effects as a preset...</source>
-        <translation>Enregistrer les effets comme préréglage...</translation>
+        <source>Save as a compound effect...</source>
+        <translation>Enregistrer comme effet composé...</translation>
+    </message>
+    <message>
+        <location filename="app/gui/presets.cpp" line="1"/>
+        <source>Add %1</source>
+        <translation>Ajouter %1</translation>
     </message>
 </context>
 <context>
@@ -5518,28 +5523,28 @@ Cette action ne peut pas être annulée.</translation>
         <translation>Ce que montre le lecteur : la source choisie ou le montage (S)</translation>
     </message>
     <message>
-        <source>Preset: %1</source>
-        <translation>Préréglage : %1</translation>
+        <source>Compound effect: %1</source>
+        <translation>Effet composé : %1</translation>
     </message>
     <message>
-        <source>Save as a preset</source>
-        <translation>Enregistrer comme préréglage</translation>
+        <source>Save as a compound effect</source>
+        <translation>Enregistrer comme effet composé</translation>
     </message>
     <message>
-        <source>Name of the preset</source>
-        <translation>Nom du préréglage</translation>
+        <source>Name of the compound effect</source>
+        <translation>Nom de l'effet composé</translation>
     </message>
     <message>
         <source>Category:</source>
         <translation>Catégorie :</translation>
     </message>
     <message>
-        <source>A preset of that name exists. Replace it?</source>
-        <translation>Un préréglage de ce nom existe. Le remplacer ?</translation>
+        <source>A compound effect of that name exists. Replace it?</source>
+        <translation>Un effet composé de ce nom existe. Le remplacer ?</translation>
     </message>
     <message>
-        <source>The preset could not be saved.</source>
-        <translation>Le préréglage n'a pas pu être enregistré.</translation>
+        <source>The compound effect could not be saved.</source>
+        <translation>L'effet composé n'a pas pu être enregistré.</translation>
     </message>
 </context>
 <context>
@@ -6574,6 +6579,16 @@ Votre titre</translation>
     <message>
         <source>NEW</source>
         <translation>NOUVEAU</translation>
+    </message>
+    <message>
+        <location filename="app/gui/presets.cpp" line="1"/>
+        <source>Backgrounds</source>
+        <translation>Fonds</translation>
+    </message>
+    <message>
+        <location filename="app/gui/presets.cpp" line="1"/>
+        <source>Effects</source>
+        <translation>Effets</translation>
     </message>
 </context>
 </TS>

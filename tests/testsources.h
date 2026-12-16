@@ -28,6 +28,8 @@ private slots:
 	void effectsOfAClipAreSavedAsAPreset();
 	void recentProjects();
 	void fileMenuHasQuit();
+	void compoundEffectsAreDroppedOnAClip();
+	void compoundEffectsKeepTheirBase();
 	void reopenOptionIsRemembered();
 	void searchAndSortTheMedias();
 	void clickOutsideTheSearchFieldEndsTheTyping();

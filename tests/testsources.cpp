@@ -877,7 +877,7 @@ void TestSources::presetsAreInTheListAndMakeClips()
 
 
 
-// "Save as a preset" of the menu of a clip: the name and the category are asked, and the preset is in the list
+// "Save as a compound effect" of the menu of a clip: the name and the category are asked, and the preset is in the list
 void TestSources::effectsOfAClipAreSavedAsAPreset()
 {
 	TopWindow *w = get();
@@ -926,6 +926,8 @@ void TestSources::effectsOfAClipAreSavedAsAPreset()
 	QCOMPARE( list->item( before )->text(), QString( "Kept clip" ) );
 	Preset saved = w->sourcePage->presetAt( before );
 	QVERIFY( saved.user );
+	// made on a video: no base, it goes on a clip which is there
+	QVERIFY( saved.needsClip() );
 	QCOMPARE( saved.category, (int)Preset::BADGES );
 	QCOMPARE( saved.length, 6.0 );
 	QList< QSharedPointer<GLFilter> > made = saved.createFilters( 0, SECONDS );
@@ -948,6 +950,169 @@ void TestSources::effectsOfAClipAreSavedAsAPreset()
 	QVERIFY( Preset::remove( saved ) );
 	w->sourcePage->populatePresets();
 	QCOMPARE( list->count(), before );
+}
+
+
+
+// what a compound effect is made on is kept with it, and the files from before are made on a blank clip
+void TestSources::compoundEffectsKeepTheirBase()
+{
+	TopWindow *w = get();
+	foreach ( const Preset &p, Preset::mine() )
+		Preset::remove( p );
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLSaturation" );
+	QList< QSharedPointer<GLFilter> > one = QList< QSharedPointer<GLFilter> >() << f.staticCast<GLFilter>();
+	QVERIFY( !Preset::save( "On nothing", Preset::EFFECTS, 4.0, one, false, QString() ).isEmpty() );
+	QVERIFY( !Preset::save( "On clouds", Preset::BACKGROUNDS, 4.0, one, false, "GLSL_Clouds" ).isEmpty() );
+	QVERIFY( !Preset::save( "On blank", Preset::TITLES, 4.0, one ).isEmpty() );
+	// a file of before: no base in it
+	QString old = Preset::save( "Before", Preset::TITLES, 4.0, one );
+	QFile file( old );
+	QVERIFY( file.open( QIODevice::ReadOnly ) );
+	QString text = QString::fromUtf8( file.readAll() );
+	file.close();
+	text.replace( QRegExp( " base=\"[^\"]*\"" ), "" );
+	QVERIFY( !text.contains( "base=" ) );
+	QVERIFY( file.open( QIODevice::WriteOnly | QIODevice::Truncate ) );
+	file.write( text.toUtf8() );
+	file.close();
+
+	QMap<QString, Preset> byName;
+	foreach ( const Preset &p, Preset::mine() )
+		byName.insert( p.name, p );
+	QVERIFY( byName["On nothing"].needsClip() && byName["On nothing"].base.isEmpty() );
+	QCOMPARE( byName["On clouds"].base, QString( "GLSL_Clouds" ) );
+	QVERIFY( !byName["On clouds"].needsClip() );
+	QCOMPARE( byName["On blank"].base, Preset::blankBase() );
+	QCOMPARE( byName["Before"].base, Preset::blankBase() );
+	QCOMPARE( byName["Before"].category, (int)Preset::TITLES );
+	// the ones of the application are all made on a blank clip
+	foreach ( const Preset &p, Preset::shipped() )
+		QCOMPARE( p.base, Preset::blankBase() );
+	// a thumbnail over a picture is still made, at the size asked
+	QImage back( 40, 30, QImage::Format_RGB32 );
+	back.fill( Qt::red );
+	QCOMPARE( byName["On nothing"].thumbnail( 120, 68, back ).size(), QSize( 120, 68 ) );
+
+	// the list shows the categories
+	w->sourcePage->populatePresets();
+	QComboBox *categories = w->sourcePage->presetCategory;
+	QVERIFY( categories->findData( (int)Preset::BACKGROUNDS ) >= 0 && categories->findData( (int)Preset::EFFECTS ) >= 0 );
+	foreach ( const Preset &p, Preset::mine() )
+		Preset::remove( p );
+	w->sourcePage->populatePresets();
+}
+
+
+
+// Dropped on a clip, a compound effect adds its effects to it; where there is none it makes a clip of its base, if it has one.
+void TestSources::compoundEffectsAreDroppedOnAClip()
+{
+	TopWindow *w = get();
+	foreach ( const Preset &p, Preset::mine() )
+		Preset::remove( p );
+	if ( !w->sourcePage->getBlankSource() )
+		w->sourcePage->addBuiltin( "GLSL_Blank", QPixmap() );
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLSaturation" );
+	QVERIFY( !Preset::save( "Grade", Preset::EFFECTS, 4.0, QList< QSharedPointer<GLFilter> >() << f.staticCast<GLFilter>(), false, QString() ).isEmpty() );
+	w->sourcePage->populatePresets();
+	int grade = -1, title = -1;
+	for ( int i = 0; i < w->sourcePage->presets.count(); ++i ) {
+		if ( w->sourcePage->presets[i].name == "Grade" )
+			grade = i;
+		if ( w->sourcePage->presets[i].name == "Lower third" )
+			title = i;
+	}
+	QVERIFY( grade >= 0 && title >= 0 );
+	double start, length;
+	int preset;
+	// it can not make a clip
+	QVERIFY( !w->getDroppedCut( grade, MIMETYPESOURCE, "PRESET", start, length, &preset ) );
+	QCOMPARE( preset, -1 );
+	QVERIFY( w->getDroppedCut( title, MIMETYPESOURCE, "PRESET", start, length, &preset ) );
+
+	Source *source = addSource( "grading target", 20 );
+	Clip *clip = addClip( source, 0, 2, 12 );
+	Timeline *timeline = w->timeline;
+	QVERIFY( timeline->tracks.count() >= 2 );
+	QUndoStack *stack = timeline->undoStack;
+	stack->clear();
+	QPointF onClip = view( clip )->sceneBoundingRect().center();
+	QPointF empty = timeline->tracks[1]->sceneBoundingRect().topLeft() + QPointF( 20, 5 );
+	QCOMPARE( timeline->tracks[1]->childItems().count() > 0 ? 1 : 0, 0 );
+
+	auto drag = [&]( QEvent::Type type, int row, const QPointF &where ) {
+		QMimeData mime;
+		mime.setData( MIMETYPESOURCE, ( QString::number( row ) + " PRESET" ).toLatin1() );
+		QGraphicsSceneDragDropEvent event( type );
+		event.setMimeData( &mime );
+		event.setScenePos( where );
+		event.ignore();
+		if ( type == QEvent::GraphicsSceneDragEnter )
+			timeline->dragEnterEvent( &event );
+		else if ( type == QEvent::GraphicsSceneDragMove )
+			timeline->dragMoveEvent( &event );
+		else if ( type == QEvent::GraphicsSceneDrop )
+			timeline->dropEvent( &event );
+		else
+			timeline->dragLeaveEvent( &event );
+		return event.isAccepted();
+	};
+
+	// without a base: over a clip only
+	QVERIFY( drag( QEvent::GraphicsSceneDragEnter, grade, onClip ) );
+	QVERIFY( !timeline->droppedCut.clip );
+	QVERIFY( drag( QEvent::GraphicsSceneDragMove, grade, onClip ) );
+	QVERIFY( !drag( QEvent::GraphicsSceneDragMove, grade, empty ) );
+	QVERIFY( !timeline->droppedCut.clip );
+	QVERIFY( !drag( QEvent::GraphicsSceneDrop, grade, empty ) );
+	QCOMPARE( w->sampler->getCurrentScene()->tracks[1]->clipCount(), 0 );
+	QCOMPARE( clip->videoFilters.count(), 0 );
+	QVERIFY( drag( QEvent::GraphicsSceneDrop, grade, onClip ) );
+	QCOMPARE( clip->videoFilters.count(), 1 );
+	// over all the clip
+	QCOMPARE( clip->videoFilters.at( 0 )->getPosition(), clip->position() );
+	QCOMPARE( clip->videoFilters.at( 0 )->getLength(), clip->length() );
+	QCOMPARE( clip->videoFilters.at( 0 )->getPositionOffset(), 0.0 );
+	QCOMPARE( stack->count(), 1 );
+	stack->undo();
+	QCOMPARE( clip->videoFilters.count(), 0 );
+	stack->redo();
+	QCOMPARE( clip->videoFilters.count(), 1 );
+	stack->undo();
+	stack->clear();
+
+	// with a base: the same on a clip, with the length it was made for, and a clip where there is none
+	QVERIFY( drag( QEvent::GraphicsSceneDragEnter, title, onClip ) );
+	QVERIFY( !timeline->droppedCut.clip );
+	QVERIFY( drag( QEvent::GraphicsSceneDragMove, title, empty ) );
+	QVERIFY( timeline->droppedCut.clip );
+	QCOMPARE( timeline->droppedCut.clip->videoFilters.count(), 3 );
+	// back over the clip, the one which was being made is gone
+	QVERIFY( drag( QEvent::GraphicsSceneDragMove, title, onClip ) );
+	QVERIFY( !timeline->droppedCut.clip );
+	QVERIFY( drag( QEvent::GraphicsSceneDrop, title, onClip ) );
+	QVERIFY( !timeline->droppedCut.clip );
+	QCOMPARE( clip->videoFilters.count(), 3 );
+	double made = w->sourcePage->presetAt( title ).length * SECONDS;
+	for ( int i = 0; i < 3; ++i ) {
+		QCOMPARE( clip->videoFilters.at( i )->getPosition(), clip->position() );
+		QCOMPARE( clip->videoFilters.at( i )->getLength(), qMin( made, clip->length() ) );
+	}
+	QCOMPARE( stack->count(), 1 );
+	stack->undo();
+	QCOMPARE( clip->videoFilters.count(), 0 );
+	stack->clear();
+
+	// leaving the timeline with nothing made
+	QVERIFY( drag( QEvent::GraphicsSceneDragEnter, title, empty ) );
+	QVERIFY( timeline->droppedCut.clip );
+	drag( QEvent::GraphicsSceneDragLeave, title, empty );
+	QVERIFY( !timeline->droppedCut.clip );
+
+	foreach ( const Preset &p, Preset::mine() )
+		Preset::remove( p );
+	w->sourcePage->populatePresets();
 }
 
 

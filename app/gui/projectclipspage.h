@@ -170,6 +170,7 @@ public:
 	Source* getSource( int index, const QString &filename );
 	// the transparent source the titles are made of
 	Source* getBlankSource();
+	Source* getPatternSource( const QString &filename );
 	QList<Source*> getSelectedSources();
 	void addSource( QPixmap pix, Source *src );
 	void addBuiltin( QString name, QPixmap pix );

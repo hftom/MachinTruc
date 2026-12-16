@@ -12,7 +12,10 @@
 
 namespace {
 
-const char *CATEGORYIDS[] = { "banners", "titles", "badges", "highlights" };
+const char *CATEGORYIDS[] = { "banners", "titles", "badges", "highlights", "backgrounds", "effects" };
+
+// in the file, for a preset which has no base
+const char *NOBASE = "none";
 
 const char *EXTENSION = ".mtpreset";
 
@@ -20,7 +23,7 @@ const char *EXTENSION = ".mtpreset";
 
 
 
-Preset::Preset() : category( TITLES ), length( 5.0 ), user( false )
+Preset::Preset() : category( TITLES ), length( 5.0 ), user( false ), base( blankBase() )
 {
 }
 
@@ -51,7 +54,8 @@ QString Preset::categoryId( int category )
 QString Preset::categoryName( int category )
 {
 	const char *names[] = { QT_TRANSLATE_NOOP( "Preset", "Banners" ), QT_TRANSLATE_NOOP( "Preset", "Animated titles" ),
-		QT_TRANSLATE_NOOP( "Preset", "Badges" ), QT_TRANSLATE_NOOP( "Preset", "Highlights" ) };
+		QT_TRANSLATE_NOOP( "Preset", "Badges" ), QT_TRANSLATE_NOOP( "Preset", "Highlights" ), QT_TRANSLATE_NOOP( "Preset", "Backgrounds" ),
+		QT_TRANSLATE_NOOP( "Preset", "Effects" ) };
 	return category >= 0 && category < CATEGORYCOUNT ? QCoreApplication::translate( "Preset", names[category] ) : QString();
 }
 
@@ -96,12 +100,18 @@ QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double
 
 
 
-QImage Preset::thumbnail( int width, int height ) const
+QImage Preset::thumbnail( int width, int height, const QImage &background ) const
 {
 	// the effects are drawn on a frame as big as the one of the player, then the part which is used is zoomed on
 	const int W = 960, H = 540;
 	QImage frame( W, H, QImage::Format_RGB32 );
 	frame.fill( QColor( 55, 60, 70 ) );
+	if ( !background.isNull() ) {
+		QPainter painter( &frame );
+		painter.setRenderHint( QPainter::SmoothPixmapTransform );
+		QImage scaled = background.scaled( W, H, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation );
+		painter.drawImage( QPoint( ( W - scaled.width() ) / 2, ( H - scaled.height() ) / 2 ), scaled );
+	}
 	QRect used;
 	{
 		QPainter painter( &frame );
@@ -177,6 +187,9 @@ Preset Preset::read( const QString &file, bool user )
 			preset.category = i;
 	}
 	preset.length = qBound( 0.5, XMLizer::number( root.attribute( "length" ), 5.0 ), 3600.0 );
+	// the files made before there were bases are for blank clips
+	if ( root.hasAttribute( "base" ) )
+		preset.base = root.attribute( "base" ) == NOBASE ? QString() : root.attribute( "base" );
 	return preset;
 }
 
@@ -233,7 +246,8 @@ bool Preset::exists( const QString &name )
 
 
 
-QString Preset::save( const QString &name, int category, double length, const QList< QSharedPointer<GLFilter> > &filters, bool replace )
+QString Preset::save( const QString &name, int category, double length, const QList< QSharedPointer<GLFilter> > &filters, bool replace,
+	const QString &base )
 {
 	QString title = name.simplified();
 	QString directory = userDirectory();
@@ -259,12 +273,13 @@ QString Preset::save( const QString &name, int category, double length, const QL
 			file = directory + "/" + base + "-" + QString::number( i ) + EXTENSION;
 	}
 
-	return write( file, title, category, length, filters ) ? file : QString();
+	return write( file, title, category, length, filters, base ) ? file : QString();
 }
 
 
 
-bool Preset::write( const QString &file, const QString &name, int category, double length, const QList< QSharedPointer<GLFilter> > &filters )
+bool Preset::write( const QString &file, const QString &name, int category, double length, const QList< QSharedPointer<GLFilter> > &filters,
+	const QString &base )
 {
 	QDomDocument document;
 	QDomElement root = document.createElement( "Preset" );
@@ -273,6 +288,7 @@ bool Preset::write( const QString &file, const QString &name, int category, doub
 	root.setAttribute( "name", name );
 	root.setAttribute( "category", categoryId( category ) );
 	root.setAttribute( "length", QString::number( length, 'f', 2 ) );
+	root.setAttribute( "base", base.isEmpty() ? QString( NOBASE ) : base );
 	foreach ( QSharedPointer<GLFilter> f, filters )
 		XMLizer::writeFilter( document, root, false, f.staticCast<Filter>() );
 
