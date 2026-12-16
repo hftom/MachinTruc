@@ -1,0 +1,106 @@
+<Preset category="titles" version="1" length="5.00" name="Decoding">
+ <VideoFilter>
+  <Name>GLOverlayText</Name>
+  <PosInTrack>0.00000000000000000e+00</PosInTrack>
+  <Length>0.00000000000000000e+00</Length>
+  <SnapMode>0</SnapMode>
+  <Parameter type="block" value="TITLE" name="text"/>
+  <Parameter type="font" value="Sans Serif" name="font"/>
+  <Parameter type="bool" value="1" name="bold"/>
+  <Parameter type="bool" value="0" name="italic"/>
+  <Parameter type="double" value="1.20370370370370363e+01" name="size"/>
+  <Parameter type="rgba" value="#ffffff.255" name="textColor"/>
+  <Parameter type="rgba" value="#5aff8c.255" name="accentColor"/>
+  <Parameter type="choice" value="1" name="align"/>
+  <Parameter type="choice" value="1" name="edge"/>
+  <Parameter type="double" value="4.59999999999999964e+00" name="spacing"/>
+  <Parameter type="double" value="1.38000000000000007e+01" name="drift"/>
+  <Parameter type="double" value="3.50000000000000000e+00" name="shadow"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="outline"/>
+  <Parameter type="rgba" value="#000000.255" name="outlineColor"/>
+  <Parameter type="inputdouble" value="0.00000000000000000e+00" name="xOffset"/>
+  <Parameter type="inputdouble" value="-3.47222222222222143e+00" name="yOffset"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="rotation"/>
+  <Parameter type="double" value="1.00000000000000000e+00" name="opacity"/>
+  <Parameter type="choice" value="6" name="reveal"/>
+  <Parameter type="int" value="0" name="seed"/>
+  <Parameter type="choice" value="0" name="content"/>
+  <Parameter type="inputdouble" value="0.00000000000000000e+00" name="countFrom"/>
+  <Parameter type="inputdouble" value="1.00000000000000000e+03" name="countTo"/>
+  <Parameter type="int" value="0" name="decimals"/>
+  <Parameter type="double" value="2.50000000000000000e+00" name="countDuration"/>
+  <Parameter type="choice" value="0" name="motion"/>
+  <Parameter type="double" value="1.00000000000000000e+02" name="window"/>
+  <Parameter type="double" value="1.00000000000000000e+02" name="scrollSpeed"/>
+  <Parameter type="bool" value="1" name="scrollRepeat"/>
+  <Parameter type="line" value="•" name="separator"/>
+  <Parameter type="choice" value="1" name="boxShape"/>
+  <Parameter type="rgba" value="#000000.0" name="boxColor"/>
+  <Parameter type="double" value="2.50000000000000000e+01" name="radius"/>
+  <Parameter type="inputdouble" value="2.00000000000000000e+01" name="tipX"/>
+  <Parameter type="inputdouble" value="9.00000000000000000e+01" name="tipY"/>
+  <Parameter type="double" value="3.00000000000000000e+01" name="tipWidth"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="padding"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="minWidth"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="minHeight"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="borderSize"/>
+  <Parameter type="rgba" value="#ffffff.255" name="borderColor"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="boxShadow"/>
+  <Parameter type="choice" value="0" name="animation"/>
+  <Parameter type="double" value="1.05882352941176472e+00" name="inDuration"/>
+  <Parameter type="double" value="1.00000000000000000e+00" name="outDuration"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="delay"/>
+ </VideoFilter>
+ <VideoFilter>
+  <Name>GLOverlayText</Name>
+  <PosInTrack>0.00000000000000000e+00</PosInTrack>
+  <Length>0.00000000000000000e+00</Length>
+  <SnapMode>0</SnapMode>
+  <Parameter type="block" value="Subtitle" name="text"/>
+  <Parameter type="font" value="Sans Serif" name="font"/>
+  <Parameter type="bool" value="0" name="bold"/>
+  <Parameter type="bool" value="0" name="italic"/>
+  <Parameter type="double" value="4.44444444444444464e+00" name="size"/>
+  <Parameter type="rgba" value="#5aff8c.255" name="textColor"/>
+  <Parameter type="rgba" value="#5aff8c.255" name="accentColor"/>
+  <Parameter type="choice" value="1" name="align"/>
+  <Parameter type="choice" value="1" name="edge"/>
+  <Parameter type="double" value="6.25000000000000000e+00" name="spacing"/>
+  <Parameter type="double" value="1.04000000000000004e+01" name="drift"/>
+  <Parameter type="double" value="2.50000000000000000e+00" name="shadow"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="outline"/>
+  <Parameter type="rgba" value="#000000.255" name="outlineColor"/>
+  <Parameter type="inputdouble" value="0.00000000000000000e+00" name="xOffset"/>
+  <Parameter type="inputdouble" value="8.61111111111111427e+00" name="yOffset"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="rotation"/>
+  <Parameter type="double" value="1.00000000000000000e+00" name="opacity"/>
+  <Parameter type="choice" value="6" name="reveal"/>
+  <Parameter type="int" value="0" name="seed"/>
+  <Parameter type="choice" value="0" name="content"/>
+  <Parameter type="inputdouble" value="0.00000000000000000e+00" name="countFrom"/>
+  <Parameter type="inputdouble" value="1.00000000000000000e+03" name="countTo"/>
+  <Parameter type="int" value="0" name="decimals"/>
+  <Parameter type="double" value="2.50000000000000000e+00" name="countDuration"/>
+  <Parameter type="choice" value="0" name="motion"/>
+  <Parameter type="double" value="1.00000000000000000e+02" name="window"/>
+  <Parameter type="double" value="1.00000000000000000e+02" name="scrollSpeed"/>
+  <Parameter type="bool" value="1" name="scrollRepeat"/>
+  <Parameter type="line" value="•" name="separator"/>
+  <Parameter type="choice" value="1" name="boxShape"/>
+  <Parameter type="rgba" value="#000000.0" name="boxColor"/>
+  <Parameter type="double" value="2.50000000000000000e+01" name="radius"/>
+  <Parameter type="inputdouble" value="2.00000000000000000e+01" name="tipX"/>
+  <Parameter type="inputdouble" value="9.00000000000000000e+01" name="tipY"/>
+  <Parameter type="double" value="3.00000000000000000e+01" name="tipWidth"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="padding"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="minWidth"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="minHeight"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="borderSize"/>
+  <Parameter type="rgba" value="#ffffff.255" name="borderColor"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="boxShadow"/>
+  <Parameter type="choice" value="0" name="animation"/>
+  <Parameter type="double" value="1.41176470588235303e+00" name="inDuration"/>
+  <Parameter type="double" value="1.00000000000000000e+00" name="outDuration"/>
+  <Parameter type="double" value="5.88235294117647078e-01" name="delay"/>
+ </VideoFilter>
+</Preset>

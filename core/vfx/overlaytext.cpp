@@ -23,6 +23,7 @@ TextSpec::TextSpec() :
 	accent( 255, 176, 0 ),
 	size( 6 ),
 	align( CENTER ),
+	edge( CENTER ),
 	spacing( 0 ),
 	drift( 0 ),
 	shadow( 0 ),
@@ -340,6 +341,9 @@ GLOverlayText::GLOverlayText( QString id, QString name ) : GLFilter( id, name )
 	accentColor->help = tr( "The color of the letters which are not yet the right ones, of the drawn outline and of the separator of a scrolling text." );
 	align = addParameter( "align", tr("Alignment:"), Parameter::PCHOICE, s.align, 0,
 		QStringList() << tr("Left") << tr("Center") << tr("Right"), false );
+	edge = addParameter( "edge", tr("Position of:"), Parameter::PCHOICE, s.edge, 0,
+		QStringList() << tr("Left edge") << tr("Center") << tr("Right edge"), false );
+	edge->help = tr( "What the X and Y offsets place: the text grows to the right from its left edge, to the left from its right edge." );
 	spacing = addParameter( "spacing", tr("Letter spacing:"), Parameter::PDOUBLE, s.spacing, -20.0, 100.0, false, "%" );
 	drift = addParameter( "drift", tr("Spacing added by the end:"), Parameter::PDOUBLE, s.drift, 0.0, 100.0, false, "%" );
 	drift->help = tr( "The letters slowly drift apart during the clip." );
@@ -476,6 +480,7 @@ GLOverlayText::Picture GLOverlayText::prepare( double pts, int W, int H, double 
 	s.color = getParamValue( textColor ).value<QColor>();
 	s.accent = getParamValue( accentColor ).value<QColor>();
 	s.align = getParamValue( align ).toInt();
+	s.edge = getParamValue( edge ).toInt();
 	s.spacing = getParamValue( spacing ).toDouble();
 	s.drift = getParamValue( drift ).toDouble();
 	s.shadow = getParamValue( shadow ).toDouble();
@@ -551,8 +556,17 @@ GLOverlayText::Picture GLOverlayText::prepare( double pts, int W, int H, double 
 		shownKey += QString( "|%1|%2|%3" ).arg( kind ).arg( qRound( st.away * 1000 ) ).arg( qRound( st.reveal * 1000 ) );
 	pic.key = shownKey;
 
+	// from an edge: the box is at the side of the anchor, turned with the object
+	QPointF shift;
+	if ( s.edge != TextSpec::CENTER && fullBox.width() > 0 ) {
+		ShapeSpec turned;
+		turned.rotation = s.rotation;
+		shift = ShapeRenderer::transform( turned, sar ).map( QPointF( ( s.edge == TextSpec::LEFT ? 0.5 : -0.5 ) * fullBox.width(), 0 ) );
+	}
+	pic.shift = fullShift = shift;
+
 	// the picture is placed from the anchor
-	QPointF center = anchor;
+	QPointF center = anchor + shift;
 	if ( OverlayAnimation::isSlide( kind ) && st.away > 0 ) {
 		switch ( kind ) {
 			case OverlayAnimation::SLIDELEFT: center.rx() -= ( center.x() + fullArea.width() / 2.0 ) * st.away; break;
@@ -610,7 +624,7 @@ bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, P
 	if ( !ovdTip.isNull() ) {
 		ShapeSpec turned;
 		turned.rotation = getParamValue( rotation, pts ).toDouble();
-		QPointF pos = ShapeRenderer::transform( turned, sar ).inverted().map( ovdTip.toPointF() );
+		QPointF pos = ShapeRenderer::transform( turned, sar ).inverted().map( ovdTip.toPointF() - fullShift );
 		if ( fullBox.width() > 0 && fullBox.height() > 0 ) {
 			tipX->value = qBound( -1000.0, pos.x() * 100.0 / fullBox.width(), 1000.0 );
 			tipY->value = qBound( -1000.0, pos.y() * 100.0 / fullBox.height(), 1000.0 );
@@ -631,12 +645,12 @@ bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, P
 
 	if ( ovdEnabled() ) {
 		src->glOVD = FilterTransform::TRANSLATE;
-		src->glOVDRect = fullLayout;
+		src->glOVDRect = fullLayout.translated( pic.shift );
 		if ( s.boxShape == ShapeSpec::BUBBLE && fullBox.width() > 0 ) {
 			ShapeSpec turned;
 			turned.rotation = s.rotation;
 			src->glOVD |= FilterTransform::POINTER;
-			src->glOVDPoint = ShapeRenderer::transform( turned, sar ).map( QPointF( s.tipX * fullBox.width() / 100.0, s.tipY * fullBox.height() / 100.0 ) );
+			src->glOVDPoint = pic.shift + ShapeRenderer::transform( turned, sar ).map( QPointF( s.tipX * fullBox.width() / 100.0, s.tipY * fullBox.height() / 100.0 ) );
 		}
 		src->glOVDTransformList.append( FilterTransform( FilterTransform::TRANSLATE, xof, yof ) );
 	}

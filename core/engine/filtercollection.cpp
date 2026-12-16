@@ -36,7 +36,7 @@ FilterCollection::FilterCollection()
 	videoFilters.append( FilterEntry( "fx/GLRainOnGlass", "GLRainOnGlass", tr("Rain on glass"), &Maker<GLRainOnGlass>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLSnow", "GLSnow", tr("Snow"), &Maker<GLSnow>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLOverlayText", "GLOverlayText", tr("Text"), &Maker<GLOverlayText>::make ) );
-	videoFilters.append( FilterEntry( "fx/GLTitle", "GLTitle", tr("Animated title"), &Maker<GLTitle>::make ) );
+	videoFilters.append( FilterEntry( "fx/GLTitle", "GLTitle", tr("Credits and subtitles"), &Maker<GLTitle>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLShape", "GLShape", tr("Shape"), &Maker<GLShape>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLVideoText", "GLVideoText", tr("Video text"), &Maker<GLVideoText>::make ) );
 	videoFilters.append( FilterEntry( "fx/GLFlames", "GLFlames", tr("Flames"), &Maker<GLFlames>::make ) );

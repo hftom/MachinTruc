@@ -871,8 +871,8 @@
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="36"/>
-        <source>Animated title</source>
-        <translation>Titre animé</translation>
+        <source>Credits and subtitles</source>
+        <translation>Générique et sous-titres</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="40"/>
@@ -6580,14 +6580,6 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
         <translation>Étiquette de nom</translation>
     </message>
     <message>
-        <source>News ticker</source>
-        <translation>Bandeau défilant</translation>
-    </message>
-    <message>
-        <source>Title in a box</source>
-        <translation>Titre dans un cadre</translation>
-    </message>
-    <message>
         <source>Typewriter</source>
         <translation>Machine à écrire</translation>
     </message>
@@ -6614,6 +6606,88 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
     <message>
         <source>Arrow</source>
         <translation>Flèche</translation>
+    </message>
+    <message>
+        <source>Name with accent bar</source>
+        <translation>Synthé à barre colorée</translation>
+    </message>
+    <message>
+        <source>Name in boxes</source>
+        <translation>Synthé en cartouches</translation>
+    </message>
+    <message>
+        <source>Underlined name</source>
+        <translation>Synthé souligné</translation>
+    </message>
+    <message>
+        <source>Centered title</source>
+        <translation>Titre centré</translation>
+    </message>
+    <message>
+        <source>Decoding</source>
+        <translation>Décodage</translation>
+    </message>
+    <message>
+        <source>Drawn outline</source>
+        <translation>Contour dessiné</translation>
+    </message>
+    <message>
+        <source>Bouncing letters</source>
+        <translation>Lettres rebondissantes</translation>
+    </message>
+    <message>
+        <source>Scrolling ticker</source>
+        <translation>Bandeau défilant</translation>
+    </message>
+    <message>
+        <source>Counter</source>
+        <translation>Compteur</translation>
+    </message>
+    <message>
+        <source>First Last</source>
+        <translation>Prénom Nom</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Fonction</translation>
+    </message>
+    <message>
+        <source>TITLE</source>
+        <translation>TITRE</translation>
+    </message>
+    <message>
+        <source>Subtitle</source>
+        <translation>Sous-titre</translation>
+    </message>
+    <message>
+        <source>NEWS</source>
+        <translation>INFO</translation>
+    </message>
+    <message>
+        <source>Views</source>
+        <translation>Vues</translation>
+    </message>
+    <message>
+        <source>The text of the ticker goes by from the right to the left of the picture</source>
+        <translation>Le texte du bandeau défile de la droite vers la gauche de l'image</translation>
+    </message>
+    <message>
+        <source>Your name
+Your title</source>
+        <translation>Votre nom
+Votre titre</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>Votre nom</translation>
+    </message>
+    <message>
+        <source>Hello!</source>
+        <translation>Bonjour !</translation>
+    </message>
+    <message>
+        <source>NEW</source>
+        <translation>NOUVEAU</translation>
     </message>
 </context>
 </TS>

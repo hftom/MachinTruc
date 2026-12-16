@@ -1,6 +1,7 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QPainter>
 
 #include "engine/filtercollection.h"
 #include "engine/util.h"
@@ -55,6 +56,24 @@ void animate( Fx f, int kind, double in = 0.5, double out = 0.5, double delay = 
 	set( *f, "delay", delay );
 }
 
+// Percents of the picture of the places and sizes of the old titles, which were made for 1920 by 1080 pixels.
+double fx( double x ) { return x / 1920.0 * 100.0; }
+double fy( double y ) { return y / 1080.0 * 100.0; }
+// where something is, from the center
+double offsetX( double x ) { return fx( x ) - 50.0; }
+double offsetY( double y ) { return fy( y ) - 50.0; }
+
+// a text which stays at the place of the old titles: from its left edge, without room around
+Fx leftText( const QString &words, double fontPixels, bool bold, double x, double yCenter )
+{
+	Fx f = text( words, fy( fontPixels ), offsetX( x ), offsetY( yCenter ) );
+	set( *f, "bold", bold );
+	set( *f, "align", 0 );
+	set( *f, "edge", 0 );
+	set( *f, "padding", 0.0 );
+	return f;
+}
+
 struct Shipped {
 	QString file, name;
 	int category;
@@ -88,16 +107,6 @@ QList<Shipped> shippedList()
 		add( "lower_third", "Lower third", Preset::BANNERS, 6, QList<Fx>() << banner << bar << name );
 	}
 	{
-		// a band over the whole width, with a text going by
-		Fx band = shape( ShapeSpec::RECTANGLE, 100, 9, 0, 45, QColor( 150, 20, 30, 240 ) );
-		animate( band, OverlayAnimation::SLIDEBOTTOM, 0.5 );
-		Fx news = text( "Breaking news: the text of your ticker goes by here", 4.5, 0, 45 );
-		set( *news, "motion", 1 );
-		set( *news, "window", 98.0 );
-		animate( news, OverlayAnimation::NONE );
-		add( "news_ticker", "News ticker", Preset::BANNERS, 10, QList<Fx>() << band << news );
-	}
-	{
 		// the name on a colored label which comes in from the side
 		Fx label = text( "Your name", 4.5, -30, 36 );
 		set( *label, "boxShape", ShapeSpec::ROUNDED );
@@ -105,28 +114,6 @@ QList<Shipped> shippedList()
 		set( *label, "radius", 30.0 );
 		animate( label, OverlayAnimation::SLIDELEFT, 0.5 );
 		add( "name_label", "Name label", Preset::BANNERS, 6, QList<Fx>() << label );
-	}
-	{
-		Fx title = text( "Your title", 11, 0, 0 );
-		set( *title, "boxColor", QColor( 205, 30, 40 ) );
-		set( *title, "reveal", 2 );
-		set( *title, "padding", 60.0 );
-		animate( title, OverlayAnimation::FADE, 1.2 );
-		add( "title_in_a_box", "Title in a box", Preset::TITLES, 5, QList<Fx>() << title );
-	}
-	{
-		Fx title = text( "Typewriter", 9, 0, 0 );
-		set( *title, "reveal", 1 );
-		set( *title, "shadow", 4.0 );
-		animate( title, OverlayAnimation::NONE, 1.6 );
-		add( "typewriter", "Typewriter", Preset::TITLES, 5, QList<Fx>() << title );
-	}
-	{
-		Fx title = text( "Flying letters", 10, 0, 0 );
-		set( *title, "reveal", 5 );
-		set( *title, "outline", 3.0 );
-		animate( title, OverlayAnimation::NONE, 1.5 );
-		add( "flying_letters", "Flying letters", Preset::TITLES, 5, QList<Fx>() << title );
 	}
 	{
 		// a round badge in a corner, with its word
@@ -174,6 +161,131 @@ QList<Shipped> shippedList()
 		set( *arrow, "shadow", 6.0 );
 		animate( arrow, OverlayAnimation::POP, 0.4 );
 		add( "arrow", "Arrow", Preset::HIGHLIGHTS, 5, QList<Fx>() << arrow );
+	}
+
+	// ---- the titles of the title effect: what it drew, with a shape and texts
+
+	{
+		// an accent bar which grows, the name and the position coming out of it
+		Fx bar = shape( ShapeSpec::RECTANGLE, fx( 10 ), fy( 152 ), offsetX( 139.4 ), offsetY( 863.6 ), QColor( 255, 176, 0 ) );
+		animate( bar, OverlayAnimation::POP, 0.32, 0.3 );
+		Fx name = leftText( "First Last", 62, true, 166.4, 830.6 );
+		set( *name, "shadow", 2.5 );
+		animate( name, OverlayAnimation::MASKLEFT, 0.55, 0.3, 0.24 );
+		Fx role = leftText( "Position", 42, false, 166.4, 910.6 );
+		set( *role, "shadow", 2.5 );
+		animate( role, OverlayAnimation::MASKLEFT, 0.55, 0.3, 0.36 );
+		add( "name_with_bar", "Name with accent bar", Preset::BANNERS, 6, QList<Fx>() << bar << name << role );
+	}
+	{
+		// the name in a colored box, the position in a dark one under it, which are wiped in
+		Fx name = leftText( "First Last", 62, true, 134.4, 805.6 );
+		set( *name, "boxShape", ShapeSpec::RECTANGLE );
+		set( *name, "boxColor", QColor( 20, 110, 220 ) );
+		set( *name, "padding", 26.0 );
+		animate( name, OverlayAnimation::WIPELEFT, 0.5, 0.3 );
+		Fx role = leftText( "Position", 42, false, 134.4, 904.5 );
+		set( *role, "boxShape", ShapeSpec::RECTANGLE );
+		set( *role, "boxColor", QColor( 20, 20, 24, 225 ) );
+		set( *role, "padding", 26.0 );
+		animate( role, OverlayAnimation::WIPELEFT, 0.5, 0.3, 0.28 );
+		add( "name_in_boxes", "Name in boxes", Preset::BANNERS, 6, QList<Fx>() << name << role );
+	}
+	{
+		// a line which is drawn, the name rising from it and the position dropping from it
+		Fx line = shape( ShapeSpec::RECTANGLE, fx( 285 ), fy( 5 ), offsetX( 276.9 ), offsetY( 876.1 ), QColor( 235, 235, 235 ) );
+		set( *line, "shadow", 2.0 );
+		animate( line, OverlayAnimation::WIPELEFT, 0.45, 0.3 );
+		Fx name = leftText( "First Last", 62, true, 134.4, 822.6 );
+		set( *name, "shadow", 2.5 );
+		animate( name, OverlayAnimation::MASKBOTTOM, 0.42, 0.3, 0.28 );
+		Fx role = leftText( "Position", 42, false, 134.4, 910.6 );
+		set( *role, "shadow", 2.5 );
+		animate( role, OverlayAnimation::MASKTOP, 0.4, 0.3, 0.4 );
+		add( "underlined_name", "Underlined name", Preset::BANNERS, 6, QList<Fx>() << line << name << role );
+	}
+
+	// the centered titles: the title and its subtitle, which follows it
+	struct Centered { const char *file, *name; int reveal; double in, out; const char *family; QColor accent; };
+	const Centered centered[] = {
+		{ "centered_title", "Centered title", 0, 1.4, 1.0, "Sans Serif", QColor( 220, 220, 220 ) },
+		{ "typewriter", "Typewriter", 1, 2.0, 0.5, "Monospace", QColor( 220, 220, 220 ) },
+		{ "flying_letters", "Flying letters", 5, 2.2, 1.6, "Sans Serif", QColor( 220, 220, 220 ) },
+		{ "decoding", "Decoding", 6, 2.0, 1.0, "Sans Serif", QColor( 90, 255, 140 ) },
+		{ "drawn_outline", "Drawn outline", 7, 2.4, 1.0, "Sans Serif", QColor( 255, 190, 60 ) },
+		{ "bouncing_letters", "Bouncing letters", 8, 2.0, 1.0, "Sans Serif", QColor( 220, 220, 220 ) } };
+	for ( const Centered &c : centered ) {
+		Fx title = text( "TITLE", fy( 130 ), 0, offsetY( 502.5 ) );
+		set( *title, "font", c.family );
+		set( *title, "shadow", 3.5 );
+		set( *title, "spacing", 4.6 );
+		set( *title, "drift", 13.8 );
+		set( *title, "reveal", c.reveal );
+		set( *title, "accentColor", c.accent );
+		set( *title, "padding", 0.0 );
+		Fx sub = text( "Subtitle", fy( 48 ), 0, offsetY( 633 ) );
+		set( *sub, "font", c.family );
+		set( *sub, "bold", false );
+		set( *sub, "textColor", c.accent );
+		set( *sub, "shadow", 2.5 );
+		set( *sub, "spacing", 6.25 );
+		set( *sub, "drift", 10.4 );
+		set( *sub, "reveal", c.reveal );
+		set( *sub, "accentColor", c.accent );
+		set( *sub, "padding", 0.0 );
+		if ( c.reveal == 0 ) {
+			animate( title, OverlayAnimation::FADE, 0.8 * c.in, c.out );
+			animate( sub, OverlayAnimation::FADE, 0.65 * c.in, c.out, 0.35 * c.in );
+		}
+		else {
+			// the letters of the subtitle come after those of the title, in the same time
+			double fade = c.reveal == 1 ? 1 : ( c.reveal == 5 || c.reveal == 7 ? 6 : 5 );
+			double total = 12 + fade;
+			animate( title, OverlayAnimation::NONE, c.in * ( 4 + fade ) / total, c.out );
+			animate( sub, OverlayAnimation::NONE, c.in * ( 7 + fade ) / total, c.out, c.in * 5 / total );
+		}
+		add( c.file, c.name, Preset::TITLES, 5, QList<Fx>() << title << sub );
+	}
+	{
+		// a bar at the foot of the picture, with a label at its left, and the text going by in the rest
+		Fx bar = shape( ShapeSpec::RECTANGLE, 100, fy( 76 ), 0, offsetY( 966.4 ), QColor( 18, 18, 22, 230 ) );
+		animate( bar, OverlayAnimation::WIPEBOTTOM, 0.3, 0.3 );
+		Fx edge = shape( ShapeSpec::RECTANGLE, 100, fy( 3 ), 0, offsetY( 929.9 ), QColor( 205, 30, 40 ) );
+		animate( edge, OverlayAnimation::WIPEBOTTOM, 0.3, 0.3 );
+		Fx label = leftText( "NEWS", 34, true, 0, 966.4 );
+		set( *label, "edge", 0 );
+		set( *label, "xOffset", -50.0 );
+		set( *label, "spacing", 5.9 );
+		set( *label, "boxShape", ShapeSpec::RECTANGLE );
+		set( *label, "boxColor", QColor( 205, 30, 40 ) );
+		set( *label, "padding", 30.0 );
+		set( *label, "minWidth", fx( 146 ) );
+		set( *label, "minHeight", fy( 76 ) );
+		animate( label, OverlayAnimation::FADE, 0.39, 0.3, 0.21 );
+		Fx news = leftText( "The text of the ticker goes by from the right to the left of the picture", 40, false, 146, 966.4 );
+		set( *news, "motion", 1 );
+		set( *news, "window", fx( 1774 ) );
+		set( *news, "accentColor", QColor( 205, 30, 40 ) );
+		animate( news, OverlayAnimation::FADE, 0.39, 0.3, 0.21 );
+		add( "scrolling_ticker", "Scrolling ticker", Preset::BANNERS, 10, QList<Fx>() << bar << edge << news << label );
+	}
+	{
+		// a number which counts, with its label
+		Fx number = text( "#", fy( 150 ), 0, offsetY( 502.5 ) );
+		set( *number, "content", 1 );
+		set( *number, "countTo", 12500.0 );
+		set( *number, "countDuration", 2.5 );
+		set( *number, "shadow", 3.0 );
+		set( *number, "padding", 0.0 );
+		animate( number, OverlayAnimation::FADE, 0.56, 0.6 );
+		Fx label = text( "Views", fy( 48 ), 0, offsetY( 646.5 ) );
+		set( *label, "bold", false );
+		set( *label, "textColor", QColor( 70, 200, 255 ) );
+		set( *label, "shadow", 2.0 );
+		set( *label, "spacing", 6.25 );
+		set( *label, "padding", 0.0 );
+		animate( label, OverlayAnimation::FADE, 0.56, 0.6, 0.24 );
+		add( "counter", "Counter", Preset::TITLES, 5, QList<Fx>() << number << label );
 	}
 	return list;
 }
@@ -376,3 +488,4 @@ void TestPresets::unreadableFilesAreIgnored()
 	other.remove();
 	unknown.remove();
 }
+

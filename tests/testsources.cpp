@@ -626,12 +626,12 @@ void TestSources::patternsAndTitlesAreShownInThePlayer()
 	QVERIFY( !w->demo );
 	// pressing a title shows it, the one already current as the others
 	w->switchButton->setChecked( true );
-	titles->itemPressed( titles->item( TitleSpec::PRESETBAR ) );
+	titles->itemPressed( titles->item( TitleSpec::PRESETSUBTITLES ) );
 	QVERIFY( w->demo );
 	QVERIFY( !w->switchButton->isChecked() );
 	w->switchButton->setChecked( true );
 	QVERIFY( !w->demo );
-	titles->itemPressed( titles->item( TitleSpec::PRESETBAR ) );
+	titles->itemPressed( titles->item( TitleSpec::PRESETSUBTITLES ) );
 	QVERIFY( w->demo );
 	QVERIFY( !w->switchButton->isChecked() );
 
@@ -641,10 +641,10 @@ void TestSources::patternsAndTitlesAreShownInThePlayer()
 	titles->setCurrentRow( -1 );
 	started.clear();
 	QWidget *viewport = titles->viewport();
-	QRect where = titles->visualItemRect( titles->item( TitleSpec::PRESETUNDERLINE ) );
+	QRect where = titles->visualItemRect( titles->item( TitleSpec::PRESETCREDITS ) );
 	QTest::mouseClick( viewport, Qt::LeftButton, Qt::NoModifier, where.center() );
 	QCOMPARE( started.count(), 1 );
-	QCOMPARE( started.last().at( 0 ).toInt(), (int)TitleSpec::PRESETUNDERLINE );
+	QCOMPARE( started.last().at( 0 ).toInt(), (int)TitleSpec::PRESETCREDITS );
 	QTest::mouseClick( viewport, Qt::LeftButton, Qt::NoModifier, where.center() );
 	QCOMPARE( started.count(), 2 );
 }

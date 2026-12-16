@@ -993,7 +993,8 @@ void TestEffects::titlePlaybackEndsOnTheFullTitle()
 	for ( double in : { 0.8, 1.2, 2.0 } ) {
 		for ( double fps : { 25.0, 30.0, 30000.0 / 1001.0, 50.0 } ) {
 			for ( int position : { 0, 1, 7, 83, 301, 1000, 1537, 5000 } ) {
-				QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLTitle" );
+				QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLOverlayText" );
+				set( *f, "text", "A title typed letter by letter" );
 				set( *f, "reveal", 1 );  // typewriter
 				set( *f, "inDuration", in );
 				double duration = MICROSECOND / fps, pts = position * duration, start = pts;
@@ -1027,7 +1028,7 @@ void TestEffects::creditsScrollThroughTheirSlices()
 	for ( int i = 0; i < 150; ++i )
 		lines << QString( "Role %1 : Name of somebody %1" ).arg( i );
 	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLTitle" );
-	set( *f, "style", 4 );  // rolling credits
+	set( *f, "style", 0 );  // rolling credits
 	set( *f, "credits", lines.join( '\n' ) );
 	f->setPosition( 0 );
 	f->setLength( 5 * MICROSECOND );

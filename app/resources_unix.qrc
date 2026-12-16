@@ -244,15 +244,22 @@
   </qresource>
   <qresource prefix="presets">
     <file alias="arrow.mtpreset">presets/arrow.mtpreset</file>
+    <file alias="bouncing_letters.mtpreset">presets/bouncing_letters.mtpreset</file>
+    <file alias="centered_title.mtpreset">presets/centered_title.mtpreset</file>
     <file alias="circle.mtpreset">presets/circle.mtpreset</file>
+    <file alias="counter.mtpreset">presets/counter.mtpreset</file>
+    <file alias="decoding.mtpreset">presets/decoding.mtpreset</file>
+    <file alias="drawn_outline.mtpreset">presets/drawn_outline.mtpreset</file>
     <file alias="flying_letters.mtpreset">presets/flying_letters.mtpreset</file>
     <file alias="frame.mtpreset">presets/frame.mtpreset</file>
     <file alias="lower_third.mtpreset">presets/lower_third.mtpreset</file>
+    <file alias="name_in_boxes.mtpreset">presets/name_in_boxes.mtpreset</file>
     <file alias="name_label.mtpreset">presets/name_label.mtpreset</file>
-    <file alias="news_ticker.mtpreset">presets/news_ticker.mtpreset</file>
+    <file alias="name_with_bar.mtpreset">presets/name_with_bar.mtpreset</file>
     <file alias="round_badge.mtpreset">presets/round_badge.mtpreset</file>
+    <file alias="scrolling_ticker.mtpreset">presets/scrolling_ticker.mtpreset</file>
     <file alias="speech_bubble.mtpreset">presets/speech_bubble.mtpreset</file>
-    <file alias="title_in_a_box.mtpreset">presets/title_in_a_box.mtpreset</file>
     <file alias="typewriter.mtpreset">presets/typewriter.mtpreset</file>
+    <file alias="underlined_name.mtpreset">presets/underlined_name.mtpreset</file>
   </qresource>
 </RCC>

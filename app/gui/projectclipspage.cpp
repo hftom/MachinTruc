@@ -384,12 +384,11 @@ void ProjectSourcesPage::presetItemMenu( const QPoint &pos )
 
 
 
-// one item per ready made title, in the order of the presets
+// one item per ready made title: the ones which are not made of shapes and texts
 void ProjectSourcesPage::populateTitles()
 {
 	QStringList names;
-	names << tr("Name with accent bar") << tr("Name in boxes") << tr("Underlined name") << tr("Centered title")
-		<< tr("Typewriter") << tr("Flying letters") << tr("Decoding") << tr("Drawn outline") << tr("Bouncing letters") << tr("Scrolling ticker") << tr("Counter") << tr("Rolling credits") << tr("Subtitles (.srt)");
+	names << tr("Rolling credits") << tr("Subtitles (.srt)");
 	// a dragged title is identified by its row: it must stay the number of the preset
 	titlesListWidget->setSortingEnabled( false );
 	titlesListWidget->clear();
@@ -406,13 +405,9 @@ void ProjectSourcesPage::populateTitles()
 		QPainter p( &icon );
 		p.drawImage( area.topLeft(), title );
 		p.end();
-		// lower thirds and subtitles are small in a whole frame: zoom on them
+		// the subtitles are small in a whole frame: zoom on them
 		if ( spec.style == TitleSpec::SUBTITLES )
 			icon = icon.copy( 160, 180, 320, 180 );
-		else if ( spec.style == TitleSpec::TICKER )
-			icon = icon.copy( 0, 180, 640, 180 );
-		else if ( spec.style != TitleSpec::CENTERED && spec.style != TitleSpec::COUNTER && spec.style != TitleSpec::CREDITS )
-			icon = icon.copy( 0, 180, 320, 180 );
 		QListWidgetItem *it = new QListWidgetItem( QPixmap::fromImage( icon.scaled( ICONSIZEWIDTH * 2, ICONSIZEHEIGHT * 2,
 			Qt::IgnoreAspectRatio, Qt::SmoothTransformation ) ), names[preset] );
 		titlesListWidget->addItem( it );

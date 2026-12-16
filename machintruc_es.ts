@@ -871,8 +871,8 @@
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="36"/>
-        <source>Animated title</source>
-        <translation>Título animado</translation>
+        <source>Credits and subtitles</source>
+        <translation>Créditos y subtítulos</translation>
     </message>
     <message>
         <location filename="core/engine/filtercollection.cpp" line="40"/>
@@ -6547,14 +6547,6 @@ La luz roja sobre una barra: los picos han llegado al límite. Haga clic para ap
         <translation>Etiqueta de nombre</translation>
     </message>
     <message>
-        <source>News ticker</source>
-        <translation>Cinta de noticias</translation>
-    </message>
-    <message>
-        <source>Title in a box</source>
-        <translation>Título en un recuadro</translation>
-    </message>
-    <message>
         <source>Typewriter</source>
         <translation>Máquina de escribir</translation>
     </message>
@@ -6581,6 +6573,88 @@ La luz roja sobre una barra: los picos han llegado al límite. Haga clic para ap
     <message>
         <source>Arrow</source>
         <translation>Flecha</translation>
+    </message>
+    <message>
+        <source>Name with accent bar</source>
+        <translation>Rótulo con barra de color</translation>
+    </message>
+    <message>
+        <source>Name in boxes</source>
+        <translation>Rótulo en recuadros</translation>
+    </message>
+    <message>
+        <source>Underlined name</source>
+        <translation>Rótulo subrayado</translation>
+    </message>
+    <message>
+        <source>Centered title</source>
+        <translation>Título centrado</translation>
+    </message>
+    <message>
+        <source>Decoding</source>
+        <translation>Decodificación</translation>
+    </message>
+    <message>
+        <source>Drawn outline</source>
+        <translation>Contorno dibujado</translation>
+    </message>
+    <message>
+        <source>Bouncing letters</source>
+        <translation>Letras rebotando</translation>
+    </message>
+    <message>
+        <source>Scrolling ticker</source>
+        <translation>Banda desplazante</translation>
+    </message>
+    <message>
+        <source>Counter</source>
+        <translation>Contador</translation>
+    </message>
+    <message>
+        <source>First Last</source>
+        <translation>Nombre Apellido</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Cargo</translation>
+    </message>
+    <message>
+        <source>TITLE</source>
+        <translation>TÍTULO</translation>
+    </message>
+    <message>
+        <source>Subtitle</source>
+        <translation>Subtítulo</translation>
+    </message>
+    <message>
+        <source>NEWS</source>
+        <translation>NOTICIAS</translation>
+    </message>
+    <message>
+        <source>Views</source>
+        <translation>Visualizaciones</translation>
+    </message>
+    <message>
+        <source>The text of the ticker goes by from the right to the left of the picture</source>
+        <translation>El texto de la banda se desplaza de derecha a izquierda de la imagen</translation>
+    </message>
+    <message>
+        <source>Your name
+Your title</source>
+        <translation>Su nombre
+Su cargo</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>Su nombre</translation>
+    </message>
+    <message>
+        <source>Hello!</source>
+        <translation>¡Hola!</translation>
+    </message>
+    <message>
+        <source>NEW</source>
+        <translation>NUEVO</translation>
     </message>
 </context>
 </TS>

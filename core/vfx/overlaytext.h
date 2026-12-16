@@ -29,6 +29,8 @@ public:
 	// of the height of the picture
 	double size;
 	int align;
+	// what the place of the object is the place of: its center, or its left or right edge (with the Align values)
+	int edge;
 	// between the letters, and how much more it is at the end of the clip: in percents of the size
 	double spacing, drift;
 	// in units of a picture of 1080 lines
@@ -116,13 +118,15 @@ private:
 		OverlayAnimation::State st;
 		QString key;
 		QPointF anchor, where;
+		// how far the object is from the anchor, for the edge
+		QPointF shift;
 		double opacity;
 		double xof, yof;
 	};
 	Picture prepare( double pts, int W, int H, double sar, double fps );
 	QImage pictureOf( const Picture &pic );
 
-	Parameter *text, *font, *bold, *italic, *size, *textColor, *accentColor, *align, *spacing, *drift;
+	Parameter *text, *font, *bold, *italic, *size, *textColor, *accentColor, *align, *edge, *spacing, *drift;
 	Parameter *shadow, *outline, *outlineColor;
 	Parameter *xOffset, *yOffset, *rotation, *opacity;
 	Parameter *reveal, *seed;
@@ -139,6 +143,7 @@ private:
 	QRectF fullLayout;
 	// of the box before the turn, in units of the picture seen square
 	QSizeF fullBox;
+	QPointF fullShift;
 };
 
 #endif //OVERLAYTEXT_H

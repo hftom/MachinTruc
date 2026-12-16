@@ -1,4 +1,4 @@
-<Preset version="1" name="Frame" category="highlights" length="5.00">
+<Preset category="highlights" version="1" length="5.00" name="Frame">
  <VideoFilter>
   <Name>GLShape</Name>
   <PosInTrack>0.00000000000000000e+00</PosInTrack>

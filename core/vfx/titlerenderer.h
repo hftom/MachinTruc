@@ -11,40 +11,28 @@
 
 
 
-// What a title shows. Distances are given for a 1080 lines image.
+// What a title shows. Distances are given for a 1080 lines image. The other titles (names, banners, tickers, counters...) are
+// stacks of the Shape and Text effects, saved as presets.
 class TitleSpec
 {
 public:
-	enum Style{ BAR, BOX, UNDERLINE, CENTERED, CREDITS, SUBTITLES, TICKER, COUNTER, STYLECOUNT };
-	// how the letters of the first four styles appear
-	enum Reveal{ WHOLE, TYPEWRITER, LETTERS, WORDS, LINES, FLYING, DECODE, OUTLINE, BOUNCE };
+	enum Style{ CREDITS, SUBTITLES, STYLECOUNT };
 	// ready made titles, in the order of the titles tab
-	enum Preset{ PRESETBAR, PRESETBOX, PRESETUNDERLINE, PRESETCENTERED, PRESETTYPEWRITER, PRESETFLYING, PRESETDECODE, PRESETOUTLINE, PRESETBOUNCE, PRESETTICKER, PRESETCOUNTER, PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
+	enum Preset{ PRESETCREDITS, PRESETSUBTITLES, PRESETCOUNT };
 
 	TitleSpec();
 	// the settings of a ready made title
 	static TitleSpec preset( int number );
 
 	int style;
-	QString title, subtitle, family;
+	QString family;
 	QColor textColor, accentColor;
 	double size;                  // percent
 	double xOffset, yOffset;      // percent of the image
-	double inDuration, outDuration;  // seconds
-	int reveal;
-	// which way the flying letters come from, for titles with the same text
-	int seed;
 	// credits: one line per row, "role : name", "# heading"
 	QString credits;
 	// subtitles: what is shown at the moment
 	QString caption;
-	// ticker: speed in percent of the usual one, and whether the text goes by again and again
-	double tickerSpeed;
-	bool tickerRepeat;
-	// counter: from, to, digits after the point, seconds the count takes (the title holds the "#" which is replaced by the number)
-	double counterFrom, counterTo;
-	int counterDecimals;
-	double counterDuration;
 };
 
 
@@ -85,11 +73,6 @@ public:
 	// where the top of the image is at a given time
 	static double creditsTop( const TitleSpec &spec, const CreditsRoll &roll, int height, double time, double length );
 
-	// what changes the picture over time, to avoid drawing the same one again
-	// the number the counter shows at a moment, and the text around it
-	static double counterValue( const TitleSpec &spec, double time );
-	static QString counterText( const TitleSpec &spec, double value );
-	static double state( const TitleSpec &spec, double time, double length );
 };
 
 #endif //TITLERENDERER_H

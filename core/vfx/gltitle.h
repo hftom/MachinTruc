@@ -46,8 +46,7 @@ private:
 
 
 
-// An animated title, appearing at the beginning of its range and leaving at
-// the end.
+// The titles which are not made of shapes and texts: the rolling credits, and the subtitles of a file.
 class GLTitle : public GLFilter
 {
 	Q_OBJECT
@@ -65,10 +64,9 @@ public:
 	QList<Effect*> getMovitEffects();
 
 private:
-	Parameter *style, *title, *subtitle, *font, *size, *textColor, *accentColor;
-	Parameter *xOffset, *yOffset, *opacity, *inDuration, *outDuration;
-	Parameter *reveal, *seed, *credits, *srtFile, *srtDelay, *tickerSpeed, *tickerRepeat;
-	Parameter *counterFrom, *counterTo, *counterDecimals, *counterDuration;
+	Parameter *style, *font, *size, *textColor, *accentColor;
+	Parameter *xOffset, *yOffset, *opacity;
+	Parameter *credits, *srtFile, *srtDelay;
 	QVariant ovdOffset;
 };
 

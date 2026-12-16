@@ -1,4 +1,4 @@
-<Preset version="1" name="Lower third" category="banners" length="6.00">
+<Preset category="banners" version="1" length="6.00" name="Lower third">
  <VideoFilter>
   <Name>GLShape</Name>
   <PosInTrack>0.00000000000000000e+00</PosInTrack>
@@ -66,6 +66,7 @@
   <Parameter type="rgba" value="#ffffff.255" name="textColor"/>
   <Parameter type="rgba" value="#ffb000.255" name="accentColor"/>
   <Parameter type="choice" value="1" name="align"/>
+  <Parameter type="choice" value="1" name="edge"/>
   <Parameter type="double" value="0.00000000000000000e+00" name="spacing"/>
   <Parameter type="double" value="0.00000000000000000e+00" name="drift"/>
   <Parameter type="double" value="0.00000000000000000e+00" name="shadow"/>

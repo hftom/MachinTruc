@@ -29,10 +29,12 @@ Preset::Preset() : category( TITLES ), length( 5.0 ), user( false )
 QString Preset::displayName() const
 {
 	// the names of the presets of the application, which are in English in their files: listed for the translations
-	static const char *names[] = { QT_TRANSLATE_NOOP( "Preset", "Lower third" ), QT_TRANSLATE_NOOP( "Preset", "Name label" ),
-		QT_TRANSLATE_NOOP( "Preset", "News ticker" ), QT_TRANSLATE_NOOP( "Preset", "Title in a box" ), QT_TRANSLATE_NOOP( "Preset", "Typewriter" ),
+	static const char *names[] = { QT_TRANSLATE_NOOP( "Preset", "Lower third" ), QT_TRANSLATE_NOOP( "Preset", "Name label" ), QT_TRANSLATE_NOOP( "Preset", "Typewriter" ),
 		QT_TRANSLATE_NOOP( "Preset", "Flying letters" ), QT_TRANSLATE_NOOP( "Preset", "Round badge" ), QT_TRANSLATE_NOOP( "Preset", "Speech bubble" ),
-		QT_TRANSLATE_NOOP( "Preset", "Frame" ), QT_TRANSLATE_NOOP( "Preset", "Circle" ), QT_TRANSLATE_NOOP( "Preset", "Arrow" ) };
+		QT_TRANSLATE_NOOP( "Preset", "Frame" ), QT_TRANSLATE_NOOP( "Preset", "Circle" ), QT_TRANSLATE_NOOP( "Preset", "Arrow" ),
+		QT_TRANSLATE_NOOP( "Preset", "Name with accent bar" ), QT_TRANSLATE_NOOP( "Preset", "Name in boxes" ), QT_TRANSLATE_NOOP( "Preset", "Underlined name" ),
+		QT_TRANSLATE_NOOP( "Preset", "Centered title" ), QT_TRANSLATE_NOOP( "Preset", "Decoding" ), QT_TRANSLATE_NOOP( "Preset", "Drawn outline" ),
+		QT_TRANSLATE_NOOP( "Preset", "Bouncing letters" ), QT_TRANSLATE_NOOP( "Preset", "Scrolling ticker" ), QT_TRANSLATE_NOOP( "Preset", "Counter" ) };
 	Q_UNUSED( names );
 	return user ? name : QCoreApplication::translate( "Preset", name.toUtf8().constData() );
 }
@@ -55,6 +57,24 @@ QString Preset::categoryName( int category )
 
 
 
+// The texts of the presets of the application are in English in their files, and are translated, as the names are.
+static void translateText( const QSharedPointer<Filter> &f )
+{
+	// the placeholder texts, listed for the translations
+	static const char *texts[] = { QT_TRANSLATE_NOOP( "Preset", "Your name\nYour title" ), QT_TRANSLATE_NOOP( "Preset", "Your name" ),
+		QT_TRANSLATE_NOOP( "Preset", "Hello!" ), QT_TRANSLATE_NOOP( "Preset", "NEW" ), QT_TRANSLATE_NOOP( "Preset", "First Last" ),
+		QT_TRANSLATE_NOOP( "Preset", "Position" ), QT_TRANSLATE_NOOP( "Preset", "TITLE" ), QT_TRANSLATE_NOOP( "Preset", "Subtitle" ),
+		QT_TRANSLATE_NOOP( "Preset", "NEWS" ), QT_TRANSLATE_NOOP( "Preset", "Views" ),
+		QT_TRANSLATE_NOOP( "Preset", "The text of the ticker goes by from the right to the left of the picture" ) };
+	Q_UNUSED( texts );
+	foreach ( Parameter *p, f->getParameters() ) {
+		if ( p->id == "text" )
+			p->value = QCoreApplication::translate( "Preset", p->value.toString().toUtf8().constData() );
+	}
+}
+
+
+
 QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double clipLength ) const
 {
 	QList< QSharedPointer<GLFilter> > list;
@@ -64,6 +84,8 @@ QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double
 		QSharedPointer<Filter> f = XMLizer::readFilter( e, false, error );
 		if ( error || f.isNull() )
 			continue;
+		if ( !user && f->getIdentifier() == "GLOverlayText" )
+			translateText( f );
 		f->setPosition( position );
 		f->setPositionOffset( 0 );
 		f->setLength( clipLength );
@@ -103,7 +125,14 @@ QImage Preset::thumbnail( int width, int height ) const
 			h = w * H / W;
 		w = qBound( W / 3.0, w, (double)W );
 		h = w * H / W;
-		double x = qBound( 0.0, used.center().x() - w / 2.0, W - w ), y = qBound( 0.0, used.center().y() - h / 2.0, H - h );
+		double cx = used.center().x();
+		// something as wide as the picture (a band): its beginning, large enough to be read
+		if ( used.width() > W * 0.8 ) {
+			w = W / 2.5;
+			h = w * H / W;
+			cx = used.left() + w / 2.0;
+		}
+		double x = qBound( 0.0, cx - w / 2.0, W - w ), y = qBound( 0.0, used.center().y() - h / 2.0, H - h );
 		crop = QRectF( x, y, w, h ).toAlignedRect().intersected( QRect( 0, 0, W, H ) );
 	}
 	return frame.copy( crop ).scaled( width, height, Qt::IgnoreAspectRatio, Qt::SmoothTransformation );
