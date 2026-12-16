@@ -10,6 +10,7 @@ private slots:
 	// the files of the application are made here when PRESETS_DIR says where, and the thumbnails are written where PRESETS_IMAGES says
 	void writeShippedPresets();
 	void everyShippedPresetIsRead();
+	void shippedCreditsAreTranslated();
 	void presetsKeepTheirEffects();
 	void thumbnailsShowTheEffects();
 	void userPresetsAreSavedReplacedAndDeleted();

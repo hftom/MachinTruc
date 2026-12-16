@@ -77,6 +77,9 @@ static void translateText( const QSharedPointer<Filter> &f )
 	foreach ( Parameter *p, f->getParameters() ) {
 		if ( p->id == "text" )
 			p->value = QCoreApplication::translate( "Preset", p->value.toString().toUtf8().constData() );
+		// the file holds the text a new effect has: it is translated with it
+		else if ( p->id == "credits" )
+			p->value = QCoreApplication::translate( "TitleSpec", p->value.toString().toUtf8().constData() );
 	}
 }
 
@@ -91,7 +94,7 @@ QList< QSharedPointer<GLFilter> > Preset::createFilters( double position, double
 		QSharedPointer<Filter> f = XMLizer::readFilter( e, false, error );
 		if ( error || f.isNull() )
 			continue;
-		if ( !user && f->getIdentifier() == "GLOverlayText" )
+		if ( !user && (f->getIdentifier() == "GLOverlayText" || f->getIdentifier() == "GLCredits") )
 			translateText( f );
 		f->setPosition( position );
 		double offset = f->getPositionOffset(), saved = f->getLength(), made = length * MICROSECOND;

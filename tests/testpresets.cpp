@@ -1,3 +1,4 @@
+#include <QTranslator>
 #include <QDir>
 #include <QFile>
 #include <QImage>
@@ -322,6 +323,27 @@ void TestPresets::writeShippedPresets()
 			QVERIFY( Preset::write( file, s.name, s.category, s.length, s.filters ) );
 		}
 	}
+}
+
+
+
+void TestPresets::shippedCreditsAreTranslated()
+{
+	QTranslator french;
+	QVERIFY( french.load( ":/translations/machintruc_fr.qm" ) );
+	qApp->installTranslator( &french );
+	QString text;
+	foreach ( const Preset &preset, Preset::shipped() ) {
+		if ( preset.name != "Rolling credits" )
+			continue;
+		QSharedPointer<GLFilter> filter = preset.createFilters( 0, 20 * MICROSECOND ).first();
+		foreach ( Parameter *p, filter->getParameters() ) {
+			if ( p->id == "credits" )
+				text = p->value.toString();
+		}
+	}
+	qApp->removeTranslator( &french );
+	QVERIFY2( text.contains( QString::fromUtf8( "Réalisation" ) ), qPrintable( text ) );
 }
 
 
