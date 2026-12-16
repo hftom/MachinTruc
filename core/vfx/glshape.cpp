@@ -232,8 +232,17 @@ QImage ShapeRenderer::render( const ShapeSpec &s, int width, int height, double 
 		sp.setRenderHints( QPainter::Antialiasing );
 		double offset = s.shadow * u * 0.4;
 		sp.setTransform( shapeToImage * QTransform::fromTranslate( offset, offset ) * QTransform::fromScale( 1.0 / shrink, 1.0 / shrink ) );
-		sp.setPen( Qt::NoPen );
-		sp.setBrush( QColor( 0, 0, 0, 170 ) );
+		if ( filled ) {
+			sp.setPen( Qt::NoPen );
+			sp.setBrush( QColor( 0, 0, 0, 170 ) );
+		}
+		else {
+			// a frame has the shadow of its border, and not of what it holds
+			QPen line( QColor( 0, 0, 0, 170 ), s.border * u );
+			line.setJoinStyle( Qt::RoundJoin );
+			sp.setPen( line );
+			sp.setBrush( Qt::NoBrush );
+		}
 		sp.drawPath( body );
 		sp.end();
 		painter.save();
@@ -329,6 +338,91 @@ void GLShape::ovdUpdate( QString type, QVariant val )
 
 
 
+GLShape::Picture GLShape::prepare( double pts, int W, int H, double sar )
+{
+	Picture pic;
+	double xof = pic.xof = W * getParamValue( xOffset, pts ).toDouble() / 100.0;
+	double yof = pic.yof = H * getParamValue( yOffset, pts ).toDouble() / 100.0;
+
+	// the animation of the appearance and of the disappearance, over the length of the clip
+	int kind = pic.kind = getParamValue( animation ).toInt();
+	double length = getLength() / MICROSECOND;
+	double time = (pts - getPosition() - getPositionOffset()) / MICROSECOND;
+	OverlayAnimation::State &st = pic.st;
+	st = OverlayAnimation::at( kind, time, length, getParamValue( inDuration ).toDouble(),
+		getParamValue( outDuration ).toDouble(), getParamValue( delay ).toDouble() );
+
+	ShapeSpec &s = pic.spec;
+	s.shape = getParamValue( shape ).toInt();
+	s.radius = getParamValue( radius ).toDouble();
+	s.tipX = getParamValue( tipX ).toDouble();
+	s.tipY = getParamValue( tipY ).toDouble();
+	s.tipWidth = getParamValue( tipWidth ).toDouble();
+	s.width = getParamValue( width, pts ).toDouble();
+	s.height = getParamValue( height, pts ).toDouble();
+	s.rotation = getParamValue( rotation, pts ).toDouble();
+	s.zoom = qRound( st.zoom * 1000.0 ) / 1000.0;
+	s.fill = getParamValue( fillMode ).toInt();
+	s.fillColor = getParamValue( fillColor ).value<QColor>();
+	s.fillColor2 = getParamValue( fillColor2 ).value<QColor>();
+	s.border = getParamValue( borderSize ).toDouble();
+	s.borderColor = getParamValue( borderColor ).value<QColor>();
+	s.shadow = getParamValue( shadow ).toDouble();
+
+	QString key = QString( "%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12|%13|%14|%15|%16|%17|%18|%19" )
+		.arg( s.shape ).arg( s.radius ).arg( s.width, 0, 'g', 10 ).arg( s.height, 0, 'g', 10 ).arg( s.rotation, 0, 'g', 10 ).arg( s.zoom )
+		.arg( s.fill ).arg( s.fillColor.rgba() ).arg( s.fillColor2.rgba() ).arg( s.border ).arg( s.borderColor.rgba() ).arg( s.shadow )
+		.arg( s.tipX ).arg( s.tipY ).arg( s.tipWidth ).arg( W ).arg( H ).arg( sar ).arg( 0 );
+	if ( key != fullKey ) {
+		full = ShapeRenderer::render( s, W, H, sar );
+		// where the picture goes: the room of the shape, as far as it is drawn
+		fullArea = ShapeRenderer::bounds( s, W, H, sar ).intersected( QRect( -3 * W, -3 * H, 7 * W, 7 * H ) );
+		fullBody = ShapeRenderer::body( s, W, H, sar ).toAlignedRect().translated( -fullArea.topLeft() );
+		fullKey = key;
+	}
+
+	QString shownKey = fullKey;
+	if ( OverlayAnimation::isMask( kind ) || OverlayAnimation::isWipe( kind ) )
+		shownKey += QString( "|%1|%2|%3" ).arg( kind ).arg( qRound( st.away * 1000 ) ).arg( qRound( st.reveal * 1000 ) );
+	pic.key = shownKey;
+
+	// the picture is placed from the center of the shape
+	QRect area = fullArea;
+	QPointF center( W / 2.0 + xof, H / 2.0 + yof );
+	if ( OverlayAnimation::isSlide( kind ) && st.away > 0 ) {
+		switch ( kind ) {
+			case OverlayAnimation::SLIDELEFT: center.rx() -= ( center.x() + area.width() / 2.0 ) * st.away; break;
+			case OverlayAnimation::SLIDERIGHT: center.rx() += ( W - center.x() + area.width() / 2.0 ) * st.away; break;
+			case OverlayAnimation::SLIDETOP: center.ry() -= ( center.y() + area.height() / 2.0 ) * st.away; break;
+			default: center.ry() += ( H - center.y() + area.height() / 2.0 ) * st.away; break;
+		}
+	}
+	pic.where = center + area.topLeft();
+	pic.opacity = st.shown;
+	return pic;
+}
+
+
+QImage GLShape::pictureOf( const Picture &pic )
+{
+	return OverlayAnimation::cut( full, fullBody, pic.kind, pic.st );
+}
+
+
+
+bool GLShape::paintPreview( QPainter &painter, double pts, int width, int height, QRect &drawn )
+{
+	Picture pic = prepare( pts, width, height, 1.0 );
+	QImage image = pictureOf( pic );
+	painter.setOpacity( getParamValue( opacity, pts ).toDouble() * pic.opacity );
+	painter.drawImage( pic.where, image );
+	painter.setOpacity( 1.0 );
+	drawn = QRectF( pic.where, QSizeF( image.size() ) ).toAlignedRect();
+	return true;
+}
+
+
+
 bool GLShape::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
 {
 	Q_UNUSED( p );
@@ -363,66 +457,16 @@ bool GLShape::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 		ovdOffset = QVariant();
 	}
 
-	double xof = W * getParamValue( xOffset, pts ).toDouble() / 100.0;
-	double yof = H * getParamValue( yOffset, pts ).toDouble() / 100.0;
-
-	// the animation of the appearance and of the disappearance, over the length of the clip
-	int kind = getParamValue( animation ).toInt();
-	double length = getLength() / MICROSECOND;
-	double time = (pts - getPosition() - getPositionOffset()) / MICROSECOND;
-	OverlayAnimation::State st = OverlayAnimation::at( kind, time, length, getParamValue( inDuration ).toDouble(),
-		getParamValue( outDuration ).toDouble(), getParamValue( delay ).toDouble() );
-
-	ShapeSpec s;
-	s.shape = getParamValue( shape ).toInt();
-	s.radius = getParamValue( radius ).toDouble();
-	s.tipX = getParamValue( tipX ).toDouble();
-	s.tipY = getParamValue( tipY ).toDouble();
-	s.tipWidth = getParamValue( tipWidth ).toDouble();
-	s.width = getParamValue( width, pts ).toDouble();
-	s.height = getParamValue( height, pts ).toDouble();
-	s.rotation = getParamValue( rotation, pts ).toDouble();
-	s.zoom = qRound( st.zoom * 1000.0 ) / 1000.0;
-	s.fill = getParamValue( fillMode ).toInt();
-	s.fillColor = getParamValue( fillColor ).value<QColor>();
-	s.fillColor2 = getParamValue( fillColor2 ).value<QColor>();
-	s.border = getParamValue( borderSize ).toDouble();
-	s.borderColor = getParamValue( borderColor ).value<QColor>();
-	s.shadow = getParamValue( shadow ).toDouble();
-
-	QString key = QString( "%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12|%13|%14|%15|%16|%17|%18|%19" )
-		.arg( s.shape ).arg( s.radius ).arg( s.width, 0, 'g', 10 ).arg( s.height, 0, 'g', 10 ).arg( s.rotation, 0, 'g', 10 ).arg( s.zoom )
-		.arg( s.fill ).arg( s.fillColor.rgba() ).arg( s.fillColor2.rgba() ).arg( s.border ).arg( s.borderColor.rgba() ).arg( s.shadow )
-		.arg( s.tipX ).arg( s.tipY ).arg( s.tipWidth ).arg( src->glWidth ).arg( src->glHeight ).arg( sar ).arg( 0 );
-	if ( key != fullKey ) {
-		full = ShapeRenderer::render( s, src->glWidth, src->glHeight, sar );
-		// where the picture goes: the room of the shape, as far as it is drawn
-		fullArea = ShapeRenderer::bounds( s, src->glWidth, src->glHeight, sar ).intersected( QRect( -3 * src->glWidth, -3 * src->glHeight, 7 * src->glWidth, 7 * src->glHeight ) );
-		fullBody = ShapeRenderer::body( s, src->glWidth, src->glHeight, sar ).toAlignedRect().translated( -fullArea.topLeft() );
-		fullKey = key;
-	}
+	Picture pic = prepare( pts, src->glWidth, src->glHeight, sar );
+	const ShapeSpec &s = pic.spec;
+	double xof = pic.xof, yof = pic.yof;
 
 	TitleEffect *e = (TitleEffect*)el[0];
-	QString shownKey = fullKey;
-	if ( OverlayAnimation::isMask( kind ) || OverlayAnimation::isWipe( kind ) )
-		shownKey += QString( "|%1|%2|%3" ).arg( kind ).arg( qRound( st.away * 1000 ) ).arg( qRound( st.reveal * 1000 ) );
-	if ( shownKey != e->key ) {
-		e->setImage( OverlayAnimation::cut( full, fullBody, kind, st ), QPoint() );
-		e->key = shownKey;
+	if ( pic.key != e->key ) {
+		e->setImage( pictureOf( pic ), QPoint() );
+		e->key = pic.key;
 	}
-
-	// the picture is placed from the center of the shape
-	QRect area = fullArea;
-	QPointF center( W / 2.0 + xof, H / 2.0 + yof );
-	if ( OverlayAnimation::isSlide( kind ) && st.away > 0 ) {
-		switch ( kind ) {
-			case OverlayAnimation::SLIDELEFT: center.rx() -= ( center.x() + area.width() / 2.0 ) * st.away; break;
-			case OverlayAnimation::SLIDERIGHT: center.rx() += ( W - center.x() + area.width() / 2.0 ) * st.away; break;
-			case OverlayAnimation::SLIDETOP: center.ry() -= ( center.y() + area.height() / 2.0 ) * st.away; break;
-			default: center.ry() += ( H - center.y() + area.height() / 2.0 ) * st.away; break;
-		}
-	}
-	e->moveImage( center + area.topLeft() );
+	e->moveImage( pic.where );
 
 	if ( ovdEnabled() ) {
 		// the corners and the sides change the width and the height, whatever the turn
@@ -439,7 +483,7 @@ bool GLShape::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 		src->glOVDTransformList.append( FilterTransform( FilterTransform::TRANSLATE, xof, yof ) );
 	}
 
-	return e->set_float( "opacity", getParamValue( opacity, pts ).toDouble() * st.shown );
+	return e->set_float( "opacity", getParamValue( opacity, pts ).toDouble() * pic.opacity );
 }
 
 

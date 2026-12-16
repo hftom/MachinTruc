@@ -732,12 +732,22 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 	QAction *muteSound = menu.addAction( soundCut ? tr("Unmute sound") : tr("Mute sound") );
 	QAction *mutePicture = menu.addAction( pictureCut ? tr("Unmute picture") : tr("Mute picture") );
 	menu.addSeparator();
+	// the effects of the picture of the clip, to be used again
+	QAction *savePreset = menu.addAction( tr("Save the effects as a preset...") );
+	savePreset->setEnabled( cv->getClip()->videoFilters.count() > 0 );
+	menu.addSeparator();
 	QAction *del = menu.addAction( tr("Delete") + "\t" + tr("Del") );
 	menu.addAction( tr("Delete and close the gap") + "\t" + tr("Shift+Del") );
 	QAction *rippleAll = menu.addAction( tr("Delete and close the gap on all tracks") + "\t" + tr("Ctrl+Shift+Del") );
 	QAction *action = menu.exec( QCursor::pos() );
 	if ( !action )
 		return;
+	if ( action == savePreset ) {
+		Clip *clip = cv->getClip();
+		// later: the clip is still handling the click
+		QTimer::singleShot( 0, this, [this, clip](){ emit presetRequested( clip ); } );
+		return;
+	}
 	if ( action == muteSound || action == mutePicture ) {
 		// later: the clip is still handling the click
 		bool video = action == mutePicture;
@@ -2378,6 +2388,14 @@ void Timeline::addTitle( Clip *clip, int style )
 
 
 
+void Timeline::addPreset( Clip *clip, int row )
+{
+	foreach ( QSharedPointer<GLFilter> f, topParent->presetFilters( row, clip->position(), clip->length() ) )
+		clip->videoFilters.append( f );
+}
+
+
+
 // The transition of the timeline under a point, if what is dragged is a transition of the lists. It is looked for here and not by the
 // items: the view takes its margin for a part of the viewport when it says what is under the cursor, and the items are missed.
 TransitionViewItem* Timeline::transitionDropTarget( const QMimeData *mime, const QPointF &pos, bool &video, QString &identifier )
@@ -2438,8 +2456,8 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 		if ( ok ) {
 			double start, len;
 			QString filename = t.remove( 0, i ).trimmed();
-			int title;
-			Source* source = topParent->getDroppedCut( index, mimeData->formats().at( 0 ), filename, start, len, title );
+			int title, preset;
+			Source* source = topParent->getDroppedCut( index, mimeData->formats().at( 0 ), filename, start, len, title, &preset );
 			if ( source ) {
 				if ( !droppedCut.clip ) {
 					double newPos = event->scenePos().x() * currentZoom;
@@ -2449,6 +2467,8 @@ void Timeline::dragEnterEvent( QGraphicsSceneDragDropEvent *event )
 					droppedCut.clip = scene->createClip( source, newPos, start, len );
 					if ( title >= 0 )
 						addTitle( droppedCut.clip, title );
+					else if ( preset >= 0 )
+						addPreset( droppedCut.clip, preset );
 					droppedCut.clipItem = new ClipViewItem( droppedCut.clip, currentZoom );
 					droppedCut.enterPos = event->scenePos().x() - ( droppedCut.clipItem->getPosition() / currentZoom );
 					snapMove( droppedCut.clipItem, newPos, event->scenePos().x(), droppedCut.enterPos );

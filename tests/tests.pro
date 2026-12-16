@@ -14,6 +14,7 @@ SOURCES = main.cpp \
 	testaudio.cpp \
 	testformats.cpp \
 	testtitles.cpp \
+	testpresets.cpp \
 	testproject.cpp \
 	testtimeline.cpp \
 	testeffects.cpp \
@@ -33,6 +34,7 @@ HEADERS = AutoTest.h \
 	testaudio.h \
 	testformats.h \
 	testtitles.h \
+	testpresets.h \
 	testproject.h \
 	testtimeline.h \
 	testeffects.h \

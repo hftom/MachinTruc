@@ -446,35 +446,12 @@ void GLOverlayText::ovdUpdate( QString type, QVariant val )
 
 
 
-bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
+GLOverlayText::Picture GLOverlayText::prepare( double pts, int W, int H, double sar, double fps )
 {
-	double W = src->glWidth, H = src->glHeight, sar = src->glSAR;
-	ovdReference = QSizeF( W, H );
-
-	if ( !ovdOffset.isNull() ) {
-		QPointF pos = ovdOffset.toPointF();
-		if ( !xOffset->graph.keys.count() )
-			xOffset->value = pos.x() * 100.0 / W;
-		if ( !yOffset->graph.keys.count() )
-			yOffset->value = pos.y() * 100.0 / H;
-		ovdOffset = QVariant();
-	}
-	double xof = W * getParamValue( xOffset, pts ).toDouble() / 100.0;
-	double yof = H * getParamValue( yOffset, pts ).toDouble() / 100.0;
-
-	// the pointer of a bubble, where it was dragged: from the anchor, in pixels of the picture; the box is turned, the pointer with it
-	if ( !ovdTip.isNull() ) {
-		ShapeSpec turned;
-		turned.rotation = getParamValue( rotation, pts ).toDouble();
-		QPointF pos = ShapeRenderer::transform( turned, sar ).inverted().map( ovdTip.toPointF() );
-		if ( fullBox.width() > 0 && fullBox.height() > 0 ) {
-			tipX->value = qBound( -1000.0, pos.x() * 100.0 / fullBox.width(), 1000.0 );
-			tipY->value = qBound( -1000.0, pos.y() * 100.0 / fullBox.height(), 1000.0 );
-		}
-		ovdTip = QVariant();
-	}
-
-	TextSpec s;
+	Picture pic;
+	TextSpec &s = pic.spec;
+	double xof = pic.xof = W * getParamValue( xOffset, pts ).toDouble() / 100.0;
+	double yof = pic.yof = H * getParamValue( yOffset, pts ).toDouble() / 100.0;
 	s.text = getParamValue( this->text ).toString();
 	if ( s.text.contains( "##" ) ) {
 		// the time of the film: hours, minutes, seconds and images
@@ -482,7 +459,7 @@ bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, P
 		int hour = secs / 3600;
 		int min = ( secs - ( hour * 3600 ) ) / 60;
 		int sec = secs - ( hour * 3600 ) - ( min * 60 );
-		int img = qRound( ( secs - ( hour * 3600 ) - ( min * 60 ) - sec ) * p->getVideoFrameRate() );
+		int img = qRound( ( secs - ( hour * 3600 ) - ( min * 60 ) - sec ) * fps );
 		s.text.replace( "##h##", QString( "%1" ).arg( hour ) );
 		s.text.replace( "##hh##", QString( "%1" ).arg( hour, 2, 10, QChar( '0' ) ) );
 		s.text.replace( "##m##", QString( "%1" ).arg( min ) );
@@ -533,8 +510,9 @@ bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, P
 	double time = qMax( 0.0, (pts - getPosition() - getPositionOffset()) / MICROSECOND );
 	double progress = length > 0 ? time / length : 0;
 
-	int kind = getParamValue( animation ).toInt();
-	OverlayAnimation::State st = OverlayAnimation::at( kind, time, length, getParamValue( inDuration ).toDouble(),
+	int kind = pic.kind = getParamValue( animation ).toInt();
+	OverlayAnimation::State &st = pic.st;
+	st = OverlayAnimation::at( kind, time, length, getParamValue( inDuration ).toDouble(),
 		getParamValue( outDuration ).toDouble(), getParamValue( delay ).toDouble() );
 	// the letters appear over the time of the appearance, and leave in the same way
 	bool letters = s.reveal != WHOLE && s.content == TextSpec::PLAIN && !s.scroll;
@@ -547,7 +525,7 @@ bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, P
 	}
 	s.value = TextRenderer::counterValue( s, time, getParamValue( countDuration ).toDouble() );
 
-	QPointF anchor( W / 2.0 + xof, H / 2.0 + yof );
+	QPointF anchor = pic.anchor = QPointF( W / 2.0 + xof, H / 2.0 + yof );
 	QString key = QString( "%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12|%13|%14|%15|%16|%17|%18|%19|%20|%21|%22|%23|%24|%25|%26|%27|%28|%29|%30" )
 		.arg( s.text ).arg( s.family ).arg( (int)s.bold ).arg( (int)s.italic ).arg( s.size, 0, 'g', 10 ).arg( s.color.rgba() ).arg( s.accent.rgba() )
 		.arg( s.align ).arg( s.spacing ).arg( s.drift ).arg( s.shadow ).arg( s.outline ).arg( s.outlineColor.rgba() ).arg( s.reveal )
@@ -555,7 +533,7 @@ bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, P
 		.arg( (int)s.scroll ).arg( s.scrolled ).arg( (int)s.repeat ).arg( s.separator ).arg( s.window ).arg( s.boxShape )
 		.arg( s.radius ).arg( s.boxColor.rgba() ).arg( s.border ).arg( s.borderColor.rgba() );
 	key += QString( "|%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11" ).arg( s.boxShadow ).arg( s.padding ).arg( s.minWidth ).arg( s.minHeight )
-		.arg( s.rotation, 0, 'g', 10 ).arg( s.zoom ).arg( src->glWidth ).arg( src->glHeight ).arg( sar )
+		.arg( s.rotation, 0, 'g', 10 ).arg( s.zoom ).arg( W ).arg( H ).arg( sar )
 		.arg( letters ? QString::number( revealed, 'g', 10 ) : QString() )
 		// what the progress and the place change
 		.arg( s.drift != 0 ? QString::number( progress, 'g', 10 ) : QString() );
@@ -564,19 +542,14 @@ bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, P
 		key += QString( "|%1|%2" ).arg( anchor.x() ).arg( anchor.y() );
 
 	if ( key != fullKey ) {
-		full = TextRenderer::render( s, src->glWidth, src->glHeight, sar, revealed, progress, anchor, fullArea, fullLayout, &fullBox );
+		full = TextRenderer::render( s, W, H, sar, revealed, progress, anchor, fullArea, fullLayout, &fullBox );
 		fullKey = key;
 	}
 
-	TitleEffect *e = (TitleEffect*)el[0];
 	QString shownKey = fullKey;
 	if ( OverlayAnimation::isMask( kind ) || OverlayAnimation::isWipe( kind ) )
 		shownKey += QString( "|%1|%2|%3" ).arg( kind ).arg( qRound( st.away * 1000 ) ).arg( qRound( st.reveal * 1000 ) );
-	if ( shownKey != e->key ) {
-		QRect box = fullLayout.translated( -fullArea.topLeft() ).toAlignedRect();
-		e->setImage( OverlayAnimation::cut( full, box, kind, st ), QPoint() );
-		e->key = shownKey;
-	}
+	pic.key = shownKey;
 
 	// the picture is placed from the anchor
 	QPointF center = anchor;
@@ -588,7 +561,73 @@ bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, P
 			default: center.ry() += ( H - center.y() + fullArea.height() / 2.0 ) * st.away; break;
 		}
 	}
-	e->moveImage( center + fullArea.topLeft() );
+	pic.where = center + fullArea.topLeft();
+	pic.opacity = st.shown;
+	return pic;
+}
+
+
+
+
+QImage GLOverlayText::pictureOf( const Picture &pic )
+{
+	QRect box = fullLayout.translated( -fullArea.topLeft() ).toAlignedRect();
+	return OverlayAnimation::cut( full, box, pic.kind, pic.st );
+}
+
+
+
+bool GLOverlayText::paintPreview( QPainter &painter, double pts, int width, int height, QRect &drawn )
+{
+	Picture pic = prepare( pts, width, height, 1.0, 25.0 );
+	QImage image = pictureOf( pic );
+	painter.setOpacity( getParamValue( opacity, pts ).toDouble() * pic.opacity );
+	painter.drawImage( pic.where, image );
+	painter.setOpacity( 1.0 );
+	drawn = QRectF( pic.where, QSizeF( image.size() ) ).toAlignedRect();
+	return true;
+}
+
+
+
+bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, Profile *p )
+{
+	double W = src->glWidth, H = src->glHeight, sar = src->glSAR;
+	ovdReference = QSizeF( W, H );
+
+	if ( !ovdOffset.isNull() ) {
+		QPointF pos = ovdOffset.toPointF();
+		if ( !xOffset->graph.keys.count() )
+			xOffset->value = pos.x() * 100.0 / W;
+		if ( !yOffset->graph.keys.count() )
+			yOffset->value = pos.y() * 100.0 / H;
+		ovdOffset = QVariant();
+	}
+	double xof = W * getParamValue( xOffset, pts ).toDouble() / 100.0;
+	double yof = H * getParamValue( yOffset, pts ).toDouble() / 100.0;
+
+	// the pointer of a bubble, where it was dragged: from the anchor, in pixels of the picture; the box is turned, the pointer with it
+	if ( !ovdTip.isNull() ) {
+		ShapeSpec turned;
+		turned.rotation = getParamValue( rotation, pts ).toDouble();
+		QPointF pos = ShapeRenderer::transform( turned, sar ).inverted().map( ovdTip.toPointF() );
+		if ( fullBox.width() > 0 && fullBox.height() > 0 ) {
+			tipX->value = qBound( -1000.0, pos.x() * 100.0 / fullBox.width(), 1000.0 );
+			tipY->value = qBound( -1000.0, pos.y() * 100.0 / fullBox.height(), 1000.0 );
+		}
+		ovdTip = QVariant();
+	}
+
+	Picture pic = prepare( pts, src->glWidth, src->glHeight, sar, p->getVideoFrameRate() );
+	const TextSpec &s = pic.spec;
+	QPointF anchor = pic.anchor;
+
+	TitleEffect *e = (TitleEffect*)el[0];
+	if ( pic.key != e->key ) {
+		e->setImage( pictureOf( pic ), QPoint() );
+		e->key = pic.key;
+	}
+	e->moveImage( pic.where );
 
 	if ( ovdEnabled() ) {
 		src->glOVD = FilterTransform::TRANSLATE;
@@ -602,7 +641,7 @@ bool GLOverlayText::process( const QList<Effect*> &el, double pts, Frame *src, P
 		src->glOVDTransformList.append( FilterTransform( FilterTransform::TRANSLATE, xof, yof ) );
 	}
 
-	return e->set_float( "opacity", getParamValue( opacity, pts ).toDouble() * st.shown );
+	return e->set_float( "opacity", getParamValue( opacity, pts ).toDouble() * pic.opacity );
 }
 
 

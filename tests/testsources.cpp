@@ -21,6 +21,7 @@
 #include "gui/profiledialog.h"
 #include "gui/projectclipspage.h"
 #include "vfx/titlerenderer.h"
+#include "gui/presets.h"
 #include "videoout/videowidget.h"
 
 #include <QGraphicsSceneWheelEvent>
@@ -768,6 +769,178 @@ void TestSources::titleOnlyProject()
 	QVERIFY( !w->isProjectModified() );
 	w->doBackup();
 	QVERIFY( QFile::exists( QDir::homePath() + "/MachinTruc/autorecovery.mct" ) );
+}
+
+
+// the presets are a gallery of their own: seen in the player, dragged on the timeline as a blank clip with their effects
+void TestSources::presetsAreInTheListAndMakeClips()
+{
+	TopWindow *w = get();
+	QListWidget *list = w->sourcePage->findChild<QListWidget*>( "presetsListWidget" );
+	QVERIFY( list );
+	if ( !w->sourcePage->getBlankSource() ) {
+		QPixmap pixmap( 40, 30 );
+		pixmap.fill( Qt::gray );
+		w->sourcePage->addBuiltin( "GLSL_Blank", pixmap );
+	}
+	QList<Preset> shipped = Preset::shipped();
+	QVERIFY( shipped.count() > 3 );
+	QCOMPARE( list->count(), shipped.count() );
+	int row = -1;
+	for ( int i = 0; i < shipped.count(); ++i ) {
+		QCOMPARE( list->item( i )->text(), shipped[i].displayName() );
+		QVERIFY( !list->item( i )->icon().isNull() );
+		if ( shipped[i].name == "Lower third" )
+			row = i;
+	}
+	QVERIFY( row >= 0 );
+
+	// chosen, it is shown in the player with all its effects, as long as it was made for
+	Source *media = addSource( "media", 12 );
+	selectSource( media );
+	QVERIFY( !w->demo );
+	list->setCurrentRow( row );
+	QVERIFY( w->demo );
+	Clip *shown = w->sampler->preview->tracks.at( 0 )->clipAt( 0 );
+	QCOMPARE( shown->getSource(), w->sourcePage->getBlankSource() );
+	QCOMPARE( shown->videoFilters.count(), 3 );
+	QCOMPARE( shown->length(), shipped[row].length * SECONDS );
+	QCOMPARE( w->demoLength, shipped[row].length * SECONDS );
+
+	// a picture of the page, to look at
+	QString images = qEnvironmentVariable( "PRESETS_IMAGES" );
+	if ( !images.isEmpty() ) {
+		QTabWidget *tabs = w->sourcePage->findChild<QTabWidget*>( "tabWidget" );
+		tabs->setCurrentWidget( list->parentWidget() );
+		w->sourcePage->resize( 420, 600 );
+		QApplication::processEvents();
+		w->sourcePage->grab().save( images + "/page.png" );
+	}
+
+	// the category shows some of them
+	QComboBox *categories = w->sourcePage->presetCategory;
+	categories->setCurrentIndex( categories->findData( (int)Preset::BADGES ) );
+	int shownCount = 0;
+	for ( int i = 0; i < list->count(); ++i ) {
+		bool badge = shipped[i].category == Preset::BADGES;
+		QCOMPARE( list->item( i )->isHidden(), !badge );
+		shownCount += badge;
+	}
+	QVERIFY( shownCount > 0 && shownCount < list->count() );
+	categories->setCurrentIndex( 0 );
+	QVERIFY( !list->item( row )->isHidden() );
+
+	// dropped: a blank clip of that length, with the effects over all of it
+	double start, length;
+	int title, preset;
+	Source *blank = w->getDroppedCut( row, MIMETYPESOURCE, "PRESET", start, length, title, &preset );
+	QCOMPARE( blank, w->sourcePage->getBlankSource() );
+	QCOMPARE( preset, row );
+	QCOMPARE( title, -1 );
+	QCOMPARE( length, shipped[row].length * SECONDS );
+	Scene *scene = w->sampler->getCurrentScene();
+	Clip *clip = scene->createClip( blank, 8 * SECONDS, start, length );
+	w->timeline->addPreset( clip, preset );
+	QCOMPARE( clip->videoFilters.count(), 3 );
+	for ( int i = 0; i < 3; ++i ) {
+		QCOMPARE( clip->videoFilters.at( i )->getPosition(), clip->position() );
+		QCOMPARE( clip->videoFilters.at( i )->getLength(), clip->length() );
+	}
+	QCOMPARE( clip->videoFilters.at( 0 )->getIdentifier(), QString( "GLShape" ) );
+	QCOMPARE( clip->videoFilters.at( 2 )->getIdentifier(), QString( "GLOverlayText" ) );
+	// not a preset of the list
+	QVERIFY( !w->getDroppedCut( 999, MIMETYPESOURCE, "PRESET", start, length, title, &preset ) );
+	QCOMPARE( preset, -1 );
+
+	// the same through the drag of the timeline
+	QByteArray data = ( QString::number( row ) + " PRESET" ).toLatin1();
+	QMimeData mime;
+	mime.setData( MIMETYPESOURCE, data );
+	QGraphicsSceneDragDropEvent enter( QEvent::GraphicsSceneDragEnter );
+	enter.setMimeData( &mime );
+	enter.setScenePos( w->timeline->tracks[0]->sceneBoundingRect().topLeft() + QPointF( 20, 5 ) );
+	w->timeline->dragEnterEvent( &enter );
+	Clip *dragged = w->timeline->droppedCut.clip;
+	QVERIFY( dragged );
+	QCOMPARE( dragged->videoFilters.count(), 3 );
+	QCOMPARE( dragged->length(), shipped[row].length * SECONDS );
+	QGraphicsSceneDragDropEvent leave( QEvent::GraphicsSceneDragLeave );
+	w->timeline->dragLeaveEvent( &leave );
+}
+
+
+
+// "Save as a preset" of the menu of a clip: the name and the category are asked, and the preset is in the list
+void TestSources::effectsOfAClipAreSavedAsAPreset()
+{
+	TopWindow *w = get();
+	QListWidget *list = w->sourcePage->findChild<QListWidget*>( "presetsListWidget" );
+	foreach ( const Preset &p, Preset::mine() )
+		Preset::remove( p );
+	w->sourcePage->populatePresets();
+	int before = list->count();
+
+	Source *source = addSource( "decorated", 12 );
+	Clip *clip = addClip( source, 0, 0, 6 );
+	// nothing to keep from a clip without effects
+	w->saveAsPreset( clip );
+	QCOMPARE( list->count(), before );
+
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLOverlayText" );
+	f->setPosition( clip->position() );
+	f->setLength( clip->length() );
+	for ( Parameter *p : f->getParameters() ) {
+		if ( p->id == "text" )
+			p->value = "Saved from a clip";
+	}
+	clip->videoFilters.append( f.staticCast<GLFilter>() );
+
+	// the dialog is answered from the event loop, as it is modal
+	auto answer = [&]( const QString &name, bool accept ) {
+		QTimer::singleShot( 0, [name, accept](){
+			QDialog *dialog = qobject_cast<QDialog*>( QApplication::activeModalWidget() );
+			if ( !dialog )
+				return;
+			dialog->findChild<QLineEdit*>()->setText( name );
+			QComboBox *category = dialog->findChild<QComboBox*>();
+			category->setCurrentIndex( category->findData( (int)Preset::BADGES ) );
+			if ( accept )
+				dialog->accept();
+			else
+				dialog->reject();
+		} );
+	};
+	answer( "Kept clip", false );
+	w->saveAsPreset( clip );
+	QCOMPARE( list->count(), before );
+	answer( "Kept clip", true );
+	w->saveAsPreset( clip );
+	QCOMPARE( list->count(), before + 1 );
+	QCOMPARE( list->item( before )->text(), QString( "Kept clip" ) );
+	Preset saved = w->sourcePage->presetAt( before );
+	QVERIFY( saved.user );
+	QCOMPARE( saved.category, (int)Preset::BADGES );
+	QCOMPARE( saved.length, 6.0 );
+	QList< QSharedPointer<GLFilter> > made = saved.createFilters( 0, SECONDS );
+	QCOMPARE( made.count(), 1 );
+	QCOMPARE( made[0]->getIdentifier(), QString( "GLOverlayText" ) );
+	for ( Parameter *p : made[0]->getParameters() ) {
+		if ( p->id == "text" )
+			QCOMPARE( p->value.toString(), QString( "Saved from a clip" ) );
+	}
+	// "My presets" shows it alone
+	QComboBox *categories = w->sourcePage->presetCategory;
+	categories->setCurrentIndex( categories->findData( 100 ) );
+	int visible = 0;
+	for ( int i = 0; i < list->count(); ++i )
+		visible += !list->item( i )->isHidden();
+	QCOMPARE( visible, 1 );
+	categories->setCurrentIndex( 0 );
+
+	// deleted, it goes
+	QVERIFY( Preset::remove( saved ) );
+	w->sourcePage->populatePresets();
+	QCOMPARE( list->count(), before );
 }
 
 

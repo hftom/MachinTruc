@@ -13,12 +13,17 @@
 #include <QShortcut>
 #include <QStyle>
 #include <QDir>
+#include <QFormLayout>
+#include <QDialogButtonBox>
+#include <QLineEdit>
+#include <QComboBox>
 
 #include "gui/appdrag.h"
 #include "timeline/typeitem.h"
 #include "gui/vumeter.h"
 #include "vfx/titlerenderer.h"
 #include "vfx/gltitle.h"
+#include "gui/presets.h"
 #include "gui/scopes.h"
 #include "timeline/clipviewitem.h"
 #include "engine/util.h"
@@ -163,6 +168,7 @@ TopWindow::TopWindow()
 	connect( timeline, SIGNAL(updateFrame()), timeline, SLOT(update()) );
 	connect( timeline, SIGNAL(clipAddedToTimeline(Profile)), this, SLOT(clipAddedToTimeline(Profile)) );
 	connect( timeline, SIGNAL(clipsDropped()), this, SLOT(showTimelineInPlayer()) );
+	connect( timeline, SIGNAL(presetRequested(Clip*)), this, SLOT(saveAsPreset(Clip*)) );
 	connect( timeline, SIGNAL(trackRequest(bool,int)), this, SLOT(trackRequest(bool,int)) );
 	connect( timelineView, SIGNAL(sizeChanged(const QSize&)), timeline, SLOT(viewSizeChanged(const QSize&)) );
 	connect( timelineView, SIGNAL(viewMouseMove(QPointF)), timeline, SLOT(viewMouseMove(QPointF)) );
@@ -195,6 +201,7 @@ TopWindow::TopWindow()
 	connect( sourcePage, SIGNAL(activeSourceClicked()), this, SLOT(showActiveSource()) );
 	connect( sourcePage, SIGNAL(patternPreviewed(Source*)), this, SLOT(showPattern(Source*)) );
 	connect( sourcePage, SIGNAL(titlePreviewed(int)), this, SLOT(showTitle(int)) );
+	connect( sourcePage, SIGNAL(presetPreviewed(int)), this, SLOT(showPreset(int)) );
 	connect( sourcePage, SIGNAL(openSourcesBtnClicked()), this, SLOT(openSources()) );
 	connect( sourcePage, SIGNAL(addSelectionToTimeline()), timeline, SLOT(addSelectionToTimeline()) );
 	sourcePage->populateBuiltins();
@@ -1290,6 +1297,68 @@ void TopWindow::showTitle( int preset )
 
 
 
+QList< QSharedPointer<GLFilter> > TopWindow::presetFilters( int row, double position, double length )
+{
+	return sourcePage->presetAt( row ).createFilters( position, length );
+}
+
+
+
+void TopWindow::showPreset( int row )
+{
+	Source *blank = sourcePage->getBlankSource();
+	Preset preset = sourcePage->presetAt( row );
+	if ( !blank || preset.key.isEmpty() )
+		return;
+	double length = preset.length * MICROSECOND;
+	QList< QSharedPointer<GLFilter> > filters = preset.createFilters( 0, length );
+	if ( filters.isEmpty() )
+		return;
+	demoName = preset.displayName();
+	demoMessage = tr("Preset: %1").arg( demoName );
+	startDemo( blank, filters, QList<PreviewSound>(), length, false );
+}
+
+
+
+// the video effects of a clip, kept with a name and a category to be used again from the list of presets
+void TopWindow::saveAsPreset( Clip *clip )
+{
+	if ( !clip || clip->videoFilters.count() == 0 )
+		return;
+	QDialog dialog( this );
+	dialog.setWindowTitle( tr("Save as a preset") );
+	QFormLayout *form = new QFormLayout( &dialog );
+	QLineEdit *name = new QLineEdit( &dialog );
+	name->setPlaceholderText( tr("Name of the preset") );
+	form->addRow( tr("Name:"), name );
+	QComboBox *category = new QComboBox( &dialog );
+	for ( int c = 0; c < Preset::CATEGORYCOUNT; ++c )
+		category->addItem( Preset::categoryName( c ), c );
+	form->addRow( tr("Category:"), category );
+	QDialogButtonBox *buttons = new QDialogButtonBox( QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog );
+	form->addRow( buttons );
+	connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
+	connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
+	if ( dialog.exec() != QDialog::Accepted || name->text().simplified().isEmpty() )
+		return;
+	bool replace = false;
+	if ( Preset::exists( name->text() ) ) {
+		if ( QMessageBox::question( this, tr("Save as a preset"), tr("A preset of that name exists. Replace it?" ) ) != QMessageBox::Yes )
+			return;
+		replace = true;
+	}
+	// to the length of the clip, in tenths of seconds
+	double length = qRound( clip->length() / MICROSECOND * 10.0 ) / 10.0;
+	if ( Preset::save( name->text(), category->currentData().toInt(), length, clip->videoFilters.copy(), replace ).isEmpty() ) {
+		QMessageBox::warning( this, tr("Save as a preset"), tr("The preset could not be saved.") );
+		return;
+	}
+	sourcePage->populatePresets();
+}
+
+
+
 void TopWindow::startDemo( Source *source, const QList< QSharedPointer<GLFilter> > &filters,
 	const QList<PreviewSound> &sounds, double length, bool still, double start )
 {
@@ -1571,9 +1640,22 @@ void TopWindow::switchMonitor()
 
 
 
-Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title )
+Source* TopWindow::getDroppedCut( int index, QString mime, QString filename, double &start, double &len, int &title, int *preset )
 {
 	title = -1;
+	if ( preset )
+		*preset = -1;
+	if ( mime == MIMETYPESOURCE && filename == "PRESET" ) {
+		// a preset is a blank clip, the length it was made for, with its effects
+		Source *source = sourcePage->getBlankSource();
+		Preset p = sourcePage->presetAt( index );
+		if ( !source || p.key.isEmpty() || !preset )
+			return NULL;
+		*preset = index;
+		start = source->getTrimStart();
+		len = p.length * MICROSECOND;
+		return source;
+	}
 	if ( mime == MIMETYPESOURCE ) {
 		Source *source;
 		if ( filename == "TITLE" ) {

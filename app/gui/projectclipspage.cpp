@@ -20,6 +20,7 @@
 #include "gui/profiledialog.h"
 #include "gui/filtersdialog.h"
 #include "vfx/titlerenderer.h"
+#include "gui/presets.h"
 
 
 
@@ -44,8 +45,9 @@ ProjectSourcesPage::ProjectSourcesPage( Sampler *samp )
 	
 	//titlesListWidget->setViewMode(QListView::IconMode);
 	titlesListWidget->setType("TITLE");
+	buildPresets();
 	// like a media: choosing a pattern or a title shows it in the player
-	foreach ( SourceListWidget *list, QList<SourceListWidget*>() << patternsListWidget << titlesListWidget ) {
+	foreach ( SourceListWidget *list, QList<SourceListWidget*>() << patternsListWidget << titlesListWidget << presetsListWidget ) {
 		// the keys move the current item; with the mouse, the press does it all, once,
 		// even on the item already current
 		connect( list, &QListWidget::currentItemChanged, this, [this]( QListWidgetItem *item ){
@@ -181,6 +183,12 @@ bool ProjectSourcesPage::matches( QListWidgetItem *item, bool medias )
 		if ( !text.contains( word, Qt::CaseInsensitive ) )
 			return false;
 	}
+	// the presets are also seen by their category
+	if ( item->listWidget() == presetsListWidget && presetCategory->currentData().toInt() != ALLPRESETS ) {
+		int shown = presetCategory->currentData().toInt();
+		if ( shown == MYPRESETS ? !presets.value( presetsListWidget->row( item ) ).user : presets.value( presetsListWidget->row( item ) ).category != shown )
+			return false;
+	}
 	const int kind = kindCombo->currentData().toInt();
 	return !( medias && kind != SourceListItem::ALLKINDS && source && source->kind() != kind );
 }
@@ -202,7 +210,7 @@ void ProjectSourcesPage::updateCount()
 
 void ProjectSourcesPage::applyFilter()
 {
-	foreach ( SourceListWidget *list, QList<SourceListWidget*>() << sourceListWidget << patternsListWidget << titlesListWidget ) {
+	foreach ( SourceListWidget *list, allLists() ) {
 		for ( int i = 0; i < list->count(); ++i ) {
 			QListWidgetItem *item = list->item( i );
 			bool shown = matches( item, list == sourceListWidget );
@@ -240,7 +248,7 @@ void ProjectSourcesPage::applyView()
 	QSettings settings;
 	settings.setValue( "sources/grid", grid );
 	settings.setValue( "sources/thumbSize", w );
-	foreach ( SourceListWidget *list, QList<SourceListWidget*>() << sourceListWidget << patternsListWidget << titlesListWidget ) {
+	foreach ( SourceListWidget *list, allLists() ) {
 		list->setIconSize( QSize( w + 4, h ) );
 		if ( grid ) {
 			list->setViewMode( QListView::IconMode );
@@ -294,6 +302,84 @@ void ProjectSourcesPage::populateBuiltins()
 	
 
 	populateTitles();
+	populatePresets();
+}
+
+
+
+QList<SourceListWidget*> ProjectSourcesPage::allLists()
+{
+	return QList<SourceListWidget*>() << sourceListWidget << patternsListWidget << titlesListWidget << presetsListWidget;
+}
+
+
+
+// the tab of the presets: the category above the list
+void ProjectSourcesPage::buildPresets()
+{
+	QWidget *tab = new QWidget( tabWidget );
+	QVBoxLayout *box = new QVBoxLayout( tab );
+	presetCategory = new QComboBox( tab );
+	presetCategory->setToolTip( tr("Category of presets shown") );
+	presetCategory->addItem( tr("All presets"), ALLPRESETS );
+	for ( int c = 0; c < Preset::CATEGORYCOUNT; ++c )
+		presetCategory->addItem( Preset::categoryName( c ), c );
+	presetCategory->addItem( tr("My presets"), MYPRESETS );
+	box->addWidget( presetCategory );
+
+	presetsListWidget = new SourceListWidget( tab );
+	presetsListWidget->setObjectName( "presetsListWidget" );
+	presetsListWidget->setType( "PRESET" );
+	presetsListWidget->setFocusPolicy( Qt::NoFocus );
+	presetsListWidget->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
+	presetsListWidget->setTextElideMode( Qt::ElideRight );
+	// a dragged preset is identified by its row
+	presetsListWidget->setSortingEnabled( false );
+	presetsListWidget->setContextMenuPolicy( Qt::CustomContextMenu );
+	box->addWidget( presetsListWidget );
+	tabWidget->addTab( tab, QIcon( ":/toolbar/icons/text.png" ), tr("Presets") );
+
+	connect( presetCategory, SIGNAL(currentIndexChanged(int)), this, SLOT(applyFilter()) );
+	connect( presetsListWidget, SIGNAL(customContextMenuRequested(const QPoint&)), this, SLOT(presetItemMenu(const QPoint&)) );
+}
+
+
+
+// one item per preset, the ones of the application then the ones of the user
+void ProjectSourcesPage::populatePresets()
+{
+	presets = Preset::all();
+	presetsListWidget->clear();
+	foreach ( const Preset &preset, presets ) {
+		QImage icon = preset.thumbnail( ICONSIZEWIDTH * 2, ICONSIZEHEIGHT * 2 );
+		QListWidgetItem *it = new QListWidgetItem( QPixmap::fromImage( icon ), preset.displayName() );
+		it->setToolTip( preset.user ? tr("%1 (my presets)").arg( Preset::categoryName( preset.category ) ) : Preset::categoryName( preset.category ) );
+		presetsListWidget->addItem( it );
+	}
+	applyFilter();
+}
+
+
+
+Preset ProjectSourcesPage::presetAt( int row ) const
+{
+	return presets.value( row );
+}
+
+
+
+void ProjectSourcesPage::presetItemMenu( const QPoint &pos )
+{
+	QListWidgetItem *item = presetsListWidget->itemAt( pos );
+	if ( !item )
+		return;
+	Preset preset = presetAt( presetsListWidget->row( item ) );
+	QMenu menu;
+	QAction *remove = menu.addAction( tr("Delete the preset") );
+	// the ones of the application are not the user's to delete
+	remove->setEnabled( preset.user );
+	if ( menu.exec( QCursor::pos() ) == remove && Preset::remove( preset ) )
+		populatePresets();
 }
 
 
@@ -509,6 +595,8 @@ void ProjectSourcesPage::previewItem( QListWidgetItem *item )
 		return;
 	if ( item->listWidget() == patternsListWidget )
 		emit patternPreviewed( ((SourceListItem*)item)->getSource() );
+	else if ( item->listWidget() == presetsListWidget )
+		emit presetPreviewed( presetsListWidget->row( item ) );
 	else
 		emit titlePreviewed( titlesListWidget->row( item ) );
 }

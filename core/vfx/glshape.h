@@ -8,6 +8,7 @@
 #include <QTransform>
 
 #include "vfx/glfilter.h"
+#include "vfx/overlayanim.h"
 
 
 
@@ -75,8 +76,22 @@ public:
 	virtual void ovdUpdate( QString type, QVariant val );
 
 	QList<Effect*> getMovitEffects();
+	bool paintPreview( QPainter &painter, double pts, int width, int height, QRect &drawn );
 
 private:
+	// what is shown at a moment: the picture of the shape, cut by the animation, and where it goes
+	struct Picture {
+		ShapeSpec spec;
+		int kind;
+		OverlayAnimation::State st;
+		QString key;
+		QPointF where;
+		double opacity;
+		double xof, yof;
+	};
+	Picture prepare( double pts, int W, int H, double sar );
+	QImage pictureOf( const Picture &pic );
+
 	Parameter *shape, *radius, *tipX, *tipY, *tipWidth, *width, *height, *xOffset, *yOffset, *rotation;
 	Parameter *fillMode, *fillColor, *fillColor2, *borderSize, *borderColor, *shadow, *opacity;
 	Parameter *animation, *inDuration, *outDuration, *delay;

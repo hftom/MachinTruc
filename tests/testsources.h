@@ -24,6 +24,8 @@ private slots:
 	void properties();
 	void unsavedChanges();
 	void titleOnlyProject();
+	void presetsAreInTheListAndMakeClips();
+	void effectsOfAClipAreSavedAsAPreset();
 	void recentProjects();
 	void fileMenuHasQuit();
 	void reopenOptionIsRemembered();

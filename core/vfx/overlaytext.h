@@ -106,8 +106,22 @@ public:
 	virtual void ovdUpdate( QString type, QVariant val );
 
 	QList<Effect*> getMovitEffects();
+	bool paintPreview( QPainter &painter, double pts, int width, int height, QRect &drawn );
 
 private:
+	// what is shown at a moment: the picture of the text and of its box, cut by the animation, and where it goes
+	struct Picture {
+		TextSpec spec;
+		int kind;
+		OverlayAnimation::State st;
+		QString key;
+		QPointF anchor, where;
+		double opacity;
+		double xof, yof;
+	};
+	Picture prepare( double pts, int W, int H, double sar, double fps );
+	QImage pictureOf( const Picture &pic );
+
 	Parameter *text, *font, *bold, *italic, *size, *textColor, *accentColor, *align, *spacing, *drift;
 	Parameter *shadow, *outline, *outlineColor;
 	Parameter *xOffset, *yOffset, *rotation, *opacity;

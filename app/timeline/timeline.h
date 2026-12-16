@@ -82,6 +82,8 @@ public:
 	void effectCanResize( int way, QPointF mouse, double clipStartPos, double clipStartLen, QPointF clipStartMouse, bool unsnap );
 	void effectResized( int way );
 	void addTitle( Clip *clip, int style );
+	// the effects of a preset of the list on a blank clip
+	void addPreset( Clip *clip, int row );
 	// the pictures of the clips of a source which has changed
 	void refreshThumbs( Source *source );
 	// Puts the part of a source between its in and out points at the playhead,
@@ -376,6 +378,8 @@ signals:
 	// sources have been dropped on the timeline
 	void clipsDropped();
 	void trackRequest( bool, int );
+	// the effects of a clip are to be kept as a preset
+	void presetRequested( Clip* );
 };
 
 #endif //TIMELINE_H

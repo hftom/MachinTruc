@@ -242,4 +242,17 @@
     <file alias="machintruc_es.qm">../machintruc_es.qm</file>
     <file alias="machintruc_fr.qm">../machintruc_fr.qm</file>
   </qresource>
+  <qresource prefix="presets">
+    <file alias="arrow.mtpreset">presets/arrow.mtpreset</file>
+    <file alias="circle.mtpreset">presets/circle.mtpreset</file>
+    <file alias="flying_letters.mtpreset">presets/flying_letters.mtpreset</file>
+    <file alias="frame.mtpreset">presets/frame.mtpreset</file>
+    <file alias="lower_third.mtpreset">presets/lower_third.mtpreset</file>
+    <file alias="name_label.mtpreset">presets/name_label.mtpreset</file>
+    <file alias="news_ticker.mtpreset">presets/news_ticker.mtpreset</file>
+    <file alias="round_badge.mtpreset">presets/round_badge.mtpreset</file>
+    <file alias="speech_bubble.mtpreset">presets/speech_bubble.mtpreset</file>
+    <file alias="title_in_a_box.mtpreset">presets/title_in_a_box.mtpreset</file>
+    <file alias="typewriter.mtpreset">presets/typewriter.mtpreset</file>
+  </qresource>
 </RCC>

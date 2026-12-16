@@ -3927,6 +3927,30 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Counter</source>
         <translation>Compteur</translation>
     </message>
+    <message>
+        <source>Presets</source>
+        <translation>Préréglages</translation>
+    </message>
+    <message>
+        <source>Category of presets shown</source>
+        <translation>Catégorie de préréglages affichée</translation>
+    </message>
+    <message>
+        <source>All presets</source>
+        <translation>Tous les préréglages</translation>
+    </message>
+    <message>
+        <source>My presets</source>
+        <translation>Mes préréglages</translation>
+    </message>
+    <message>
+        <source>%1 (my presets)</source>
+        <translation>%1 (mes préréglages)</translation>
+    </message>
+    <message>
+        <source>Delete the preset</source>
+        <translation>Supprimer le préréglage</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -4936,6 +4960,10 @@ Voulez-vous le remplacer ?</translation>
         <source>Change the transitions</source>
         <translation>Changer les transitions</translation>
     </message>
+    <message>
+        <source>Save the effects as a preset...</source>
+        <translation>Enregistrer les effets comme préréglage...</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -5610,6 +5638,30 @@ Cette action ne peut pas être annulée.</translation>
     <message>
         <source>What the player shows: the source selected, or the timeline (S)</source>
         <translation>Ce que montre le lecteur : la source choisie ou le montage (S)</translation>
+    </message>
+    <message>
+        <source>Preset: %1</source>
+        <translation>Préréglage : %1</translation>
+    </message>
+    <message>
+        <source>Save as a preset</source>
+        <translation>Enregistrer comme préréglage</translation>
+    </message>
+    <message>
+        <source>Name of the preset</source>
+        <translation>Nom du préréglage</translation>
+    </message>
+    <message>
+        <source>Category:</source>
+        <translation>Catégorie :</translation>
+    </message>
+    <message>
+        <source>A preset of that name exists. Replace it?</source>
+        <translation>Un préréglage de ce nom existe. Le remplacer ?</translation>
+    </message>
+    <message>
+        <source>The preset could not be saved.</source>
+        <translation>Le préréglage n'a pas pu être enregistré.</translation>
     </message>
 </context>
 <context>
@@ -6499,6 +6551,69 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
     <message>
         <source>Wipe from the bottom</source>
         <translation>Volet depuis le bas</translation>
+    </message>
+</context>
+<context>
+    <name>Preset</name>
+    <message>
+        <source>Banners</source>
+        <translation>Bandeaux</translation>
+    </message>
+    <message>
+        <source>Animated titles</source>
+        <translation>Titres animés</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Pastilles</translation>
+    </message>
+    <message>
+        <source>Highlights</source>
+        <translation>Mises en évidence</translation>
+    </message>
+    <message>
+        <source>Lower third</source>
+        <translation>Tiers inférieur</translation>
+    </message>
+    <message>
+        <source>Name label</source>
+        <translation>Étiquette de nom</translation>
+    </message>
+    <message>
+        <source>News ticker</source>
+        <translation>Bandeau défilant</translation>
+    </message>
+    <message>
+        <source>Title in a box</source>
+        <translation>Titre dans un cadre</translation>
+    </message>
+    <message>
+        <source>Typewriter</source>
+        <translation>Machine à écrire</translation>
+    </message>
+    <message>
+        <source>Flying letters</source>
+        <translation>Lettres volantes</translation>
+    </message>
+    <message>
+        <source>Round badge</source>
+        <translation>Pastille ronde</translation>
+    </message>
+    <message>
+        <source>Speech bubble</source>
+        <translation>Bulle</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Cadre</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Cercle</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Flèche</translation>
     </message>
 </context>
 </TS>

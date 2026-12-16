@@ -1,0 +1,29 @@
+<Preset version="1" name="Circle" category="highlights" length="5.00">
+ <VideoFilter>
+  <Name>GLShape</Name>
+  <PosInTrack>0.00000000000000000e+00</PosInTrack>
+  <Length>0.00000000000000000e+00</Length>
+  <SnapMode>0</SnapMode>
+  <Parameter type="choice" value="2" name="shape"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="radius"/>
+  <Parameter type="inputdouble" value="2.00000000000000000e+01" name="tipX"/>
+  <Parameter type="inputdouble" value="9.00000000000000000e+01" name="tipY"/>
+  <Parameter type="double" value="3.00000000000000000e+01" name="tipWidth"/>
+  <Parameter type="inputdouble" value="2.20000000000000000e+01" name="width"/>
+  <Parameter type="inputdouble" value="3.91000000000000014e+01" name="height"/>
+  <Parameter type="inputdouble" value="0.00000000000000000e+00" name="xOffset"/>
+  <Parameter type="inputdouble" value="0.00000000000000000e+00" name="yOffset"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="rotation"/>
+  <Parameter type="choice" value="0" name="fillMode"/>
+  <Parameter type="rgba" value="#000000.0" name="fillColor"/>
+  <Parameter type="rgba" value="#5a0a14.255" name="fillColor2"/>
+  <Parameter type="double" value="7.00000000000000000e+00" name="borderSize"/>
+  <Parameter type="rgba" value="#e62828.255" name="borderColor"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="shadow"/>
+  <Parameter type="double" value="1.00000000000000000e+00" name="opacity"/>
+  <Parameter type="choice" value="2" name="animation"/>
+  <Parameter type="double" value="4.00000000000000022e-01" name="inDuration"/>
+  <Parameter type="double" value="5.00000000000000000e-01" name="outDuration"/>
+  <Parameter type="double" value="0.00000000000000000e+00" name="delay"/>
+ </VideoFilter>
+</Preset>

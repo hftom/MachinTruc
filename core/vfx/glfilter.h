@@ -3,6 +3,9 @@
 
 #define GL_GLEXT_PROTOTYPES
 
+#include <QPainter>
+#include <QRect>
+
 #include <movit/effect.h>
 #include <movit/effect_util.h>
 
@@ -25,6 +28,9 @@ public:
 	virtual bool process( const QList<Effect*>&, double /*pts*/, Frame* /*first*/, Frame* /*second*/, Profile* ) { return true; }
 
 	virtual QList<Effect*> getMovitEffects() = 0;
+	// What an object put over the picture shows at "pts", painted on the picture of the given size for a preview; "drawn" is where. False for
+	// the effects which are not such objects.
+	virtual bool paintPreview( QPainter &, double /*pts*/, int /*width*/, int /*height*/, QRect &/*drawn*/ ) { return false; }
 	virtual QList<Effect*> getMovitEffectsFirst() { QList<Effect*> list; return list; }
 	virtual QList<Effect*> getMovitEffectsSecond() { QList<Effect*> list; return list; }
 	// The effects of the chain for each picture of a transition, before it is processed: the chain is shared by all the filters

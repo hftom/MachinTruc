@@ -3894,6 +3894,30 @@
         <source>Counter</source>
         <translation>Contador</translation>
     </message>
+    <message>
+        <source>Presets</source>
+        <translation>Preajustes</translation>
+    </message>
+    <message>
+        <source>Category of presets shown</source>
+        <translation>Categoría de preajustes mostrada</translation>
+    </message>
+    <message>
+        <source>All presets</source>
+        <translation>Todos los preajustes</translation>
+    </message>
+    <message>
+        <source>My presets</source>
+        <translation>Mis preajustes</translation>
+    </message>
+    <message>
+        <source>%1 (my presets)</source>
+        <translation>%1 (mis preajustes)</translation>
+    </message>
+    <message>
+        <source>Delete the preset</source>
+        <translation>Eliminar el preajuste</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -4903,6 +4927,10 @@ Do you want to overwrite?</source>
         <source>Change the transitions</source>
         <translation>Cambiar las transiciones</translation>
     </message>
+    <message>
+        <source>Save the effects as a preset...</source>
+        <translation>Guardar los efectos como preajuste...</translation>
+    </message>
 </context>
 <context>
     <name>TitleSpec</name>
@@ -5577,6 +5605,30 @@ Esta acción no se puede deshacer.</translation>
     <message>
         <source>What the player shows: the source selected, or the timeline (S)</source>
         <translation>Lo que muestra el reproductor: la fuente elegida o la línea de tiempo (S)</translation>
+    </message>
+    <message>
+        <source>Preset: %1</source>
+        <translation>Preajuste: %1</translation>
+    </message>
+    <message>
+        <source>Save as a preset</source>
+        <translation>Guardar como preajuste</translation>
+    </message>
+    <message>
+        <source>Name of the preset</source>
+        <translation>Nombre del preajuste</translation>
+    </message>
+    <message>
+        <source>Category:</source>
+        <translation>Categoría:</translation>
+    </message>
+    <message>
+        <source>A preset of that name exists. Replace it?</source>
+        <translation>Ya existe un preajuste con ese nombre. ¿Reemplazarlo?</translation>
+    </message>
+    <message>
+        <source>The preset could not be saved.</source>
+        <translation>No se pudo guardar el preajuste.</translation>
     </message>
 </context>
 <context>
@@ -6466,6 +6518,69 @@ La luz roja sobre una barra: los picos han llegado al límite. Haga clic para ap
     <message>
         <source>Wipe from the bottom</source>
         <translation>Cortinilla desde abajo</translation>
+    </message>
+</context>
+<context>
+    <name>Preset</name>
+    <message>
+        <source>Banners</source>
+        <translation>Rótulos</translation>
+    </message>
+    <message>
+        <source>Animated titles</source>
+        <translation>Títulos animados</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Insignias</translation>
+    </message>
+    <message>
+        <source>Highlights</source>
+        <translation>Resaltados</translation>
+    </message>
+    <message>
+        <source>Lower third</source>
+        <translation>Tercio inferior</translation>
+    </message>
+    <message>
+        <source>Name label</source>
+        <translation>Etiqueta de nombre</translation>
+    </message>
+    <message>
+        <source>News ticker</source>
+        <translation>Cinta de noticias</translation>
+    </message>
+    <message>
+        <source>Title in a box</source>
+        <translation>Título en un recuadro</translation>
+    </message>
+    <message>
+        <source>Typewriter</source>
+        <translation>Máquina de escribir</translation>
+    </message>
+    <message>
+        <source>Flying letters</source>
+        <translation>Letras voladoras</translation>
+    </message>
+    <message>
+        <source>Round badge</source>
+        <translation>Insignia redonda</translation>
+    </message>
+    <message>
+        <source>Speech bubble</source>
+        <translation>Bocadillo</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Marco</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Flecha</translation>
     </message>
 </context>
 </TS>

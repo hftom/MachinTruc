@@ -15,6 +15,7 @@
 #include "engine/cut.h"
 #include "engine/sampler.h"
 #include "gui/mimetypes.h"
+#include "gui/presets.h"
 
 #define THUMBHEIGHT 60.
 
@@ -174,6 +175,9 @@ public:
 	void addBuiltin( QString name, QPixmap pix );
 	
 	void populateBuiltins();
+	// the presets, again: one has been saved or deleted
+	void populatePresets();
+	Preset presetAt( int row ) const;
 	
 	bool hasActiveSource() { return activeSource != NULL; }
 	Source *sourceActiveSource() { return activeSource->getSource(); }
@@ -190,6 +194,7 @@ private slots:
 	void applyView();
 	void currentTabChanged();
 	void sourceItemMenu( const QPoint &pos );
+	void presetItemMenu( const QPoint &pos );
 	void sourceItemActivated( QListWidgetItem *item, QListWidgetItem *prev );
 	void sourceItemClicked( QListWidgetItem *item );
 	void showSourceProperties();
@@ -204,6 +209,8 @@ signals:
 	// a pattern, or a ready made title by its preset, is chosen to be seen
 	void patternPreviewed( Source *source );
 	void titlePreviewed( int preset );
+	// a preset is chosen to be seen, by its row
+	void presetPreviewed( int row );
 	void inOutPointsCleared();
 	void sourcePropertiesChanged( Source *source );
 	void openSourcesBtnClicked();
@@ -228,5 +235,12 @@ private:
 	SourceListWidget* currentList();
 	void setupList( SourceListWidget *list );
 	void populateTitles();
+
+	enum { ALLPRESETS = -1, MYPRESETS = 100 };
+	SourceListWidget *presetsListWidget;
+	QComboBox *presetCategory;
+	QList<Preset> presets;
+	void buildPresets();
+	QList<SourceListWidget*> allLists();
 };
 #endif // PROJECTCLIPSPAGE_H
