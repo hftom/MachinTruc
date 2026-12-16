@@ -2597,6 +2597,7 @@ void Timeline::dropEvent( QGraphicsSceneDragDropEvent *event )
 			if ( empty ) {
 				emit clipAddedToTimeline(droppedCut.clip->getProfile());
 			}
+			emit clipsDropped();
 			droppedCut.reset();
 		}
 		else {
@@ -2719,6 +2720,7 @@ void Timeline::dropGroupDrag()
 	if ( empty ) {
 		emit clipAddedToTimeline(profile);
 	}
+	emit clipsDropped();
 }
 
 

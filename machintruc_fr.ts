@@ -5591,6 +5591,22 @@ Cette action ne peut pas être annulée.</translation>
         <source>Open the last project at startup</source>
         <translation>Ouvrir le dernier projet au démarrage</translation>
     </message>
+    <message>
+        <source>Timeline</source>
+        <translation>Timeline</translation>
+    </message>
+    <message>
+        <source>Timeline: %1</source>
+        <translation>Timeline : %1</translation>
+    </message>
+    <message>
+        <source>Source: %1</source>
+        <translation>Source : %1</translation>
+    </message>
+    <message>
+        <source>What the player shows: the source selected, or the timeline (S)</source>
+        <translation>Ce que montre le lecteur : la source choisie ou le montage (S)</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>
@@ -5855,6 +5871,17 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
             <numerusform>Valeur de %1, %n clip</numerusform>
             <numerusform>Valeur de %1, %n clips</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MonitorSwitch</name>
+    <message>
+        <source>Source</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>Timeline</source>
+        <translation>Timeline</translation>
     </message>
 </context>
 </TS>

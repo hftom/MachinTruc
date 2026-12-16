@@ -564,37 +564,7 @@
                     </spacer>
                    </item>
                    <item>
-                    <widget class="QToolButton" name="switchButton">
-                     <property name="minimumSize">
-                      <size>
-                       <width>50</width>
-                       <height>25</height>
-                      </size>
-                     </property>
-                     <property name="focusPolicy">
-                      <enum>Qt::NoFocus</enum>
-                     </property>
-                     <property name="toolTip">
-                      <string>Monitor switch</string>
-                     </property>
-                     <property name="text">
-                      <string>...</string>
-                     </property>
-                     <property name="icon">
-                      <iconset resource="../resources_unix.qrc">
-                       <normaloff>:/toolbar/icons/clips.png</normaloff>
-                       <activeon>:/toolbar/icons/project.png</activeon>:/toolbar/icons/clips.png</iconset>
-                     </property>
-                     <property name="iconSize">
-                      <size>
-                       <width>40</width>
-                       <height>16</height>
-                      </size>
-                     </property>
-                     <property name="checkable">
-                      <bool>true</bool>
-                     </property>
-                    </widget>
+                    <widget class="MonitorSwitch" name="switchButton"/>
                    </item>
                   </layout>
                  </item>
@@ -949,6 +919,11 @@
   </action>
  </widget>
  <customwidgets>
+  <customwidget>
+   <class>MonitorSwitch</class>
+   <extends>QToolButton</extends>
+   <header>gui/monitorswitch.h</header>
+  </customwidget>
   <customwidget>
    <class>SideButton</class>
    <extends>QToolButton</extends>

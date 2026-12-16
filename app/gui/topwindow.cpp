@@ -23,6 +23,7 @@
 #include "timeline/clipviewitem.h"
 #include "engine/util.h"
 #include "gui/topwindow.h"
+#include "gui/monitorswitch.h"
 #include "timeline/timelineoverview.h"
 #include "effectdemo.h"
 #include "input/input_image.h"
@@ -93,6 +94,7 @@ TopWindow::TopWindow()
 	demoSource = NULL;
 	demoSourceB = NULL;
 	demo = timelineBeforeDemo = false;
+	monitorKey = "none";
 	demoLoop = NULL;
 	demoLength = DEMOLENGTH;
 	setWindowIcon(QIcon(":/toolbar/icons/umovit.png"));
@@ -160,6 +162,7 @@ TopWindow::TopWindow()
 	connect( timeline, SIGNAL(updateFrame()), sampler, SLOT(updateFrame()) );
 	connect( timeline, SIGNAL(updateFrame()), timeline, SLOT(update()) );
 	connect( timeline, SIGNAL(clipAddedToTimeline(Profile)), this, SLOT(clipAddedToTimeline(Profile)) );
+	connect( timeline, SIGNAL(clipsDropped()), this, SLOT(showTimelineInPlayer()) );
 	connect( timeline, SIGNAL(trackRequest(bool,int)), this, SLOT(trackRequest(bool,int)) );
 	connect( timelineView, SIGNAL(sizeChanged(const QSize&)), timeline, SLOT(viewSizeChanged(const QSize&)) );
 	connect( timelineView, SIGNAL(viewMouseMove(QPointF)), timeline, SLOT(viewMouseMove(QPointF)) );
@@ -317,6 +320,8 @@ TopWindow::TopWindow()
 		hintBar->watch( view );
 	}
 	connect( switchButton, SIGNAL(toggled(bool)), this, SLOT(updateInOutPoints()) );
+	switchButton->setToolTip( tr("What the player shows: the source selected, or the timeline (S)") );
+	new QShortcut( QKeySequence( "S" ), this, SLOT(switchMonitor()) );
 	connect( timeline, SIGNAL(zoneChanged()), this, SLOT(updateInOutPoints()) );
 	updateInOutPoints();
 
@@ -826,6 +831,10 @@ bool TopWindow::eventFilter( QObject *object, QEvent *event )
 		else if ( timelineStackedWidget == widget || timelineStackedWidget->isAncestorOf( widget ) ) {
 			fxPage->setHasKeys( false );
 			leaveDemo();
+			// a click on the clips and the tracks is about the timeline: it is what the player is to show
+			if ( static_cast<QMouseEvent*>( event )->button() == Qt::LeftButton
+				&& (widget == timelineView->viewport() || timelineView->viewport()->isAncestorOf( widget )) )
+				showTimelineInPlayer();
 		}
 	}
 	return QMainWindow::eventFilter( object, event );
@@ -1478,6 +1487,8 @@ void TopWindow::updateInOutPoints()
 		context = preview ? HintBar::PREVIEW : HintBar::PICTURE;
 	vw->setProperty( "hintContext", context );
 
+	updateMonitorMode();
+
 	Source *source = preview ? sourcePage->sourceActiveSource() : NULL;
 	double start, end;
 	bool zone = timeline->getZone( start, end );
@@ -1492,6 +1503,58 @@ void TopWindow::updateInOutPoints()
 	}
 	else
 		seekSlider->setMarkedRange( -1, -1 );
+}
+
+
+
+// the frame on the edge of the picture and the badge in its corner tell what the player shows;
+// the badge is only for a change, the demonstrations having their own message
+void TopWindow::updateMonitorMode()
+{
+	QColor color;
+	QString label;
+	QString key = "none";
+	if ( demo ) {
+		color = MonitorSwitch::demoColor();
+		key = "demo";
+	}
+	else if ( switchButton->isChecked() ) {
+		color = MonitorSwitch::timelineColor();
+		int index = sampler->timelineIndex();
+		label = sampler->getSceneList().count() > 1 ? tr("Timeline: %1").arg( timelineName( index ) ) : tr("Timeline");
+		key = "timeline" + QString::number( index ) + label;
+	}
+	else if ( sourcePage->hasActiveSource() ) {
+		color = MonitorSwitch::sourceColor();
+		label = tr("Source: %1").arg( sourcePage->sourceActiveSource()->getDisplayName() );
+		key = "source" + label;
+	}
+	vw->setModeFrame( color );
+	if ( key == monitorKey )
+		return;
+	monitorKey = key;
+	vw->showModeBadge( label, color );
+}
+
+
+
+// what has just been done on the timeline is to be seen
+void TopWindow::showTimelineInPlayer()
+{
+	leaveDemo();
+	if ( !switchButton->isChecked() )
+		switchButton->setChecked( true );
+}
+
+
+
+// the key of the keyboard for the switch of the player
+void TopWindow::switchMonitor()
+{
+	// with no source there is nothing to go back to
+	if ( switchButton->isChecked() && !sourcePage->hasActiveSource() )
+		return;
+	switchButton->toggle();
 }
 
 

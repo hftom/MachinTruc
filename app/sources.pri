@@ -8,6 +8,7 @@ SOURCES += \
 	$$PWD/gui/appdrag.cpp \
 	$$PWD/gui/hintbar.cpp \
 	$$PWD/gui/sidebutton.cpp \
+	$$PWD/gui/monitorswitch.cpp \
 	$$PWD/gui/scopes.cpp \
 	$$PWD/gui/renderingdialog.cpp \
 	$$PWD/gui/addtransitiondialog.cpp \
@@ -67,6 +68,7 @@ HEADERS += \
 	$$PWD/gui/appdrag.h \
 	$$PWD/gui/hintbar.h \
 	$$PWD/gui/sidebutton.h \
+	$$PWD/gui/monitorswitch.h \
 	$$PWD/gui/scopes.h \
 	$$PWD/gui/renderingdialog.h \
 	$$PWD/gui/addtransitiondialog.h \

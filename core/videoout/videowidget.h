@@ -155,6 +155,70 @@ signals:
 };
 
 
+// A label in the corner of the picture, shown for a moment and then fading out,
+// to tell what the player has just switched to.
+class ModeBadge : public QObject
+{
+	Q_OBJECT
+public:
+	ModeBadge() : alpha( 0 ) {
+		timer.setSingleShot( true );
+		connect( &timer, SIGNAL(timeout()), this, SLOT(fadeStep()) );
+	}
+	void show( const QString &t, const QColor &c ) {
+		text = t;
+		color = c;
+		alpha = 1.0;
+		timer.start( HOLD );
+		emit update();
+	}
+	void clear() {
+		timer.stop();
+		alpha = 0;
+		emit update();
+	}
+	void draw( QPainter *p ) {
+		if ( alpha <= 0 || text.isEmpty() )
+			return;
+		QFont font( "Arial", 11 );
+		font.setBold( true );
+		p->save();
+		p->setFont( font );
+		p->setOpacity( alpha );
+		QRectF r = p->boundingRect( QRectF(), Qt::AlignLeft, text ).adjusted( -8, -3, 8, 3 );
+		r.moveTopLeft( QPointF( 6, 6 ) );
+		QColor back = color;
+		back.setAlpha( 200 );
+		p->setPen( Qt::NoPen );
+		p->setBrush( back );
+		p->drawRoundedRect( r, 4, 4 );
+		p->setPen( QColor( 20, 20, 20 ) );
+		p->drawText( r, Qt::AlignCenter, text );
+		p->restore();
+	}
+
+private slots:
+	void fadeStep() {
+		alpha -= 1.0 / FADESTEPS;
+		if ( alpha > 0 )
+			timer.start( FADE / FADESTEPS );
+		else
+			alpha = 0;
+		emit update();
+	}
+
+private:
+	enum { HOLD = 1400, FADE = 500, FADESTEPS = 10 };
+	QString text;
+	QColor color;
+	double alpha;
+	QTimer timer;
+
+signals:
+	void update();
+};
+
+
 
 class VideoWidget : public QGLWidget
 {
@@ -166,6 +230,10 @@ public:
 	void controlKeyPressed( bool down );
 	// when set, dragging the picture asks for a drag and drop of what is shown
 	void setDraggable( bool b );
+	// a thin frame on the edge of the picture, to tell what the player shows (none if invalid)
+	void setModeFrame( const QColor &color );
+	// a label in the corner, for a moment
+	void showModeBadge( const QString &text, const QColor &color );
 
 	// Asynchronous read back of a reduced copy of the displayed frame, for the
 	// scopes. Pixels are picked, not averaged, to keep the extreme values.
@@ -215,6 +283,8 @@ private:
 	GLfloat left, right, top, bottom;
 	
 	OSDMessage osdMessage;
+	ModeBadge modeBadge;
+	QColor modeFrame;
 	OSDTimer osdTimer;
 	bool playing;
 	

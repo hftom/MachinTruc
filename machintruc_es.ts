@@ -5558,6 +5558,22 @@ Esta acción no se puede deshacer.</translation>
         <source>Open the last project at startup</source>
         <translation>Abrir el último proyecto al iniciar</translation>
     </message>
+    <message>
+        <source>Timeline</source>
+        <translation>Línea de tiempo</translation>
+    </message>
+    <message>
+        <source>Timeline: %1</source>
+        <translation>Línea de tiempo: %1</translation>
+    </message>
+    <message>
+        <source>Source: %1</source>
+        <translation>Fuente: %1</translation>
+    </message>
+    <message>
+        <source>What the player shows: the source selected, or the timeline (S)</source>
+        <translation>Lo que muestra el reproductor: la fuente elegida o la línea de tiempo (S)</translation>
+    </message>
 </context>
 <context>
     <name>VideoWidget</name>
@@ -5822,6 +5838,17 @@ La luz roja sobre una barra: los picos han llegado al límite. Haga clic para ap
             <numerusform>Valor de %1, %n clip</numerusform>
             <numerusform>Valor de %1, %n clips</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MonitorSwitch</name>
+    <message>
+        <source>Source</source>
+        <translation>Fuente</translation>
+    </message>
+    <message>
+        <source>Timeline</source>
+        <translation>Línea de tiempo</translation>
     </message>
 </context>
 </TS>

@@ -1,4 +1,5 @@
 #include "testwindow.h"
+#include "gui/monitorswitch.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -29,6 +30,7 @@
 #include <QSignalSpy>
 
 #include "testsources.h"
+#include "gui/monitorswitch.h"
 
 using namespace TestWindow;
 
@@ -983,4 +985,89 @@ void TestSources::clickOutsideTheSearchFieldEndsTheTyping()
 	QVERIFY( edit->hasFocus() );
 
 	qApp->removeEventFilter( &guard );
+}
+
+
+// the switch of the player is two segments, the one shown being lit in the color of the frame of the picture
+void TestSources::monitorSwitchShowsWhatIsShown()
+{
+	TopWindow *w = get();
+	MonitorSwitch *sw = w->switchButton;
+	Source *source = addSource( "framed", 12 );
+	selectSource( source );
+	QVERIFY( !sw->isChecked() );
+	QVERIFY( w->monitorKey.startsWith( "source" ) );
+
+	// the color of the segment on the left, then of the one on the right
+	auto lit = [&]( int x ) {
+		QImage image = sw->grab().toImage();
+		return QColor( image.pixel( x, sw->height() - 4 ) );
+	};
+	QCOMPARE( lit( 5 ).rgb(), MonitorSwitch::sourceColor().rgb() );
+	QVERIFY( lit( sw->width() - 5 ).rgb() != MonitorSwitch::timelineColor().rgb() );
+
+	// a click on a segment goes to it, a second one stays
+	QTest::mouseClick( sw, Qt::LeftButton, Qt::NoModifier, QPoint( sw->width() - 5, sw->height() / 2 ) );
+	QVERIFY( sw->isChecked() );
+	QVERIFY( w->monitorKey.startsWith( "timeline" ) );
+	QCOMPARE( lit( sw->width() - 5 ).rgb(), MonitorSwitch::timelineColor().rgb() );
+	QTest::mouseClick( sw, Qt::LeftButton, Qt::NoModifier, QPoint( sw->width() - 5, sw->height() / 2 ) );
+	QVERIFY( sw->isChecked() );
+	QTest::mouseClick( sw, Qt::LeftButton, Qt::NoModifier, QPoint( 5, sw->height() / 2 ) );
+	QVERIFY( !sw->isChecked() );
+
+	// the key goes from one to the other
+	w->switchMonitor();
+	QVERIFY( sw->isChecked() );
+	w->switchMonitor();
+	QVERIFY( !sw->isChecked() );
+	// not to a source which is not there
+	sourceList()->clear();
+	reset();
+	sw->setChecked( true );
+	w->switchMonitor();
+	QVERIFY( sw->isChecked() );
+}
+
+
+// what is done on the timeline is shown by the player: the source of a drop, a click on a clip
+void TestSources::playerShowsTheTimelineAfterDropAndClick()
+{
+	TopWindow *w = get();
+	Timeline *timeline = w->timeline;
+	Source *source = addSource( "dropped", 12 );
+	// the project is not empty: no dialog for its settings
+	addClip( source, 1, 100, 5 );
+	selectSource( source );
+	w->switchButton->setChecked( false );
+
+	// the source is dropped on the timeline
+	QScopedPointer<QMimeData> mime( w->sourcePage->activeSourceMimeData() );
+	auto send = [&]( QEvent::Type type ) {
+		QGraphicsSceneDragDropEvent event( type );
+		event.setMimeData( mime.data() );
+		event.setScenePos( timeline->tracks[0]->sceneBoundingRect().topLeft() + QPointF( 20, 5 ) );
+		if ( type == QEvent::GraphicsSceneDragEnter )
+			timeline->dragEnterEvent( &event );
+		else if ( type == QEvent::GraphicsSceneDragMove )
+			timeline->dragMoveEvent( &event );
+		else
+			timeline->dropEvent( &event );
+	};
+	send( QEvent::GraphicsSceneDragEnter );
+	send( QEvent::GraphicsSceneDragMove );
+	send( QEvent::GraphicsSceneDrop );
+	QVERIFY( w->switchButton->isChecked() );
+	QCOMPARE( w->sampler->currentScene, w->sampler->timelineScene );
+
+	// back to the source, then a click in the timeline
+	w->switchButton->setChecked( false );
+	QVERIFY( !w->switchButton->isChecked() );
+	QPoint inView = w->timelineView->mapFromScene( timeline->tracks[0]->sceneBoundingRect().topLeft() + QPointF( 30, 5 ) );
+	QTest::mouseClick( w->timelineView->viewport(), Qt::LeftButton, Qt::NoModifier, inView );
+	QVERIFY( w->switchButton->isChecked() );
+	// the click of another button does not
+	w->switchButton->setChecked( false );
+	QTest::mouseClick( w->timelineView->viewport(), Qt::MiddleButton, Qt::NoModifier, inView );
+	QVERIFY( !w->switchButton->isChecked() );
 }

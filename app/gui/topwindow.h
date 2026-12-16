@@ -249,6 +249,9 @@ private slots:
 	void markZoneStart() { timeline->markZoneStart(); }
 	void markZoneEnd() { timeline->markZoneEnd(); }
 	void updateInOutPoints();
+	void updateMonitorMode();
+	void switchMonitor();
+	void showTimelineInPlayer();
 	// the previewed source, put at the playhead
 	void placeSource( bool overwrite, bool allTracks );
 	void dragFromPreview();
@@ -347,6 +350,8 @@ private:
 	double demoLength;
 	// of an effect in the player, looping unless paused
 	bool demo, timelineBeforeDemo;
+	// what the player showed at the last update: the frame and the badge change with it
+	QString monitorKey;
 	DemoLoop *demoLoop;
 	QString demoName;
 	// what is written over the picture at each start of the demonstration

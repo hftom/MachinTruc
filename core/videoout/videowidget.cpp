@@ -72,6 +72,7 @@ VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBu
 	
 	connect( &osdMessage, SIGNAL(update()), this, SLOT(update()) );
 	connect( &osdTimer, SIGNAL(update()), this, SLOT(update()) );
+	connect( &modeBadge, SIGNAL(update()), this, SLOT(update()) );
 	
 	whiteDash.setStyle( Qt::CustomDashLine );
 	QVector<qreal> dashes;
@@ -265,6 +266,33 @@ void VideoWidget::paintEvent( QPaintEvent *event )
 	
 	osdMessage.draw( &painter, width(), height() );
 	osdTimer.draw( &painter, width(), height() );
+	if ( modeFrame.isValid() ) {
+		painter.setRenderHint( QPainter::Antialiasing, false );
+		painter.setPen( QPen( modeFrame, 2 ) );
+		painter.setBrush( Qt::NoBrush );
+		painter.drawRect( QRect( 1, 1, width() - 2, height() - 2 ) );
+	}
+	modeBadge.draw( &painter );
+}
+
+
+
+void VideoWidget::setModeFrame( const QColor &color )
+{
+	if ( color == modeFrame )
+		return;
+	modeFrame = color;
+	update();
+}
+
+
+
+void VideoWidget::showModeBadge( const QString &text, const QColor &color )
+{
+	if ( text.isEmpty() )
+		modeBadge.clear();
+	else
+		modeBadge.show( text, color );
 }
 
 

@@ -29,6 +29,8 @@ private slots:
 	void reopenOptionIsRemembered();
 	void searchAndSortTheMedias();
 	void clickOutsideTheSearchFieldEndsTheTyping();
+	void monitorSwitchShowsWhatIsShown();
+	void playerShowsTheTimelineAfterDropAndClick();
 };
 
 DECLARE_TEST(TestSources)

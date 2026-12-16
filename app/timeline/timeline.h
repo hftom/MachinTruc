@@ -373,6 +373,8 @@ signals:
 	void showEffects();
 	void hovered( int );
 	void clipAddedToTimeline( Profile );
+	// sources have been dropped on the timeline
+	void clipsDropped();
 	void trackRequest( bool, int );
 };
 
