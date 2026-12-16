@@ -574,6 +574,12 @@ TopWindow::TopWindow()
 	openProjectCurrentDir = appConfig.value("openProjectCurrentDir").toString();
 	appConfig.endGroup();
 
+	// the options are saved as they change, not only when the window is closed
+	savedSettings = currentSettings();
+	QTimer *settingsTimer = new QTimer( this );
+	connect( settingsTimer, &QTimer::timeout, this, &TopWindow::saveSettings );
+	settingsTimer->start( 2000 );
+
 	QDir dir = QDir::home();
 	dir.cd(MACHINTRUC_DIR);
 	QString backup = dir.filePath(AUTORECOVERY);
@@ -793,34 +799,54 @@ void TopWindow::closeEvent( QCloseEvent *event )
 		return;
 	}
 
-	appConfig.beginGroup( "MainWindowGeometry" );
-	appConfig.setValue( "mainWindow", saveGeometry() );
-	{
-		QStringList shown;
-		foreach ( int t, scopePanel->types() )
-			shown << QString::number( t );
-		appConfig.setValue( "scopeTypes", shown.join( "," ) );
-	}
-	appConfig.setValue( "scopesVisible", scopeAction->isChecked() );
-	appConfig.setValue( "scrubSound", scrubAction->isChecked() );
-	appConfig.setValue( "meterColors", vuMeter->palette() );
-	appConfig.setValue( "waveforms", waveformAction->isChecked() );
-	appConfig.setValue( "filmstrip", filmstripAction->isChecked() );
-	appConfig.setValue( "trackHeight", trackHeight() );
-	appConfig.setValue( "videoSplitter", videoSplitter->saveState() );
-	appConfig.setValue( "timelineSplitter", timelineSplitter->saveState() );
-	//appConfig.setValue( "sourceSplitter", sourcePage->getSplitter()->saveState() );
-	appConfig.setValue( "fxVideoSplitter", fxPage->getVideoSplitter()->saveState() );
-	appConfig.setValue( "fxVideoGraphSplitter", fxPage->getVideoGraphSplitter()->saveState() );
-	appConfig.setValue( "fxAudioSplitter", fxPage->getAudioSplitter()->saveState() );
-	appConfig.setValue( "fxAudioGraphSplitter", fxPage->getAudioGraphSplitter()->saveState() );
-	appConfig.endGroup();
-	appConfig.beginGroup("Paths");
-	appConfig.setValue("openSourcesCurrentDir", openSourcesCurrentDir);
-	appConfig.setValue("openProjectCurrentDir", openProjectCurrentDir);
-	appConfig.endGroup();
+	// all of them, the window which closes has the last word
+	savedSettings.clear();
+	saveSettings();
 
 	removeBackup();
+}
+
+
+
+QVariantMap TopWindow::currentSettings() const
+{
+	QStringList shown;
+	foreach ( int t, scopePanel->types() )
+		shown << QString::number( t );
+
+	QVariantMap map;
+	const QString window = "MainWindowGeometry/", paths = "Paths/";
+	map[window + "mainWindow"] = saveGeometry();
+	map[window + "scopeTypes"] = shown.join( "," );
+	map[window + "scopesVisible"] = scopeAction->isChecked();
+	map[window + "scrubSound"] = scrubAction->isChecked();
+	map[window + "meterColors"] = vuMeter->palette();
+	map[window + "waveforms"] = waveformAction->isChecked();
+	map[window + "filmstrip"] = filmstripAction->isChecked();
+	map[window + "trackHeight"] = trackHeight();
+	map[window + "videoSplitter"] = videoSplitter->saveState();
+	map[window + "timelineSplitter"] = timelineSplitter->saveState();
+	//map[window + "sourceSplitter"] = sourcePage->getSplitter()->saveState();
+	map[window + "fxVideoSplitter"] = fxPage->getVideoSplitter()->saveState();
+	map[window + "fxVideoGraphSplitter"] = fxPage->getVideoGraphSplitter()->saveState();
+	map[window + "fxAudioSplitter"] = fxPage->getAudioSplitter()->saveState();
+	map[window + "fxAudioGraphSplitter"] = fxPage->getAudioGraphSplitter()->saveState();
+	map[paths + "openSourcesCurrentDir"] = openSourcesCurrentDir;
+	map[paths + "openProjectCurrentDir"] = openProjectCurrentDir;
+	return map;
+}
+
+
+
+void TopWindow::saveSettings()
+{
+	QVariantMap map = currentSettings();
+	// only what has changed here, not to undo what another window has written
+	for ( auto it = map.constBegin(); it != map.constEnd(); ++it ) {
+		if ( !savedSettings.contains( it.key() ) || savedSettings.value( it.key() ) != it.value() )
+			appConfig.setValue( it.key(), it.value() );
+	}
+	savedSettings = map;
 }
 
 

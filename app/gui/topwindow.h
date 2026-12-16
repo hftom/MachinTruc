@@ -384,6 +384,10 @@ private:
 	
 	Profile tempProfile;
 	AppConfig appConfig;
+	// the options of the window as they are now, and as they were last saved
+	QVariantMap currentSettings() const;
+	void saveSettings();
+	QVariantMap savedSettings;
 	QTimer backupTimer;
 	HintBar *hintBar;
 	

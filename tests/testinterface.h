@@ -23,6 +23,7 @@ private slots:
 	void animationEditorIsDrawn();
 	void animationEditorSelectsWithARectangle();
 	void scopesAreStackedWhenChecked();
+	void optionsAreSavedAsTheyChange();
 	void spectrumReadsASine();
 	void meterKeepsTheLastSamples();
 	void spectrumIsInTheScopePanel();

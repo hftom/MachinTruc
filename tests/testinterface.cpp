@@ -771,6 +771,20 @@ void TestInterface::viewOfThePlayerIsZoomed()
 
 
 
+void TestInterface::optionsAreSavedAsTheyChange()
+{
+	TopWindow *w = get();
+	const QString key = "MainWindowGeometry/waveforms";
+	bool shown = w->waveformAction->isChecked();
+	// without closing the window
+	w->waveformAction->setChecked( !shown );
+	QTRY_COMPARE_WITH_TIMEOUT( w->appConfig.value( key, shown ).toBool(), !shown, 5000 );
+	w->waveformAction->setChecked( shown );
+	QTRY_COMPARE_WITH_TIMEOUT( w->appConfig.value( key ).toBool(), shown, 5000 );
+}
+
+
+
 void TestInterface::scopesAreStackedWhenChecked()
 {
 	// not shown: its timer would read the video back
