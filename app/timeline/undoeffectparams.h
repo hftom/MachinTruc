@@ -17,8 +17,13 @@ public:
 		QVariant oldValue, newValue;
 	};
 
-	UndoEffectParams(Timeline *t, const QList<Change> &list) : timeline( t ), changes( list ), firstRedo( true ) {
+	UndoEffectParams(Timeline *t, const QList<Change> &list) : timeline( t ), changes( list ), firstRedo( true ), mergeable( true ) {
 		setText(QObject::tr("%1 value, %n clip(s)", "", changes.count()).arg(changes.first().param->name));
+	}
+
+	// several settings of one effect changed together by a handle on the picture: each drag is a step of its own
+	UndoEffectParams(Timeline *t, const QList<Change> &list, const QString &text) : timeline( t ), changes( list ), firstRedo( true ), mergeable( false ) {
+		setText( text );
 	}
 
 	void redo() {
@@ -37,7 +42,7 @@ public:
 	}
 
 	int id() const {
-		return UNDO_EFFECT_PARAMS;
+		return mergeable ? UNDO_EFFECT_PARAMS : -1;
 	}
 
 	bool mergeWith(const QUndoCommand *other) {
@@ -58,7 +63,7 @@ public:
 private:
 	Timeline *timeline;
 	QList<Change> changes;
-	bool firstRedo;
+	bool firstRedo, mergeable;
 };
 
 #endif // UNDO_EFFECT_PARAMS_H

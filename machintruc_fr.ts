@@ -4029,6 +4029,11 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>Unmute track picture</source>
         <translation>Rétablir l&apos;image de la piste</translation>
     </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>%1: change on the picture</source>
+        <translation>%1 : modification sur l&apos;image</translation>
+    </message>
 </context>
 <context>
     <name>RenderDialog</name>

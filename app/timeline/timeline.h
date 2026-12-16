@@ -2,6 +2,7 @@
 #define TIMELINE_H
 
 #include <QGraphicsScene>
+#include <QTimer>
 #include <QPropertyAnimation>
 #include <QUndoStack>
 
@@ -250,6 +251,10 @@ public slots:
 	void filtersBypassed( Clip *c, QList< QSharedPointer<Filter> > filters, bool bypass );
 	void paramUndoCommand(QSharedPointer<Filter> f, Parameter *p, QVariant oldValue, QVariant newValue);
 	void animUndoCommand(QSharedPointer<Filter> f, QList<AnimationChange> changes, bool mergeable);
+	// the settings changed by a handle on the picture
+	void ovdDragStarted(QSharedPointer<GLFilter> f);
+	void ovdDragFinished();
+	void commitOvdDrag();
 	
 	void transitionChanged(Clip *clip, QString filterName, bool isVideo);
 	// the type chosen in the settings: for the transitions of all the selected clips
@@ -364,6 +369,15 @@ private:
 	Clip *slipping;
 	double slipOrigin;
 	QUndoStack *undoStack;
+	// the settings as they were when a handle on the picture was taken
+	struct OvdSetting {
+		QSharedPointer<Filter> filter;
+		Parameter *param;
+		QVariant value;
+	};
+	QList<OvdSetting> ovdSettings;
+	// the composer applies the last move of the handle when it draws the next picture
+	QTimer ovdTimer;
 	
 signals:
 	void zoneChanged();

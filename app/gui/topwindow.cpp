@@ -252,6 +252,8 @@ TopWindow::TopWindow()
 	glWidget->setLayout( layout );
 
 	connect( vw, SIGNAL(ovdUpdateSignal(QList<OVDUpdateMessage>)), animEditor, SLOT(ovdUpdate(QList<OVDUpdateMessage>)) );
+	connect( vw, &VideoWidget::ovdDragStarted, timeline, &Timeline::ovdDragStarted );
+	connect( vw, &VideoWidget::ovdDragFinished, timeline, &Timeline::ovdDragFinished );
 	connect( vw, SIGNAL(playPause()), this, SLOT(videoPlayPause()) );
 	connect( vw, SIGNAL(dragRequested()), this, SLOT(dragFromPreview()) );
 	connect( vw, SIGNAL(overlayHovered(int)), this, SLOT(videoOverlayHovered(int)) );

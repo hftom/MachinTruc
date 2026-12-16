@@ -56,6 +56,7 @@ VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBu
 	lastFrameRatio( 16./9. ),
 	lastFrame( NULL ),
 	leftButtonPressed( false ),
+	ovdDragging( false ),
 	ovdTarget( 0 ),
 	playing( false ),
 	glInitialized(false),
@@ -744,6 +745,10 @@ void VideoWidget::mouseReleaseEvent( QMouseEvent * event )
 		return;
 	}
 	leftButtonPressed = false;
+	if ( ovdDragging ) {
+		ovdDragging = false;
+		emit ovdDragFinished();
+	}
 }
 
 
@@ -897,6 +902,10 @@ void VideoWidget::ovdUpdate( FrameSample *frameSample, QPointF cursorPos )
 	}
 	
 	if ( !filter.isNull() ) {
+		if ( !ovdDragging ) {
+			ovdDragging = true;
+			emit ovdDragStarted( filter );
+		}
 		if ( ovdTarget == OVDPOINTER ) {
 			// where the cursor is in the space of the rectangle of the effect
 			QList<OVDUpdateMessage> msg;

@@ -284,6 +284,7 @@ private:
 	QPointF ovdPointer;
 	QList<FilterTransform> ovdTransformList, ovdTransformListMousePressed;
 	bool leftButtonPressed;
+	bool ovdDragging;
 	QPointF mousePressedPoint;
 	int ovdTarget;
 	
@@ -335,5 +336,8 @@ signals:
 	void valueChanged( int );
 	
 	void ovdUpdateSignal( QList<OVDUpdateMessage> );
+	// a handle of an effect is about to change its settings, and is released: one step of the history
+	void ovdDragStarted( QSharedPointer<GLFilter> );
+	void ovdDragFinished();
 };
 #endif // VIDEOWIDGET_H

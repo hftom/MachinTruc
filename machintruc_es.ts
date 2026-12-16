@@ -4015,6 +4015,11 @@ A line which begins with \{ shows the brace.</source>
         <source>Unmute track picture</source>
         <translation>Restablecer la imagen de la pista</translation>
     </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1"/>
+        <source>%1: change on the picture</source>
+        <translation>%1: cambio sobre la imagen</translation>
+    </message>
 </context>
 <context>
     <name>RenderDialog</name>

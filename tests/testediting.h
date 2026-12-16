@@ -10,6 +10,7 @@ private slots:
 	void init();
 	void cleanup();
 	void deleteLeavesAGap();
+	void handleOnThePictureIsUndone();
 	void rippleDelete();
 	void rippleTrim();
 	void rippleTrimKeepsTransitions();

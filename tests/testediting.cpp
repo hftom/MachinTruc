@@ -99,6 +99,45 @@ void TestEditing::deleteLeavesAGap()
 
 
 
+// a shape resized with the mouse on the picture: undoing it gives its size back, the clip stays
+void TestEditing::handleOnThePictureIsUndone()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "handled", 12 );
+	Clip *clip = addClip( source, 0, 0, 5 );
+	QSharedPointer<GLFilter> shape = FilterCollection::getGlobalInstance()->createVideoFilter( "GLShape" ).staticCast<GLFilter>();
+	clip->videoFilters.append( shape );
+	Parameter *width = NULL;
+	foreach ( Parameter *p, shape->getParameters() ) {
+		if ( p->id == "width" )
+			width = p;
+	}
+	QVERIFY( width );
+	QUndoStack *stack = w->timeline->undoStack;
+	int steps = stack->count();
+	double before = width->value.toDouble();
+
+	// taken and released without a change: no step
+	w->timeline->ovdDragStarted( shape );
+	w->timeline->ovdDragFinished();
+	QTest::qWait( 400 );
+	QCOMPARE( stack->count(), steps );
+
+	// as the composer does with the moves of the handle
+	w->timeline->ovdDragStarted( shape );
+	width->value = before + 10;
+	w->timeline->ovdDragFinished();
+	QTRY_COMPARE( stack->count(), steps + 1 );
+	stack->undo();
+	QCOMPARE( width->value.toDouble(), before );
+	QCOMPARE( layout( 0 ), QString( "0+5(0)" ) );
+	stack->redo();
+	QCOMPARE( width->value.toDouble(), before + 10 );
+	stack->undo();
+}
+
+
+
 void TestEditing::rippleDelete()
 {
 	Clips t;

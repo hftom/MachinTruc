@@ -639,8 +639,14 @@ void TestInterface::cropHandlesOnTheVideo()
 	};
 	auto edge = [&]( const char *id ) { return param( *crop, id )->value.toDouble(); };
 
+	// each drag of a handle is told, to be a step of the history
+	int started = 0, finished = 0;
+	QObject::connect( &video, &VideoWidget::ovdDragStarted, [&]( QSharedPointer<GLFilter> ) { ++started; } );
+	QObject::connect( &video, &VideoWidget::ovdDragFinished, [&]() { ++finished; } );
 	// widget pixels are half image pixels
 	drag( QPointF( 0, 180 ), QPointF( 160, 180 ) );
+	QCOMPARE( started, 1 );
+	QCOMPARE( finished, 1 );
 	QVERIFY( qAbs( edge( "left" ) - 25 ) < 0.5 );
 	QImage image = draw();
 	QVERIFY( qGreen( image.pixel( 60, 180 ) ) < 90 );

@@ -58,6 +58,9 @@ Timeline::Timeline( TopWindow *parent, QUndoStack *stack ) : QGraphicsScene(),
 	slipOrigin( 0 ),
 	undoStack(stack)
 {
+	ovdTimer.setSingleShot( true );
+	ovdTimer.setInterval( 200 );
+	connect( &ovdTimer, &QTimer::timeout, this, &Timeline::commitOvdDrag );
 	setBackgroundBrush( QBrush( QColor(20,20,20) ) );
 	
 	cursor = new CursorViewItem();
@@ -3488,6 +3491,58 @@ void Timeline::paramUndoCommand(QSharedPointer<Filter> f, Parameter *p, QVariant
 	}
 	UndoEffectParam *u = new UndoEffectParam(this, f, p, oldValue, newValue);
 	undoStack->push(u);
+}
+
+
+
+void Timeline::ovdDragStarted(QSharedPointer<GLFilter> f)
+{
+	commitOvdDrag();
+	// only for the effects of the clips: a demonstration is not part of the history
+	bool ofClip = false;
+	foreach ( Track *track, scene->tracks ) {
+		for ( int i = 0; i < track->clipCount() && !ofClip; ++i ) {
+			Clip *c = track->clipAt( i );
+			for ( int k = 0; k < c->videoFilters.count() && !ofClip; ++k )
+				ofClip = c->videoFilters.at( k ).data() == f.data();
+		}
+	}
+	if ( !ofClip )
+		return;
+	foreach ( Parameter *p, f->getParameters() ) {
+		// the animated ones have their own steps
+		if ( p->graph.keys.isEmpty() ) {
+			OvdSetting setting = { f.staticCast<Filter>(), p, p->value };
+			ovdSettings.append( setting );
+		}
+	}
+}
+
+
+
+void Timeline::ovdDragFinished()
+{
+	if ( !ovdSettings.isEmpty() )
+		ovdTimer.start();
+}
+
+
+
+void Timeline::commitOvdDrag()
+{
+	ovdTimer.stop();
+	QList<UndoEffectParams::Change> changes;
+	foreach ( const OvdSetting &s, ovdSettings ) {
+		if ( s.param->value != s.value ) {
+			UndoEffectParams::Change change = { s.filter, s.param, s.value, s.param->value };
+			changes.append( change );
+		}
+	}
+	ovdSettings.clear();
+	if ( changes.isEmpty() )
+		return;
+	undoStack->push( new UndoEffectParams( this, changes, QObject::tr("%1: change on the picture").arg( changes.first().filter->getFilterName() ) ) );
+	updateAfterEdit( false, false );
 }
 
 
