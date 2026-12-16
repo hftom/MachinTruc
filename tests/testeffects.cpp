@@ -18,6 +18,7 @@
 #include "gui/effectdemo.h"
 #include "vfx/glstabilize.h"
 #include "vfx/glshape.h"
+#include "vfx/overlayanim.h"
 #include "vfx/glcustom.h"
 #include "input/input_ff.h"
 
@@ -1696,91 +1697,6 @@ void TestEffects::shapeFillBorderShadowAndTurn()
 
 
 
-void TestEffects::shapeText()
-{
-	if ( !ready )
-		QSKIP( "no OpenGL" );
-	QImage source = blackPicture();
-	auto white = [&]( const QImage &image, const QRect &where ) {
-		int n = 0;
-		for ( int y = where.top(); y <= where.bottom(); ++y )
-			for ( int x = where.left(); x <= where.right(); ++x )
-				if ( qGreen( image.pixel( x, y ) ) > 150 )
-					++n;
-		return n;
-	};
-	QSharedPointer<Filter> f = shapeEffect( ShapeSpec::RECTANGLE );
-	set( *f, "width", 60.0 );
-	set( *f, "height", 20.0 );
-	QRect box = drawn( renderOnce( f, source ) );
-	QCOMPARE( white( renderOnce( f, source ), box ), 0 );
-	set( *f, "text", "Hello" );
-	QImage shown = renderOnce( f, source );
-	int letters = white( shown, box );
-	QVERIFY( letters > 150 );
-	// the text is in the box, which has not changed
-	QCOMPARE( drawn( shown ), box );
-	// a text which is too long is made smaller, and stays inside
-	set( *f, "text", QString( 80, 'W' ) );
-	QImage crowded = renderOnce( f, source );
-	QCOMPARE( drawn( crowded ), box );
-	QVERIFY( white( crowded, box ) > 100 );
-	QVERIFY( white( crowded, QRect( box.left(), box.top(), 5, box.height() ) ) == 0 );
-
-	// left, center, right
-	set( *f, "text", "Hi" );
-	auto middleOfWhite = [&]() {
-		QImage image = renderOnce( f, source );
-		double sum = 0;
-		int n = 0;
-		for ( int y = box.top(); y <= box.bottom(); ++y )
-			for ( int x = box.left(); x <= box.right(); ++x )
-				if ( qGreen( image.pixel( x, y ) ) > 150 ) {
-					sum += x;
-					++n;
-				}
-		return n ? sum / n : -1.0;
-	};
-	set( *f, "align", 0 );
-	double left = middleOfWhite();
-	set( *f, "align", 1 );
-	double center = middleOfWhite();
-	set( *f, "align", 2 );
-	double right = middleOfWhite();
-	QVERIFY( left < center - 20 && center < right - 20 );
-	QVERIFY( qAbs( center - box.center().x() ) < 4 );
-
-	// scrolling: nothing at the start, coming in from the right, then going out on the left
-	set( *f, "scroll", 1 );
-	set( *f, "text", "NEWS" );
-	f->setLength( 20 * MICROSECOND );
-	QCOMPARE( white( renderOnce( f, source, 0 ), box ), 0 );
-	QImage early = renderOnce( f, source, MICROSECOND );
-	QImage later = renderOnce( f, source, 2 * MICROSECOND );
-	int e = white( early, box ), l = white( later, box );
-	QVERIFY( e > 0 );
-	// it moved to the left
-	auto firstWhite = [&]( const QImage &image ) {
-		for ( int x = box.left(); x <= box.right(); ++x )
-			for ( int y = box.top(); y <= box.bottom(); ++y )
-				if ( qGreen( image.pixel( x, y ) ) > 150 )
-					return x;
-		return -1;
-	};
-	QVERIFY( firstWhite( early ) > 0 && firstWhite( later ) < firstWhite( early ) - 70 );
-	// the text goes out of the box on the edge, and does not come back when it is not repeated
-	set( *f, "scrollRepeat", 0 );
-	QCOMPARE( white( renderOnce( f, source, 15 * MICROSECOND ), box ), 0 );
-	set( *f, "scrollRepeat", 1 );
-	QVERIFY( white( renderOnce( f, source, 15 * MICROSECOND ), box ) > 0 );
-	// the speed
-	set( *f, "scrollSpeed", 200.0 );
-	QVERIFY( firstWhite( renderOnce( f, source, MICROSECOND ) ) < firstWhite( early ) - 60 );
-	Q_UNUSED( l );
-}
-
-
-
 void TestEffects::shapeAnimations()
 {
 	if ( !ready )
@@ -1817,6 +1733,74 @@ void TestEffects::shapeAnimations()
 	QRect small = drawn( renderOnce( f, source, 0.1 * MICROSECOND ) );
 	QRect full = drawn( renderOnce( f, source, 2 * MICROSECOND ) );
 	QVERIFY( !small.isNull() && small.width() < full.width() - 20 );
+}
+
+
+
+// the bubble has a pointer which goes where it is asked
+void TestEffects::shapeBubble()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	QSharedPointer<Filter> f = shapeEffect( ShapeSpec::BUBBLE );
+	set( *f, "radius", 0.0 );
+	set( *f, "tipX", 0.0 );
+	set( *f, "tipY", 100.0 );
+	set( *f, "tipWidth", 30.0 );
+	QImage image = renderOnce( f, source );
+	QRect r = drawn( image );
+	// the body is 160 by 144 pixels, centered, and the pointer goes down from it by half its height
+	QVERIFY2( r.width() == 161 || r.width() == 160 || qAbs( r.width() - 160 ) <= 2, qPrintable( QString::number( r.width() ) ) );
+	QVERIFY2( qAbs( r.height() - ( 144 + 72 ) ) <= 3, qPrintable( QString::number( r.height() ) ) );
+	QVERIFY( qAbs( r.top() - ( H / 2 - 72 ) ) <= 1 );
+	// a pointed end below the middle, empty beside it
+	QVERIFY( isRed( image.pixel( W / 2, r.bottom() - 6 ) ) );
+	QVERIFY( !isRed( image.pixel( W / 2 + 25, r.bottom() - 6 ) ) );
+	QVERIFY( isRed( image.pixel( W / 2 + 25, H / 2 + 60 ) ) );
+
+	// to the right: it goes out on that side
+	set( *f, "tipX", 100.0 );
+	set( *f, "tipY", 0.0 );
+	QRect right = drawn( renderOnce( f, source ) );
+	QVERIFY( qAbs( right.width() - ( 160 + 80 ) ) <= 3 && qAbs( right.height() - 144 ) <= 2 );
+	// inside the body, there is no pointer
+	set( *f, "tipX", 10.0 );
+	set( *f, "tipY", 10.0 );
+	QRect inside = drawn( renderOnce( f, source ) );
+	QVERIFY( qAbs( inside.width() - 160 ) <= 2 && qAbs( inside.height() - 144 ) <= 2 );
+	QVERIFY( glGetError() == GL_NO_ERROR );
+}
+
+
+
+// wipes, masks and a delay, as for the text
+void TestEffects::shapeWipesAndMasks()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source = blackPicture();
+	auto banner = [&]( int animation ) {
+		QSharedPointer<Filter> f = shapeEffect( ShapeSpec::RECTANGLE, 6 );
+		set( *f, "animation", animation );
+		set( *f, "inDuration", 1.0 );
+		set( *f, "outDuration", 1.0 );
+		return f;
+	};
+	QRect rest = drawn( renderOnce( banner( 0 ), source, 3 * MICROSECOND ) );
+	QSharedPointer<Filter> wipe = banner( OverlayAnimation::WIPELEFT );
+	QCOMPARE( drawn( renderOnce( wipe, source, 0 ) ), QRect() );
+	QRect part = drawn( renderOnce( wipe, source, 0.3 * MICROSECOND ) );
+	QVERIFY( !part.isNull() && part.width() < rest.width() - 20 && qAbs( part.left() - rest.left() ) <= 1 );
+	QCOMPARE( drawn( renderOnce( wipe, source, 3 * MICROSECOND ) ), rest );
+	QRect fromBottom = drawn( renderOnce( banner( OverlayAnimation::WIPEBOTTOM ), source, 0.3 * MICROSECOND ) );
+	QVERIFY( !fromBottom.isNull() && fromBottom.height() < rest.height() - 20 && qAbs( fromBottom.bottom() - rest.bottom() ) <= 1 );
+	QRect coming = drawn( renderOnce( banner( OverlayAnimation::MASKRIGHT ), source, 0.3 * MICROSECOND ) );
+	QVERIFY( !coming.isNull() && coming.left() >= rest.left() - 1 && coming.right() <= rest.right() + 1 && coming.width() < rest.width() - 20 );
+	QSharedPointer<Filter> late = banner( OverlayAnimation::FADE );
+	set( *late, "delay", 2.0 );
+	QCOMPARE( drawn( renderOnce( late, source, 1.5 * MICROSECOND ) ), QRect() );
+	QVERIFY( !drawn( renderOnce( late, source, 3.5 * MICROSECOND ) ).isNull() );
 }
 
 
@@ -1870,11 +1854,12 @@ void TestEffects::shapeHandles()
 void TestEffects::shapeKeepsItsSettingsInTheProject()
 {
 	QSharedPointer<Filter> f = shapeEffect( ShapeSpec::STAR );
-	set( *f, "text", "Breaking" );
+	set( *f, "tipX", 42.5 );
 	set( *f, "fillColor2", QColor( 10, 20, 30, 200 ) );
 	set( *f, "borderSize", 5.0 );
 	QString before = saved( f );
-	QVERIFY( before.contains( "Breaking" ) );
+	QVERIFY( before.contains( "tipX" ) );
 	QSharedPointer<Filter> other = FilterCollection::getGlobalInstance()->createVideoFilter( "GLShape" );
 	QVERIFY( saved( other ) != before );
 }
+

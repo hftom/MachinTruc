@@ -18,7 +18,8 @@ public:
 	enum TransformType{ NERATIO = 1, SCALE = 2, TRANSLATE = 4, ROTATE = 8 };
 	// not a transform: flag of Frame::glOVD telling that width and height can be changed apart
 	// DIM, not a transform either: darken what is outside of the frame
-	enum { STRETCH = 16, DIM = 32 };
+	// POINTER, neither: a point (Frame::glOVDPoint, in the space of the rectangle) which has its own handle, like the one of a bubble
+	enum { STRETCH = 16, DIM = 32, POINTER = 64 };
 	FilterTransform( int type, double val1, double val2 = 0 )
 		: transformType( type ),
 		v1( val1 ),

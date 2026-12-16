@@ -275,6 +275,8 @@ private:
 	Frame *lastFrame;
 	QPen whiteDash;
 	QPolygonF ovdPoints, ovdPointsMousePressed;
+	// where the handle of the point of the effect is, in the widget
+	QPointF ovdPointer;
 	QList<FilterTransform> ovdTransformList, ovdTransformListMousePressed;
 	bool leftButtonPressed;
 	QPointF mousePressedPoint;

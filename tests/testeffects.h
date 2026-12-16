@@ -50,7 +50,8 @@ private slots:
 	void titlePlaybackEndsOnTheFullTitle();
 	void shapesAreDrawn();
 	void shapeFillBorderShadowAndTurn();
-	void shapeText();
+	void shapeBubble();
+	void shapeWipesAndMasks();
 	void shapeAnimations();
 	void shapeHandles();
 	void shapeKeepsItsSettingsInTheProject();

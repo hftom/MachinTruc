@@ -1139,6 +1139,23 @@ void TestInterface::shapeHandlesOnTheVideo()
 	drag( QPointF( 320, 100 ), QPointF( 320, 60 ) );
 	QVERIFY2( qAbs( value( "width" ) - 31.25 ) < 0.5, qPrintable( QString::number( value( "width" ) ) ) );
 	QVERIFY( qAbs( value( "height" ) - 40.0 ) < 0.01 );
+
+	// the pointer of a bubble has its own handle, away from the box
+	set( *shape, "rotation", 0.0 );
+	set( *shape, "width", 25.0 );
+	set( *shape, "height", 40.0 );
+	set( *shape, "xOffset", 0.0 );
+	set( *shape, "yOffset", 0.0 );
+	set( *shape, "shape", 7 );
+	set( *shape, "tipX", 0.0 );
+	set( *shape, "tipY", 100.0 );
+	// 320 by 288 pixels of the picture: the pointer is 288 under the center, which is 144 pixels of the widget
+	drag( QPointF( 320, 324 ), QPointF( 400, 300 ) );
+	QVERIFY2( qAbs( value( "tipX" ) - 50.0 ) < 0.5, qPrintable( QString::number( value( "tipX" ) ) ) );
+	QVERIFY2( qAbs( value( "tipY" ) - 240.0 * 100 / 288 ) < 0.5, qPrintable( QString::number( value( "tipY" ) ) ) );
+	// the box did not move or change
+	QVERIFY( qAbs( value( "width" ) - 25.0 ) < 0.01 && qAbs( value( "height" ) - 40.0 ) < 0.01 );
+	QVERIFY( qAbs( value( "xOffset" ) ) < 0.01 && qAbs( value( "yOffset" ) ) < 0.01 );
 	video.lastFrame = NULL;
 }
 

@@ -6086,5 +6086,100 @@ Le voyant rouge au-dessus d'une barre : les crêtes ont atteint la limite. Cliqu
         <source>Of the height of the shape. A text which stays is made smaller when it does not fit.</source>
         <translation>De la hauteur de la forme. Un texte fixe est réduit s'il ne tient pas.</translation>
     </message>
+    <message>
+        <source>Speech bubble</source>
+        <translation>Bulle</translation>
+    </message>
+    <message>
+        <source>Pointer X:</source>
+        <translation>Pointe X :</translation>
+    </message>
+    <message>
+        <source>Pointer Y:</source>
+        <translation>Pointe Y :</translation>
+    </message>
+    <message>
+        <source>Pointer width:</source>
+        <translation>Largeur de la pointe :</translation>
+    </message>
+    <message>
+        <source>Where the pointer goes, from the center of the bubble, in percents of its width.</source>
+        <translation>Où va la pointe, depuis le centre de la bulle, en % de sa largeur.</translation>
+    </message>
+    <message>
+        <source>Where the pointer goes, from the center of the bubble, in percents of its height.</source>
+        <translation>Où va la pointe, depuis le centre de la bulle, en % de sa hauteur.</translation>
+    </message>
+    <message>
+        <source>Delay:</source>
+        <translation>Délai :</translation>
+    </message>
+    <message>
+        <source>The appearance starts this long after the beginning of the clip.</source>
+        <translation>L'apparition commence après ce délai depuis le début du clip.</translation>
+    </message>
+</context>
+<context>
+    <name>OverlayAnimation</name>
+    <message>
+        <source>None</source>
+        <translation>Aucune</translation>
+    </message>
+    <message>
+        <source>Fade</source>
+        <translation>Fondu</translation>
+    </message>
+    <message>
+        <source>Pop</source>
+        <translation>Pop</translation>
+    </message>
+    <message>
+        <source>Slide from the left</source>
+        <translation>Glissement depuis la gauche</translation>
+    </message>
+    <message>
+        <source>Slide from the right</source>
+        <translation>Glissement depuis la droite</translation>
+    </message>
+    <message>
+        <source>Slide from the top</source>
+        <translation>Glissement depuis le haut</translation>
+    </message>
+    <message>
+        <source>Slide from the bottom</source>
+        <translation>Glissement depuis le bas</translation>
+    </message>
+    <message>
+        <source>Come out on the left</source>
+        <translation>Sortir par la gauche</translation>
+    </message>
+    <message>
+        <source>Come out on the right</source>
+        <translation>Sortir par la droite</translation>
+    </message>
+    <message>
+        <source>Come out on the top</source>
+        <translation>Sortir par le haut</translation>
+    </message>
+    <message>
+        <source>Come out on the bottom</source>
+        <translation>Sortir par le bas</translation>
+    </message>
+    <message>
+        <source>Wipe from the left</source>
+        <translation>Volet depuis la gauche</translation>
+    </message>
+    <message>
+        <source>Wipe from the right</source>
+        <translation>Volet depuis la droite</translation>
+    </message>
+    <message>
+        <source>Wipe from the top</source>
+        <translation>Volet depuis le haut</translation>
+    </message>
+    <message>
+        <source>Wipe from the bottom</source>
+        <translation>Volet depuis le bas</translation>
+    </message>
 </context>
 </TS>

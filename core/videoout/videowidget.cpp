@@ -43,6 +43,8 @@ void configureFileDialog( QFileDialog &dialog ) {
 #define OVDRIGHT 9
 #define OVDBOTTOM 10
 #define OVDLEFT 11
+// the handle of a point which goes by itself
+#define OVDPOINTER 12
 
 
 
@@ -532,7 +534,11 @@ void VideoWidget::mouseMoveEvent( QMouseEvent * event )
 					}					
 				}
 				else {
-					if ( (f->glOVD & FilterTransform::SCALE) && ovdPoints.count() >= 4 ) {
+					if ( (f->glOVD & FilterTransform::POINTER) && qAbs((ovdPointer - event->pos()).manhattanLength()) < CURSORDISTANCE ) {
+						setCursor( QCursor(Qt::SizeAllCursor) );
+						target = OVDPOINTER;
+					}
+					if ( !target && (f->glOVD & FilterTransform::SCALE) && ovdPoints.count() >= 4 ) {
 						if ( qAbs((ovdPoints[0] - event->pos()).manhattanLength()) < CURSORDISTANCE ) {
 							setCursor( QCursor(Qt::SizeAllCursor) );
 							target = OVDTOPLEFT;
@@ -659,37 +665,43 @@ void VideoWidget::drawOVD( QPainter *painter, bool nonSquare )
 	for ( int i = 0; i < lastFrame->sample->frames.count(); ++i ) {
 		Frame *f = lastFrame->sample->frames[i]->frame ;
 		if ( f && f->glOVD > 0 ) {
-			ovdPoints = QPolygonF( f->glOVDRect );
 			ovdTransformList = f->glOVDTransformList;
-				
-			for ( int j = 0; j < f->glOVDTransformList.count(); ++j ) {
-				FilterTransform ft = f->glOVDTransformList.at( j );
-				switch ( ft.transformType ) {
-					case FilterTransform::SCALE:
-					case FilterTransform::NERATIO: {
-						ovdPoints = QTransform::fromScale( ft.v1, ft.v2 ).map( ovdPoints );
-						break;
-					}
-					case FilterTransform::TRANSLATE: {
-						ovdPoints = QTransform::fromTranslate( ft.v1, ft.v2 ).map( ovdPoints );
-						break;
-					}
-					case FilterTransform::ROTATE: {
-						if ( nonSquare )
-							ovdPoints = QTransform::fromScale( lastFrame->glSAR, 1.0 ).map( ovdPoints );
-						ovdPoints = QTransform().rotateRadians( -ft.v1 ).map( ovdPoints );
-						if ( nonSquare )
-							ovdPoints = QTransform::fromScale( 1.0 / lastFrame->glSAR, 1.0 ).map( ovdPoints );
-						break;
+			// from the space of the rectangle to the widget
+			auto toWidget = [&]( QPolygonF points ) {
+				for ( int j = 0; j < f->glOVDTransformList.count(); ++j ) {
+					FilterTransform ft = f->glOVDTransformList.at( j );
+					switch ( ft.transformType ) {
+						case FilterTransform::SCALE:
+						case FilterTransform::NERATIO: {
+							points = QTransform::fromScale( ft.v1, ft.v2 ).map( points );
+							break;
+						}
+						case FilterTransform::TRANSLATE: {
+							points = QTransform::fromTranslate( ft.v1, ft.v2 ).map( points );
+							break;
+						}
+						case FilterTransform::ROTATE: {
+							if ( nonSquare )
+								points = QTransform::fromScale( lastFrame->glSAR, 1.0 ).map( points );
+							points = QTransform().rotateRadians( -ft.v1 ).map( points );
+							if ( nonSquare )
+								points = QTransform::fromScale( 1.0 / lastFrame->glSAR, 1.0 ).map( points );
+							break;
+						}
 					}
 				}
+				if ( nonSquare )
+					points = QTransform::fromScale( lastFrame->glSAR, 1.0 ).map( points );
+				double sc = (double)width() / (lastFrame->glSAR * lastFrame->glWidth) * right;
+				points = QTransform::fromScale( sc, sc ).map( points );
+				return QTransform::fromTranslate( (double)width() / 2.0, (double)height() / 2.0 ).map( points );
+			};
+			ovdPoints = toWidget( QPolygonF( f->glOVDRect ) );
+			if ( f->glOVD & FilterTransform::POINTER ) {
+				QPolygonF point;
+				point << f->glOVDPoint;
+				ovdPointer = toWidget( point ).first();
 			}
-
-			if ( nonSquare )
-				ovdPoints = QTransform::fromScale( lastFrame->glSAR, 1.0 ).map( ovdPoints );
-			double sc = (double)width() / (lastFrame->glSAR * lastFrame->glWidth) * right;
-			ovdPoints = QTransform::fromScale( sc, sc ).map( ovdPoints );
-			ovdPoints = QTransform::fromTranslate( (double)width() / 2.0, (double)height() / 2.0 ).map( ovdPoints );
 
 			if ( f->glOVD & FilterTransform::DIM ) {
 				QPainterPath outside;
@@ -715,6 +727,13 @@ void VideoWidget::drawOVD( QPainter *painter, bool nonSquare )
 						painter->drawRect( QRectF( middle - QPointF( 3, 3 ), QSizeF( 6, 6 ) ) );
 					}
 				}
+				painter->setBrush( Qt::NoBrush );
+			}
+			if ( f->glOVD & FilterTransform::POINTER ) {
+				// the point which the pointer goes to, which is not on the box
+				painter->setPen( Qt::black );
+				painter->setBrush( QColor( 255, 176, 0 ) );
+				painter->drawEllipse( ovdPointer, 5, 5 );
 				painter->setBrush( Qt::NoBrush );
 			}
 			break;
@@ -790,7 +809,13 @@ void VideoWidget::ovdUpdate( FrameSample *frameSample, QPointF cursorPos )
 	}
 	
 	if ( !filter.isNull() ) {
-		if ( ovdTarget == OVDINSIDE || ovdTarget == OVDOUTSIDE ) {
+		if ( ovdTarget == OVDPOINTER ) {
+			// where the cursor is in the space of the rectangle of the effect
+			QList<OVDUpdateMessage> msg;
+			msg.append( OVDUpdateMessage( filter, "pointer", polygon[6] ) );
+			emit ovdUpdateSignal( msg );
+		}
+		else if ( ovdTarget == OVDINSIDE || ovdTarget == OVDOUTSIDE ) {
 			current[6] -= current[5];
 			QList<OVDUpdateMessage> msg;
 			msg.append( OVDUpdateMessage( filter, "translate", QPointF( t1, t2 ) + current[6] ) );

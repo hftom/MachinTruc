@@ -115,6 +115,7 @@ public:
 	double glSAR;
 	int glOVD;
 	QRectF glOVDRect;
+	QPointF glOVDPoint;
 	QList<FilterTransform> glOVDTransformList;
 	bool paddingAuto, resizeAuto, sarAuto;
 	// Set when the picture is paused and not rendered to a file: an effect being

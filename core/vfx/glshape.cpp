@@ -4,10 +4,12 @@
 #include <QFontMetricsF>
 #include <QLinearGradient>
 #include <QPainter>
+#include <QLineF>
 #include <QPolygonF>
 
 #include "engine/util.h"
 #include "vfx/gltitle.h"
+#include "vfx/overlayanim.h"
 
 #include "vfx/glshape.h"
 
@@ -16,6 +18,9 @@
 ShapeSpec::ShapeSpec() :
 	shape( ROUNDED ),
 	radius( 25 ),
+	tipX( 20 ),
+	tipY( 90 ),
+	tipWidth( 30 ),
 	width( 70 ),
 	height( 12 ),
 	rotation( 0 ),
@@ -25,14 +30,7 @@ ShapeSpec::ShapeSpec() :
 	fillColor2( 90, 10, 20 ),
 	border( 0 ),
 	borderColor( 255, 255, 255 ),
-	shadow( 0 ),
-	family( "Arial" ),
-	bold( true ),
-	textColor( 255, 255, 255 ),
-	textSize( 55 ),
-	align( CENTER ),
-	scrolled( -1 ),
-	repeat( true )
+	shadow( 0 )
 {
 }
 
@@ -60,15 +58,6 @@ double usable( int shape )
 		default:
 			return 0.92;
 	}
-}
-
-QFont textFont( const ShapeSpec &s, double h )
-{
-	QFont font( s.family );
-	font.setPixelSize( qMax( 4, qRound( h * s.textSize / 100.0 ) ) );
-	font.setBold( s.bold );
-	font.setStyleHint( QFont::Helvetica, QFont::PreferAntialias );
-	return font;
 }
 
 }
@@ -130,6 +119,31 @@ QPainterPath ShapeRenderer::path( const ShapeSpec &s, double w, double h )
 			p.closeSubpath();
 			break;
 		}
+		case ShapeSpec::BUBBLE: {
+			double rad = qMin( w, h ) * qBound( 0.0, s.radius, 50.0 ) / 100.0;
+			p.addRoundedRect( r, rad, rad );
+			QPointF apex( s.tipX * w / 100.0, s.tipY * h / 100.0 );
+			double length = QLineF( apex, QPointF() ).length();
+			if ( !p.contains( apex ) && length > 1 ) {
+				// the pointer goes from the edge of the body to the point, the base of its wedge being inside the body
+				QPointF dir = ( QPointF() - apex ) / length;
+				double t = 0;
+				while ( t < length && !p.contains( apex + dir * t ) )
+					t += 0.5;
+				if ( t < length ) {
+					double base = qMax( 4.0, qMin( w, h ) * s.tipWidth / 100.0 );
+					QPointF inside = apex + dir * ( t + base * 0.5 );
+					QPointF side( -dir.y(), dir.x() );
+					QPolygonF wedge;
+					wedge << apex << inside + side * base / 2.0 << inside - side * base / 2.0;
+					QPainterPath wedgePath;
+					wedgePath.addPolygon( wedge );
+					wedgePath.closeSubpath();
+					p = p.united( wedgePath );
+				}
+			}
+			break;
+		}
 		default:
 			p.addRect( r );
 	}
@@ -154,6 +168,22 @@ QTransform ShapeRenderer::transform( const ShapeSpec &s, double sar )
 	t.scale( 1.0 / sar, 1.0 );
 	t.rotate( -s.rotation );
 	return t;
+}
+
+
+
+double ShapeRenderer::textRoom( int shape )
+{
+	return usable( shape );
+}
+
+
+
+QRectF ShapeRenderer::body( const ShapeSpec &s, int width, int height, double sar )
+{
+	double w, h;
+	sizes( s, width, height, sar, w, h );
+	return transform( s, sar ).mapRect( QRectF( -w / 2.0, -h / 2.0, w, h ) );
 }
 
 
@@ -231,50 +261,6 @@ QImage ShapeRenderer::render( const ShapeSpec &s, int width, int height, double 
 		painter.fillPath( body, brush );
 	}
 
-	if ( !s.text.isEmpty() && s.textColor.alpha() > 0 ) {
-		painter.save();
-		painter.setClipPath( body, Qt::IntersectClip );
-		QFont font = textFont( s, h );
-		QFontMetricsF metrics( font );
-		double textW = metrics.horizontalAdvance( s.text );
-		double room = w * usable( s.shape ) - h * 0.2;
-		double centerY = s.shape == ShapeSpec::TRIANGLE ? h * 0.15 : 0.0;
-		double baseline = centerY - metrics.height() / 2.0 + metrics.ascent();
-		painter.setPen( s.textColor );
-		painter.setBrush( Qt::NoBrush );
-		if ( s.scrolled < 0 ) {
-			// it stays: smaller if it does not fit
-			if ( textW > room && room > 4 ) {
-				font.setPixelSize( qMax( 4, qRound( font.pixelSize() * room / textW ) ) );
-				metrics = QFontMetricsF( font );
-				textW = metrics.horizontalAdvance( s.text );
-				baseline = centerY - metrics.height() / 2.0 + metrics.ascent();
-			}
-			double x = -textW / 2.0;
-			if ( s.align == ShapeSpec::LEFT )
-				x = -room / 2.0;
-			else if ( s.align == ShapeSpec::RIGHT )
-				x = room / 2.0 - textW;
-			painter.setFont( font );
-			painter.drawText( QPointF( x, baseline ), s.text );
-		}
-		else {
-			// it comes in from the right and goes out on the left
-			painter.setFont( font );
-			double item = textW + h * 0.8;
-			if ( s.repeat ) {
-				// the copies follow each other, the first one coming in at the start
-				int last = (int)floor( s.scrolled / item );
-				int first = qMax( 0, (int)floor( ( s.scrolled - w - textW ) / item ) );
-				for ( int k = first; k <= last; ++k )
-					painter.drawText( QPointF( w / 2.0 + k * item - s.scrolled, baseline ), s.text );
-			}
-			else
-				painter.drawText( QPointF( w / 2.0 - s.scrolled, baseline ), s.text );
-		}
-		painter.restore();
-	}
-
 	if ( outlined ) {
 		QPen pen( s.borderColor, s.border * u );
 		pen.setJoinStyle( Qt::RoundJoin );
@@ -292,10 +278,20 @@ GLShape::GLShape( QString id, QString name ) : GLFilter( id, name )
 {
 	ShapeSpec s;
 	shape = addParameter( "shape", tr("Shape:"), Parameter::PCHOICE, s.shape, 0,
-		QStringList() << tr("Rectangle") << tr("Rounded rectangle") << tr("Ellipse") << tr("Triangle") << tr("Diamond") << tr("Arrow") << tr("Star"), false );
+		QStringList() << tr("Rectangle") << tr("Rounded rectangle") << tr("Ellipse") << tr("Triangle") << tr("Diamond") << tr("Arrow") << tr("Star")
+			<< tr("Speech bubble"), false );
 	radius = addParameter( "radius", tr("Rounded corners:"), Parameter::PDOUBLE, s.radius, 0.0, 50.0, false, "%" );
 	radius->dependsOn = "shape";
-	radius->shownFor << ShapeSpec::ROUNDED;
+	radius->shownFor << ShapeSpec::ROUNDED << ShapeSpec::BUBBLE;
+	tipX = addParameter( "tipX", tr("Pointer X:"), Parameter::PINPUTDOUBLE, s.tipX, -1000.0, 1000.0, false, "%" );
+	tipY = addParameter( "tipY", tr("Pointer Y:"), Parameter::PINPUTDOUBLE, s.tipY, -1000.0, 1000.0, false, "%" );
+	tipWidth = addParameter( "tipWidth", tr("Pointer width:"), Parameter::PDOUBLE, s.tipWidth, 5.0, 100.0, false, "%" );
+	tipX->help = tr( "Where the pointer goes, from the center of the bubble, in percents of its width." );
+	tipY->help = tr( "Where the pointer goes, from the center of the bubble, in percents of its height." );
+	foreach ( Parameter *p, QList<Parameter*>() << tipX << tipY << tipWidth ) {
+		p->dependsOn = "shape";
+		p->shownFor << ShapeSpec::BUBBLE;
+	}
 	width = addParameter( "width", tr("Width:"), Parameter::PINPUTDOUBLE, s.width, 0.1, 400.0, true, "%" );
 	height = addParameter( "height", tr("Height:"), Parameter::PINPUTDOUBLE, s.height, 0.1, 400.0, true, "%" );
 	xOffset = addParameter( "xOffset", tr("X offset:"), Parameter::PINPUTDOUBLE, 0.0, -110.0, 110.0, true, "%" );
@@ -312,29 +308,11 @@ GLShape::GLShape( QString id, QString name ) : GLFilter( id, name )
 	shadow = addParameter( "shadow", tr("Shadow:"), Parameter::PDOUBLE, s.shadow, 0.0, 50.0, false );
 	opacity = addParameter( "opacity", tr("Opacity:"), Parameter::PDOUBLE, 1.0, 0.0, 1.0, true );
 
-	text = addParameter( "text", tr("Text:"), Parameter::PLINETEXT, "", "", "", false );
-	font = addParameter( "font", tr("Font:"), Parameter::PFONT, s.family, "", "", false );
-	bold = addBooleanParameter( "bold", tr("Bold"), s.bold );
-	textColor = addParameter( "textColor", tr("Text color:"), Parameter::PRGBACOLOR, s.textColor, "", "", false );
-	textSize = addParameter( "textSize", tr("Text size:"), Parameter::PDOUBLE, s.textSize, 10.0, 100.0, false, "%" );
-	textSize->help = tr( "Of the height of the shape. A text which stays is made smaller when it does not fit." );
-	scroll = addParameter( "scroll", tr("Text movement:"), Parameter::PCHOICE, 0, 0,
-		QStringList() << tr("Fixed") << tr("Scrolling"), false );
-	align = addParameter( "align", tr("Alignment:"), Parameter::PCHOICE, s.align, 0,
-		QStringList() << tr("Left") << tr("Center") << tr("Right"), false );
-	align->dependsOn = "scroll";
-	align->shownFor << 0;
-	scrollSpeed = addParameter( "scrollSpeed", tr("Scrolling speed:"), Parameter::PDOUBLE, 100.0, 10.0, 400.0, false, "%" );
-	scrollRepeat = addBooleanParameter( "scrollRepeat", tr("Repeat the text"), s.repeat );
-	scrollSpeed->dependsOn = scrollRepeat->dependsOn = "scroll";
-	scrollSpeed->shownFor << 1;
-	scrollRepeat->shownFor << 1;
-
-	animation = addParameter( "animation", tr("Animation:"), Parameter::PCHOICE, 0, 0,
-		QStringList() << tr("None") << tr("Fade") << tr("Pop") << tr("Slide from the left") << tr("Slide from the right")
-			<< tr("Slide from the top") << tr("Slide from the bottom"), false );
+	animation = addParameter( "animation", tr("Animation:"), Parameter::PCHOICE, 0, 0, OverlayAnimation::names(), false );
 	inDuration = addParameter( "inDuration", tr("Appearance:"), Parameter::PDOUBLE, 0.4, 0.0, 5.0, false, " s" );
 	outDuration = addParameter( "outDuration", tr("Disappearance:"), Parameter::PDOUBLE, 0.4, 0.0, 5.0, false, " s" );
+	delay = addParameter( "delay", tr("Delay:"), Parameter::PDOUBLE, 0.0, 0.0, 30.0, false, " s" );
+	delay->help = tr( "The appearance starts this long after the beginning of the clip." );
 }
 
 
@@ -345,6 +323,8 @@ void GLShape::ovdUpdate( QString type, QVariant val )
 		ovdOffset = val;
 	else if ( type == "stretch" )
 		ovdStretch = val;
+	else if ( type == "pointer" )
+		ovdTip = val;
 }
 
 
@@ -365,6 +345,15 @@ bool GLShape::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 			height->value = qBound( 0.1, size.y() * 100.0 / H, 400.0 );
 		ovdStretch = QVariant();
 	}
+	// the pointer of a bubble, where it was dragged: in the space of the rectangle, from its center
+	if ( !ovdTip.isNull() ) {
+		QPointF pos = ovdTip.toPointF();
+		double bodyW = qMax( 1.0, W * getParamValue( width, pts ).toDouble() / 100.0 );
+		double bodyH = qMax( 1.0, H * getParamValue( height, pts ).toDouble() / 100.0 );
+		tipX->value = qBound( -1000.0, pos.x() * 100.0 / bodyW, 1000.0 );
+		tipY->value = qBound( -1000.0, pos.y() * 100.0 / bodyH, 1000.0 );
+		ovdTip = QVariant();
+	}
 	if ( !ovdOffset.isNull() ) {
 		QPointF pos = ovdOffset.toPointF();
 		if ( !xOffset->graph.keys.count() )
@@ -378,79 +367,59 @@ bool GLShape::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 	double yof = H * getParamValue( yOffset, pts ).toDouble() / 100.0;
 
 	// the animation of the appearance and of the disappearance, over the length of the clip
-	double shown = 1.0, zoom = 1.0, slide = 0.0;
 	int kind = getParamValue( animation ).toInt();
 	double length = getLength() / MICROSECOND;
 	double time = (pts - getPosition() - getPositionOffset()) / MICROSECOND;
-	if ( kind > 0 && length > 0 ) {
-		double in = getParamValue( inDuration ).toDouble(), out = getParamValue( outDuration ).toDouble();
-		double v = 1.0;
-		if ( in > 0 )
-			v = qMin( v, time / in );
-		if ( out > 0 )
-			v = qMin( v, (length - time) / out );
-		v = v > 1.0 - 1e-4 ? 1.0 : qBound( 0.0, v, 1.0 );
-		if ( kind == 1 )
-			shown = v;
-		else if ( kind == 2 ) {
-			// ease out with a rebound
-			const double c1 = 1.70158, c3 = c1 + 1.0, u = v - 1.0;
-			zoom = qMax( 0.0, 1.0 + c3 * u * u * u + c1 * u * u );
-			shown = qMin( 1.0, v * 4.0 );
-		}
-		else {
-			double e = 1.0 - pow( 1.0 - v, 3.0 );
-			slide = 1.0 - e;
-		}
-	}
+	OverlayAnimation::State st = OverlayAnimation::at( kind, time, length, getParamValue( inDuration ).toDouble(),
+		getParamValue( outDuration ).toDouble(), getParamValue( delay ).toDouble() );
 
 	ShapeSpec s;
 	s.shape = getParamValue( shape ).toInt();
 	s.radius = getParamValue( radius ).toDouble();
+	s.tipX = getParamValue( tipX ).toDouble();
+	s.tipY = getParamValue( tipY ).toDouble();
+	s.tipWidth = getParamValue( tipWidth ).toDouble();
 	s.width = getParamValue( width, pts ).toDouble();
 	s.height = getParamValue( height, pts ).toDouble();
 	s.rotation = getParamValue( rotation, pts ).toDouble();
-	s.zoom = qRound( zoom * 1000.0 ) / 1000.0;
+	s.zoom = qRound( st.zoom * 1000.0 ) / 1000.0;
 	s.fill = getParamValue( fillMode ).toInt();
 	s.fillColor = getParamValue( fillColor ).value<QColor>();
 	s.fillColor2 = getParamValue( fillColor2 ).value<QColor>();
 	s.border = getParamValue( borderSize ).toDouble();
 	s.borderColor = getParamValue( borderColor ).value<QColor>();
 	s.shadow = getParamValue( shadow ).toDouble();
-	s.text = getParamValue( text ).toString();
-	s.family = getParamValue( font ).toString();
-	s.bold = getParamValue( bold ).toBool();
-	s.textColor = getParamValue( textColor ).value<QColor>();
-	s.textSize = getParamValue( textSize ).toDouble();
-	s.align = getParamValue( align ).toInt();
-	s.repeat = getParamValue( scrollRepeat ).toBool();
-	if ( getParamValue( scroll ).toInt() == 1 && !s.text.isEmpty() ) {
-		// pixels of the picture at the speed of the ticker of the titles, from the start of the clip
-		double speed = 280.0 * (H / 1080.0) * getParamValue( scrollSpeed ).toDouble() / 100.0;
-		s.scrolled = qRound( qMax( 0.0, time ) * speed );
+
+	QString key = QString( "%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12|%13|%14|%15|%16|%17|%18|%19" )
+		.arg( s.shape ).arg( s.radius ).arg( s.width, 0, 'g', 10 ).arg( s.height, 0, 'g', 10 ).arg( s.rotation, 0, 'g', 10 ).arg( s.zoom )
+		.arg( s.fill ).arg( s.fillColor.rgba() ).arg( s.fillColor2.rgba() ).arg( s.border ).arg( s.borderColor.rgba() ).arg( s.shadow )
+		.arg( s.tipX ).arg( s.tipY ).arg( s.tipWidth ).arg( src->glWidth ).arg( src->glHeight ).arg( sar ).arg( 0 );
+	if ( key != fullKey ) {
+		full = ShapeRenderer::render( s, src->glWidth, src->glHeight, sar );
+		// where the picture goes: the room of the shape, as far as it is drawn
+		fullArea = ShapeRenderer::bounds( s, src->glWidth, src->glHeight, sar ).intersected( QRect( -3 * src->glWidth, -3 * src->glHeight, 7 * src->glWidth, 7 * src->glHeight ) );
+		fullBody = ShapeRenderer::body( s, src->glWidth, src->glHeight, sar ).toAlignedRect().translated( -fullArea.topLeft() );
+		fullKey = key;
 	}
 
 	TitleEffect *e = (TitleEffect*)el[0];
-	QString key = QString( "%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12|%13|%14|%15|%16|%17|%18|%19|%20|%21|%22|%23" )
-		.arg( s.shape ).arg( s.radius ).arg( s.width, 0, 'g', 10 ).arg( s.height, 0, 'g', 10 ).arg( s.rotation, 0, 'g', 10 ).arg( s.zoom )
-		.arg( s.fill ).arg( s.fillColor.rgba() ).arg( s.fillColor2.rgba() ).arg( s.border ).arg( s.borderColor.rgba() ).arg( s.shadow )
-		.arg( s.text ).arg( s.family ).arg( (int)s.bold ).arg( s.textColor.rgba() ).arg( s.textSize ).arg( s.align )
-		.arg( s.scrolled ).arg( (int)s.repeat ).arg( src->glWidth ).arg( src->glHeight ).arg( sar );
-	if ( key != e->key ) {
-		QImage image = ShapeRenderer::render( s, src->glWidth, src->glHeight, sar );
-		e->setImage( image, QPoint() );
-		e->key = key;
+	QString shownKey = fullKey;
+	if ( OverlayAnimation::isMask( kind ) || OverlayAnimation::isWipe( kind ) )
+		shownKey += QString( "|%1|%2|%3" ).arg( kind ).arg( qRound( st.away * 1000 ) ).arg( qRound( st.reveal * 1000 ) );
+	if ( shownKey != e->key ) {
+		e->setImage( OverlayAnimation::cut( full, fullBody, kind, st ), QPoint() );
+		e->key = shownKey;
 	}
 
 	// the picture is placed from the center of the shape
-	QRect area = ShapeRenderer::bounds( s, src->glWidth, src->glHeight, sar );
+	QRect area = fullArea;
 	QPointF center( W / 2.0 + xof, H / 2.0 + yof );
-	if ( slide > 0 ) {
+	if ( OverlayAnimation::isSlide( kind ) && st.away > 0 ) {
 		switch ( kind ) {
-			case 3: center.rx() -= ( center.x() + area.width() / 2.0 ) * slide; break;
-			case 4: center.rx() += ( W - center.x() + area.width() / 2.0 ) * slide; break;
-			case 5: center.ry() -= ( center.y() + area.height() / 2.0 ) * slide; break;
-			case 6: center.ry() += ( H - center.y() + area.height() / 2.0 ) * slide; break;
+			case OverlayAnimation::SLIDELEFT: center.rx() -= ( center.x() + area.width() / 2.0 ) * st.away; break;
+			case OverlayAnimation::SLIDERIGHT: center.rx() += ( W - center.x() + area.width() / 2.0 ) * st.away; break;
+			case OverlayAnimation::SLIDETOP: center.ry() -= ( center.y() + area.height() / 2.0 ) * st.away; break;
+			default: center.ry() += ( H - center.y() + area.height() / 2.0 ) * st.away; break;
 		}
 	}
 	e->moveImage( center + area.topLeft() );
@@ -461,12 +430,16 @@ bool GLShape::process( const QList<Effect*> &el, double pts, Frame *src, Profile
 		double h = qMax( 1.0, H * getParamValue( height, pts ).toDouble() / 100.0 );
 		src->glOVD = FilterTransform::SCALE | FilterTransform::STRETCH;
 		src->glOVDRect = QRectF( -w / 2.0, -h / 2.0, w, h );
+		if ( s.shape == ShapeSpec::BUBBLE ) {
+			src->glOVD |= FilterTransform::POINTER;
+			src->glOVDPoint = QPointF( s.tipX * w / 100.0, s.tipY * h / 100.0 );
+		}
 		src->glOVDTransformList.append( FilterTransform( FilterTransform::SCALE, 1.0, 1.0 ) );
 		src->glOVDTransformList.append( FilterTransform( FilterTransform::ROTATE, s.rotation * M_PI / 180.0 ) );
 		src->glOVDTransformList.append( FilterTransform( FilterTransform::TRANSLATE, xof, yof ) );
 	}
 
-	return e->set_float( "opacity", getParamValue( opacity, pts ).toDouble() * shown );
+	return e->set_float( "opacity", getParamValue( opacity, pts ).toDouble() * st.shown );
 }
 
 

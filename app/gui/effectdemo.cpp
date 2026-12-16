@@ -233,8 +233,9 @@ QList< QSharedPointer<GLFilter> > demoFilters( const QString &id )
 		v << with( "editor", QVariant( QString( "Sans,12,-1,5,75,0,0,0,0,0|%1|1|0|#ffffff.255|#000000.0|1|%2|#000000.255|0|50|50\n%3" )
 			.arg( id == "GLText" ? 200 : 420 ).arg( id == "GLText" ? 10 : 0 ).arg( id == "GLText" ? "Text" : "VIDEO" ) ) );
 	else if ( id == "GLShape" )
-		// a banner which slides in, with its text
-		v << with( "text", QVariant( QString( "Shape" ) ) ) << with( "animation", QVariant( 3 ) ) << with( "yOffset", QVariant( 30.0 ) );
+		// a bubble which slides in
+		v << with( "shape", QVariant( 7 ) ) << with( "animation", QVariant( 3 ) ) << with( "yOffset", QVariant( 15.0 ) ) << with( "width", QVariant( 40.0 ) )
+			<< with( "height", QVariant( 22.0 ) );
 	else if ( id == "GLFlames" )
 		// the default settings, but from the bottom: nothing else has an outline
 		v << with( "fromBottom", 1 );

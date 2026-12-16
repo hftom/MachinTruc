@@ -6053,5 +6053,100 @@ La luz roja sobre una barra: los picos han llegado al límite. Haga clic para ap
         <source>Of the height of the shape. A text which stays is made smaller when it does not fit.</source>
         <translation>De la altura de la forma. Un texto fijo se reduce si no cabe.</translation>
     </message>
+    <message>
+        <source>Speech bubble</source>
+        <translation>Bocadillo</translation>
+    </message>
+    <message>
+        <source>Pointer X:</source>
+        <translation>Punta X:</translation>
+    </message>
+    <message>
+        <source>Pointer Y:</source>
+        <translation>Punta Y:</translation>
+    </message>
+    <message>
+        <source>Pointer width:</source>
+        <translation>Ancho de la punta:</translation>
+    </message>
+    <message>
+        <source>Where the pointer goes, from the center of the bubble, in percents of its width.</source>
+        <translation>Adónde va la punta, desde el centro del bocadillo, en % de su ancho.</translation>
+    </message>
+    <message>
+        <source>Where the pointer goes, from the center of the bubble, in percents of its height.</source>
+        <translation>Adónde va la punta, desde el centro del bocadillo, en % de su alto.</translation>
+    </message>
+    <message>
+        <source>Delay:</source>
+        <translation>Retraso:</translation>
+    </message>
+    <message>
+        <source>The appearance starts this long after the beginning of the clip.</source>
+        <translation>La aparición empieza tras este retraso desde el inicio del clip.</translation>
+    </message>
+</context>
+<context>
+    <name>OverlayAnimation</name>
+    <message>
+        <source>None</source>
+        <translation>Ninguna</translation>
+    </message>
+    <message>
+        <source>Fade</source>
+        <translation>Fundido</translation>
+    </message>
+    <message>
+        <source>Pop</source>
+        <translation>Pop</translation>
+    </message>
+    <message>
+        <source>Slide from the left</source>
+        <translation>Deslizar desde la izquierda</translation>
+    </message>
+    <message>
+        <source>Slide from the right</source>
+        <translation>Deslizar desde la derecha</translation>
+    </message>
+    <message>
+        <source>Slide from the top</source>
+        <translation>Deslizar desde arriba</translation>
+    </message>
+    <message>
+        <source>Slide from the bottom</source>
+        <translation>Deslizar desde abajo</translation>
+    </message>
+    <message>
+        <source>Come out on the left</source>
+        <translation>Salir por la izquierda</translation>
+    </message>
+    <message>
+        <source>Come out on the right</source>
+        <translation>Salir por la derecha</translation>
+    </message>
+    <message>
+        <source>Come out on the top</source>
+        <translation>Salir por arriba</translation>
+    </message>
+    <message>
+        <source>Come out on the bottom</source>
+        <translation>Salir por abajo</translation>
+    </message>
+    <message>
+        <source>Wipe from the left</source>
+        <translation>Cortinilla desde la izquierda</translation>
+    </message>
+    <message>
+        <source>Wipe from the right</source>
+        <translation>Cortinilla desde la derecha</translation>
+    </message>
+    <message>
+        <source>Wipe from the top</source>
+        <translation>Cortinilla desde arriba</translation>
+    </message>
+    <message>
+        <source>Wipe from the bottom</source>
+        <translation>Cortinilla desde abajo</translation>
+    </message>
 </context>
 </TS>

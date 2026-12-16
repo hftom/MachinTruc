@@ -231,6 +231,7 @@ HEADERS = \
 	vfx/gltext.h \
 	vfx/gltitle.h \
 	vfx/glshape.h \
+	vfx/overlayanim.h \
 	vfx/titlerenderer.h \
 	vfx/subtitles.h \
 	vfx/glvideotext.h \

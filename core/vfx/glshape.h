@@ -15,15 +15,17 @@
 class ShapeSpec
 {
 public:
-	enum Shape { RECTANGLE, ROUNDED, ELLIPSE, TRIANGLE, DIAMOND, ARROW, STAR, SHAPECOUNT };
+	enum Shape { RECTANGLE, ROUNDED, ELLIPSE, TRIANGLE, DIAMOND, ARROW, STAR, BUBBLE, SHAPECOUNT };
 	enum Fill { SOLID, VERTICAL, HORIZONTAL };
-	enum Align { LEFT, CENTER, RIGHT };
 
 	ShapeSpec();
 
 	int shape;
-	// of the smaller side, for the rounded rectangle
+	// of the smaller side, for the rounded rectangle and the bubble
 	double radius;
+	// the bubble: where its pointer goes, in percents of the width and of the height from the center, and how wide its base is, in
+	// percents of the smaller side
+	double tipX, tipY, tipWidth;
 	// of the picture, before the rotation
 	double width, height;
 	// degrees, positive ones turn counterclockwise
@@ -35,17 +37,6 @@ public:
 	double border;
 	QColor borderColor;
 	double shadow;
-
-	QString text;
-	QString family;
-	bool bold;
-	QColor textColor;
-	// of the height of the shape
-	double textSize;
-	int align;
-	// how far the text has gone, when it scrolls; negative for a text which stays
-	double scrolled;
-	bool repeat;
 };
 
 
@@ -58,17 +49,22 @@ public:
 	static QPainterPath path( const ShapeSpec &spec, double w, double h );
 	// where the picture goes: its top left corner from the center of the shape, in pixels of the frame
 	static QRect bounds( const ShapeSpec &spec, int width, int height, double sar );
+	// the rectangle of the body of the shape, without the pointer of the bubble: from the center, in pixels of the frame
+	static QRectF body( const ShapeSpec &spec, int width, int height, double sar );
 	static QImage render( const ShapeSpec &spec, int width, int height, double sar );
+	// the shape turned, then back to the pixels of the picture
+	static QTransform transform( const ShapeSpec &spec, double sar );
+	// the part of the width of a shape the text may use
+	static double textRoom( int shape );
 
 private:
-	static QTransform transform( const ShapeSpec &spec, double sar );
 	static void sizes( const ShapeSpec &spec, int width, int height, double sar, double &w, double &h );
 };
 
 
 
-// An object to put over the picture: a shape with a fill, a border, a shadow, and a text which stays or scrolls.
-// It is moved, stretched and turned on the picture.
+// An object to put over the picture: a shape with a fill, a border and a shadow, which appears and leaves in the ways of the
+// other objects. It is moved, stretched and turned on the picture.
 class GLShape : public GLFilter
 {
 	Q_OBJECT
@@ -81,11 +77,15 @@ public:
 	QList<Effect*> getMovitEffects();
 
 private:
-	Parameter *shape, *radius, *width, *height, *xOffset, *yOffset, *rotation;
+	Parameter *shape, *radius, *tipX, *tipY, *tipWidth, *width, *height, *xOffset, *yOffset, *rotation;
 	Parameter *fillMode, *fillColor, *fillColor2, *borderSize, *borderColor, *shadow, *opacity;
-	Parameter *text, *font, *bold, *textColor, *textSize, *align, *scroll, *scrollSpeed, *scrollRepeat;
-	Parameter *animation, *inDuration, *outDuration;
-	QVariant ovdOffset, ovdStretch;
+	Parameter *animation, *inDuration, *outDuration, *delay;
+	QVariant ovdOffset, ovdStretch, ovdTip;
+
+	// what was drawn at the last picture, the animations cut it
+	QImage full;
+	QString fullKey;
+	QRect fullArea, fullBody;
 };
 
 #endif //GLSHAPE_H
