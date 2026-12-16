@@ -657,6 +657,120 @@ void TestInterface::cropHandlesOnTheVideo()
 
 
 
+// zoomed, the view shows the picture larger: the handles follow, and the same move of the mouse is a smaller one in the picture
+void TestInterface::viewOfThePlayerIsZoomed()
+{
+	// the video widget, given the frame the composer would
+	const int W = 1280, H = 720;
+	VideoWidget video;
+	video.resize( 640, 360 );
+	video.right = 1;
+	video.playing = false;
+	QSharedPointer<GLFilter> crop = FilterCollection::getGlobalInstance()->createVideoFilter( "GLCrop" ).staticCast<GLFilter>();
+	crop->setLength( SECONDS );
+	crop->enableOVD( true );
+	Profile profile;
+	// never freed: the engine owns and recycles its frames, here there is none
+	Frame *frame = new Frame( NULL ), *input = new Frame( NULL );
+	frame->glWidth = W;
+	frame->glHeight = H;
+	frame->glSAR = 1;
+	frame->sample = new ProjectSample();
+	FrameSample *frameSample = new FrameSample();
+	frame->sample->frames.append( frameSample );
+	frameSample->frame = input;
+	frameSample->videoFilters.append( crop );
+	video.lastFrame = frame;
+	QList<Effect*> effects = crop->getMovitEffects();
+
+	auto draw = [&]() {
+		input->glWidth = W;
+		input->glHeight = H;
+		input->glSAR = 1;
+		input->glOVD = 0;
+		input->glOVDTransformList.clear();
+		input->editing = true;
+		crop->process( effects, 0, input, &profile );
+		QImage image( 640, 360, QImage::Format_RGB32 );
+		image.fill( QColor( 120, 160, 90 ) );
+		QPainter painter( &image );
+		video.drawOVD( &painter, false );
+		return image;
+	};
+	auto mouse = [&]( QEvent::Type type, QPointF at, Qt::KeyboardModifiers modifiers ) {
+		QMouseEvent event( type, at, at, type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+			type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, modifiers );
+		if ( type == QEvent::MouseButtonPress )
+			video.mousePressEvent( &event );
+		else if ( type == QEvent::MouseMove )
+			video.mouseMoveEvent( &event );
+		else
+			video.mouseReleaseEvent( &event );
+	};
+	QObject::connect( &video, &VideoWidget::ovdUpdateSignal, []( QList<OVDUpdateMessage> messages ) {
+		for ( auto &m : messages )
+			m.filter->ovdUpdate( m.messageType, m.values );
+	} );
+	auto drag = [&]( QPointF from, QPointF to, Qt::KeyboardModifiers modifiers = Qt::NoModifier ) {
+		draw();
+		mouse( QEvent::MouseMove, from, modifiers );
+		mouse( QEvent::MouseButtonPress, from, modifiers );
+		for ( int i = 1; i <= 5; ++i ) {
+			mouse( QEvent::MouseMove, from + (to - from) * i / 5.0, modifiers );
+			draw();
+		}
+		mouse( QEvent::MouseButtonRelease, to, modifiers );
+	};
+	auto edge = [&]( const char *id ) { return param( *crop, id )->value.toDouble(); };
+
+	int seeks = 0;
+	QObject::connect( &video, &VideoWidget::wheelSeek, [&]( int ) { ++seeks; } );
+	auto wheel = [&]( int delta, QPointF at, Qt::KeyboardModifiers modifiers ) {
+		QWheelEvent event( at, at, QPoint(), QPoint( 0, delta ), Qt::NoButton, modifiers, Qt::NoScrollPhase, false );
+		video.wheelEvent( &event );
+	};
+	// the wheel alone steps, with Shift it zooms
+	wheel( 120, QPointF( 320, 180 ), Qt::NoModifier );
+	QCOMPARE( seeks, 1 );
+	QCOMPARE( video.viewZoom(), 1.0 );
+	wheel( 120, QPointF( 320, 180 ), Qt::ShiftModifier );
+	QCOMPARE( seeks, 1 );
+	QCOMPARE( video.viewZoom(), 1.25 );
+	// between the whole picture and eight times
+	wheel( -1200, QPointF( 320, 180 ), Qt::ShiftModifier );
+	QCOMPARE( video.viewZoom(), 1.0 );
+	wheel( 12000, QPointF( 320, 180 ), Qt::ShiftModifier );
+	QCOMPARE( video.viewZoom(), 8.0 );
+	video.resetView();
+
+	// twice as large, what is under the pointer stays there: the left side of the picture
+	video.zoomView( 2.0, QPointF( 0, 180 ) );
+	QCOMPARE( video.viewCenter(), QPointF( 640, 180 ) );
+	// now a pixel of the widget is one of the picture: half as far as without zoom
+	drag( QPointF( 0, 180 ), QPointF( 160, 180 ) );
+	QVERIFY( qAbs( edge( "left" ) - 12.5 ) < 0.5 );
+	QImage image = draw();
+	QVERIFY( qGreen( image.pixel( 60, 180 ) ) < 90 );
+	QCOMPARE( qGreen( image.pixel( 400, 180 ) ), 160 );
+
+	// a drag with Shift moves the view, not further than the picture, even from a handle
+	double left = edge( "left" );
+	drag( QPointF( 300, 180 ), QPointF( 200, 150 ), Qt::ShiftModifier );
+	QCOMPARE( video.viewCenter(), QPointF( 540, 150 ) );
+	QCOMPARE( video.viewZoom(), 2.0 );
+	drag( QPointF( 300, 180 ), QPointF( 3000, 3000 ), Qt::ShiftModifier );
+	QCOMPARE( video.viewCenter(), QPointF( 640, 360 ) );
+	QCOMPARE( edge( "left" ), left );
+	// a click with Shift shows the whole picture again
+	mouse( QEvent::MouseButtonPress, QPointF( 300, 180 ), Qt::ShiftModifier );
+	mouse( QEvent::MouseButtonRelease, QPointF( 300, 180 ), Qt::ShiftModifier );
+	QCOMPARE( video.viewZoom(), 1.0 );
+	QCOMPARE( video.viewCenter(), QPointF( 320, 180 ) );
+	video.lastFrame = NULL;
+}
+
+
+
 void TestInterface::scopesAreStackedWhenChecked()
 {
 	// not shown: its timer would read the video back

@@ -234,6 +234,11 @@ public:
 	void setModeFrame( const QColor &color );
 	// a label in the corner, for a moment
 	void showModeBadge( const QString &text, const QColor &color );
+	// The view of the picture can be zoomed, to place what is drawn on it: Shift and the wheel, at the pointer. Once zoomed, a drag
+	// with Shift moves it, and a click with Shift shows the whole picture again. Nothing is changed in the picture itself.
+	double viewZoom() const { return zoom; }
+	void zoomView( double factor, const QPointF &anchor );
+	void resetView();
 
 	// Asynchronous read back of a reduced copy of the displayed frame, for the
 	// scopes. Pixels are picked, not averaged, to keep the extreme values.
@@ -299,6 +304,15 @@ private:
 	void setOverlayFlags( int flags );
 	static VideoWidget *mainInstance;
 	QColor colorAt( const QPointF &pos );
+	// the size of the picture in the widget, at the current zoom
+	QSizeF pictureSize() const;
+	// the zoomed picture covers the widget as far as it can
+	void clampView();
+	// the middle of the picture, in the widget
+	QPointF viewCenter() const { return QPointF( width() / 2.0, height() / 2.0 ) + viewOffset; }
+	double zoom;
+	QPointF viewOffset, panPressed, panOffset;
+	bool panning, panned;
 
 	GLuint scopeReadFbo, scopeDrawFbo, scopeRenderBuffer, scopePbo;
 	QSize scopeSize;

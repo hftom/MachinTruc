@@ -2918,6 +2918,26 @@ A line which begins with \{ shows the brace.</source>
         <source>mute or unmute the sound or the picture of the track</source>
         <translation>silenciar o restablecer el sonido o la imagen de la pista</translation>
     </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="1"/>
+        <source>zoom the view</source>
+        <translation>ampliar la vista</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="1"/>
+        <source>Shift+wheel</source>
+        <translation>Mayús+rueda</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="1"/>
+        <source>move the view</source>
+        <translation>mover la vista</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="1"/>
+        <source>whole picture</source>
+        <translation>imagen entera</translation>
+    </message>
 </context>
 <context>
     <name>KeyItem</name>
@@ -3680,11 +3700,6 @@ A line which begins with \{ shows the brace.</source>
         <location filename="app/gui/projectclipspage.cpp" line="1"/>
         <source>Kind of medias shown</source>
         <translation>Tipo de medios mostrados</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="1"/>
-        <source>All</source>
-        <translation>Todos</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="1"/>

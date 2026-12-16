@@ -12,13 +12,14 @@ class HintBar : public QLabel
 {
 	Q_OBJECT
 public:
-	// PREVIEW: a source with in and out points, PICTURE: one without
-	enum Context{ NONE, CLIP, CLIPEDGE, GRAPH, PREVIEW, PICTURE, TRACK, CROP, SOURCES, ANIMGRAPH, ANIMKEY, ANIMENDKEY, RULER, TRACKMARGIN, OVERVIEW, EFFECTLIST };
+	// PREVIEW: a source with in and out points, PICTURE: one without, PLAYER: the picture of the timeline
+	enum Context{ NONE, CLIP, CLIPEDGE, GRAPH, PREVIEW, PICTURE, TRACK, CROP, SOURCES, ANIMGRAPH, ANIMKEY, ANIMENDKEY, RULER, TRACKMARGIN, OVERVIEW, EFFECTLIST, PLAYER };
 
 	HintBar( QWidget *parent = 0 );
 
 	// the context is the "hintContext" property of the widget while the pointer is on it
 	void watch( QWidget *widget );
+	int currentContext() const { return context; }
 
 public slots:
 	void setContext( int c );
@@ -35,6 +36,8 @@ private:
 	};
 
 	QList<Hint> hints() const;
+	// the gestures of the view of the player
+	QList<Hint> viewHints() const;
 	void setModifiers( Qt::KeyboardModifiers m );
 	void update();
 

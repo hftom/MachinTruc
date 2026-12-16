@@ -86,6 +86,16 @@ bool HintBar::eventFilter( QObject *object, QEvent *event )
 
 
 
+QList<HintBar::Hint> HintBar::viewHints() const
+{
+	const Qt::KeyboardModifiers shift = Qt::ShiftModifier;
+	return QList<Hint>() << Hint( shift, tr("Shift+wheel"), tr("zoom the view") )
+		<< Hint( shift, tr("Shift+drag"), tr("move the view") )
+		<< Hint( shift, tr("Shift+click"), tr("whole picture") );
+}
+
+
+
 QList<HintBar::Hint> HintBar::hints() const
 {
 	const Qt::KeyboardModifiers none = Qt::NoModifier, shift = Qt::ShiftModifier, ctrl = Qt::ControlModifier;
@@ -146,6 +156,7 @@ QList<HintBar::Hint> HintBar::hints() const
 			list << Hint( none, tr("Drag a side or corner"), tr("crop") )
 				<< Hint( shift, tr("Shift+corner"), tr("keep the proportions") )
 				<< Hint( none, tr("Drag inside"), tr("move the frame") );
+			list << viewHints();
 			break;
 		case TRACK:
 			list << Hint( none, tr("Click"), tr("move the playhead") )
@@ -192,12 +203,17 @@ QList<HintBar::Hint> HintBar::hints() const
 				<< Hint( none, ",", tr("insert at the playhead") )
 				<< Hint( ctrl, tr("Ctrl+,"), tr("on all tracks") )
 				<< Hint( none, ";", tr("overwrite") );
+			list << viewHints();
 			break;
 		case PICTURE:
 			list << Hint( none, tr("Drag the picture"), tr("put the source on the timeline") )
 				<< Hint( none, ",", tr("insert at the playhead") )
 				<< Hint( ctrl, tr("Ctrl+,"), tr("on all tracks") )
 				<< Hint( none, ";", tr("overwrite") );
+			list << viewHints();
+			break;
+		case PLAYER:
+			list = viewHints();
 			break;
 		default:
 			break;

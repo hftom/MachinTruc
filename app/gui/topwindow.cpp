@@ -309,6 +309,7 @@ TopWindow::TopWindow()
 			demoLoop->setRunning( false );
 		}
 	} );
+	vw->setProperty( "hintContext", HintBar::PLAYER );
 	hintBar->watch( vw );
 	QWidget *sources = sourcePage->findChild<QWidget*>( "sourceListWidget" );
 	sources->setProperty( "hintContext", HintBar::SOURCES );
@@ -1449,8 +1450,9 @@ void TopWindow::videoOverlayHovered( int flags )
 	// only the crop handles are told
 	if ( flags & FilterTransform::DIM )
 		hintBar->setContext( HintBar::CROP );
-	else if ( !vw->property( "hintContext" ).toInt() )
-		hintBar->setContext( HintBar::NONE );
+	// not once the pointer has left the player
+	else if ( hintBar->currentContext() == HintBar::CROP )
+		hintBar->setContext( vw->property( "hintContext" ).toInt() );
 }
 
 
@@ -1549,7 +1551,7 @@ void TopWindow::updateInOutPoints()
 	bool preview = sourceShown && sourcePage->sourceActiveSource()->getType() == InputBase::FFMPEG;
 	inButton->setEnabled( preview || switchButton->isChecked() );
 	outButton->setEnabled( preview || switchButton->isChecked() );
-	int context = HintBar::NONE;
+	int context = HintBar::PLAYER;
 	if ( sourceShown )
 		context = preview ? HintBar::PREVIEW : HintBar::PICTURE;
 	vw->setProperty( "hintContext", context );

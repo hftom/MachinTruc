@@ -66,7 +66,10 @@ VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBu
 	scopeReadFbo( 0 ),
 	scopeDrawFbo( 0 ),
 	scopeRenderBuffer( 0 ),
-	scopePbo( 0 )
+	scopePbo( 0 ),
+	zoom( 1.0 ),
+	panning( false ),
+	panned( false )
 {
 	mainInstance = this;
 	setAttribute( Qt::WA_OpaquePaintEvent );
@@ -119,9 +122,9 @@ QColor VideoWidget::colorAt( const QPointF &pos )
 
 	// where the frame is drawn, see openglDraw
 	double w = width(), h = height();
-	double fw = w * fabs( right - left ) / 2.0, fh = h * fabs( bottom - top ) / 2.0;
-	double u = (pos.x() - (w - fw) / 2.0) / fw;
-	double v = (pos.y() - (h - fh) / 2.0) / fh;
+	double fw = w * fabs( right - left ) / 2.0 * zoom, fh = h * fabs( bottom - top ) / 2.0 * zoom;
+	double u = (pos.x() - viewOffset.x() - (w - fw) / 2.0) / fw;
+	double v = (pos.y() - viewOffset.y() - (h - fh) / 2.0) / fh;
 	if ( u < 0 || u >= 1 || v < 0 || v >= 1 )
 		return QColor();
 
@@ -226,8 +229,10 @@ void VideoWidget::openglDraw()
 
 	glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
 	glPushMatrix();
-	glTranslatef( w / 2.0, h / 2.0, 0 );
-	glScalef( w / 2.0, h / 2.0, 1.0 );
+	// the widget may have changed of size; the rows go upward here
+	clampView();
+	glTranslatef( w / 2.0 + viewOffset.x(), h / 2.0 - viewOffset.y(), 0 );
+	glScalef( w / 2.0 * zoom, h / 2.0 * zoom, 1.0 );
 	
 	if ( lastFrame && lastFrame->fbo() ) {
 		glBindTexture( GL_TEXTURE_2D, lastFrame->fbo()->texture() );
@@ -275,6 +280,19 @@ void VideoWidget::paintEvent( QPaintEvent *event )
 		painter.drawRect( QRect( 1, 1, width() - 2, height() - 2 ) );
 	}
 	modeBadge.draw( &painter );
+	if ( zoom > 1.0 ) {
+		QString text = QString( "%1 %" ).arg( qRound( zoom * 100 ) );
+		QFont font = painter.font();
+		font.setBold( true );
+		painter.setFont( font );
+		QRectF r = painter.boundingRect( QRectF(), Qt::AlignLeft, text ).adjusted( -6, -2, 6, 2 );
+		r.moveTopRight( QPointF( width() - 6, 6 ) );
+		painter.setPen( Qt::NoPen );
+		painter.setBrush( QColor( 210, 0, 0 ) );
+		painter.drawRoundedRect( r, 4, 4 );
+		painter.setPen( Qt::white );
+		painter.drawText( r, Qt::AlignCenter, text );
+	}
 }
 
 
@@ -314,7 +332,7 @@ void VideoWidget::clear()
 {
 	lastFrame = NULL;
 	lastFrameRatio = 16. / 9.;
-	update();
+	resetView();
 }
 
 
@@ -482,21 +500,77 @@ void VideoWidget::shot()
 
 void VideoWidget::wheelEvent( QWheelEvent * event )
 {
-	int d = 1;
-
-	if ( event->modifiers() & Qt::ControlModifier )
-		d *= 10;
-	if ( event->angleDelta().y() < 0 )
-		d *= -1;
-
 	event->accept();
-	emit wheelSeek( d );
+	if ( event->modifiers() & Qt::ShiftModifier ) {
+		// some platforms make a horizontal wheel of it
+		int delta = event->angleDelta().y() ? event->angleDelta().y() : event->angleDelta().x();
+		zoomView( pow( 1.25, delta / 120.0 ), event->posF() );
+		return;
+	}
+	emit wheelSeek( event->angleDelta().y() < 0 ? -1 : 1 );
+}
+
+
+
+QSizeF VideoWidget::pictureSize() const
+{
+	double w = width(), h = height();
+	if ( h <= 0 || w <= 0 )
+		return QSizeF();
+	QSizeF fit = w / h < lastFrameRatio ? QSizeF( w, w / lastFrameRatio ) : QSizeF( h * lastFrameRatio, h );
+	return fit * zoom;
+}
+
+
+
+void VideoWidget::clampView()
+{
+	QSizeF picture = pictureSize();
+	double x = qMax( 0.0, (picture.width() - width()) / 2.0 ), y = qMax( 0.0, (picture.height() - height()) / 2.0 );
+	viewOffset = QPointF( qBound( -x, viewOffset.x(), x ), qBound( -y, viewOffset.y(), y ) );
+}
+
+
+
+void VideoWidget::zoomView( double factor, const QPointF &anchor )
+{
+	// not while something is dragged: the points it started from would move
+	if ( leftButtonPressed )
+		return;
+	double previous = zoom;
+	zoom = qBound( 1.0, zoom * factor, 8.0 );
+	if ( zoom < 1.01 )
+		zoom = 1.0;
+	// what is under the anchor stays there
+	QPointF from = anchor - QPointF( width() / 2.0, height() / 2.0 );
+	viewOffset = from - (from - viewOffset) * (zoom / previous);
+	clampView();
+	update();
+}
+
+
+
+void VideoWidget::resetView()
+{
+	zoom = 1.0;
+	viewOffset = QPointF();
+	update();
 }
 
 
 #define CURSORDISTANCE 12
 void VideoWidget::mouseMoveEvent( QMouseEvent * event )
 {
+	if ( panning ) {
+		QPointF moved = event->localPos() - panPressed;
+		panned = panned || moved.manhattanLength() >= QApplication::startDragDistance();
+		if ( panned ) {
+			viewOffset = panOffset + moved;
+			clampView();
+			update();
+		}
+		return;
+	}
 	if ( picking )
 		return;
 	if ( draggable ) {
@@ -642,7 +716,15 @@ void VideoWidget::mousePressEvent( QMouseEvent * event )
 		}
 		return;
 	}
-	if ( event->button() & Qt::LeftButton ) {
+	// Shift before the click is for the view, once zoomed; pressed while a handle is dragged it keeps the proportions
+	if ( event->button() == Qt::LeftButton && (event->modifiers() & Qt::ShiftModifier) && zoom > 1.0 ) {
+		panning = true;
+		panned = false;
+		panPressed = event->localPos();
+		panOffset = viewOffset;
+		return;
+	}
+	if ( (event->button() & Qt::LeftButton) && !panning ) {
 		leftButtonPressed = true;
 		mousePressedPoint = QPointF( event->pos() );
 		ovdPointsMousePressed = ovdPoints;
@@ -654,7 +736,13 @@ void VideoWidget::mousePressEvent( QMouseEvent * event )
 
 void VideoWidget::mouseReleaseEvent( QMouseEvent * event )
 {
-	Q_UNUSED(event);
+	if ( panning && event->button() == Qt::LeftButton ) {
+		// a click, not a move: the whole picture again
+		if ( !panned )
+			resetView();
+		panning = false;
+		return;
+	}
 	leftButtonPressed = false;
 }
 
@@ -692,9 +780,9 @@ void VideoWidget::drawOVD( QPainter *painter, bool nonSquare )
 				}
 				if ( nonSquare )
 					points = QTransform::fromScale( lastFrame->glSAR, 1.0 ).map( points );
-				double sc = (double)width() / (lastFrame->glSAR * lastFrame->glWidth) * right;
+				double sc = (double)width() / (lastFrame->glSAR * lastFrame->glWidth) * right * zoom;
 				points = QTransform::fromScale( sc, sc ).map( points );
-				return QTransform::fromTranslate( (double)width() / 2.0, (double)height() / 2.0 ).map( points );
+				return QTransform::fromTranslate( viewCenter().x(), viewCenter().y() ).map( points );
 			};
 			ovdPoints = toWidget( QPolygonF( f->glOVDRect ) );
 			if ( f->glOVD & FilterTransform::POINTER ) {
@@ -750,8 +838,8 @@ void VideoWidget::ovdUpdate( FrameSample *frameSample, QPointF cursorPos )
 	polygon.append( mousePressedPoint );
 	polygon.append( cursorPos );
 
-	polygon = QTransform::fromTranslate( -(double)width() / 2.0, -(double)height() / 2.0 ).map( polygon );
-	double sc = (double)width() / (lastFrame->glSAR * lastFrame->glWidth) * right;
+	polygon = QTransform::fromTranslate( -viewCenter().x(), -viewCenter().y() ).map( polygon );
+	double sc = (double)width() / (lastFrame->glSAR * lastFrame->glWidth) * right * zoom;
 	polygon = QTransform::fromScale( 1.0 / sc, 1.0 / sc ).map( polygon );
 	if ( nonSquare )
 		polygon = QTransform::fromScale( 1.0 / lastFrame->glSAR, 1.0 ).map( polygon );	

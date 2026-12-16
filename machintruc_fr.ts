@@ -2932,6 +2932,26 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <source>mute or unmute the sound or the picture of the track</source>
         <translation>couper ou rétablir le son ou l&apos;image de la piste</translation>
     </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="1"/>
+        <source>zoom the view</source>
+        <translation>zoomer la vue</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="1"/>
+        <source>Shift+wheel</source>
+        <translation>Maj+molette</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="1"/>
+        <source>move the view</source>
+        <translation>déplacer la vue</translation>
+    </message>
+    <message>
+        <location filename="app/gui/hintbar.cpp" line="1"/>
+        <source>whole picture</source>
+        <translation>image entière</translation>
+    </message>
 </context>
 <context>
     <name>KeyItem</name>
@@ -3694,11 +3714,6 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
         <location filename="app/gui/projectclipspage.cpp" line="1"/>
         <source>Kind of medias shown</source>
         <translation>Type de médias affichés</translation>
-    </message>
-    <message>
-        <location filename="app/gui/projectclipspage.cpp" line="1"/>
-        <source>All</source>
-        <translation>Tous</translation>
     </message>
     <message>
         <location filename="app/gui/projectclipspage.cpp" line="1"/>
