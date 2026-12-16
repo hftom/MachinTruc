@@ -24,5 +24,5 @@ cd /tmp
 linuxdeploy --appdir AppDir \
 	--executable AppDir/usr/bin/machintruc \
 	--desktop-file /recipe/machintruc.desktop \
-	--icon-file /src/app/icons/umovit.png --icon-filename machintruc \
+	--icon-file /src/app/icons/machintruc.png --icon-filename machintruc \
 	--plugin qt --output appimage

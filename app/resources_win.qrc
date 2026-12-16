@@ -153,7 +153,7 @@
   <qresource prefix="toolbar">
     <file>icons/text.png</file>
     <file>icons/audio-volume-high.png</file>
-    <file>icons/umovit.png</file>
+    <file>icons/machintruc.png</file>
     <file>icons/arrow-down.png</file>
     <file>icons/video_icon.png</file>
     <file>icons/arrow-up.png</file>

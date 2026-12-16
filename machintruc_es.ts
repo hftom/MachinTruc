@@ -2991,8 +2991,8 @@ A line which begins with \{ shows the brace.</source>
     <name>MainWindow</name>
     <message>
         <location filename="app/ui/mainwindow.ui" line="14"/>
-        <source>uMovit</source>
-        <translation>uMovit</translation>
+        <source>MachinTruc</source>
+        <translation>MachinTruc</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="103"/>

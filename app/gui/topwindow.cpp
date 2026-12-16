@@ -100,7 +100,7 @@ TopWindow::TopWindow()
 	monitorKey = "none";
 	demoLoop = NULL;
 	demoLength = DEMOLENGTH;
-	setWindowIcon(QIcon(":/toolbar/icons/umovit.png"));
+	setWindowIcon(QIcon(":/toolbar/icons/machintruc.png"));
 
 	qRegisterMetaType<OVDUpdateMessage>();
 

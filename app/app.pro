@@ -21,7 +21,7 @@ unix {
 win32 {
 	LIBS += ../core/release/libcore.a
 	PRE_TARGETDEPS += ../core/release/libcore.a
-	RC_ICONS += umovit.ico
+	RC_ICONS += machintruc.ico
 	RESOURCES = resources_win.qrc
 }
 

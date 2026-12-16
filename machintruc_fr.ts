@@ -3005,8 +3005,8 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
     <name>MainWindow</name>
     <message>
         <location filename="app/ui/mainwindow.ui" line="14"/>
-        <source>uMovit</source>
-        <translation>uMovit</translation>
+        <source>MachinTruc</source>
+        <translation>MachinTruc</translation>
     </message>
     <message>
         <location filename="app/ui/mainwindow.ui" line="103"/>
