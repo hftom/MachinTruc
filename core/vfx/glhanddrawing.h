@@ -4,8 +4,10 @@
 #include <movit/effect.h>
 #include <movit/effect_chain.h>
 #include <movit/effect_util.h>
+#include <movit/resize_effect.h>
 
 #include "vfx/glfilter.h"
+#include "vfx/virtualsizeeffect.h"
 
 
 
@@ -137,7 +139,12 @@ private:
 // the whole chain of passes, seen as one effect
 class HandDrawingEffect : public Effect {
 public:
-	HandDrawingEffect() : dog( new HandDrawingDog ), flow( new HandDrawingFlow ), draw( new HandDrawingDraw ) {}
+	// The lines and the smoothing are made in pixels of a 720 lines picture: for a larger picture of this size
+	// (width and height), they are made on a picture of 720 lines, which costs as many times less as the picture
+	// has more pixels, and read back at full size.
+	HandDrawingEffect( int width, int height );
+	// the size of the picture the passes work on, for a picture of this size
+	static void workSize( int width, int height, int *workWidth, int *workHeight );
 	std::string effect_type_id() const { return "HandDrawingEffect"; }
 	std::string output_fragment_shader() { assert(false); }
 	void rewrite_graph( EffectChain *graph, Node *self );
@@ -154,6 +161,8 @@ private:
 	HandDrawingDog *dog;
 	HandDrawingFlow *flow;
 	HandDrawingDraw *draw;
+	movit::ResizeEffect *down;
+	VirtualSizeEffect *upSmooth, *upLines;
 };
 
 
@@ -166,10 +175,13 @@ public:
 	~GLHandDrawing();
 
 	bool process( const QList<Effect*> &el, double pts, Frame *src, Profile *p );
+	// the passes are made for a size of picture
+	QString getDescriptor( double pts, Frame *src, Profile *p );
 
 	QList<Effect*> getMovitEffects();
 
 private:
+	int width, height;
 	Parameter *detail, *lineWidth, *lines, *color, *paper;
 };
 

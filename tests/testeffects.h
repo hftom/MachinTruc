@@ -37,6 +37,7 @@ private slots:
 	void everyEntryHasItsPicture();
 	void renderingKeepsTheSettings();
 	void creditsScrollThroughTheirSlices();
+	void handDrawingOfALargePicture();
 	void handDrawingSettings();
 	void customShadersHaveTheirOwnDescriptor();
 	void cropShowsTheWholePictureOnlyWhileEdited();

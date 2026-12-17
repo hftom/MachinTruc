@@ -53,32 +53,32 @@ class Chain
 {
 public:
 	// pts is the time of the first image, which decides the structure of some effects.
-	// linear: instead of first, W * H pixels of 4 floats in linear light, as a video
+	// linear: instead of first, w * h pixels of 4 floats in linear light, as a video
 	// leaves them once converted, with its blacks a little below zero
 	Chain( GLFilter *filter, const QImage &first, const QImage *second = NULL, double pts = 0, const float *linear = NULL )
-		: chain( W, H, &pool ), filter( filter ), texture( 0 ), fbo( 0 )
+		: w( first.width() ), h( first.height() ), chain( w, h, &pool ), filter( filter ), texture( 0 ), fbo( 0 )
 	{
-		profile.setVideoWidth( W );
-		profile.setVideoHeight( H );
+		profile.setVideoWidth( w );
+		profile.setVideoHeight( h );
 		profile.setVideoSAR( 1 );
 		profile.setVideoFrameRate( 25 );
 		profile.setVideoFrameDuration( MICROSECOND / 25 );
-		resetFrame( frame );
-		resetFrame( frame2 );
+		resetFrame( frame, w, h );
+		resetFrame( frame2, w, h );
 		// as the composer does before building a chain
 		if ( second ) {
 			filter->getDescriptorFirst( pts, &frame, &profile );
 			filter->getDescriptorSecond( pts, &frame2, &profile );
 		}
 		filter->getDescriptor( pts, &frame, &profile );
-		resetFrame( frame );
-		resetFrame( frame2 );
+		resetFrame( frame, w, h );
+		resetFrame( frame2, w, h );
 
 		ImageFormat format;
 		format.color_space = COLORSPACE_sRGB;
 		format.gamma_curve = linear ? GAMMA_LINEAR : GAMMA_REC_709;
-		FlatInput *in = linear ? new FlatInput( format, FORMAT_RGBA_POSTMULTIPLIED_ALPHA, GL_FLOAT, W, H )
-			: new FlatInput( format, FORMAT_BGRA_POSTMULTIPLIED_ALPHA, GL_UNSIGNED_BYTE, W, H );
+		FlatInput *in = linear ? new FlatInput( format, FORMAT_RGBA_POSTMULTIPLIED_ALPHA, GL_FLOAT, w, h )
+			: new FlatInput( format, FORMAT_BGRA_POSTMULTIPLIED_ALPHA, GL_UNSIGNED_BYTE, w, h );
 		Effect *last = chain.add_input( in );
 		if ( !second ) {
 			effects = filter->getMovitEffects();
@@ -88,7 +88,7 @@ public:
 		else {
 			foreach ( Effect *e, filter->getMovitEffectsFirst() )
 				last = chain.add_effect( e );
-			FlatInput *in2 = new FlatInput( format, FORMAT_BGRA_POSTMULTIPLIED_ALPHA, GL_UNSIGNED_BYTE, W, H );
+			FlatInput *in2 = new FlatInput( format, FORMAT_BGRA_POSTMULTIPLIED_ALPHA, GL_UNSIGNED_BYTE, w, h );
 			Effect *other = chain.add_input( in2 );
 			foreach ( Effect *e, filter->getMovitEffectsSecond() )
 				other = chain.add_effect( e );
@@ -111,7 +111,7 @@ public:
 
 		glGenTextures( 1, &texture );
 		glBindTexture( GL_TEXTURE_2D, texture );
-		glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL );
+		glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL );
 		glGenFramebuffers( 1, &fbo );
 		glBindFramebuffer( GL_FRAMEBUFFER, fbo );
 		glFramebufferTexture2D( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0 );
@@ -122,20 +122,20 @@ public:
 		glDeleteTextures( 1, &texture );
 	}
 
-	static void resetFrame( Frame &f ) {
-		f.glWidth = W;
-		f.glHeight = H;
+	static void resetFrame( Frame &f, int w = W, int h = H ) {
+		f.glWidth = w;
+		f.glHeight = h;
 		f.glSAR = 1;
-		f.profile.setVideoWidth( W );
-		f.profile.setVideoHeight( H );
+		f.profile.setVideoWidth( w );
+		f.profile.setVideoHeight( h );
 		f.profile.setVideoSAR( 1 );
 		f.glOVD = 0;
 		f.glOVDTransformList.clear();
 	}
 
 	void process( double pts, bool transition = false ) {
-		resetFrame( frame );
-		resetFrame( frame2 );
+		resetFrame( frame, w, h );
+		resetFrame( frame2, w, h );
 		if ( transition )
 			filter->process( effects, pts, &frame, &frame2, &profile );
 		else
@@ -143,10 +143,10 @@ public:
 	}
 
 	QImage render() {
-		chain.render_to_fbo( fbo, W, H );
-		QImage image( W, H, QImage::Format_ARGB32 );
+		chain.render_to_fbo( fbo, w, h );
+		QImage image( w, h, QImage::Format_ARGB32 );
 		glBindFramebuffer( GL_FRAMEBUFFER, fbo );
-		glReadPixels( 0, 0, W, H, GL_BGRA, GL_UNSIGNED_BYTE, image.bits() );
+		glReadPixels( 0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, image.bits() );
 		return image;
 	}
 
@@ -156,6 +156,7 @@ public:
 	Frame frame, frame2;
 
 private:
+	int w, h;
 	ResourcePool pool;
 	EffectChain chain;
 	GLFilter *filter;
@@ -1098,6 +1099,40 @@ void TestEffects::creditsScrollThroughTheirSlices()
 			QVERIFY2( a == direct.render(), qPrintable( QString( "frame %1" ).arg( frame ) ) );
 		}
 	}
+}
+
+
+
+// the lines and the smoothing of a picture over 720 lines are made on a smaller one: it looks the same as at 720 lines
+void TestEffects::handDrawingOfALargePicture()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage reference = picture().scaled( 960, 720, Qt::IgnoreAspectRatio, Qt::SmoothTransformation ).convertToFormat( QImage::Format_ARGB32 );
+	QImage large = picture().scaled( 1440, 1080, Qt::IgnoreAspectRatio, Qt::SmoothTransformation ).convertToFormat( QImage::Format_ARGB32 );
+	for ( int y = 0; y < large.height(); ++y )
+		for ( int x = 0; x < 60; ++x )
+			large.setPixel( x, y, 0 );
+
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLHandDrawing" );
+	f->setLength( MICROSECOND );
+	QImage drawing = renderOnce( f, large );
+	QCOMPARE( drawing.size(), large.size() );
+	// the transparency of the picture is kept
+	QCOMPARE( qAlpha( drawing.pixel( 10, 500 ) ), 0 );
+	QCOMPARE( qAlpha( drawing.pixel( 700, 500 ) ), 255 );
+
+	QImage same = renderOnce( f, reference );
+	QImage back = drawing.scaled( 960, 720, Qt::IgnoreAspectRatio, Qt::SmoothTransformation );
+	double sum = 0;
+	for ( int y = 0; y < 720; ++y ) {
+		for ( int x = 100; x < 960; ++x ) {
+			QRgb a = back.pixel( x, y ), b = same.pixel( x, y );
+			sum += qAbs( qGreen( a ) - qGreen( b ) );
+		}
+	}
+	double mean = sum / ( 720.0 * 860 );
+	QVERIFY2( mean < 3, qPrintable( QString::number( mean ) ) );
 }
 
 
