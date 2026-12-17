@@ -1317,6 +1317,46 @@ void TestEffects::stabilizeKeepsTheDetail()
 
 
 
+// a large blur has nothing fine to keep: its convolution is made on a smaller picture, a small one is not
+void TestEffects::lensBlurIsMadeSmallWhenLarge()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source( W, H, QImage::Format_ARGB32 );
+	source.fill( Qt::black );
+	QPainter painter( &source );
+	painter.fillRect( W / 2 - 40, H / 2 - 40, 80, 80, Qt::white );
+	painter.end();
+
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLLensBlur" );
+	f->setLength( MICROSECOND );
+	set( *f, "highlights", 0.0 );
+	set( *f, "amount", 0.5 * 100.0 / W );  // half a pixel
+	QString small = gl( f )->getDescriptor( 0, NULL, NULL );
+	set( *f, "amount", 40.0 * 100.0 / W );
+	QVERIFY( gl( f )->getDescriptor( 0, NULL, NULL ) != small );
+	QCOMPARE( renderOnce( f, source ).width(), W );
+
+	// the square is spread around the same place
+	QImage blurred = renderOnce( f, source );
+	double sum = 0, x = 0, y = 0;
+	for ( int j = 0; j < H; ++j ) {
+		for ( int i = 0; i < W; ++i ) {
+			int v = qGreen( blurred.pixel( i, j ) );
+			sum += v;
+			x += i * v;
+			y += j * v;
+		}
+	}
+	QVERIFY2( qAbs( x / sum - W / 2 ) < 1 && qAbs( y / sum - H / 2 ) < 1, qPrintable( QString( "%1 %2" ).arg( x / sum ).arg( y / sum ) ) );
+	// spread around, not lost: lit well beyond the square, dark far from it
+	QVERIFY( qGreen( blurred.pixel( W / 2 + 60, H / 2 ) ) > 8 );
+	QVERIFY( qGreen( blurred.pixel( W / 2, H / 2 ) ) < 255 );
+	QVERIFY( qGreen( blurred.pixel( 5, 5 ) ) < 3 );
+}
+
+
+
 void TestEffects::lensBlur()
 {
 	// a white square on black: spread in a disc around the same place

@@ -4,8 +4,10 @@
 #include <vector>
 
 #include <movit/fft_convolution_effect.h>
+#include <movit/resize_effect.h>
 
 #include "vfx/glmask.h"
+#include "vfx/virtualsizeeffect.h"
 
 
 
@@ -52,8 +54,9 @@ private:
 class LensBlurEffect : public Effect
 {
 public:
-	// radius up to maxRadius pixels on an image of this size
-	LensBlurEffect( int width, int height, int maxRadius );
+	// radius up to maxRadius pixels on an image of this size; the convolution is made on a picture
+	// "reduction" times smaller if more than 1
+	LensBlurEffect( int width, int height, int maxRadius, int reduction = 1 );
 	std::string effect_type_id() const { return "LensBlurEffect"; }
 	std::string output_fragment_shader() { assert(false); return ""; }
 	void rewrite_graph( EffectChain *graph, Node *self );
@@ -69,7 +72,7 @@ public:
 private:
 	void updateKernel();
 
-	int kernelRadius;
+	int kernelRadius, reduction;
 	float radius, blades, angle;
 	float drawnRadius, drawnBlades, drawnAngle;
 	std::vector<float> kernel;  // used by the convolution as long as it lives
@@ -77,6 +80,8 @@ private:
 	// owned by the chain once it is rewritten
 	LensExpandEffect *expand, *compress;
 	LensMarginEffect *grow, *crop;
+	movit::ResizeEffect *down;
+	VirtualSizeEffect *up;
 	FFTConvolutionEffect *convolution;
 	bool inChain;
 
@@ -100,9 +105,13 @@ public:
 private:
 	// the size of the square the apertures are drawn in
 	int kernelRadius();
+	// the radius in pixels, for the picture of this width
+	double radiusInPixels( double pts );
+	// how many times smaller than the picture the convolution is made
+	int reduction( double pts );
 
 	Parameter *amount, *blades, *angle, *highlights;
-	int width, height;
+	int width, height, factor;
 };
 
 #endif //GLLENSBLUR_H

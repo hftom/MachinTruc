@@ -260,6 +260,7 @@ HEADERS = \
 	vfx/gldistort.h \
 	vfx/glhanddrawing.h \
 	vfx/glmask.h \
+	vfx/virtualsizeeffect.h \
 	vfx/glpanzoom.h \
 	\
 	videoout/videowidget.h

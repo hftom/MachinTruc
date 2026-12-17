@@ -41,6 +41,7 @@ private slots:
 	void customShadersHaveTheirOwnDescriptor();
 	void cropShowsTheWholePictureOnlyWhileEdited();
 	void cropHandles();
+	void lensBlurIsMadeSmallWhenLarge();
 	void lensBlur();
 	void stabilizeKeepsTheDetail();
 	void neutralSettingsChangeNothing();

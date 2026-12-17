@@ -55,19 +55,29 @@ void LensMarginEffect::inform_input_size( unsigned, unsigned w, unsigned h )
 
 
 
-LensBlurEffect::LensBlurEffect( int width, int height, int maxRadius )
-	: kernelRadius( maxRadius ),
+LensBlurEffect::LensBlurEffect( int width, int height, int maxRadius, int factor )
+	: reduction( factor ),
 	radius( 0 ), blades( 0 ), angle( 0 ),
 	drawnRadius( -1 ), drawnBlades( 0 ), drawnAngle( 0 ),
 	expand( new LensExpandEffect( false ) ),
 	compress( new LensExpandEffect( true ) ),
-	// The result of the convolution is off by kernelRadius, rightwards and
-	// downwards: the margin, right and bottom, makes room for it.
-	grow( new LensMarginEffect( width + maxRadius, height + maxRadius, 0, -maxRadius ) ),
-	crop( new LensMarginEffect( width, height, maxRadius, 0 ) ),
-	convolution( new FFTConvolutionEffect( width + maxRadius, height + maxRadius, 2 * maxRadius + 1, 2 * maxRadius + 1 ) ),
+	down( NULL ), up( NULL ),
 	inChain( false )
 {
+	// what the convolution works on
+	int w = ( width + factor - 1 ) / factor, h = ( height + factor - 1 ) / factor;
+	kernelRadius = ( maxRadius + factor - 1 ) / factor;
+	if ( factor > 1 ) {
+		down = new movit::ResizeEffect;
+		down->set_int( "width", w );
+		down->set_int( "height", h );
+		up = new VirtualSizeEffect( width, height );
+	}
+	// The result of the convolution is off by kernelRadius, rightwards and
+	// downwards: the margin, right and bottom, makes room for it.
+	grow = new LensMarginEffect( w + kernelRadius, h + kernelRadius, 0, -kernelRadius );
+	crop = new LensMarginEffect( w, h, kernelRadius, 0 );
+	convolution = new FFTConvolutionEffect( w + kernelRadius, h + kernelRadius, 2 * kernelRadius + 1, 2 * kernelRadius + 1 );
 	updateKernel();
 }
 
@@ -81,6 +91,8 @@ LensBlurEffect::~LensBlurEffect()
 		delete grow;
 		delete crop;
 		delete convolution;
+		delete down;
+		delete up;
 	}
 }
 
@@ -95,10 +107,20 @@ void LensBlurEffect::rewrite_graph( EffectChain *graph, Node *self )
 	Node *convolutionNode = graph->add_node( convolution );
 	Node *cropNode = graph->add_node( crop );
 	Node *compressNode = graph->add_node( compress );
-	graph->connect_nodes( expandNode, growNode );
+	if ( down ) {
+		Node *downNode = graph->add_node( down );
+		Node *upNode = graph->add_node( up );
+		graph->connect_nodes( expandNode, downNode );
+		graph->connect_nodes( downNode, growNode );
+		graph->connect_nodes( cropNode, upNode );
+		graph->connect_nodes( upNode, compressNode );
+	}
+	else {
+		graph->connect_nodes( expandNode, growNode );
+		graph->connect_nodes( cropNode, compressNode );
+	}
 	graph->connect_nodes( growNode, convolutionNode );
 	graph->connect_nodes( convolutionNode, cropNode );
-	graph->connect_nodes( cropNode, compressNode );
 	graph->replace_receiver( self, expandNode );
 	graph->replace_sender( self, compressNode );
 	// the boosted highlights next to dark pixels are too much for the half
@@ -115,7 +137,7 @@ bool LensBlurEffect::set_float( const std::string &key, float value )
 	if ( key == "amount" )
 		return expand->set_float( "amount", value ) && compress->set_float( "amount", value );
 	if ( key == "radius" )
-		radius = value;
+		radius = value / reduction;
 	else if ( key == "blades" )
 		blades = value;
 	else if ( key == "angle" )
@@ -205,7 +227,8 @@ std::vector<float> LensBlurEffect::aperture( int size, float radius, int blades,
 
 GLLensBlur::GLLensBlur( QString id, QString name ) : GLMask( id, name ),
 	width( 1280 ),
-	height( 720 )
+	height( 720 ),
+	factor( 1 )
 {
 	amount = addParameter( "amount", tr("Radius:"), Parameter::PDOUBLE, 1.2, 0.0, 5.0, true, "%" );
 	blades = addParameter( "blades", tr("Aperture:"), Parameter::PCHOICE, 0, 0,
@@ -241,12 +264,38 @@ int GLLensBlur::kernelRadius()
 
 
 
+double GLLensBlur::radiusInPixels( double pts )
+{
+	const int count[4] = { 0, 5, 6, 8 };
+	return width * getParamValue( amount, pts ).toDouble() / 100.0
+		* LensBlurEffect::reachOfCorners( count[qBound( 0, getParamValue( blades ).toInt(), 3 )] );
+}
+
+
+
+int GLLensBlur::reduction( double pts )
+{
+	// A large blur has nothing fine to keep: it is made on a smaller picture, where the convolution costs
+	// as many times less as the square of the reduction. The aperture stays at least a few pixels wide there.
+	const double smallest = 5;
+	double pixels = qMin( radiusInPixels( pts ), (double)MAXLENSRADIUS );
+	int factor = 1;
+	while ( factor < 4 && pixels / ( factor * 2 ) >= smallest )
+		factor *= 2;
+	return factor;
+}
+
+
+
 QString GLLensBlur::getDescriptor( double pts, Frame *src, Profile *p )
 {
 	// the passes are made for a size of image
-	width = src->glWidth;
-	height = src->glHeight;
-	return QString("%1 %2 %3 %4 %5").arg( getIdentifier() ).arg( width ).arg( height ).arg( kernelRadius() )
+	if ( src ) {
+		width = src->glWidth;
+		height = src->glHeight;
+	}
+	factor = reduction( pts );
+	return QString("%1 %2 %3 %4 %5 %6").arg( getIdentifier() ).arg( width ).arg( height ).arg( kernelRadius() ).arg( factor )
 		.arg( GLMask::getMaskDescriptor(pts, src, p) );
 }
 
@@ -275,6 +324,6 @@ bool GLLensBlur::process( const QList<Effect*> &el, double pts, Frame *src, Prof
 QList<Effect*> GLLensBlur::getMovitEffects()
 {
 	QList<Effect*> list;
-	list.append( new PseudoEffect( this, new LensBlurEffect( width, height, kernelRadius() ) ) );
+	list.append( new PseudoEffect( this, new LensBlurEffect( width, height, kernelRadius(), factor ) ) );
 	return list;
 }
