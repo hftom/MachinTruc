@@ -463,6 +463,57 @@ void TestOutputFF::colorsKeepTheirPlace()
 
 
 
+// the Quick Sync of the old GPUs has the low power encoder only, which is asked for first
+void TestOutputFF::encodersAreTriedInOrder()
+{
+	QCOMPARE( FFmpegCommon::encoderAttempts( "h264_qsv" ), 2 );
+	QCOMPARE( FFmpegCommon::encoderAttempts( "hevc_qsv" ), 2 );
+	QCOMPARE( FFmpegCommon::encoderAttempts( "libx264" ), 1 );
+	QCOMPARE( FFmpegCommon::encoderAttempts( "h264_nvenc" ), 1 );
+
+	const AVCodec *codec = avcodec_find_encoder_by_name( "h264_qsv" );
+	if ( !codec )
+		QSKIP( "this FFmpeg has no Quick Sync" );
+	int64_t low[2];
+	for ( int attempt = 0; attempt < 2; ++attempt ) {
+		AVCodecContext *ctx = avcodec_alloc_context3( codec );
+		QVERIFY( ctx );
+		FFmpegCommon::prepareEncoder( ctx, "h264_qsv", attempt );
+		QVERIFY( av_opt_get_int( ctx->priv_data, "low_power", 0, &low[attempt] ) >= 0 );
+		avcodec_free_context( &ctx );
+	}
+	QCOMPARE( (int)low[0], 1 );
+	QVERIFY( low[1] != 1 );
+}
+
+
+
+// an encoder of the GPU which does not open on this machine does not fail the export
+void TestOutputFF::hardwareEncoderFallsBackToSoftware()
+{
+	// the one for the boards with a hardware codec, which has no device here; if it opens, it is as good
+	const char *names[] = { "h264_v4l2m2m", "h264_nvenc", "h264_amf", "h264_qsv" };
+	int tried = 0;
+	for ( const char *name : names ) {
+		if ( !avcodec_find_encoder_by_name( name ) )
+			continue;
+		++tried;
+		Export e( 8 );
+		e.encoder = name;
+		QVERIFY2( e.run( "fallback.mp4" ), name );
+		QVERIFY2( !e.out->failed(), name );
+		QVERIFY2( packetCount( "fallback.mp4", 0 ) >= 7, name );
+		AVFormatContext *ctx = NULL;
+		QCOMPARE( avformat_open_input( &ctx, "fallback.mp4", NULL, NULL ), 0 );
+		QCOMPARE( (int)ctx->streams[0]->codecpar->codec_id, (int)AV_CODEC_ID_H264 );
+		avformat_close_input( &ctx );
+	}
+	if ( !tried )
+		QSKIP( "no hardware encoder in this FFmpeg" );
+}
+
+
+
 void TestOutputFF::audioBitRate()
 {
 	qint64 bytes[2];

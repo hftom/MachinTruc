@@ -65,21 +65,36 @@ bool FFmpegCommon::initFFmpeg()
 
 
 
-// whether it opens with the pictures given to it by the export
+void FFmpegCommon::prepareEncoder( AVCodecContext *ctx, const QString &encoder, int attempt )
+{
+	if ( encoder.endsWith( "_qsv" ) && attempt == 0 )
+		av_opt_set( ctx->priv_data, "low_power", "1", 0 );
+}
+
+
+
+// whether it opens with the pictures given to it by the export, in one of the ways it is tried
 static bool encoderOpens( const QString &name )
 {
 	const AVCodec *codec = avcodec_find_encoder_by_name( name.toUtf8().constData() );
-	AVCodecContext *ctx = codec ? avcodec_alloc_context3( codec ) : NULL;
-	if ( !ctx )
+	if ( !codec )
 		return false;
-	ctx->width = 1280;
-	ctx->height = 720;
-	ctx->time_base = (AVRational){ 1, 25 };
-	ctx->pix_fmt = FFmpegCommon::encoderPixelFormat( name );
-	ctx->bit_rate = 5000000;
-	bool ok = avcodec_open2( ctx, codec, NULL ) >= 0;
-	avcodec_free_context( &ctx );
-	return ok;
+	for ( int attempt = 0; attempt < FFmpegCommon::encoderAttempts( name ); ++attempt ) {
+		AVCodecContext *ctx = avcodec_alloc_context3( codec );
+		if ( !ctx )
+			return false;
+		ctx->width = 1280;
+		ctx->height = 720;
+		ctx->time_base = (AVRational){ 1, 25 };
+		ctx->pix_fmt = FFmpegCommon::encoderPixelFormat( name );
+		ctx->bit_rate = 5000000;
+		FFmpegCommon::prepareEncoder( ctx, name, attempt );
+		bool ok = avcodec_open2( ctx, codec, NULL ) >= 0;
+		avcodec_free_context( &ctx );
+		if ( ok )
+			return true;
+	}
+	return false;
 }
 
 

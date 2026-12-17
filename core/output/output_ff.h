@@ -51,7 +51,9 @@ private:
 	void close();
 	bool openFormat( QString filename, Profile &prof, int vrate, int vcodec, QString vcodecName );
 	bool openVideo( Profile &prof, int vrate, int vcodec, QString vcodecName );
-	void setQualityAndSpeed( const AVCodec *codec, int vcodec );
+	// one way of opening an encoder: the context is kept if it opens, freed if not
+	bool tryVideoCodec( const AVCodec *codec, Profile &prof, int vrate, int vcodec, int attempt );
+	void setQualityAndSpeed( const AVCodec *codec, int vcodec, int attempt );
 	bool openAudio( Profile &prof, int vcodec );
 	bool encodeVideo( Frame *f, int nFrame );
 	bool encodeAudio( Frame *f, int nFrame );

@@ -113,7 +113,60 @@ bool OutputFF::openVideo( Profile &prof, int vrate, int vcodec, QString vcodecNa
 		return false;
 	}
 	videoStream->id = formatCtx->nb_streams - 1;
+
+	// The encoder asked for, then the default one of the codec if it does not open: a hardware encoder can
+	// refuse what the machine cannot do, and the export must not fail for that.
+	QList<const AVCodec*> codecs;
+	codecs << codec;
+	const AVCodec *fallback = avcodec_find_encoder( vcodec_id );
+	if ( fallback && fallback != codec )
+		codecs << fallback;
+	bool opened = false;
+	foreach ( const AVCodec *c, codecs ) {
+		for ( int attempt = 0; attempt < FFmpegCommon::encoderAttempts( c->name ) && !opened; ++attempt )
+			opened = tryVideoCodec( c, prof, vrate, vcodec, attempt );
+		if ( opened ) {
+			codec = c;
+			break;
+		}
+		qDebug() << "Video encoder" << c->name << "does not open.";
+	}
+	if ( !opened ) {
+		qDebug() << "Could not open video codec.";
+		return false;
+	}
+
+	if (avcodec_parameters_from_context(videoStream->codecpar, videoCodecCtx) < 0) {
+		qDebug() << "Could not copy video codec parameters";
+		return false;
+	}
+
+	videoFrame = av_frame_alloc();
+	if ( !videoFrame ) {
+		qDebug() << "Could not allocate video frame.";
+		return false;
+	}
+	videoFrame->format = videoCodecCtx->pix_fmt;
+	videoFrame->width  = videoCodecCtx->width;
+	videoFrame->height = videoCodecCtx->height;
+	if ( ( videoCodecCtx->flags & AV_CODEC_FLAG_QSCALE ) && !QString( codec->name ).endsWith( "_qsv" ) )
+		videoFrame->quality = videoCodecCtx->global_quality;
+
+	// allocate the buffers for the frame data
+	int ret = av_frame_get_buffer( videoFrame, 32 );
+	if ( ret < 0 ) {
+		qDebug() << "Could not allocate video frame buffers.";
+		return false;
+	}
 	
+	return true;
+}
+
+
+
+// One way of opening the encoder, with the settings of the export.
+bool OutputFF::tryVideoCodec( const AVCodec *codec, Profile &prof, int vrate, int vcodec, int attempt )
+{
 	videoCodecCtx = avcodec_alloc_context3(codec);
 	if (!videoCodecCtx) {
 		qDebug() << "Could not allocate video codec context.";
@@ -153,40 +206,18 @@ bool OutputFF::openVideo( Profile &prof, int vrate, int vcodec, QString vcodecNa
 	videoCodecCtx->color_primaries = AVCOL_PRI_BT709;
 	videoCodecCtx->color_trc = AVCOL_TRC_BT709;
 
-	setQualityAndSpeed( codec, vcodec );
+	FFmpegCommon::prepareEncoder( videoCodecCtx, codec->name, attempt );
+	setQualityAndSpeed( codec, vcodec, attempt );
 	
 	if ( formatCtx->oformat->flags & AVFMT_GLOBALHEADER )
 		videoCodecCtx->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
 
 	// open it
 	if ( avcodec_open2( videoCodecCtx, codec, NULL ) < 0 ) {
-		qDebug() << "Could not open video codec.";
+		avcodec_free_context( &videoCodecCtx );
+		videoCodecCtx = NULL;
 		return false;
 	}
-
-	if (avcodec_parameters_from_context(videoStream->codecpar, videoCodecCtx) < 0) {
-		qDebug() << "Could not copy video codec parameters";
-		return false;
-	}
-
-	videoFrame = av_frame_alloc();
-	if ( !videoFrame ) {
-		qDebug() << "Could not allocate video frame.";
-		return false;
-	}
-	videoFrame->format = videoCodecCtx->pix_fmt;
-	videoFrame->width  = videoCodecCtx->width;
-	videoFrame->height = videoCodecCtx->height;
-	if ( videoCodecCtx->flags & AV_CODEC_FLAG_QSCALE )
-		videoFrame->quality = videoCodecCtx->global_quality;
-
-	// allocate the buffers for the frame data
-	int ret = av_frame_get_buffer( videoFrame, 32 );
-	if ( ret < 0 ) {
-		qDebug() << "Could not allocate video frame buffers.";
-		return false;
-	}
-	
 	return true;
 }
 
@@ -194,7 +225,7 @@ bool OutputFF::openVideo( Profile &prof, int vrate, int vcodec, QString vcodecNa
 
 // What constant quality and speed are called depends on the encoder. One which
 // knows nothing of them keeps the bit rate it has been given.
-void OutputFF::setQualityAndSpeed( const AVCodec *codec, int vcodec )
+void OutputFF::setQualityAndSpeed( const AVCodec *codec, int vcodec, int attempt )
 {
 	QString name = codec->name;
 	bool nvenc = name.endsWith( "_nvenc" );
@@ -240,8 +271,15 @@ void OutputFF::setQualityAndSpeed( const AVCodec *codec, int vcodec )
 		av_opt_set_int( videoCodecCtx->priv_data, "qp_b", value, 0 );
 	}
 	else if ( qsv ) {
-		// without a bit rate, this is what asks for constant quality
-		videoCodecCtx->global_quality = value;
+		if ( attempt == 0 ) {
+			// the low power encoder has no constant quality but that of the quantizer
+			videoCodecCtx->flags |= AV_CODEC_FLAG_QSCALE;
+			videoCodecCtx->global_quality = FF_QP2LAMBDA * value;
+		}
+		else {
+			// without a bit rate, this is what asks for constant quality
+			videoCodecCtx->global_quality = value;
+		}
 		ok = true;
 	}
 	if ( ok )

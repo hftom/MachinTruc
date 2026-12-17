@@ -73,6 +73,13 @@ public:
 	static AVPixelFormat encoderPixelFormat( const QString &encoder ) {
 		return encoder.endsWith( "_qsv" ) ? AV_PIX_FMT_NV12 : AV_PIX_FMT_YUV420P;
 	}
+	// The ways an encoder can be opened, tried in this order, the first which works being kept. The Quick Sync of
+	// the GPUs before the 11th generation has no other encoder than the low power one for H.264, and no other
+	// constant quality than the quantizer: it is asked that way first, then the way of the GPUs which have more.
+	static int encoderAttempts( const QString &encoder ) {
+		return encoder.endsWith( "_qsv" ) ? 2 : 1;
+	}
+	static void prepareEncoder( AVCodecContext *ctx, const QString &encoder, int attempt );
 	AVSampleFormat convertProfileSampleFormat( int f );
 	qint64 convertProfileAudioLayout( int layout );
 	
