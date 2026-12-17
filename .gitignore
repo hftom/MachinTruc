@@ -9,4 +9,4 @@ tests/encode.*
 tests/.qmake.stash
 .vscode
 packaging
-docs
+html
