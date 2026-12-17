@@ -50,6 +50,7 @@ private slots:
 	void titlePlaybackEndsOnTheFullTitle();
 	void shapesAreDrawn();
 	void shapeFillBorderShadowAndTurn();
+	void bubblePointerJoinsTheBody();
 	void shapeBubble();
 	void shapeWipesAndMasks();
 	void shapeAnimations();

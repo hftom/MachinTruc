@@ -132,10 +132,18 @@ QPainterPath ShapeRenderer::path( const ShapeSpec &s, double w, double h )
 					t += 0.5;
 				if ( t < length ) {
 					double base = qMax( 4.0, qMin( w, h ) * s.tipWidth / 100.0 );
-					QPointF inside = apex + dir * ( t + base * 0.5 );
 					QPointF side( -dir.y(), dir.x() );
+					// the wedge is as wide as "base" where it crosses the edge, and goes on as far as needed for its two corners to
+					// be inside the body: when the pointer is almost parallel to an edge, a corner would stick out of it, and show as a step
+					double depth = t + base * 0.5, half = base * 0.5 / depth;
+					for ( ; depth < length; depth += 0.5 ) {
+						QPointF c = apex + dir * depth;
+						if ( p.contains( c + side * half * depth ) && p.contains( c - side * half * depth ) )
+							break;
+					}
+					QPointF inside = apex + dir * depth;
 					QPolygonF wedge;
-					wedge << apex << inside + side * base / 2.0 << inside - side * base / 2.0;
+					wedge << apex << inside + side * half * depth << inside - side * half * depth;
 					QPainterPath wedgePath;
 					wedgePath.addPolygon( wedge );
 					wedgePath.closeSubpath();

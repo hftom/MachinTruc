@@ -1739,6 +1739,37 @@ void TestEffects::shapeAnimations()
 
 
 // the bubble has a pointer which goes where it is asked
+void TestEffects::bubblePointerJoinsTheBody()
+{
+	// a pointer almost parallel to an edge of the body: its base must not stick out of it, which showed as a step where they join
+	const double w = 288, h = 76;
+	const QRectF body( -w / 2.0, -h / 2.0, w, h );
+	const double tips[][2] = { { 54, 96 }, { 60, 80 }, { -54, 96 }, { 54, -96 }, { 110, 40 }, { -120, 30 }, { 20, 90 }, { 0, 150 }, { 150, 0 }, { -80, -70 } };
+	foreach ( double radius, QList<double>() << 0.0 << 25.0 << 50.0 ) {
+		for ( const auto &tip : tips ) {
+			ShapeSpec s;
+			s.shape = ShapeSpec::BUBBLE;
+			s.radius = radius;
+			s.tipX = tip[0];
+			s.tipY = tip[1];
+			s.tipWidth = 30;
+			QPainterPath p = ShapeRenderer::path( s, w, h );
+			QPointF apex( tip[0] * w / 100.0, tip[1] * h / 100.0 );
+			QString what = QString( "radius %1 tip %2,%3" ).arg( radius ).arg( tip[0] ).arg( tip[1] );
+			QVERIFY2( p.contains( apex + ( QPointF() - apex ) * 0.02 ) , qPrintable( what ) );
+			for ( int i = 0; i < p.elementCount(); ++i ) {
+				QPointF v( p.elementAt( i ).x, p.elementAt( i ).y );
+				if ( QLineF( v, apex ).length() < 0.5 )
+					continue;
+				// everything else is in the body, or on its edge
+				QVERIFY2( body.adjusted( -0.5, -0.5, 0.5, 0.5 ).contains( v ), qPrintable( what + QString( ": %1,%2" ).arg( v.x() ).arg( v.y() ) ) );
+			}
+		}
+	}
+}
+
+
+
 void TestEffects::shapeBubble()
 {
 	if ( !ready )
