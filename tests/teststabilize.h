@@ -14,6 +14,7 @@ private slots:
 	void damagedFilesAreNotTrusted();
 	void analysisOfAVideo();
 	void settingIsAppliedWhileShowing();
+	void waitingAnalysisKeepsItsSource();
 };
 
 DECLARE_TEST(TestStabilize)

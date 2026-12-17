@@ -59,7 +59,7 @@ public:
 	bool getFinishedSuccess() { return finishedSuccess; }
 	bool getStarted() { return started; }
 	int getProgress() { return progress; }
-	QString getFileName() { return source->getFileName(); }
+	QString getFileName() { return fileName; }
 	void setLastQuery() { lastQuery = QDateTime::currentDateTime(); }
 	bool isOutDatedQuery() { return lastQuery.secsTo(QDateTime::currentDateTime()) > 10; }
 	
@@ -71,7 +71,9 @@ private:
 	bool started;
 	bool finishedSuccess;
 	bool running;
+	// the analysis keeps its source, which the project may let go while it waits or runs
 	Source *source;
+	QString fileName;
 	StabilizeRaw *raw;
 	QDateTime lastQuery;
 };

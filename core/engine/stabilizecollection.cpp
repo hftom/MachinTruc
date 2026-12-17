@@ -217,8 +217,10 @@ StabMotionDetect::StabMotionDetect( Source *aSource )
 	started( false ),
 	finishedSuccess( false ),
 	source( aSource ),
+	fileName( aSource->getFileName() ),
 	raw( NULL )
 {
+	source->use();
 	lastQuery = QDateTime::currentDateTime();
 }
 
@@ -227,6 +229,7 @@ StabMotionDetect::StabMotionDetect( Source *aSource )
 StabMotionDetect::~StabMotionDetect()
 {
 	stop();
+	source->release();
 }
 
 

@@ -227,6 +227,40 @@ void TestTimelines::savedAndReadBack()
 
 
 
+// a project opened while another one is shown: the clips of the first are gone, and the timeline is painted before and after
+void TestTimelines::openedOverAnotherProject()
+{
+	TopWindow *w = get();
+	Source *source = addSource( "overone", 100 );
+	addClip( source, 0, 0, 10 );
+	addClip( source, 0, 12, 5 );
+	w->newTimeline();
+	addClip( source, 0, 1, 4 );
+	QString first = QDir::currentPath() + "/overfirst.mct";
+	QVERIFY( w->writeProject( first ) );
+	reset();
+	source = addSource( "overtwo", 100 );
+	addClip( source, 0, 0, 3 );
+	addClip( source, 1, 2, 6 );
+	QString second = QDir::currentPath() + "/oversecond.mct";
+	QVERIFY( w->writeProject( second ) );
+	reset();
+
+	QVERIFY( load( first ) );
+	QApplication::processEvents();
+	w->timeline->views().first()->grab();
+	// as the menu does, with the first one still on the screen
+	for ( int i = 0; i < 3; ++i ) {
+		w->openProjectFile( i % 2 ? first : second );
+		QApplication::processEvents();
+		w->timeline->views().first()->grab();
+		QApplication::sendPostedEvents();
+	}
+	QVERIFY( viewsAgree() );
+}
+
+
+
 // the export, and what is played, are the ones of the timeline shown
 void TestTimelines::aProjectWithMissingFilesIsMarkedChanged()
 {

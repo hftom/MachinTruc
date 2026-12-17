@@ -303,3 +303,24 @@ void TestStabilize::settingIsAppliedWhileShowing()
 	stab->raw = NULL;
 	qDeleteAll( effects );
 }
+
+
+
+// An analysis which waits or runs is asked for again by name when another project is opened, while the first one
+// has let go its clips: its source must still be there.
+void TestStabilize::waitingAnalysisKeepsItsSource()
+{
+	Source *source = new Source( "/nowhere/waiting-analysis.mp4" );
+	QCOMPARE( source->refcount, 1 );
+	StabMotionDetect *detect = new StabMotionDetect( source );
+	QCOMPARE( source->refcount, 2 );
+	// the project lets go its use of it
+	source->release();
+	QCOMPARE( source->refcount, 1 );
+	QCOMPARE( detect->getFileName(), QString( "/nowhere/waiting-analysis.mp4" ) );
+	// one more, to look at it after the analysis is gone
+	source->use();
+	delete detect;
+	QCOMPARE( source->refcount, 1 );
+	source->release();
+}
