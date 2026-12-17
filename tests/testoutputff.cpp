@@ -412,6 +412,57 @@ void TestOutputFF::qualityLevels()
 
 
 
+// the two color planes are not handed over the same way to every encoder
+void TestOutputFF::colorsKeepTheirPlace()
+{
+	FFmpegCommon *ff = FFmpegCommon::getGlobalInstance();
+	ff->initFFmpeg();
+	foreach ( const QString &name, ff->getH264Codecs() ) {
+		Export e( 5 );
+		e.encoder = name;
+		e.profile.setVideoFrameRate( 25 );
+		QVERIFY( e.out->init( "c.mp4", e.profile, 20, e.vcodec, e.encoder, 3.5 * 40000, e.settings ) );
+		e.feed();
+		for ( int i = 0; i < e.video.count(); ++i ) {
+			Frame *f = e.video.at( i );
+			memset( f->data() + 1280 * 720, 90, 640 * 360 );
+			memset( f->data() + 1280 * 720 + 640 * 360, 200, 640 * 360 );
+		}
+		e.out->startEncode( false );
+		QVERIFY( e.out->wait( 30000 ) );
+
+		AVFormatContext *ctx = NULL;
+		QCOMPARE( avformat_open_input( &ctx, "c.mp4", NULL, NULL ), 0 );
+		QVERIFY( avformat_find_stream_info( ctx, NULL ) >= 0 );
+		const AVCodec *codec = avcodec_find_decoder( AV_CODEC_ID_H264 );
+		AVCodecContext *dec = avcodec_alloc_context3( codec );
+		avcodec_parameters_to_context( dec, ctx->streams[0]->codecpar );
+		QVERIFY( avcodec_open2( dec, codec, NULL ) >= 0 );
+		AVPacket *packet = av_packet_alloc();
+		AVFrame *picture = av_frame_alloc();
+		bool decoded = false;
+		while ( !decoded && av_read_frame( ctx, packet ) >= 0 ) {
+			if ( packet->stream_index == 0 && avcodec_send_packet( dec, packet ) >= 0 )
+				decoded = avcodec_receive_frame( dec, picture ) >= 0;
+			av_packet_unref( packet );
+		}
+		if ( !decoded && avcodec_send_packet( dec, NULL ) >= 0 )
+			decoded = avcodec_receive_frame( dec, picture ) >= 0;
+		int u = -1, v = -1;
+		if ( decoded && picture->format == AV_PIX_FMT_YUV420P ) {
+			u = picture->data[1][180 * picture->linesize[1] + 320];
+			v = picture->data[2][180 * picture->linesize[2] + 320];
+		}
+		av_frame_free( &picture );
+		av_packet_free( &packet );
+		avcodec_free_context( &dec );
+		avformat_close_input( &ctx );
+		QVERIFY2( qAbs( u - 90 ) < 8 && qAbs( v - 200 ) < 8, qPrintable( QString( "%1: U %2, V %3" ).arg( name ).arg( u ).arg( v ) ) );
+	}
+}
+
+
+
 void TestOutputFF::audioBitRate()
 {
 	qint64 bytes[2];

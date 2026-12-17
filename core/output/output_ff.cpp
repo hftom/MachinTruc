@@ -137,7 +137,7 @@ bool OutputFF::openVideo( Profile &prof, int vrate, int vcodec, QString vcodecNa
 	}
 	videoCodecCtx->gop_size = prof.getVideoFrameRate();
 	videoCodecCtx->max_b_frames = 2;
-	videoCodecCtx->pix_fmt = AV_PIX_FMT_YUV420P;
+	videoCodecCtx->pix_fmt = FFmpegCommon::encoderPixelFormat( codec->name );
 	videoCodecCtx->thread_count = 0; // auto : FFmpeg choisit le nombre optimal de threads
 	int sw = (double)prof.getVideoWidth() * prof.getVideoSAR();
 	int sh = prof.getVideoWidth();
@@ -198,15 +198,20 @@ void OutputFF::setQualityAndSpeed( const AVCodec *codec, int vcodec )
 {
 	QString name = codec->name;
 	bool nvenc = name.endsWith( "_nvenc" );
+	bool amf = name.endsWith( "_amf" );
+	bool qsv = name.endsWith( "_qsv" );
 	int level = qBound( 0, choices.quality, (int)QUALITY_LOW );
 	int speed = qBound( 0, choices.speed, (int)SPEED_SLOW );
 
 	const char *x26Presets[] = { "veryfast", "medium", "slow" };
 	const char *nvencPresets[] = { "p2", "p4", "p6" };
-	if ( name.startsWith( "libx26" ) )
+	const char *amfPresets[] = { "speed", "balanced", "quality" };
+	if ( name.startsWith( "libx26" ) || qsv )
 		av_opt_set( videoCodecCtx->priv_data, "preset", x26Presets[speed], 0 );
 	else if ( nvenc )
 		av_opt_set( videoCodecCtx->priv_data, "preset", nvencPresets[speed], 0 );
+	else if ( amf )
+		av_opt_set( videoCodecCtx->priv_data, "quality", amfPresets[speed], 0 );
 
 	if ( choices.quality < 0 )
 		return;
@@ -227,6 +232,18 @@ void OutputFF::setQualityAndSpeed( const AVCodec *codec, int vcodec )
 	else if ( nvenc )
 		ok = av_opt_set( videoCodecCtx->priv_data, "rc", "vbr", 0 ) >= 0
 			&& av_opt_set_double( videoCodecCtx->priv_data, "cq", value, 0 ) >= 0;
+	else if ( amf ) {
+		ok = av_opt_set( videoCodecCtx->priv_data, "rc", "cqp", 0 ) >= 0
+			&& av_opt_set_int( videoCodecCtx->priv_data, "qp_i", value, 0 ) >= 0
+			&& av_opt_set_int( videoCodecCtx->priv_data, "qp_p", value, 0 ) >= 0;
+		// only H.264 has one for the B pictures
+		av_opt_set_int( videoCodecCtx->priv_data, "qp_b", value, 0 );
+	}
+	else if ( qsv ) {
+		// without a bit rate, this is what asks for constant quality
+		videoCodecCtx->global_quality = value;
+		ok = true;
+	}
 	if ( ok )
 		videoCodecCtx->bit_rate = 0;
 }
@@ -573,7 +590,7 @@ bool OutputFF::encodeVideo( Frame *f, int nFrame )
         return false;
     }
 
-    // 2. COPIE DES PIXELS (YUV420P)
+    // 2. COPIE DES PIXELS (YUV420P ou NV12)
     int width = videoCodecCtx->width;
     int height = videoCodecCtx->height;
     uint8_t *src = f->data();
@@ -584,15 +601,28 @@ bool OutputFF::encodeVideo( Frame *f, int nFrame )
     }
     src += width * height;
 
-    // Plan U
-    for ( int y = 0; y < height / 2; y++ ) {
-        memcpy( videoFrame->data[1] + y * videoFrame->linesize[1], src + y * ( width / 2 ), width / 2 );
+    if ( videoCodecCtx->pix_fmt == AV_PIX_FMT_NV12 ) {
+        // les deux plans de couleur entrelacés en un seul
+        const uint8_t *u = src, *v = src + ( width / 2 ) * ( height / 2 );
+        for ( int y = 0; y < height / 2; y++ ) {
+            uint8_t *dst = videoFrame->data[1] + y * videoFrame->linesize[1];
+            for ( int x = 0; x < width / 2; x++ ) {
+                *dst++ = *u++;
+                *dst++ = *v++;
+            }
+        }
     }
-    src += ( width / 2 ) * ( height / 2 );
+    else {
+        // Plan U
+        for ( int y = 0; y < height / 2; y++ ) {
+            memcpy( videoFrame->data[1] + y * videoFrame->linesize[1], src + y * ( width / 2 ), width / 2 );
+        }
+        src += ( width / 2 ) * ( height / 2 );
 
-    // Plan V
-    for ( int y = 0; y < height / 2; y++ ) {
-        memcpy( videoFrame->data[2] + y * videoFrame->linesize[2], src + y * ( width / 2 ), width / 2 );
+        // Plan V
+        for ( int y = 0; y < height / 2; y++ ) {
+            memcpy( videoFrame->data[2] + y * videoFrame->linesize[2], src + y * ( width / 2 ), width / 2 );
+        }
     }
 
     // 3. RÉGLAGE DU PTS

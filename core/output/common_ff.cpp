@@ -75,7 +75,7 @@ static bool encoderOpens( const QString &name )
 	ctx->width = 1280;
 	ctx->height = 720;
 	ctx->time_base = (AVRational){ 1, 25 };
-	ctx->pix_fmt = AV_PIX_FMT_YUV420P;
+	ctx->pix_fmt = FFmpegCommon::encoderPixelFormat( name );
 	ctx->bit_rate = 5000000;
 	bool ok = avcodec_open2( ctx, codec, NULL ) >= 0;
 	avcodec_free_context( &ctx );

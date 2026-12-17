@@ -16,6 +16,7 @@ private slots:
 	void onlyEncodersWhichWork();
 	void qualityLevels_data();
 	void qualityLevels();
+	void colorsKeepTheirPlace();
 	void audioBitRate();
 	void choicesAreRemembered();
 	void endOfAnExport();

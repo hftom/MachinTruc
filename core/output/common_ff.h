@@ -69,6 +69,10 @@ public:
 		return hevcCodecNames;
 	}
 	
+	// the pictures an encoder of the export is given: those of Intel take no other than NV12
+	static AVPixelFormat encoderPixelFormat( const QString &encoder ) {
+		return encoder.endsWith( "_qsv" ) ? AV_PIX_FMT_NV12 : AV_PIX_FMT_YUV420P;
+	}
 	AVSampleFormat convertProfileSampleFormat( int f );
 	qint64 convertProfileAudioLayout( int layout );
 	
