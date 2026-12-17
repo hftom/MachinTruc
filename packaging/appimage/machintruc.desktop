@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=MachinTruc
-Comment=Video editor
-Exec=machintruc
-Icon=machintruc
-Categories=AudioVideo;Video;AudioVideoEditing;
-Terminal=false
