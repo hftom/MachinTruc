@@ -5,7 +5,7 @@
 MachinTruc is a free, non-linear video editor. Effects are computed by the graphics card
 (OpenGL, with the [Movit](https://git.sesse.net/?p=movit) library), so you see the result right away.
 
-![The MachinTruc window: timeline tracks, preview and the settings of an effect](docs/media/machintruc.png)
+![The MachinTruc window: timeline tracks, preview and the settings of an effect](https://machintruc.hftom.fr/media/machintruc.png)
 
 ## Features
 
@@ -43,13 +43,8 @@ and follows the language of your system.
 
 You need a graphics card with an up to date OpenGL driver.
 
-Builds are on the [releases page](https://github.com/hftom/MachinTruc/releases).
-On Linux, the AppImage is a single file, with nothing to install:
+Builds for **Linux** and **Windows** are on https://machintruc.hftom.fr
 
-```sh
-chmod +x MachinTruc-*.AppImage
-./MachinTruc-*.AppImage
-```
 
 ## Build from source
 
@@ -82,14 +77,6 @@ make -j$(nproc)
 ```
 
 If `qmake` is not the one of Qt 5, call it by its full path, for instance `/usr/lib/qt5/bin/qmake`.
-
-### AppImage
-
-With Docker installed, this makes the AppImage in `packaging/appimage/out`:
-
-```sh
-packaging/appimage/build.sh
-```
 
 ### Tests
 
