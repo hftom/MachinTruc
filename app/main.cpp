@@ -13,6 +13,24 @@
 #include "gui/wheelguard.h"
 #include "gui/focusguard.h"
 
+// after the headers of the program: epoxy, which they bring in, must come before the GL ones of Qt
+#include <QGLWidget>
+#include <QMessageBox>
+#include <QOpenGLContext>
+
+
+// Nothing can be shown without OpenGL, and the video widget would crash trying.
+static bool openGLWorks()
+{
+	QGLWidget widget;
+	if ( !widget.isValid() )
+		return false;
+	widget.makeCurrent();
+	bool works = QOpenGLContext::currentContext() != NULL;
+	widget.doneCurrent();
+	return works;
+}
+
 
 #ifdef Q_OS_UNIX
 int main(int argc, char **argv)
@@ -46,6 +64,14 @@ int SDL_main(int argc, char **argv)
 	if ( translator.load( QLocale(), "machintruc", "_", ":/translations" ) )
 		app.installTranslator( &translator );
 	
+	if ( !openGLWorks() ) {
+		QString message = QCoreApplication::translate( "main", "OpenGL could not be initialized, MachinTruc cannot run.\n\n"
+			"Check the driver of your graphics card. After an update of the driver, restart the computer." );
+		qCritical( "%s", qPrintable( message ) );
+		QMessageBox::critical( NULL, "MachinTruc", message );
+		return 1;
+	}
+
 	srand((unsigned)time(0));
 
 	TopWindow *tw = new TopWindow();

@@ -1799,27 +1799,27 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
 <context>
     <name>GLHandDrawing</name>
     <message>
-        <location filename="core/vfx/glhanddrawing.cpp" line="50"/>
+        <location filename="core/vfx/glhanddrawing.cpp" line="99"/>
         <source>Sketching:</source>
         <translation>Crayonnage :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glhanddrawing.cpp" line="51"/>
+        <location filename="core/vfx/glhanddrawing.cpp" line="100"/>
         <source>Line width:</source>
         <translation>Épaisseur du trait :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glhanddrawing.cpp" line="52"/>
+        <location filename="core/vfx/glhanddrawing.cpp" line="101"/>
         <source>Lines:</source>
         <translation>Traits :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glhanddrawing.cpp" line="53"/>
+        <location filename="core/vfx/glhanddrawing.cpp" line="102"/>
         <source>Color:</source>
         <translation>Couleur :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glhanddrawing.cpp" line="54"/>
+        <location filename="core/vfx/glhanddrawing.cpp" line="103"/>
         <source>Paper:</source>
         <translation>Papier :</translation>
     </message>
@@ -1843,42 +1843,42 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
 <context>
     <name>GLLensBlur</name>
     <message>
-        <location filename="core/vfx/gllensblur.cpp" line="210"/>
+        <location filename="core/vfx/gllensblur.cpp" line="233"/>
         <source>Radius:</source>
         <translation>Rayon :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gllensblur.cpp" line="211"/>
+        <location filename="core/vfx/gllensblur.cpp" line="234"/>
         <source>Aperture:</source>
         <translation>Diaphragme :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gllensblur.cpp" line="212"/>
+        <location filename="core/vfx/gllensblur.cpp" line="235"/>
         <source>Round</source>
         <translation>Rond</translation>
     </message>
     <message>
-        <location filename="core/vfx/gllensblur.cpp" line="212"/>
+        <location filename="core/vfx/gllensblur.cpp" line="235"/>
         <source>5 blades</source>
         <translation>5 lames</translation>
     </message>
     <message>
-        <location filename="core/vfx/gllensblur.cpp" line="212"/>
+        <location filename="core/vfx/gllensblur.cpp" line="235"/>
         <source>6 blades</source>
         <translation>6 lames</translation>
     </message>
     <message>
-        <location filename="core/vfx/gllensblur.cpp" line="212"/>
+        <location filename="core/vfx/gllensblur.cpp" line="235"/>
         <source>8 blades</source>
         <translation>8 lames</translation>
     </message>
     <message>
-        <location filename="core/vfx/gllensblur.cpp" line="213"/>
+        <location filename="core/vfx/gllensblur.cpp" line="236"/>
         <source>Aperture angle:</source>
         <translation>Angle du diaphragme :</translation>
     </message>
     <message>
-        <location filename="core/vfx/gllensblur.cpp" line="216"/>
+        <location filename="core/vfx/gllensblur.cpp" line="239"/>
         <source>Highlights:</source>
         <translation>Hautes lumières :</translation>
     </message>
@@ -2670,177 +2670,177 @@ Une ligne qui commence par \{ affiche l&apos;accolade.</translation>
 <context>
     <name>GLShape</name>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="320"/>
+        <location filename="core/vfx/glshape.cpp" line="328"/>
         <source>Animation:</source>
         <translation>Animation :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="321"/>
+        <location filename="core/vfx/glshape.cpp" line="329"/>
         <source>Appearance:</source>
         <translation>Apparition :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="290"/>
+        <location filename="core/vfx/glshape.cpp" line="298"/>
         <source>Arrow</source>
         <translation>Flèche</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="315"/>
+        <location filename="core/vfx/glshape.cpp" line="323"/>
         <source>Border:</source>
         <translation>Contour :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="316"/>
+        <location filename="core/vfx/glshape.cpp" line="324"/>
         <source>Border color:</source>
         <translation>Couleur du contour :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="290"/>
+        <location filename="core/vfx/glshape.cpp" line="298"/>
         <source>Diamond</source>
         <translation>Losange</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="322"/>
+        <location filename="core/vfx/glshape.cpp" line="330"/>
         <source>Disappearance:</source>
         <translation>Disparition :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="290"/>
+        <location filename="core/vfx/glshape.cpp" line="298"/>
         <source>Ellipse</source>
         <translation>Ellipse</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="309"/>
+        <location filename="core/vfx/glshape.cpp" line="317"/>
         <source>Fill:</source>
         <translation>Remplissage :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="311"/>
+        <location filename="core/vfx/glshape.cpp" line="319"/>
         <source>Fill color:</source>
         <translation>Couleur de remplissage :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="305"/>
+        <location filename="core/vfx/glshape.cpp" line="313"/>
         <source>Height:</source>
         <translation>Hauteur :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="310"/>
+        <location filename="core/vfx/glshape.cpp" line="318"/>
         <source>Horizontal gradient</source>
         <translation>Dégradé horizontal</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="318"/>
+        <location filename="core/vfx/glshape.cpp" line="326"/>
         <source>Opacity:</source>
         <translation>Opacité :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="290"/>
+        <location filename="core/vfx/glshape.cpp" line="298"/>
         <source>Rectangle</source>
         <translation>Rectangle</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="308"/>
+        <location filename="core/vfx/glshape.cpp" line="316"/>
         <source>Rotation angle:</source>
         <translation>Angle de rotation :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="292"/>
+        <location filename="core/vfx/glshape.cpp" line="300"/>
         <source>Rounded corners:</source>
         <translation>Coins arrondis :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="290"/>
+        <location filename="core/vfx/glshape.cpp" line="298"/>
         <source>Rounded rectangle</source>
         <translation>Rectangle arrondi</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="312"/>
+        <location filename="core/vfx/glshape.cpp" line="320"/>
         <source>Second color:</source>
         <translation>Seconde couleur :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="317"/>
+        <location filename="core/vfx/glshape.cpp" line="325"/>
         <source>Shadow:</source>
         <translation>Ombre :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="289"/>
+        <location filename="core/vfx/glshape.cpp" line="297"/>
         <source>Shape:</source>
         <translation>Forme :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="310"/>
+        <location filename="core/vfx/glshape.cpp" line="318"/>
         <source>Solid</source>
         <translation>Uni</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="290"/>
+        <location filename="core/vfx/glshape.cpp" line="298"/>
         <source>Star</source>
         <translation>Étoile</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="290"/>
+        <location filename="core/vfx/glshape.cpp" line="298"/>
         <source>Triangle</source>
         <translation>Triangle</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="310"/>
+        <location filename="core/vfx/glshape.cpp" line="318"/>
         <source>Vertical gradient</source>
         <translation>Dégradé vertical</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="304"/>
+        <location filename="core/vfx/glshape.cpp" line="312"/>
         <source>Width:</source>
         <translation>Largeur :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="306"/>
+        <location filename="core/vfx/glshape.cpp" line="314"/>
         <source>X offset:</source>
         <translation>Décalage X :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="307"/>
+        <location filename="core/vfx/glshape.cpp" line="315"/>
         <source>Y offset:</source>
         <translation>Décalage Y :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="291"/>
+        <location filename="core/vfx/glshape.cpp" line="299"/>
         <source>Speech bubble</source>
         <translation>Bulle</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="295"/>
+        <location filename="core/vfx/glshape.cpp" line="303"/>
         <source>Pointer X:</source>
         <translation>Pointe X :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="296"/>
+        <location filename="core/vfx/glshape.cpp" line="304"/>
         <source>Pointer Y:</source>
         <translation>Pointe Y :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="297"/>
+        <location filename="core/vfx/glshape.cpp" line="305"/>
         <source>Pointer width:</source>
         <translation>Largeur de la pointe :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="298"/>
+        <location filename="core/vfx/glshape.cpp" line="306"/>
         <source>Where the pointer goes, from the center of the bubble, in percents of its width.</source>
         <translation>Où va la pointe, depuis le centre de la bulle, en % de sa largeur.</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="299"/>
+        <location filename="core/vfx/glshape.cpp" line="307"/>
         <source>Where the pointer goes, from the center of the bubble, in percents of its height.</source>
         <translation>Où va la pointe, depuis le centre de la bulle, en % de sa hauteur.</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="323"/>
+        <location filename="core/vfx/glshape.cpp" line="331"/>
         <source>Delay:</source>
         <translation>Délai :</translation>
     </message>
     <message>
-        <location filename="core/vfx/glshape.cpp" line="324"/>
+        <location filename="core/vfx/glshape.cpp" line="332"/>
         <source>The appearance starts this long after the beginning of the clip.</source>
         <translation>L&apos;apparition commence après ce délai depuis le début du clip.</translation>
     </message>
@@ -6680,6 +6680,18 @@ The red light above a bar: the peaks have reached the limit. Click to clear it.<
 M : momentané, S : court terme
 LIM : le limiteur réduit le niveau
 Le voyant rouge au-dessus d&apos;une barre : les crêtes ont atteint la limite. Cliquer pour l&apos;éteindre.</translation>
+    </message>
+</context>
+<context>
+    <name>main</name>
+    <message>
+        <location filename="app/main.cpp" line="66"/>
+        <source>OpenGL could not be initialized, MachinTruc cannot run.
+
+Check the driver of your graphics card. After an update of the driver, restart the computer.</source>
+        <translation>Impossible d&apos;initialiser OpenGL, MachinTruc ne peut pas fonctionner.
+
+Vérifiez le pilote de votre carte graphique. Après une mise à jour du pilote, redémarrez l&apos;ordinateur.</translation>
     </message>
 </context>
 </TS>
