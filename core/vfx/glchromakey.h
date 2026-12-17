@@ -5,6 +5,7 @@
 #include <movit/effect.h>
 #include <movit/effect_chain.h>
 #include <movit/effect_util.h>
+#include <movit/resize_effect.h>
 
 #include "vfx/glfilter.h"
 
@@ -100,11 +101,34 @@ public:
 
 
 
+// Gives a picture the size of the full one to what reads it, while it stays small: the bilinear filtering of the
+// texture does the enlarging for free, when the next pass reads it
+class VirtualSizeEffect : public Effect {
+public:
+	VirtualSizeEffect( unsigned w, unsigned h ) : vw( w ), vh( h ), iw( w ), ih( h ) {}
+	virtual std::string effect_type_id() const { return "VirtualSizeEffect"; }
+	std::string output_fragment_shader() { return "vec4 FUNCNAME(vec2 tc) { return INPUT(tc); }\n"; }
+	virtual bool changes_output_size() const { return true; }
+	virtual bool sets_virtual_output_size() const { return true; }
+	virtual void inform_input_size( unsigned, unsigned w, unsigned h ) { iw = w; ih = h; }
+	virtual void get_output_size( unsigned *w, unsigned *h, unsigned *virtualW, unsigned *virtualH ) const {
+		*w = iw; *h = ih; *virtualW = vw; *virtualH = vh;
+	}
+private:
+	unsigned vw, vh, iw, ih;
+};
+
+
+
 // Graph: screen color estimate -> color difference matte -> foreground color
 // estimate -> refined matte -> details from luma -> core, edges and color
 class ChromaKeyEffect : public Effect {
 public:
-	ChromaKeyEffect();
+	// The blur of the shrink of the edges costs two passes over the whole picture: it is left out of the graph
+	// when the edges are not shrunk, since nothing reads it then.
+	// The screen, the matte and the foreground color are low frequencies: they are made at half the size of the picture
+	// (width and height), which is twice as fast, then read at the size of the picture.
+	ChromaKeyEffect( bool withShrink, int width, int height );
 
 	virtual std::string effect_type_id() const { return "ChromaKeyEffect"; }
 	std::string output_fragment_shader() { assert(false); }
@@ -117,6 +141,9 @@ public:
 
 private:
 	movit::BlurEffect *screenBlur, *erodeBlur, *solidBlur, *coreBlur, *shrinkBlur;
+	bool withShrink;
+	movit::ResizeEffect *down;
+	VirtualSizeEffect *upMatte, *upScreen, *upSolid;
 	KeyScreenEffect *screen;
 	KeyMatteEffect *matte;
 	KeySolidEffect *solid;
@@ -134,11 +161,16 @@ class GLChromaKey : public GLFilter
 public:
 	GLChromaKey( QString id, QString name );
 
+	// the graph is not the same whether the edges are shrunk or not, nor for another size of picture: the chain is made again when it changes
+	QString getDescriptor( double pts, Frame *src, Profile *p );
 	bool process( const QList<Effect*> &el, double pts, Frame *src, Profile *p );
 
 	QList<Effect*> getMovitEffects();
 
 private:
+	// with the blur of the shrink, unless told otherwise by the descriptor
+	bool shrinking;
+	int width, height;
 	Parameter *color, *gain, *balance, *clipBlack, *clipWhite, *smoothing;
 	Parameter *shrink, *soften, *spill, *showMatte, *fill, *edgeColor;
 };

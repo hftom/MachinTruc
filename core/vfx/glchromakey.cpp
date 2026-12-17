@@ -4,7 +4,7 @@
 
 
 
-GLChromaKey::GLChromaKey( QString id, QString name ) : GLFilter( id, name )
+GLChromaKey::GLChromaKey( QString id, QString name ) : GLFilter( id, name ), shrinking( true ), width( 2 ), height( 2 )
 {
 	color = addParameter( "color", tr("Screen color:"), Parameter::PRGBCOLOR, QColor( 0, 177, 64 ), QColor( 0, 0, 0 ), QColor( 255, 255, 255 ), false );
 	showMatte = addBooleanParameter( "showMatte", tr("Show matte"), 0 );
@@ -18,6 +18,17 @@ GLChromaKey::GLChromaKey( QString id, QString name ) : GLFilter( id, name )
 	soften = addParameter( "soften", tr("Soften edge:"), Parameter::PDOUBLE, 0.0, 0.0, 4.0, true );
 	spill = addParameter( "spill", tr("Spill removal:"), Parameter::PDOUBLE, 1.0, 0.0, 2.0, true );
 	edgeColor = addParameter( "edgeColor", tr("Repaint edges:"), Parameter::PDOUBLE, 1.0, 0.0, 1.0, true );
+}
+
+
+
+QString GLChromaKey::getDescriptor( double pts, Frame *src, Profile *p )
+{
+	Q_UNUSED( p );
+	shrinking = getParamValue( shrink, pts ).toDouble() > 0.0;
+	width = src ? qMax( 2, src->glWidth ) : 2;
+	height = src ? qMax( 2, src->glHeight ) : 2;
+	return QString( "%1 %2 %3 %4" ).arg( getIdentifier() ).arg( shrinking ? "shrink" : "" ).arg( width ).arg( height );
 }
 
 
@@ -47,8 +58,9 @@ bool GLChromaKey::process( const QList<Effect*> &el, double pts, Frame *src, Pro
 		&& e->set_float( "soften", getParamValue( soften, pts ).toDouble() * scale )
 		&& e->set_float( "spill", getParamValue( spill, pts ).toFloat() )
 		&& e->set_float( "show_matte", getParamValue( showMatte ).toInt() ? 1.0f : 0.0f )
-		&& e->set_float( "screen_radius", qMax( 1.0, src->glWidth * 0.03 ) )
-		&& e->set_float( "solid_radius", qMax( 1.0, src->glWidth * 0.019 ) )
+		// the screen and the foreground color are made at half the size
+		&& e->set_float( "screen_radius", qMax( 1.0, src->glWidth * 0.015 ) )
+		&& e->set_float( "solid_radius", qMax( 1.0, src->glWidth * 0.0095 ) )
 		&& e->set_float( "core_radius", qMax( 1.0, src->glWidth * 0.006 ) )
 		&& e->set_float( "shrink_radius", qMax( 0.1, sh ) );
 }
@@ -58,7 +70,7 @@ bool GLChromaKey::process( const QList<Effect*> &el, double pts, Frame *src, Pro
 QList<Effect*> GLChromaKey::getMovitEffects()
 {
 	QList<Effect*> list;
-	list.append( new ChromaKeyEffect() );
+	list.append( new ChromaKeyEffect( shrinking, width, height ) );
 	return list;
 }
 
@@ -123,12 +135,17 @@ KeyRefineEffect::KeyRefineEffect() : clipBlack( 0.05f ), clipWhite( 0.95f )
 
 
 
-ChromaKeyEffect::ChromaKeyEffect()
+ChromaKeyEffect::ChromaKeyEffect( bool withShrink, int width, int height )
 	: screenBlur( new movit::BlurEffect ),
 	  erodeBlur( new movit::BlurEffect ),
 	  solidBlur( new movit::BlurEffect ),
 	  coreBlur( new movit::BlurEffect ),
-	  shrinkBlur( new movit::BlurEffect ),
+	  shrinkBlur( withShrink ? new movit::BlurEffect : NULL ),
+	  withShrink( withShrink ),
+	  down( new movit::ResizeEffect ),
+	  upMatte( new VirtualSizeEffect( width, height ) ),
+	  upScreen( new VirtualSizeEffect( width, height ) ),
+	  upSolid( new VirtualSizeEffect( width, height ) ),
 	  screen( new KeyScreenEffect ),
 	  matte( new KeyMatteEffect ),
 	  solid( new KeySolidEffect ),
@@ -137,7 +154,10 @@ ChromaKeyEffect::ChromaKeyEffect()
 	  core( new KeyCoreEffect ),
 	  finalPass( new KeyFinalEffect )
 {
-	bool ok = erodeBlur->set_float( "radius", 1.5f );
+	// half the size of the picture, as what is made from it until the details
+	bool ok = erodeBlur->set_float( "radius", 0.75f )
+		&& down->set_int( "width", ( width + 1 ) / 2 )
+		&& down->set_int( "height", ( height + 1 ) / 2 );
 	assert( ok );
 	(void)ok;
 }
@@ -149,6 +169,7 @@ void ChromaKeyEffect::rewrite_graph( EffectChain *graph, Node *self )
 	assert( self->incoming_links.size() == 1 );
 	Node *input = self->incoming_links[0];
 
+	Node *small = graph->add_node( down );
 	Node *screen_node = graph->add_node( screen );
 	Node *screen_blur_node = graph->add_node( screenBlur );
 	Node *matte_node = graph->add_node( matte );
@@ -159,37 +180,49 @@ void ChromaKeyEffect::rewrite_graph( EffectChain *graph, Node *self )
 	Node *detail_node = graph->add_node( detail );
 	Node *core_node = graph->add_node( core );
 	Node *core_blur_node = graph->add_node( coreBlur );
-	Node *shrink_node = graph->add_node( shrinkBlur );
+	Node *shrink_node = withShrink ? graph->add_node( shrinkBlur ) : NULL;
 	Node *final_node = graph->add_node( finalPass );
 
-	graph->replace_receiver( self, screen_node );
+	// what comes from the small picture is read with the size of the picture, which costs nothing more than the filtering
+	Node *matte_full = graph->add_node( upMatte );
+	Node *screen_full = graph->add_node( upScreen );
+	Node *solid_full = graph->add_node( upSolid );
+
+	// the link from the input to this effect goes to the first node of the graph
+	graph->replace_receiver( self, small );
+	graph->connect_nodes( small, screen_node );
 	graph->connect_nodes( screen_node, screen_blur_node );
 
-	graph->connect_nodes( input, matte_node );
+	graph->connect_nodes( small, matte_node );
 	graph->connect_nodes( screen_blur_node, matte_node );
 	graph->connect_nodes( matte_node, erode_node );
 
-	graph->connect_nodes( input, solid_node );
+	graph->connect_nodes( small, solid_node );
 	graph->connect_nodes( erode_node, solid_node );
 	graph->connect_nodes( solid_node, solid_blur_node );
 
-	graph->connect_nodes( input, refine_node );
+	graph->connect_nodes( small, refine_node );
 	graph->connect_nodes( matte_node, refine_node );
 	graph->connect_nodes( solid_blur_node, refine_node );
 	graph->connect_nodes( screen_blur_node, refine_node );
+	graph->connect_nodes( refine_node, matte_full );
+	graph->connect_nodes( screen_blur_node, screen_full );
+	graph->connect_nodes( solid_blur_node, solid_full );
 
 	graph->connect_nodes( input, detail_node );
-	graph->connect_nodes( refine_node, detail_node );
-	graph->connect_nodes( detail_node, shrink_node );
+	graph->connect_nodes( matte_full, detail_node );
+	if ( withShrink )
+		graph->connect_nodes( detail_node, shrink_node );
 	graph->connect_nodes( detail_node, core_node );
 	graph->connect_nodes( core_node, core_blur_node );
 
 	graph->connect_nodes( input, final_node );
 	graph->connect_nodes( detail_node, final_node );
-	graph->connect_nodes( shrink_node, final_node );
-	graph->connect_nodes( screen_blur_node, final_node );
+	// nothing reads the third input of the last pass without the shrink
+	graph->connect_nodes( withShrink ? shrink_node : detail_node, final_node );
+	graph->connect_nodes( screen_full, final_node );
 	graph->connect_nodes( core_blur_node, final_node );
-	graph->connect_nodes( solid_blur_node, final_node );
+	graph->connect_nodes( solid_full, final_node );
 
 	graph->replace_sender( self, final_node );
 	self->disabled = true;
@@ -206,7 +239,7 @@ bool ChromaKeyEffect::set_float( const std::string &key, float value )
 	if ( key == "core_radius" )
 		return coreBlur->set_float( "radius", value );
 	if ( key == "shrink_radius" )
-		return shrinkBlur->set_float( "radius", value );
+		return !shrinkBlur || shrinkBlur->set_float( "radius", value );
 	if ( key == "blue" || key == "balance" )
 		return screen->set_float( key, value )
 			&& matte->set_float( key, value )

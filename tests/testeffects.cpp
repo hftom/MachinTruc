@@ -880,6 +880,61 @@ void TestEffects::neutralSettingsChangeNothing()
 
 
 
+// the blur which pulls the edges in costs two passes over the picture: the graph has it only when the edges are shrunk
+void TestEffects::chromaKeyLeavesOutTheShrinkBlurWhenItIsNotNeeded()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source( W, H, QImage::Format_ARGB32 );
+	source.fill( QColor( 0, 177, 64 ) );
+	QPainter p( &source );
+	p.setRenderHint( QPainter::Antialiasing );
+	p.setPen( Qt::NoPen );
+	p.setBrush( QColor( 190, 120, 100 ) );
+	p.drawEllipse( QRectF( W * 0.3, H * 0.2, W * 0.4, H * 0.6 ) );
+	p.end();
+
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QSharedPointer<Filter> lean = fc->createVideoFilter( "GLChromaKey" );
+	lean->setLength( MICROSECOND );
+	QString none = gl( lean )->getDescriptor( 0, NULL, NULL );
+	set( *lean, "shrink", 2.0 );
+	QVERIFY( gl( lean )->getDescriptor( 0, NULL, NULL ) != none );
+	set( *lean, "shrink", 0.0 );
+	QCOMPARE( gl( lean )->getDescriptor( 0, NULL, NULL ), none );
+	// the chain is made for no shrink
+	QImage withoutBlur = renderOnce( lean, source );
+
+	// the whole graph, with a shrink of nothing: the same picture, to the last bit
+	QSharedPointer<Filter> full = fc->createVideoFilter( "GLChromaKey" );
+	full->setLength( MICROSECOND );
+	set( *full, "shrink", 0.5 );
+	Chain chain( gl( full ), source );
+	set( *full, "shrink", 0.0 );
+	chain.process( 0 );
+	QImage withBlur = chain.render().mirrored();
+	QCOMPARE( withoutBlur, withBlur );
+	QVERIFY( qAlpha( withoutBlur.pixel( W / 2, H / 2 ) ) > 250 );
+	QVERIFY( qAlpha( withoutBlur.pixel( 10, 10 ) ) < 5 );
+
+	// and the shrink still shrinks
+	QSharedPointer<Filter> shrunk = fc->createVideoFilter( "GLChromaKey" );
+	shrunk->setLength( MICROSECOND );
+	set( *shrunk, "shrink", 8.0 );
+	QImage smaller = renderOnce( shrunk, source );
+	auto opaque = []( const QImage &image ) {
+		int n = 0;
+		for ( int y = 0; y < image.height(); ++y ) {
+			for ( int x = 0; x < image.width(); ++x )
+				n += qAlpha( image.pixel( x, y ) ) > 128;
+		}
+		return n;
+	};
+	QVERIFY2( opaque( smaller ) < opaque( withoutBlur ) - 100, qPrintable( QString( "%1 against %2" ).arg( opaque( smaller ) ).arg( opaque( withoutBlur ) ) ) );
+}
+
+
+
 void TestEffects::chromaKeyRemovesTheScreen()
 {
 	QImage source( W, H, QImage::Format_ARGB32 );

@@ -29,8 +29,8 @@ vec4 FUNCNAME( vec2 tc ) {
 	if ( PREFIX(smoothing) > 0.0 ) {
 		float y = PREFIX(luma)( center );
 		float sum = diff, weight = 1.0;
-		for ( int j = -2; j <= 2; ++j ) {
-			for ( int i = -2; i <= 2; ++i ) {
+		for ( int j = -1; j <= 1; ++j ) {
+			for ( int i = -1; i <= 1; ++i ) {
 				if ( i == 0 && j == 0 )
 					continue;
 				vec3 c = PREFIX(pixel)( tc + vec2( float( i ), float( j ) ) * PREFIX(texel) );

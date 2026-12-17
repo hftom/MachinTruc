@@ -44,6 +44,7 @@ private slots:
 	void lensBlur();
 	void stabilizeKeepsTheDetail();
 	void neutralSettingsChangeNothing();
+	void chromaKeyLeavesOutTheShrinkBlurWhenItIsNotNeeded();
 	void chromaKeyRemovesTheScreen();
 	void chromaKeyDarkSubjectNoise();
 	void shapeMaskMatchesItsFrame();
