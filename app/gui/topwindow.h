@@ -227,6 +227,7 @@ private slots:
 	bool saveProject();
 	bool saveProjectAs();
 	void openProject();
+	void about();
 	void fillRecentMenu();
 	
 	void ensureVisible( const QGraphicsItem *it );

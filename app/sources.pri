@@ -1,7 +1,18 @@
 # The sources of the application but its main(), also built by the tests.
 
+# The version shown by the program: given by the one who builds (MACHINTRUC_VERSION in the environment, as the
+# scripts of packaging/ do), else what git says of the sources. qmake reads it when it runs: run it again after a
+# new commit or a new tag for the program to know it.
+MACHINTRUC_VERSION = $$(MACHINTRUC_VERSION)
+isEmpty(MACHINTRUC_VERSION) {
+	MACHINTRUC_VERSION = $$system(git -C $$PWD describe --tags --always --dirty 2>/dev/null)
+}
+isEmpty(MACHINTRUC_VERSION): MACHINTRUC_VERSION = unknown
+DEFINES += MACHINTRUC_VERSION=\\\"$$MACHINTRUC_VERSION\\\"
+
 SOURCES += \
 	$$PWD/DarkStyle.cpp \
+	$$PWD/version.cpp \
 	$$PWD/gui/appconfig.cpp \
 	$$PWD/gui/shadercollection.cpp \
 	$$PWD/gui/vumeter.cpp \
@@ -60,6 +71,7 @@ SOURCES += \
 	$$PWD/animation/keyitem.cpp
 
 HEADERS += \
+	$$PWD/version.h \
 	$$PWD/undo.h \
 	$$PWD/DarkStyle.h \
 	$$PWD/gui/appconfig.h \

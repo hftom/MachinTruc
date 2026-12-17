@@ -1,3 +1,7 @@
+extern "C" {
+#include <libavutil/avutil.h>
+}
+
 #include <QStatusBar>
 #include "gui/ask.h"
 #include <QDrag>
@@ -26,6 +30,7 @@
 #include "timeline/clipviewitem.h"
 #include "engine/util.h"
 #include "gui/topwindow.h"
+#include "version.h"
 #include "gui/monitorswitch.h"
 #include "timeline/timelineoverview.h"
 #include "effectdemo.h"
@@ -344,6 +349,9 @@ TopWindow::TopWindow()
 	reopenAction->setChecked( appConfig.value( REOPENLASTPROJECT, false ).toBool() );
 	connect( reopenAction, &QAction::toggled, [this]( bool b ){ appConfig.setValue( REOPENLASTPROJECT, b ); } );
 	menuFile->insertAction( actionSave, reopenAction );
+	// the documentation will join this menu
+	QMenu *menuHelp = menuBar()->addMenu( tr("&Help") );
+	menuHelp->addAction( tr("&About MachinTruc..."), this, SLOT(about()) );
 	// closing the window asks to save, and is the only way out
 	menuFile->addSeparator();
 	actionQuit = menuFile->addAction( tr("&Quit"), this, SLOT(close()), QKeySequence::Quit );
@@ -2419,6 +2427,17 @@ bool TopWindow::canReplaceProject()
 	}
 
 	return saveAndContinue();
+}
+
+
+
+void TopWindow::about()
+{
+	QString text = QString( "<h3>MachinTruc %1</h3>" ).arg( machintrucVersion().toHtmlEscaped() )
+		+ "<p>" + tr( "Free software, under the GNU GPL v2." ) + "<br>"
+		+ "<a href=\"https://machintruc.hftom.fr/\">machintruc.hftom.fr</a></p>"
+		+ QString( "<p><small>Qt %1, FFmpeg %2</small></p>" ).arg( qVersion() ).arg( av_version_info() );
+	QMessageBox::about( this, tr( "About MachinTruc" ), text );
 }
 
 
