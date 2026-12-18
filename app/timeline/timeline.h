@@ -290,9 +290,6 @@ protected:
 	void dropEvent( QGraphicsSceneDragDropEvent *event );
 	
 private slots:
-	// Checks, a moment after the edits, that the clips shown are where the clips are: what the playback
-	// plays is the second. If not, the details are kept in a file and the user is told once.
-	void checkViews();
 	void slotUpdateAfterEdit();
 	
 private:
@@ -382,15 +379,6 @@ private:
 	QList<OvdSetting> ovdSettings;
 	// the composer applies the last move of the handle when it draws the next picture
 	QTimer ovdTimer;
-	// what was done last, for the report of a check which fails
-	QTimer checkTimer;
-	QStringList recentEdits;
-	QString lastMoveEvent;
-	bool inconsistencyReported;
-	void noteEdit( const QString &what );
-	QString snapshot();
-	QStringList viewMismatches();
-	QString viewsReport( const QStringList &mismatches );
 	
 signals:
 	void zoneChanged();

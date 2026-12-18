@@ -225,52 +225,6 @@ void TestEditing::shiftDragKeepsTheViewsWhereTheClipsAre()
 }
 
 
-
-// when the clips shown are not where the clips are, the details are kept in a file and the user is told
-void TestEditing::viewsOutOfStepAreReported()
-{
-	QStandardPaths::setTestModeEnabled( true );
-	QString path = QStandardPaths::writableLocation( QStandardPaths::AppLocalDataLocation ) + "/timeline-diagnostic.log";
-	QFile::remove( path );
-	Timeline *timeline = get()->timeline;
-	Clips t;
-	// everything in step: nothing written, nothing shown
-	QMetaObject::invokeMethod( timeline, "checkViews", Qt::DirectConnection );
-	QVERIFY( !QFile::exists( path ) );
-	QVERIFY( QApplication::activeModalWidget() == NULL );
-
-	// a picture which is not where its clip is
-	view( t.b )->moveDelta( 3 * SECONDS );
-	QVERIFY( !viewsAgree() );
-	QMetaObject::invokeMethod( timeline, "checkViews", Qt::DirectConnection );
-	QFile file( path );
-	QVERIFY( file.open( QIODevice::ReadOnly ) );
-	QString report = QString::fromUtf8( file.readAll() );
-	QVERIFY2( report.contains( "track 0 clip 1: shown" ), qPrintable( report ) );
-	QVERIFY( report.contains( "last edits:" ) );
-	// the user is told, once
-	QList<QMessageBox*> boxes;
-	foreach ( QWidget *w, QApplication::topLevelWidgets() ) {
-		if ( QMessageBox *box = qobject_cast<QMessageBox*>( w ) )
-			boxes << box;
-	}
-	QCOMPARE( boxes.count(), 1 );
-	QMetaObject::invokeMethod( timeline, "checkViews", Qt::DirectConnection );
-	boxes.clear();
-	foreach ( QWidget *w, QApplication::topLevelWidgets() ) {
-		if ( QMessageBox *box = qobject_cast<QMessageBox*>( w ) )
-			boxes << box;
-	}
-	QCOMPARE( boxes.count(), 1 );
-	boxes.first()->close();
-	QTest::qWait( 50 );
-	view( t.b )->moveDelta( -3 * SECONDS );
-	QFile::remove( path );
-	QStandardPaths::setTestModeEnabled( false );
-}
-
-
-
 // the scene can send a move to the clip when the drag is over, with the press of the drag: it moves nothing
 void TestEditing::moveAfterTheReleaseMovesNothing()
 {
