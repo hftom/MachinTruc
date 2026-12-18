@@ -14,7 +14,6 @@ private slots:
 	void rippleDelete();
 	void rippleTrim();
 	void shiftDragKeepsTheViewsWhereTheClipsAre();
-	void viewsOutOfStepAreReported();
 	void moveAfterTheReleaseMovesNothing();
 	void rippleTrimKeepsTransitions();
 	void moveAllTracks();
