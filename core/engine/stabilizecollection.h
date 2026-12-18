@@ -131,7 +131,7 @@ private:
 	StabilizeCollection( const StabilizeCollection& ) : QObject() {}
 
 	// the lists and the counts of use: asked for from the interface and from the threads which compose, which let go the last use
-	QMutex lock{ QMutex::Recursive };
+	QRecursiveMutex lock;
 	QTimer checkDetectionTimer;
 	QList<StabilizeItem*> stabItems;
 	QList<StabMotionDetect*> stabDetect;

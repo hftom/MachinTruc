@@ -107,7 +107,7 @@ RenderingDialog::RenderingDialog( QWidget *parent, Profile prof, double playhead
 	
 	connect( heightSpin, SIGNAL(valueChanged(int)), this, SLOT(heightChanged(int)) );
 	
-	connect( buttonGroup, SIGNAL(buttonClicked(int)), this, SLOT(videoCodecSelected(int)) );
+	connect( buttonGroup, SIGNAL(idClicked(int)), this, SLOT(videoCodecSelected(int)) );
 	connect( rateModeCombo, SIGNAL(currentIndexChanged(int)), this, SLOT(rateModeChanged(int)) );
 
 	restoreChoices();

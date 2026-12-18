@@ -223,7 +223,11 @@ void TimelineOverview::wheelEvent( QWheelEvent *event )
 
 
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+void TimelineOverview::enterEvent( QEnterEvent *event )
+#else
 void TimelineOverview::enterEvent( QEvent *event )
+#endif
 {
 	Q_UNUSED( event );
 	timeline->hover( HintBar::OVERVIEW );

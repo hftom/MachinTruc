@@ -126,7 +126,7 @@ void AnimEditor::setupTypeButtons()
 		mapper->setMapping( btns[i], typeButtonTypes[i] );
 		connect( btns[i], SIGNAL(clicked()), mapper, SLOT(map()) );
 	}
-	connect( mapper, SIGNAL(mapped(int)), this, SLOT(typeButtonClicked(int)) );
+	connect( mapper, SIGNAL(mappedInt(int)), this, SLOT(typeButtonClicked(int)) );
 }
 
 

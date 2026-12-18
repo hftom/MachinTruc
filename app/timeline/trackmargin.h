@@ -25,7 +25,11 @@ protected:
 	void mousePressEvent( QMouseEvent *event );
 	void mouseMoveEvent( QMouseEvent *event );
 	bool event( QEvent *event );
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+	void enterEvent( QEnterEvent *event );
+#else
 	void enterEvent( QEvent *event );
+#endif
 	void leaveEvent( QEvent *event );
 
 private:

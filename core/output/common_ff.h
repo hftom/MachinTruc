@@ -87,7 +87,7 @@ private:
 	void probeEncoders();
 
 	// the lists are filled by the first one who asks, whatever the thread, the others wait for them
-	QMutex lock{ QMutex::Recursive };
+	QRecursiveMutex lock;
 	bool initDone;
 	bool probed;
 	QStringList hevcCodecNames;

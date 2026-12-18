@@ -35,8 +35,8 @@ FxSettingsPage::FxSettingsPage()
 		audioFiltersCombo->addItem( fc->audioTransitions[ i ].name );
 	}
 	
-	connect( videoFiltersCombo, SIGNAL(activated(const QString&)), this, SLOT(videoFilterActivated(const QString&)) );
-	connect( audioFiltersCombo, SIGNAL(activated(const QString&)), this, SLOT(audioFilterActivated(const QString&)) );
+	connect( videoFiltersCombo, SIGNAL(textActivated(const QString&)), this, SLOT(videoFilterActivated(const QString&)) );
+	connect( audioFiltersCombo, SIGNAL(textActivated(const QString&)), this, SLOT(audioFilterActivated(const QString&)) );
 
 	// two tabs: the transitions to choose from, and the settings of the one selected in the timeline
 	noTransitionLabel = new QLabel( tr("Select a transition in the timeline to change its settings.") );

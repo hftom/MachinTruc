@@ -1,6 +1,7 @@
 # Built in build/tests by runtests, against the library of the main build.
 QT += testlib
 QT += opengl
+greaterThan(QT_MAJOR_VERSION, 5): QT += openglwidgets
 QT += xml
 QT += concurrent
 
@@ -58,7 +59,8 @@ DEPENDPATH += ../core ../app
 LIBS += $$OUT_PWD/../core/libcore.a
 PRE_TARGETDEPS += $$OUT_PWD/../core/libcore.a
 
-CONFIG += c++11
+greaterThan(QT_MAJOR_VERSION, 5): CONFIG += c++17
+else: CONFIG += c++11
 
 # the tests of the interface look at private members
 QMAKE_CXXFLAGS += -fno-access-control

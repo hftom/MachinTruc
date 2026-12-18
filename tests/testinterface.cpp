@@ -42,6 +42,13 @@ using namespace TestWindow;
 
 
 
+// what a widget is sent when the pointer comes in
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#define ENTER_EVENT( name ) QEnterEvent name( QPointF( 0, 0 ), QPointF( 0, 0 ), QPointF( 0, 0 ) )
+#else
+#define ENTER_EVENT( name ) QEvent name( QEvent::Enter )
+#endif
+
 namespace {
 
 QString effects( Clip *clip )
@@ -298,7 +305,7 @@ void TestInterface::effectsCanBeDisabled()
 	QCOMPARE( rendered(), QString( "Saturation,Blur,Vignette" ) );
 
 	HintBar *bar = get()->hintBar;
-	QEvent enter( QEvent::Enter );
+	ENTER_EVENT( enter );
 	QApplication::sendEvent( get()->fxPage->findChild<QWidget*>( "videoGraphView" ), &enter );
 	QVERIFY( plainText( bar ).contains( "disable or enable" ) );
 }
@@ -322,7 +329,7 @@ void TestInterface::doubleClickAddsAnEffect()
 	QCOMPARE( effects( g.clips[0] ), QString( "Saturation,Blur,Vignette,Vignette" ) );
 
 	HintBar *bar = get()->hintBar;
-	QEvent enter( QEvent::Enter );
+	ENTER_EVENT( enter );
 	QApplication::sendEvent( list, &enter );
 	QVERIFY( plainText( bar ).contains( "after the others" ) );
 }
@@ -463,7 +470,7 @@ void TestInterface::statusBarOverTheTimeline()
 	QVERIFY( plainText( bar ).contains( "rectangle" ) );
 	get()->timeline->ruler->hoverMoveEvent( &over );
 	QVERIFY( plainText( bar ).contains( "I / O" ) );
-	QEvent enter( QEvent::Enter );
+	ENTER_EVENT( enter );
 	QApplication::sendEvent( get()->timelineView->trackMargin(), &enter );
 	QVERIFY( plainText( bar ).contains( "active track" ) );
 	QApplication::sendEvent( get()->timelineOverview, &enter );
@@ -476,7 +483,8 @@ void TestInterface::statusBarElsewhere()
 {
 	HintBar *bar = get()->hintBar;
 	QWidget *graph = get()->fxPage->findChild<QWidget*>( "videoGraphView" );
-	QEvent enter( QEvent::Enter ), leave( QEvent::Leave );
+	ENTER_EVENT( enter );
+	QEvent leave( QEvent::Leave );
 	QApplication::sendEvent( graph, &enter );
 	QVERIFY( plainText( bar ).contains( "effects" ) );
 	QApplication::sendEvent( graph, &leave );

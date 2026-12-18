@@ -270,9 +270,11 @@ HEADERS = \
 TEMPLATE = lib
 
 QT += opengl
+greaterThan(QT_MAJOR_VERSION, 5): QT += openglwidgets
 QT += concurrent
 
-CONFIG += c++11
+greaterThan(QT_MAJOR_VERSION, 5): CONFIG += c++17
+else: CONFIG += c++11
 CONFIG += staticlib
 
 CONFIG += link_pkgconfig

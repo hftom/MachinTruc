@@ -145,7 +145,11 @@ bool TrackMargin::event( QEvent *e )
 
 
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+void TrackMargin::enterEvent( QEnterEvent *event )
+#else
 void TrackMargin::enterEvent( QEvent *event )
+#endif
 {
 	Q_UNUSED( event );
 	if ( view->scene() )

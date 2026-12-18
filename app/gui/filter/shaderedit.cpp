@@ -79,7 +79,7 @@ ShaderEdit::ShaderEdit( QWidget *parent, Parameter *p ) : ParameterWidget( paren
 	connect( applyBtn, SIGNAL(clicked()), this, SLOT(applyClicked()) );
 	connect( helpBtn, SIGNAL(clicked()), this, SLOT(helpClicked()) );
 	connect( editCheckBox, SIGNAL(stateChanged(int)), this, SLOT(showEditor(int)) );
-	connect( localShadersCombo, SIGNAL(activated(const QString&)), this, SLOT(localShaderChanged(const QString&)) );
+	connect( localShadersCombo, SIGNAL(textActivated(const QString&)), this, SLOT(localShaderChanged(const QString&)) );
 }
 
 
