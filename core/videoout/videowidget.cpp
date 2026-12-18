@@ -583,8 +583,16 @@ void VideoWidget::mouseMoveEvent( QMouseEvent * event )
 				flags = f->glOVD;
 				if ( leftButtonPressed ) {
 					keepRatio = event->modifiers() & Qt::ShiftModifier;
-					if ( ovdTarget > 0 )
-						ovdUpdate( lastFrame->sample->frames[i], QPointF( event->pos() ) );
+					// once for a series of moves, with the last position: each one makes the picture
+					// of the effect, a handle must not follow the mouse with the delay of the moves
+					// which came before
+					if ( ovdTarget > 0 ) {
+						ovdPendingPos = event->pos();
+						if ( !ovdPending ) {
+							ovdPending = true;
+							QTimer::singleShot( 0, this, SLOT(applyPendingOvd()) );
+						}
+					}
 					return;
 				}
 				if ( event->modifiers() & Qt::ControlModifier ) {
@@ -727,6 +735,24 @@ void VideoWidget::mousePressEvent( QMouseEvent * event )
 
 
 
+void VideoWidget::applyPendingOvd()
+{
+	if ( !ovdPending )
+		return;
+	ovdPending = false;
+	if ( !leftButtonPressed || ovdTarget <= 0 || !lastFrame || !lastFrame->sample )
+		return;
+	for ( int i = 0; i < lastFrame->sample->frames.count(); ++i ) {
+		Frame *f = lastFrame->sample->frames[i]->frame;
+		if ( f && f->glOVD ) {
+			ovdUpdate( lastFrame->sample->frames[i], ovdPendingPos );
+			return;
+		}
+	}
+}
+
+
+
 void VideoWidget::mouseReleaseEvent( QMouseEvent * event )
 {
 	if ( panning && event->button() == Qt::LeftButton ) {
@@ -736,6 +762,8 @@ void VideoWidget::mouseReleaseEvent( QMouseEvent * event )
 		panning = false;
 		return;
 	}
+	// the last move is not lost
+	applyPendingOvd();
 	leftButtonPressed = false;
 	if ( ovdDragging ) {
 		ovdDragging = false;

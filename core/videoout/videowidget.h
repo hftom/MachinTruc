@@ -252,6 +252,7 @@ public:
 	QImage finishScopeGrab();
 
 public slots:
+	void applyPendingOvd();
 	void showFrame( Frame *frame );
 	void shot();
 	void clear();
@@ -285,6 +286,9 @@ private:
 	QPointF ovdPointer;
 	QList<FilterTransform> ovdTransformList, ovdTransformListMousePressed;
 	bool leftButtonPressed;
+	// the last move of a handle, not yet applied
+	bool ovdPending = false;
+	QPointF ovdPendingPos;
 	bool ovdDragging;
 	QPointF mousePressedPoint;
 	int ovdTarget;
