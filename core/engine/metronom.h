@@ -6,7 +6,7 @@
 #include "audioout/ao_sdl.h"
 #include "engine/playbackbuffer.h"
 
-#include <QGLWidget>
+#include "engine/glworkcontext.h"
 #include <QThread>
 #include <QMutex>
 
@@ -55,7 +55,7 @@ public:
 
 	static void readData( Frame **data, double time, void *userdata );
 
-	void setSharedContext( QGLWidget *shared );
+	void setSharedContext( GLWorkContext *shared );
 	bool hasContext() const { return fencesContext != NULL; }
 
 	MQueue<Frame*> videoFrames;
@@ -80,7 +80,7 @@ private:
 	AudioOutSDL ao;
 
 	PlaybackBuffer *playbackBuffer;
-	QGLWidget *fencesContext;
+	GLWorkContext *fencesContext;
 
 	bool renderMode;
 	Frame *lastFrame;

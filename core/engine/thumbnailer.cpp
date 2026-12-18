@@ -7,8 +7,9 @@
 #include "vfx/movitflip.h"
 #include "vfx/movitbackground.h"
 
-#include <QGLShaderProgram>
-#include <QGLFramebufferObject>
+#include <QOpenGLShaderProgram>
+#include "engine/glworkcontext.h"
+#include <QOpenGLFramebufferObject>
 #include <QCryptographicHash>
 
 #include "input/input_ff.h"
@@ -68,7 +69,7 @@ bool Thumbnailer::cdThumbDir( QDir &dir )
 
 
 
-void Thumbnailer::setSharedContext( QGLWidget *sharedContext )
+void Thumbnailer::setSharedContext( GLWorkContext *sharedContext )
 {
 	glContext = sharedContext;
 	go();
@@ -96,7 +97,7 @@ void Thumbnailer::go()
 {
 	if ( glContext && !isRunning() ) {
 #if QT_VERSION >= 0x050000
-		glContext->context()->moveToThread( this );
+		glContext->moveContextToThread( this );
 #endif
 		running = true;
 		start();
@@ -153,7 +154,7 @@ void Thumbnailer::run()
 	
 	glContext->doneCurrent();
 #if QT_VERSION >= 0x050000
-	glContext->context()->moveToThread( qApp->thread() );
+	glContext->moveContextToThread( qApp->thread() );
 #endif
 }
 
@@ -318,9 +319,9 @@ void Thumbnailer::compileShader( ThumbRequest &request )
 	shader += "\n";
 	shader += read_file("footer.frag").c_str();
 
-	QGLShaderProgram prog;
-	bool ok = prog.addShaderFromSourceCode( QGLShader::Fragment, shader )
-		&& prog.addShaderFromSourceCode( QGLShader::Vertex, read_version_dependent_file("vs", "vert").c_str());
+	QOpenGLShaderProgram prog;
+	bool ok = prog.addShaderFromSourceCode( QOpenGLShader::Fragment, shader )
+		&& prog.addShaderFromSourceCode( QOpenGLShader::Vertex, read_version_dependent_file("vs", "vert").c_str());
 	if ( ok )
 		ok = prog.link();
 	if ( ok ) {
@@ -394,7 +395,7 @@ QImage Thumbnailer::getSourceThumb( Frame *f, bool border, int scale )
 	movitChain->chain->finalize();
 	
 	// render
-	QGLFramebufferObject *fbo = new QGLFramebufferObject( iw, ih );
+	QOpenGLFramebufferObject *fbo = new QOpenGLFramebufferObject( iw, ih );
 	movitChain->chain->render_to_fbo( fbo->handle(), iw, ih );
 	
 	uint8_t data[iw*ih*4];

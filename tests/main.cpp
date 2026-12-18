@@ -9,7 +9,7 @@
 
 
 
-// usage: tests [-suite Name] [QtTest options]
+// usage: tests [-suite Name[,Name...]] [QtTest options]
 int main( int argc, char *argv[] )
 {
 	// nothing must be read from or written to the home of the user, where
@@ -26,6 +26,8 @@ int main( int argc, char *argv[] )
 		qputenv( "QT_QPA_PLATFORM", "xcb" );
 	QCoreApplication::setAttribute( Qt::AA_X11InitThreads );
 	QCoreApplication::setAttribute( Qt::AA_DontUseNativeDialogs );
+	// as the application
+	QCoreApplication::setAttribute( Qt::AA_ShareOpenGLContexts );
 	// the tests write their files here
 	QFile::copy( QString( TESTDIR ) + "/test.mp4", home.path() + "/test.mp4" );
 	QDir::setCurrent( home.path() );
@@ -33,17 +35,17 @@ int main( int argc, char *argv[] )
 	QApplication app( argc, argv );
 
 	QStringList args = app.arguments();
-	QString only;
+	QStringList only;
 	int i = args.indexOf( "-suite" );
 	if ( i > 0 && i + 1 < args.count() ) {
-		only = args[i + 1];
+		only = args[i + 1].split( "," );
 		args.removeAt( i + 1 );
 		args.removeAt( i );
 	}
 
 	int failures = 0;
 	foreach ( QObject *test, AutoTest::testList() ) {
-		if ( only.isEmpty() || test->objectName() == only )
+		if ( only.isEmpty() || only.contains( test->objectName() ) )
 			failures += QTest::qExec( test, args );
 	}
 	printf( failures ? "FAIL!  : %d test(s) failed\n" : "PASS   : all tests\n", failures );

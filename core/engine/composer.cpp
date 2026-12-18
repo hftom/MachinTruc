@@ -56,7 +56,7 @@ Composer::~Composer()
 
 
 
-bool Composer::setSharedContext( QGLWidget *shared )
+bool Composer::setSharedContext( GLWorkContext *shared )
 {
 	hiddenContext = shared;
 	hiddenContext->makeCurrent();
@@ -90,7 +90,7 @@ bool Composer::setSharedContext( QGLWidget *shared )
 	movitPool = new ResourcePool( 100, 300 << 20, 100 );
 
 	hiddenContext->doneCurrent();
-	hiddenContext->context()->moveToThread( this );
+	hiddenContext->moveContextToThread( this );
 	
 	running = true;
 	start();
@@ -393,7 +393,7 @@ void Composer::run()
 	}
 
 	hiddenContext->doneCurrent();
-	hiddenContext->context()->moveToThread( qApp->thread() );
+	hiddenContext->moveContextToThread( qApp->thread() );
 }
 
 

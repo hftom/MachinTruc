@@ -1,3 +1,4 @@
+#include <QMessageBox>
 #include "testwindow.h"
 
 #include <QApplication>
@@ -22,9 +23,6 @@ class Hidden : public QObject
 {
 public:
 	bool eventFilter( QObject *object, QEvent *event ) {
-		// the video surfaces have no context here
-		if ( event->type() == QEvent::Resize && object->inherits( "QGLWidget" ) )
-			return true;
 		if ( event->type() == QEvent::Polish && object->isWidgetType() && static_cast<QWidget*>(object)->isWindow() )
 			static_cast<QWidget*>(object)->setAttribute( Qt::WA_DontShowOnScreen );
 		return false;
@@ -42,6 +40,8 @@ void closeUnexpected()
 	if ( !w )
 		return;
 	unexpected << w->windowTitle() + " " + w->metaObject()->className();
+	if ( QMessageBox *box = qobject_cast<QMessageBox*>( w ) )
+		unexpected.last() += ": " + box->text();
 	if ( QDialog *dialog = qobject_cast<QDialog*>( w ) )
 		dialog->done( QDialog::Rejected );
 	w->hide();
@@ -87,6 +87,11 @@ TopWindow* TestWindow::get()
 		QApplication::setStyle( new DarkStyle );
 		// never deleted: the application only ends with its threads running
 		window = new TopWindow();
+		// the engine of the window has no context here: the video surface may get one
+		// (when it is painted), the threads of the engine are not to be started by it
+		QObject::disconnect( window->vw, SIGNAL(newComposerContext(GLWorkContext*)), 0, 0 );
+		QObject::disconnect( window->vw, SIGNAL(newMetronomContext(GLWorkContext*)), 0, 0 );
+		QObject::disconnect( window->vw, SIGNAL(newThumbContext(GLWorkContext*)), 0, 0 );
 	}
 	return window;
 }

@@ -457,14 +457,14 @@ Profile Sampler::getProfile()
 
 
 
-bool Sampler::setComposerContext( QGLWidget *shared )
+bool Sampler::setComposerContext( GLWorkContext *shared )
 {
 	return composer->setSharedContext( shared );
 }
 
 
 
-void Sampler::setMetronomContext( QGLWidget *shared )
+void Sampler::setMetronomContext( GLWorkContext *shared )
 {
 	metronom->setSharedContext( shared );
 }

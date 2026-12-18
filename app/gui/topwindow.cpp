@@ -263,9 +263,9 @@ TopWindow::TopWindow()
 	connect( vw, SIGNAL(dragRequested()), this, SLOT(dragFromPreview()) );
 	connect( vw, SIGNAL(overlayHovered(int)), this, SLOT(videoOverlayHovered(int)) );
 	connect( vw, SIGNAL(wheelSeek(int)), sampler, SLOT(wheelSeek(int)) );
-	connect( vw, SIGNAL(newComposerContext(QGLWidget*)), this, SLOT(setComposerContext(QGLWidget*)) );
-	connect( vw, SIGNAL(newMetronomContext(QGLWidget*)), sampler, SLOT(setMetronomContext(QGLWidget*)) );
-	connect( vw, SIGNAL(newThumbContext(QGLWidget*)), this, SLOT(setThumbContext(QGLWidget*)) );
+	connect( vw, SIGNAL(newComposerContext(GLWorkContext*)), this, SLOT(setComposerContext(GLWorkContext*)) );
+	connect( vw, SIGNAL(newMetronomContext(GLWorkContext*)), sampler, SLOT(setMetronomContext(GLWorkContext*)) );
+	connect( vw, SIGNAL(newThumbContext(GLWorkContext*)), this, SLOT(setThumbContext(GLWorkContext*)) );
 	connect( sampler->getMetronom(), SIGNAL(newFrame(Frame*)), vw, SLOT(showFrame(Frame*)) );
 	connect( sampler->getMetronom(), SIGNAL(currentFramePts(double)), this, SLOT(currentFramePts(double)) );
 	connect( vw, SIGNAL(frameShown(Frame*)), sampler->getMetronom(), SLOT(setLastFrame(Frame*)) );
@@ -2188,7 +2188,7 @@ void TopWindow::animGraphRestored( QList<Parameter*> params )
 
 
 
-void TopWindow::setComposerContext( QGLWidget *context )
+void TopWindow::setComposerContext( GLWorkContext *context )
 {
 	if (!sampler->setComposerContext( context )) {
 		QMessageBox::warning(this, tr("OpenGL error"), tr("Sorry, we require OpenGL 3.0 or higher."));
@@ -2198,7 +2198,7 @@ void TopWindow::setComposerContext( QGLWidget *context )
 
 
 
-void TopWindow::setThumbContext( QGLWidget *context )
+void TopWindow::setThumbContext( GLWorkContext *context )
 {
 	thumbnailer->setSharedContext( context );
 }

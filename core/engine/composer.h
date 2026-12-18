@@ -9,7 +9,7 @@
 #include "afx/audiolimiter.h"
 #include "afx/audioducker.h"
 
-#include <QGLWidget>
+#include "engine/glworkcontext.h"
 #include <atomic>
 
 #include <QThread>
@@ -82,7 +82,7 @@ public:
 	Frame* renderTimelineAudio( Scene *scene, ScenePlayer *player, int nSamples, double pts, bool backward );
 
 public slots:
-	bool setSharedContext( QGLWidget *shared );
+	bool setSharedContext( GLWorkContext *shared );
 	void discardFrame( int );
 
 private:
@@ -153,7 +153,7 @@ private:
 
 	GLuint mask_texture;
 
-	QGLWidget *hiddenContext;
+	GLWorkContext *hiddenContext;
 	GLResource gl;
 	FENCE *composerFence;
 	

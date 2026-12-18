@@ -13,7 +13,7 @@
 #include "engine/movitchain.h"
 #include "engine/filtercollection.h"
 
-#include <QGLFramebufferObject>
+#include <QOpenGLFramebufferObject>
 
 #include "engine/thumbnailer.h"
 #include "gui/projectclipspage.h"

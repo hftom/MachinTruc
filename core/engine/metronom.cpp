@@ -6,7 +6,7 @@
 
 #include "engine/metronom.h"
 
-#include <QGLFramebufferObject>
+#include <QOpenGLFramebufferObject>
 
 // 1 frame in composer
 // 1 in opengl
@@ -157,11 +157,11 @@ Metronom::~Metronom()
 
 
 
-void Metronom::setSharedContext( QGLWidget *shared )
+void Metronom::setSharedContext( GLWorkContext *shared )
 {
 	fencesContext = shared;
 #if QT_VERSION >= 0x050000
-	fencesContext->context()->moveToThread( this );
+	fencesContext->moveContextToThread( this );
 #endif
 }
 
@@ -225,7 +225,14 @@ void Metronom::flush()
 	while ( (f = audioFrames.dequeue()) )
 		playbackBuffer->releasedAudioFrame( f );
 	// make sure all queued frames are shown
-	qApp->processEvents();
+	// Not the input: flush() is called by the handler of a move of the mouse (a handle of the
+	// video), the next moves would come here, each one running this again, painting between.
+	static bool inside = false;
+	if ( !inside ) {
+		inside = true;
+		qApp->processEvents( QEventLoop::ExcludeUserInputEvents );
+		inside = false;
+	}
 }
 
 
@@ -364,7 +371,7 @@ void Metronom::run()
 void Metronom::runRender()
 {
 	Frame *f;
-	QGLFramebufferObject *fb = NULL;
+	QOpenGLFramebufferObject *fb = NULL;
 	// Double PBO : pbo[pboIndex] reçoit le DMA courant,
 	// pbo[1-pboIndex] contient le DMA de la frame précédente (déjà terminé).
 	GLuint pbo[2] = { 0, 0 };
@@ -387,7 +394,7 @@ void Metronom::runRender()
 			int w = f->profile.getVideoWidth();
 			int h = f->profile.getVideoHeight();
 			if ( !pbo[0] ) {
-				fb = new QGLFramebufferObject( w, h );
+				fb = new QOpenGLFramebufferObject( w, h );
 				glViewport( 0, 0, w, h );
 				glMatrixMode( GL_PROJECTION );
 				glLoadIdentity();

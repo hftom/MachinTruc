@@ -78,7 +78,14 @@ void VuMeter::refresh()
 		}
 	}
 
-	update();
+	// nothing moved (silence): the window is not to be painted 60 times a second
+	QList<float> state;
+	state << level[0] << level[1] << hold[0] << hold[1] << momentary << shortTerm << clipped[0] << clipped[1]
+		<< (limited.isValid() && limited.elapsed() < HOLDMS);
+	if ( state != lastState ) {
+		lastState = state;
+		update();
+	}
 }
 
 

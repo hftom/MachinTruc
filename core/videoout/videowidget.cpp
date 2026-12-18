@@ -16,6 +16,8 @@
 
 #include "videoout/videowidget.h"
 
+#include <QOpenGLContext>
+
 namespace {
 class SimpleFileIconProvider : public QFileIconProvider {
 public:
@@ -52,7 +54,7 @@ VideoWidget *VideoWidget::mainInstance = NULL;
 
 
 
-VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBuffers), parent ),
+VideoWidget::VideoWidget( QWidget *parent ) : QOpenGLWidget( parent ),
 	lastFrameRatio( 16./9. ),
 	lastFrame( NULL ),
 	leftButtonPressed( false ),
@@ -73,6 +75,9 @@ VideoWidget::VideoWidget( QWidget *parent ) : QGLWidget( QGLFormat(QGL::SampleBu
 	panned( false )
 {
 	mainInstance = this;
+	QSurfaceFormat fmt = format();
+	fmt.setSamples( 4 );
+	setFormat( fmt );
 	setAttribute( Qt::WA_OpaquePaintEvent );
 	setAutoFillBackground( false );
 	
@@ -141,7 +146,7 @@ QColor VideoWidget::colorAt( const QPointF &pos )
 	glBindFramebuffer( GL_FRAMEBUFFER, fb );
 	glFramebufferTexture2D( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, lastFrame->fbo()->texture(), 0 );
 	glReadPixels( x, y, size, size, GL_RGBA, GL_UNSIGNED_BYTE, data );
-	glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+	glBindFramebuffer( GL_FRAMEBUFFER, defaultFramebufferObject() );
 	glDeleteFramebuffers( 1, &fb );
 
 	int r = 0, g = 0, b = 0;
@@ -163,23 +168,13 @@ void VideoWidget::initializeGL()
 	if (!glInitialized) {
 		glInitialized = true;
 		
-		QGLWidget *composerCtx = new QGLWidget( NULL, this );
-		if ( composerCtx ) {
-			composerCtx->hide();
-			emit newComposerContext( composerCtx );
-		}
-		
-		QGLWidget *thumbCtx = new QGLWidget();
-		if ( thumbCtx ) {
-			thumbCtx->hide();
-			emit newThumbContext( thumbCtx );
-		}
-		
-		QGLWidget *metronomCtx = new QGLWidget( NULL, this );
-		if ( metronomCtx ) {
-			metronomCtx->hide();
-			emit newMetronomContext( metronomCtx );
-		}
+		// the contexts of the threads of the engine see the textures of this one
+		QSurfaceFormat fmt = context()->format();
+		fmt.setSamples( 0 );
+		emit newComposerContext( new GLWorkContext( context(), fmt, this ) );
+		// the thumbnails have their own
+		emit newThumbContext( new GLWorkContext( NULL, fmt, this ) );
+		emit newMetronomContext( new GLWorkContext( context(), fmt, this ) );
 	}
 }
 
@@ -258,11 +253,8 @@ void VideoWidget::openglDraw()
 
 
 
-void VideoWidget::paintEvent( QPaintEvent *event )
+void VideoWidget::paintGL()
 {
-	Q_UNUSED(event);
-	makeCurrent();
-
 	openglDraw();
 	
 	QPainter painter( this );
@@ -371,7 +363,7 @@ QImage VideoWidget::lastImage()
 	
 	int h = lastFrame->glHeight;
 	int w = lastFrame->glWidth * lastFrame->glSAR;
-	QGLFramebufferObject fb( w, h );
+	QOpenGLFramebufferObject fb( w, h );
 	fb.bind();
 	glViewport( 0, 0, w, h );
 	glMatrixMode( GL_PROJECTION );
@@ -439,7 +431,7 @@ bool VideoWidget::startScopeGrab( int maxWidth, int maxHeight )
 	glBindBuffer( GL_PIXEL_PACK_BUFFER, scopePbo );
 	glReadPixels( 0, 0, size.width(), size.height(), GL_BGRA, GL_UNSIGNED_BYTE, NULL );
 	glBindBuffer( GL_PIXEL_PACK_BUFFER, 0 );
-	glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+	glBindFramebuffer( GL_FRAMEBUFFER, defaultFramebufferObject() );
 	glFlush();
 	return true;
 }
@@ -682,7 +674,7 @@ void VideoWidget::setOverlayFlags( int flags )
 void VideoWidget::leaveEvent( QEvent *event )
 {
 	setOverlayFlags( 0 );
-	QGLWidget::leaveEvent( event );
+	QOpenGLWidget::leaveEvent( event );
 }
 
 

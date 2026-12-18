@@ -107,8 +107,8 @@ public:
 	void fromComposerReleaseVideoFrame( Frame *f );
 
 public slots:
-	bool setComposerContext( QGLWidget *shared );
-	void setMetronomContext( QGLWidget *shared );
+	bool setComposerContext( GLWorkContext *shared );
+	void setMetronomContext( GLWorkContext *shared );
 	void switchMode( bool down );
 	void setSource( Source *source, double pts );
 	// The preview of a source with these effects on it, from its start. Other

@@ -15,7 +15,7 @@
 
 class Source;
 class Frame;
-class QGLWidget;
+class GLWorkContext;
 
 
 
@@ -71,7 +71,7 @@ class Thumbnailer : public QThread
 public:
 	Thumbnailer();
 	~Thumbnailer();
-	void setSharedContext( QGLWidget *sharedContext );
+	void setSharedContext( GLWorkContext *sharedContext );
 	
 	bool pushRequest( ThumbRequest req );
 	
@@ -96,7 +96,7 @@ private:
 	
 	QMutex requestMutex, resultMutex;
 	bool running;
-	QGLWidget *glContext;
+	GLWorkContext *glContext;
 	
 signals:
 	void resultReady();

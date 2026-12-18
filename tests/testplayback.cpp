@@ -1,8 +1,8 @@
 // movit and epoxy before any Qt OpenGL header
 #include <epoxy/gl.h>
 
-#include <QGLWidget>
-#include <QGLContext>
+#include <QOpenGLContext>
+#include "engine/glworkcontext.h"
 #include <QImage>
 #include <QTimer>
 
@@ -28,8 +28,8 @@ class Player : public QObject
 {
 public:
 	Player() : sampler( new Sampler() ), ok( false ) {
-		QGLWidget *root = hiddenWidget( NULL );
-		QGLWidget *composer = hiddenWidget( root ), *metronom = hiddenWidget( root );
+		GLWorkContext *root = hiddenContext( NULL );
+		GLWorkContext *composer = hiddenContext( root ), *metronom = hiddenContext( root );
 		sampler->setMetronomContext( metronom );
 		ok = composer->isSharing() && sampler->setComposerContext( composer );
 
@@ -67,7 +67,6 @@ public:
 			}
 			sampler->getMetronom()->setLastFrame( f );
 		};
-		root->setObjectName( "root" );
 		reader = root;
 		connect( sampler->getMetronom(), &Metronom::newFrame, this, show );
 		connect( sampler, &Sampler::newFrame, this, show );
@@ -121,7 +120,7 @@ public:
 	QImage picture;
 	// of the picture: top left, top right, bottom left, bottom right
 	QRgb quarters[4] = { 0, 0, 0, 0 };
-	QGLWidget *reader;
+	GLWorkContext *reader;
 	// the number of effects of the first track of each picture shown
 	QList<int> effects;
 	// the number of tracks of the timeline of each picture shown
@@ -134,18 +133,8 @@ public:
 	bool ok;
 
 private:
-	// a resize would make current here a context given to a thread of the engine
-	bool eventFilter( QObject*, QEvent *event ) {
-		return event->type() == QEvent::Resize;
-	}
-
-	QGLWidget* hiddenWidget( QGLWidget *shared ) {
-		QGLWidget *w = new QGLWidget( NULL, shared );
-		w->setAttribute( Qt::WA_DontShowOnScreen );
-		w->installEventFilter( this );
-		w->makeCurrent();
-		w->doneCurrent();
-		return w;
+	GLWorkContext* hiddenContext( GLWorkContext *shared ) {
+		return new GLWorkContext( shared ? shared->context() : NULL, QSurfaceFormat::defaultFormat(), this );
 	}
 };
 

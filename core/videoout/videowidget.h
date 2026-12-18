@@ -4,10 +4,11 @@
 #define GL_GLEXT_PROTOTYPES
 
 #include "engine/frame.h"
+#include "engine/glworkcontext.h"
 
-#include <QGLFramebufferObject>
+#include <QOpenGLFramebufferObject>
 
-#include <QGLWidget>
+#include <QOpenGLWidget>
 #include <QWheelEvent>
 #include <QTimer>
 #include <QElapsedTimer>
@@ -220,7 +221,7 @@ signals:
 
 
 
-class VideoWidget : public QGLWidget
+class VideoWidget : public QOpenGLWidget
 {
 	Q_OBJECT
 public:
@@ -261,7 +262,7 @@ public slots:
 protected :
 	void initializeGL();
 	void resizeGL( int, int );
-	void paintEvent( QPaintEvent *event );
+	void paintGL();
 
 	void wheelEvent( QWheelEvent * event );
 	void mousePressEvent( QMouseEvent * event );
@@ -326,9 +327,9 @@ signals:
 	void overlayHovered( int flags );
 	void wheelSeek( int );
 	void move( int, int );
-	void newComposerContext(QGLWidget*);
-	void newThumbContext(QGLWidget*);
-	void newMetronomContext(QGLWidget*);
+	void newComposerContext(GLWorkContext*);
+	void newThumbContext(GLWorkContext*);
+	void newMetronomContext(GLWorkContext*);
 	void frameShown( Frame* );
 
 	void toggleFullscreen();

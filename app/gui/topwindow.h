@@ -236,8 +236,8 @@ private slots:
 	void showFxPage();
 	void showFxSettingsPage();
 
-	void setComposerContext( QGLWidget* );
-	void setThumbContext( QGLWidget* );
+	void setComposerContext( GLWorkContext* );
+	void setThumbContext( GLWorkContext* );
 	void sourceActivated();
 	void showActiveSource();
 	void currentFramePts( double d );

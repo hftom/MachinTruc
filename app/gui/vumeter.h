@@ -45,6 +45,8 @@ private:
 	float momentary, shortTerm;
 	quint32 serial;
 	int colors;
+	// what was painted last
+	QList<float> lastState;
 };
 
 #endif // VUMETER_H
