@@ -370,7 +370,7 @@ Highlighter::Highlighter( QTextDocument *parent )
 					<< "\\bstruct\\b" << "\\bswitch\\b" << "\\bcase\\b"
 					<< "\\bdefault\\b";
 	foreach( const QString &pattern, keywordPatterns ) {
-		rule.pattern = QRegExp( pattern );
+		rule.pattern = QRegularExpression( pattern );
 		rule.format = keywordFormat;
 		highlightingRules.append( rule );
 	}
@@ -389,7 +389,7 @@ Highlighter::Highlighter( QTextDocument *parent )
 					<< "\\bmat4x4\\b" << "\\buint\\b" << "\\buvec2\\b"
 					<< "\\buvec3\\b" << "\\buvec4\\b";
 	foreach( const QString &pattern, keywordPatterns ) {
-		rule.pattern = QRegExp( pattern );
+		rule.pattern = QRegularExpression( pattern );
 		rule.format = keywordFormat;
 		highlightingRules.append( rule );
 	}
@@ -418,7 +418,7 @@ Highlighter::Highlighter( QTextDocument *parent )
 					<< "\\bacosh\\b" << "\\batanh\\b" << "\\bdeterminant\\b"
 					<< "\\binverse\\b";
 	foreach( const QString &pattern, keywordPatterns ) {
-		rule.pattern = QRegExp( pattern );
+		rule.pattern = QRegularExpression( pattern );
 		rule.format = keywordFormat;
 		highlightingRules.append( rule );
 	}
@@ -427,20 +427,20 @@ Highlighter::Highlighter( QTextDocument *parent )
 	keywordPatterns.clear();
 	keywordPatterns << "\\bINPUT\\b" << "\\bPREFIX\\b" << "\\bFUNCNAME\\b";
 	foreach( const QString &pattern, keywordPatterns ) {
-		rule.pattern = QRegExp( pattern );
+		rule.pattern = QRegularExpression( pattern );
 		rule.format = keywordFormat;
 		highlightingRules.append( rule );
 	}
 
 	singleLineCommentFormat.setForeground( Qt::darkGray );
-	rule.pattern = QRegExp( "//[^\n]*" );
+	rule.pattern = QRegularExpression( "//[^\n]*" );
 	rule.format = singleLineCommentFormat;
 	highlightingRules.append( rule );
 
 	multiLineCommentFormat.setForeground( Qt::darkGray );
 
-	commentStartExpression = QRegExp( "/\\*" );
-	commentEndExpression = QRegExp( "\\*/" );
+	commentStartExpression = QRegularExpression( "/\\*" );
+	commentEndExpression = QRegularExpression( "\\*/" );
 }
 
 
@@ -458,31 +458,34 @@ void Highlighter::highlightBlock(const QString &text)
 	}
 
 	foreach( const HighlightingRule &rule, highlightingRules ) {
-		QRegExp expression( rule.pattern );
-		int index = expression.indexIn( text );
-		while ( index >= 0 ) {
-			int length = expression.matchedLength();
-			setFormat( index, length, rule.format );
-			index = expression.indexIn( text, index + length );
+		QRegularExpressionMatchIterator it = rule.pattern.globalMatch( text );
+		while ( it.hasNext() ) {
+			QRegularExpressionMatch m = it.next();
+			setFormat( m.capturedStart(), m.capturedLength(), rule.format );
 		}
 	}
 	
 	setCurrentBlockState( 0 );
 
+	// the comments of several lines: from the start to the end, which may be in another block
 	int startIndex = 0;
-	if ( previousBlockState() != 1 )
-		startIndex = commentStartExpression.indexIn( text );
+	if ( previousBlockState() != 1 ) {
+		QRegularExpressionMatch start = commentStartExpression.match( text );
+		startIndex = start.hasMatch() ? start.capturedStart() : -1;
+	}
 
 	while (startIndex >= 0) {
-		int endIndex = commentEndExpression.indexIn( text, startIndex );
+		QRegularExpressionMatch end = commentEndExpression.match( text, startIndex );
 		int commentLength;
-		if ( endIndex == -1 ) {
+		if ( !end.hasMatch() ) {
 			setCurrentBlockState( 1 );
 			commentLength = text.length() - startIndex;
 		} else {
-			commentLength = endIndex - startIndex + commentEndExpression.matchedLength();
+			commentLength = end.capturedStart() - startIndex + end.capturedLength();
 		}
 		setFormat( startIndex, commentLength, multiLineCommentFormat );
-		startIndex = commentStartExpression.indexIn( text, startIndex + commentLength );
+		QRegularExpressionMatch next = commentStartExpression.match( text, startIndex + commentLength );
+		startIndex = next.hasMatch() ? next.capturedStart() : -1;
 	}
+
 }

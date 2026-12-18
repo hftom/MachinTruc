@@ -1,6 +1,7 @@
 #ifndef SHADEREDIT_H
 #define SHADEREDIT_H
 
+#include <QRegularExpression>
 #include <QSyntaxHighlighter>
 #include <QProgressDialog>
 #include <QPlainTextEdit>
@@ -48,13 +49,13 @@ protected:
 private:
 	struct HighlightingRule
 	{
-		QRegExp pattern;
+		QRegularExpression pattern;
 		QTextCharFormat format;
     };
 	QVector<HighlightingRule> highlightingRules;
 
-	QRegExp commentStartExpression;
-	QRegExp commentEndExpression;
+	QRegularExpression commentStartExpression;
+	QRegularExpression commentEndExpression;
 
 	QTextCharFormat keywordFormat;
 	QTextCharFormat singleLineCommentFormat;

@@ -7,6 +7,7 @@
 #include "vfx/movitflip.h"
 #include "vfx/movitbackground.h"
 
+#include <QRegularExpression>
 #include <QOpenGLShaderProgram>
 #include "engine/glworkcontext.h"
 #include <QOpenGLFramebufferObject>
@@ -305,7 +306,7 @@ void Thumbnailer::compileShader( ThumbRequest &request )
 	shader += "uniform float eff1_time;\n";
 	shader += "uniform vec2 eff1_texelSize;\n";
 	QString s = request.filePath;
-	shader += s.replace( QRegExp("PREFIX\\(([^\\)]*)\\)"), "eff1_\\1" );
+	shader += s.replace( QRegularExpression("PREFIX\\(([^\\)]*)\\)"), "eff1_\\1" );
 	shader += "\n";
 	shader += "#undef INPUT\n";
 	shader += "#undef FUNCNAME\n";
@@ -315,7 +316,7 @@ void Thumbnailer::compileShader( ThumbRequest &request )
 	shader += "uniform float eff2_time;\n";
 	shader += "uniform vec2 eff2_texelSize;\n";
 	s = request.filePath;
-	shader += s.replace( QRegExp("PREFIX\\(([^\\)]*)\\)"), "eff2_\\1" );
+	shader += s.replace( QRegularExpression("PREFIX\\(([^\\)]*)\\)"), "eff2_\\1" );
 	shader += "\n";
 	shader += read_file("footer.frag").c_str();
 

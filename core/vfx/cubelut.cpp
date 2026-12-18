@@ -5,7 +5,7 @@
 #include <QFileInfo>
 #include <QMap>
 #include <QMutex>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QTextStream>
 
 #include "cubelut.h"
@@ -210,7 +210,7 @@ bool CubeLut::readFile( const QString &path )
 		return false;
 
 	QTextStream stream( &file );
-	const QRegExp spaces( "\\s+" );
+	const QRegularExpression spaces( "\\s+" );
 	while ( !stream.atEnd() ) {
 		QString line = stream.readLine().trimmed();
 		if ( line.isEmpty() || line.startsWith( "#" ) || line.startsWith( "TITLE" ) )

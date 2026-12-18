@@ -1,3 +1,4 @@
+#include <QRegularExpression>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -284,7 +285,7 @@ QString Preset::save( const QString &name, int category, double length, const QL
 	if ( file.isEmpty() ) {
 		// the name of the preset, made safe for a file, and not one which is taken
 		QString base = title;
-		base.replace( QRegExp( "[^\\w\\- ]" ), "" );
+		base.replace( QRegularExpression( "[^\\w\\- ]", QRegularExpression::UseUnicodePropertiesOption ), "" );
 		base = base.simplified().replace( ' ', '_' );
 		if ( base.isEmpty() )
 			base = "preset";

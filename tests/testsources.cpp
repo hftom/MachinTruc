@@ -1,3 +1,4 @@
+#include <QRegularExpression>
 #include "testwindow.h"
 #include "gui/monitorswitch.h"
 #include "gui/appdrag.h"
@@ -971,7 +972,7 @@ void TestSources::compoundEffectsKeepTheirBase()
 	QVERIFY( file.open( QIODevice::ReadOnly ) );
 	QString text = QString::fromUtf8( file.readAll() );
 	file.close();
-	text.replace( QRegExp( " base=\"[^\"]*\"" ), "" );
+	text.replace( QRegularExpression( " base=\"[^\"]*\"" ), "" );
 	QVERIFY( !text.contains( "base=" ) );
 	QVERIFY( file.open( QIODevice::WriteOnly | QIODevice::Truncate ) );
 	file.write( text.toUtf8() );

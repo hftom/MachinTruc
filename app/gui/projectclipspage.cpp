@@ -173,7 +173,7 @@ void ProjectSourcesPage::currentTabChanged()
 // whether the search and the kind let the item be seen
 bool ProjectSourcesPage::matches( QListWidgetItem *item, bool medias )
 {
-	const QStringList words = searchEdit->text().simplified().split( ' ', QString::SkipEmptyParts );
+	const QStringList words = searchEdit->text().simplified().split( ' ', Qt::SkipEmptyParts );
 	SourceListItem *source = dynamic_cast<SourceListItem*>( item );
 	QString text = source && medias ? source->getName() + " " + source->toolTip() : item->text();
 	foreach ( const QString &word, words ) {

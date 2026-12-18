@@ -497,7 +497,7 @@ void VideoWidget::wheelEvent( QWheelEvent * event )
 	if ( event->modifiers() & Qt::ShiftModifier ) {
 		// some platforms make a horizontal wheel of it
 		int delta = event->angleDelta().y() ? event->angleDelta().y() : event->angleDelta().x();
-		zoomView( pow( 1.25, delta / 120.0 ), event->posF() );
+		zoomView( pow( 1.25, delta / 120.0 ), event->position() );
 		return;
 	}
 	emit wheelSeek( event->angleDelta().y() < 0 ? -1 : 1 );

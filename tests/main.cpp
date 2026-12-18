@@ -24,7 +24,6 @@ int main( int argc, char *argv[] )
 	qputenv( "SDL_AUDIODRIVER", "dummy" );
 	if ( qEnvironmentVariableIsEmpty( "QT_QPA_PLATFORM" ) && !qEnvironmentVariableIsEmpty( "DISPLAY" ) )
 		qputenv( "QT_QPA_PLATFORM", "xcb" );
-	QCoreApplication::setAttribute( Qt::AA_X11InitThreads );
 	QCoreApplication::setAttribute( Qt::AA_DontUseNativeDialogs );
 	// as the application
 	QCoreApplication::setAttribute( Qt::AA_ShareOpenGLContexts );
