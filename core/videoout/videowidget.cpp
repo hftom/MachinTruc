@@ -196,6 +196,20 @@ void VideoWidget::openglDraw()
 	glMatrixMode(GL_MODELVIEW);
 	glPushMatrix();
 	
+	// The state of this context is not ours alone: QPainter (the overlays of the previous paint) and the
+	// composition of the window by Qt leave theirs, and the fixed pipeline below would draw the picture with it.
+	glUseProgram( 0 );
+	glBindBuffer( GL_ARRAY_BUFFER, 0 );
+	glDisable( GL_BLEND );
+	glDisable( GL_DEPTH_TEST );
+	glDisable( GL_SCISSOR_TEST );
+	glDisable( GL_STENCIL_TEST );
+	glDisable( GL_CULL_FACE );
+	glColorMask( GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE );
+	glActiveTexture( GL_TEXTURE0 );
+	glColor4f( 1.0f, 1.0f, 1.0f, 1.0f );
+	glTexEnvi( GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE );
+
 	glClearColor( 0.2f, 0.2f, 0.2f, 0.0f );
 	glEnable( GL_TEXTURE_2D );
 	
