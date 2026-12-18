@@ -1276,29 +1276,9 @@
 </context>
 <context>
     <name>FxPage</name>
-    <message>
-        <location filename="app/gui/fxpage.cpp" line="101"/>
-        <source>Transitions</source>
-        <translation>Transitions</translation>
-    </message>
-    <message>
-        <location filename="app/gui/fxpage.cpp" line="80"/>
-        <source>Picture</source>
-        <translation>Image</translation>
-    </message>
-    <message>
-        <location filename="app/gui/fxpage.cpp" line="80"/>
-        <source>Sound</source>
-        <translation>Son</translation>
-    </message>
-    <message>
-        <location filename="app/gui/fxpage.cpp" line="92"/>
-        <source>Click to see it, drag it onto the transition of a cut of the timeline.</source>
-        <translation>Un clic la montre, glisse-la sur la transition d&apos;une coupure du montage.</translation>
-    </message>
     <message numerus="yes">
+        <location filename="app/gui/fxpage.cpp" line="156"/>
         <location filename="app/gui/fxpage.cpp" line="191"/>
-        <location filename="app/gui/fxpage.cpp" line="226"/>
         <source>The settings apply to this effect on the %n selected clip(s).</source>
         <translation>
             <numerusform>Les réglages s&apos;appliquent à cet effet sur le clip sélectionné.</numerusform>
@@ -1308,8 +1288,38 @@
 </context>
 <context>
     <name>FxSettingsPage</name>
+    <message>
+        <location filename="app/gui/fxsettingspage.cpp" line="42"/>
+        <source>Select a transition in the timeline to change its settings.</source>
+        <translation>Sélectionnez une transition dans le montage pour modifier ses réglages.</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxsettingspage.cpp" line="50"/>
+        <source>Library</source>
+        <translation>Bibliothèque</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxsettingspage.cpp" line="51"/>
+        <source>Settings</source>
+        <translation>Réglages</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxsettingspage.cpp" line="65"/>
+        <source>Picture</source>
+        <translation>Image</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxsettingspage.cpp" line="65"/>
+        <source>Sound</source>
+        <translation>Son</translation>
+    </message>
+    <message>
+        <location filename="app/gui/fxsettingspage.cpp" line="77"/>
+        <source>Click to see it, drag it onto the transition of a cut of the timeline.</source>
+        <translation>Un clic la montre, glisse-la sur la transition d&apos;une coupure du montage.</translation>
+    </message>
     <message numerus="yes">
-        <location filename="app/gui/fxsettingspage.cpp" line="48"/>
+        <location filename="app/gui/fxsettingspage.cpp" line="100"/>
         <source>The settings apply to the %n selected transition(s).</source>
         <translation>
             <numerusform>Les réglages s&apos;appliquent à la transition sélectionnée.</numerusform>

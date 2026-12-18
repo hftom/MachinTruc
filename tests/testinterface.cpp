@@ -9,6 +9,7 @@
 #include <QMouseEvent>
 #include <QDoubleSpinBox>
 #include <QWheelEvent>
+#include <QSignalSpy>
 #include <QTest>
 #include <QScrollArea>
 #include <QFileInfo>
@@ -24,6 +25,7 @@
 #include "gui/clipboard.h"
 #include "gui/effectdemo.h"
 #include "gui/fxpage.h"
+#include "gui/fxsettingspage.h"
 #include "gui/graph.h"
 #include "gui/addtransitiondialog.h"
 #include "audioout/audiometer.h"
@@ -859,6 +861,48 @@ void TestInterface::wheelDoesNotChangeTheSettingsOfAnEffect()
 	QApplication::sendEvent( &alone, &wheel2 );
 	QVERIFY( alone.value() > 50 );
 	qApp->removeEventFilter( &guard );
+}
+
+
+
+// the transitions to choose from are on the page of the transitions, not on the one of the effects
+void TestInterface::transitionLibraryIsOnTheTransitionsPage()
+{
+	TopWindow *w = get();
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QTabWidget *effectTabs = w->fxPage->findChild<QTabWidget*>();
+	QVERIFY( effectTabs );
+	for ( int i = 0; i < effectTabs->count(); ++i )
+		QVERIFY( effectTabs->tabText( i ) != w->fxPage->tr( "Transitions" ) );
+	// the lists of the effects, picture and sound, and no more
+	int dragged = 0;
+	foreach ( QListView *v, w->fxPage->findChildren<QListView*>() )
+		dragged += v->dragEnabled();
+	QCOMPARE( dragged, 2 );
+
+	FxSettingsPage *page = w->fxSettingsPage;
+	QTabWidget *tabs = page->findChild<QTabWidget*>();
+	QVERIFY( tabs );
+	QCOMPARE( tabs->count(), 2 );
+	// the library, when no transition is selected
+	page->clipSelected( NULL );
+	QCOMPARE( tabs->currentIndex(), 0 );
+	// (the lists of the combo boxes are not those to drag from)
+	QList<QListView*> lists;
+	foreach ( QListView *v, page->findChildren<QListView*>() ) {
+		if ( v->dragEnabled() )
+			lists << v;
+	}
+	QCOMPARE( lists.count(), 2 );
+	QCOMPARE( lists[0]->model()->rowCount(), fc->videoTransitions.count() );
+	QCOMPARE( lists[1]->model()->rowCount(), fc->audioTransitions.count() );
+
+	// a click shows the transition
+	QSignalSpy spy( page, SIGNAL(transitionDemoRequested(QString,QString,bool)) );
+	emit lists[0]->clicked( lists[0]->model()->index( 1, 0 ) );
+	QCOMPARE( spy.count(), 1 );
+	QCOMPARE( spy.at( 0 ).at( 0 ).toString(), fc->videoTransitions.at( 1 ).identifier );
+	QCOMPARE( spy.at( 0 ).at( 2 ).toBool(), true );
 }
 
 

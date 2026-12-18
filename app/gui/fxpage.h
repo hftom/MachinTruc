@@ -31,8 +31,6 @@ public slots:
 	
 private:
 	int sharedWith( Clip *clip, QSharedPointer<Filter> f );
-	void buildTransitionsTab();
-	QWidget *transitionsTab;
 
 private slots:
 	void tabChanged( int index );
@@ -64,7 +62,6 @@ signals:
 	// an effect of the lists has been clicked
 	void demoRequested( QString identifier, QString name );
 	// a transition of the third tab has been clicked
-	void transitionDemoRequested( QString identifier, QString name, bool video );
 	void compileShaderRequest( ThumbRequest );
 	void paramUndoCommand(QSharedPointer<Filter>, Parameter*, QVariant, QVariant);
 	

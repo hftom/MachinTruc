@@ -55,8 +55,6 @@ FxPage::FxPage()
 		emit demoRequested( fc->audioFilters.at( index.row() ).identifier, fc->audioFilters.at( index.row() ).name );
 	} );
 
-	buildTransitionsTab();
-
 	// a double click adds the effect at the end, as a drop does
 	connect( videoEffectsListView, &QAbstractItemView::doubleClicked, [this, fc]( const QModelIndex &index ) {
 		if ( videoGraph->getClip() )
@@ -66,39 +64,6 @@ FxPage::FxPage()
 		if ( audioGraph->getClip() )
 			emit filterAdded( audioGraph->getClip(), fc->audioFilters.at( index.row() ).identifier, -1 );
 	} );
-}
-
-
-
-void FxPage::buildTransitionsTab()
-{
-	FilterCollection *fc = FilterCollection::getGlobalInstance();
-	QWidget *tab = new QWidget();
-	QVBoxLayout *box = new QVBoxLayout( tab );
-	box->setContentsMargins( 4, 4, 4, 4 );
-	struct Part { const char *title; QList<FilterEntry> *entries; bool video; const char *mime; };
-	Part parts[] = { { QT_TR_NOOP("Picture"), &fc->videoTransitions, true, MIMETYPETRANSITIONVIDEO }, { QT_TR_NOOP("Sound"), &fc->audioTransitions, false, MIMETYPETRANSITIONAUDIO } };
-	for ( const Part &part : parts ) {
-		box->addWidget( new QLabel( "<b>" + tr( part.title ) + "</b>" ) );
-		EffectListView *view = new EffectListView();
-		view->setModel( new EffectListModel( part.entries, part.mime ) );
-		view->setViewMode( QListView::IconMode );
-		view->setResizeMode( QListView::Adjust );
-		view->setWordWrap( true );
-		view->setSpacing( 4 );
-		view->setFocusPolicy( Qt::NoFocus );
-		view->setDragEnabled( true );
-		view->setEditTriggers( QAbstractItemView::NoEditTriggers );
-		view->setToolTip( tr("Click to see it, drag it onto the transition of a cut of the timeline.") );
-		QList<FilterEntry> *entries = part.entries;
-		bool video = part.video;
-		connect( view, &QAbstractItemView::clicked, [this, entries, video]( const QModelIndex &index ) {
-			emit transitionDemoRequested( entries->at( index.row() ).identifier, entries->at( index.row() ).name, video );
-		} );
-		box->addWidget( view, 1 );
-	}
-	transitionsTab = tab;
-	tabWidget->addTab( tab, QIcon( ":/toolbar/icons/video_icon.png" ), tr("Transitions") );
 }
 
 

@@ -218,8 +218,7 @@ TopWindow::TopWindow()
 			 animEditor, SLOT(filtersDeleted(Clip*,QList< QSharedPointer<Filter> >)) );
 	connect( fxPage, &FxPage::filterAdded, this, [this](){ leaveDemo(); } );
 	connect( fxPage, SIGNAL(demoRequested(QString,QString)), this, SLOT(showDemo(QString,QString)) );
-	connect( fxPage, SIGNAL(transitionDemoRequested(QString,QString,bool)), this, SLOT(showTransitionDemo(QString,QString,bool)) );
-	connect( fxPage, SIGNAL(filterAdded(ClipViewItem*,QString,int)), timeline, SLOT(addFilter(ClipViewItem*,QString,int)) );
+		connect( fxPage, SIGNAL(filterAdded(ClipViewItem*,QString,int)), timeline, SLOT(addFilter(ClipViewItem*,QString,int)) );
 	connect( fxPage, SIGNAL(filterReordered(Clip*,bool,int,int)), timeline, SLOT(filterReordered(Clip*,bool,int,int)) );
 	connect( fxPage, SIGNAL(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)),
 		timeline, SLOT(filtersBypassed(Clip*,QList< QSharedPointer<Filter> >,bool)) );
@@ -237,6 +236,7 @@ TopWindow::TopWindow()
 	fxSettingsPage = new FxSettingsPage();
 	connect( timeline, SIGNAL(clipSelected(ClipViewItem*)), fxSettingsPage, SLOT(clipSelected(ClipViewItem*)) );
 	connect( timeline, SIGNAL(showTransition()), fxSettingsToolButton, SLOT(click()) );
+	connect( fxSettingsPage, SIGNAL(transitionDemoRequested(QString,QString,bool)), this, SLOT(showTransitionDemo(QString,QString,bool)) );
 	connect( fxSettingsPage, SIGNAL(updateFrame()), sampler, SLOT(updateFrame()) );
 	connect( fxSettingsPage, SIGNAL(updateFrame()), timeline, SLOT(update()) );
 	connect( fxSettingsPage, SIGNAL(paramUndoCommand(QSharedPointer<Filter>,Parameter*,QVariant,QVariant)),

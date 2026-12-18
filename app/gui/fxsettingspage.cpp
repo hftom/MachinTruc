@@ -1,6 +1,10 @@
+#include <QGridLayout>
+#include <QVBoxLayout>
+
 #include "engine/filtercollection.h"
 
 #include "gui/filter/filterwidget.h"
+#include "gui/effectlistview.h"
 #include "gui/fxsettingspage.h"
 #include "gui/selectionbanner.h"
 #include "timeline/timeline.h"
@@ -13,7 +17,9 @@ FxSettingsPage::FxSettingsPage()
 	currentEffectWidgetAudio( NULL ),
 	effectWidgetLayoutAudio( NULL ),
 	currentClip( NULL ),
-	groupLabel( NULL )
+	groupLabel( NULL ),
+	noTransitionLabel( NULL ),
+	tabs( NULL )
 {
 	setupUi( this );
 	groupLabel = newSelectionBanner();
@@ -31,6 +37,52 @@ FxSettingsPage::FxSettingsPage()
 	
 	connect( videoFiltersCombo, SIGNAL(activated(const QString&)), this, SLOT(videoFilterActivated(const QString&)) );
 	connect( audioFiltersCombo, SIGNAL(activated(const QString&)), this, SLOT(audioFilterActivated(const QString&)) );
+
+	// two tabs: the transitions to choose from, and the settings of the one selected in the timeline
+	noTransitionLabel = new QLabel( tr("Select a transition in the timeline to change its settings.") );
+	noTransitionLabel->setAlignment( Qt::AlignCenter );
+	noTransitionLabel->setWordWrap( true );
+	verticalLayout->insertWidget( 1, noTransitionLabel, 1 );
+	QWidget *settings = new QWidget();
+	gridLayout->removeItem( verticalLayout );
+	settings->setLayout( verticalLayout );
+	tabs = new QTabWidget();
+	tabs->addTab( buildLibraryTab(), tr("Library") );
+	tabs->addTab( settings, tr("Settings") );
+	gridLayout->addWidget( tabs, 0, 0 );
+	clipSelected( NULL );
+}
+
+
+
+QWidget* FxSettingsPage::buildLibraryTab()
+{
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QWidget *tab = new QWidget();
+	QVBoxLayout *box = new QVBoxLayout( tab );
+	box->setContentsMargins( 4, 4, 4, 4 );
+	struct Part { const char *title; QList<FilterEntry> *entries; bool video; const char *mime; };
+	Part parts[] = { { QT_TR_NOOP("Picture"), &fc->videoTransitions, true, MIMETYPETRANSITIONVIDEO }, { QT_TR_NOOP("Sound"), &fc->audioTransitions, false, MIMETYPETRANSITIONAUDIO } };
+	for ( const Part &part : parts ) {
+		box->addWidget( new QLabel( "<b>" + tr( part.title ) + "</b>" ) );
+		EffectListView *view = new EffectListView();
+		view->setModel( new EffectListModel( part.entries, part.mime ) );
+		view->setViewMode( QListView::IconMode );
+		view->setResizeMode( QListView::Adjust );
+		view->setWordWrap( true );
+		view->setSpacing( 4 );
+		view->setFocusPolicy( Qt::NoFocus );
+		view->setDragEnabled( true );
+		view->setEditTriggers( QAbstractItemView::NoEditTriggers );
+		view->setToolTip( tr("Click to see it, drag it onto the transition of a cut of the timeline.") );
+		QList<FilterEntry> *entries = part.entries;
+		bool video = part.video;
+		connect( view, &QAbstractItemView::clicked, [this, entries, video]( const QModelIndex &index ) {
+			emit transitionDemoRequested( entries->at( index.row() ).identifier, entries->at( index.row() ).name, video );
+		} );
+		box->addWidget( view, 1 );
+	}
+	return tab;
 }
 
 
@@ -58,7 +110,16 @@ void FxSettingsPage::clipSelected( ClipViewItem *clip )
 		effectWidgetLayoutAudio = NULL;
 	}
 	
-	if ( clip && clip->getClip()->getTransition() ) {
+	// the settings of a transition which is selected, the library otherwise
+	bool hasTransition = clip && clip->getClip()->getTransition();
+	noTransitionLabel->setHidden( hasTransition );
+	label->setHidden( !hasTransition );
+	label_2->setHidden( !hasTransition );
+	videoWidget->setHidden( !hasTransition );
+	audioWidget->setHidden( !hasTransition );
+	tabs->setCurrentIndex( hasTransition ? 1 : 0 );
+
+	if ( hasTransition ) {
 		videoFiltersCombo->setHidden( false );
 		audioFiltersCombo->setHidden( false );
 		setComboItems( clip->getClip()->getTransition() );

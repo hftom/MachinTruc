@@ -2,6 +2,7 @@
 #define FXSETTINGSPAGE_H
 
 #include <QLabel>
+#include <QTabWidget>
 #include <QWidget>
 
 #include "timeline/clipviewitem.h"
@@ -24,6 +25,8 @@ private slots:
 
 private:
 	void setComboItems( Transition *t );
+	// the transitions to see and to drag onto the cuts of the timeline
+	QWidget* buildLibraryTab();
 	
 	QWidget *currentEffectWidget;
 	QGridLayout *effectWidgetLayout;
@@ -32,10 +35,12 @@ private:
 	QGridLayout *effectWidgetLayoutAudio;
 	
 	ClipViewItem *currentClip;
-	QLabel *groupLabel;
+	QLabel *groupLabel, *noTransitionLabel;
+	QTabWidget *tabs;
 	
 signals:
 	void updateFrame();
+	void transitionDemoRequested( QString identifier, QString name, bool video );
 	void paramUndoCommand(QSharedPointer<Filter>, Parameter*, QVariant, QVariant);
 	void transitionChanged(Clip *clip, QString newFilter, bool isVideo);
 };
