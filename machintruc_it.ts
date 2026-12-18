@@ -5113,7 +5113,7 @@ Il tuo titolo</translation>
         <translation>Ripristino immagine della traccia</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3544"/>
+        <location filename="app/timeline/timeline.cpp" line="3662"/>
         <source>%1: change on the picture</source>
         <translation>%1: modifica sull&apos;immagine</translation>
     </message>
@@ -5702,190 +5702,202 @@ Vuoi sovrascriverlo?</translation>
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="558"/>
+        <location filename="app/timeline/timeline.cpp" line="568"/>
         <source>Add track above</source>
         <translation>Aggiungi traccia sopra</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="560"/>
+        <location filename="app/timeline/timeline.cpp" line="570"/>
         <source>Add track below</source>
         <translation>Aggiungi traccia sotto</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="562"/>
+        <location filename="app/timeline/timeline.cpp" line="572"/>
         <source>Delete track</source>
         <translation>Elimina traccia</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="712"/>
-        <location filename="app/timeline/timeline.cpp" line="784"/>
+        <location filename="app/timeline/timeline.cpp" line="722"/>
+        <location filename="app/timeline/timeline.cpp" line="794"/>
         <source>Clip speed</source>
         <translation>Velocità della clip</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="743"/>
+        <location filename="app/timeline/timeline.cpp" line="753"/>
         <source>Delete</source>
         <translation>Elimina</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="743"/>
+        <location filename="app/timeline/timeline.cpp" line="753"/>
         <source>Del</source>
         <translation>Canc</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="744"/>
-        <location filename="app/timeline/timeline.cpp" line="1856"/>
+        <location filename="app/timeline/timeline.cpp" line="754"/>
+        <location filename="app/timeline/timeline.cpp" line="1974"/>
         <source>Delete and close the gap</source>
         <translation>Elimina e chiudi il vuoto</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="744"/>
+        <location filename="app/timeline/timeline.cpp" line="754"/>
         <source>Shift+Del</source>
         <translation>Maiusc+Canc</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="745"/>
+        <location filename="app/timeline/timeline.cpp" line="755"/>
         <source>Delete and close the gap on all tracks</source>
         <translation>Elimina e chiudi il vuoto su tutte le tracce</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="745"/>
+        <location filename="app/timeline/timeline.cpp" line="755"/>
         <source>Ctrl+Shift+Del</source>
         <translation>Ctrl+Maiusc+Canc</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="784"/>
+        <location filename="app/timeline/timeline.cpp" line="794"/>
         <source>Set a negative value to reverse.</source>
         <translation>Imposta un valore negativo per invertire.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="817"/>
+        <location filename="app/timeline/timeline.cpp" line="827"/>
         <source>Warning</source>
         <translation>Attenzione</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="817"/>
+        <location filename="app/timeline/timeline.cpp" line="827"/>
         <source>There is not enougth room to resize this clip. Move next clips and try again.</source>
         <translation>Non c&apos;è spazio sufficiente per ridimensionare questa clip. Sposta le clip successive e riprova.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="1074"/>
+        <location filename="app/timeline/timeline.cpp" line="1085"/>
         <source>Move all tracks</source>
         <translation>Spostamento di tutte le tracce</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="1592"/>
+        <location filename="app/timeline/timeline.cpp" line="1465"/>
+        <source>Timeline</source>
+        <translation>Timeline</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1466"/>
+        <source>The clips shown in the timeline are not where the clips really are: the playback follows the second. The details were written to this file, please send it:
+%1</source>
+        <translation>Le clip mostrate nella timeline non sono dove si trovano realmente le clip: la riproduzione segue queste ultime. I dettagli sono stati scritti in questo file, per favore inviarlo:
+%1</translation>
+    </message>
+    <message>
+        <location filename="app/timeline/timeline.cpp" line="1710"/>
         <source>Paste effects</source>
         <translation>Incolla effetti</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="1760"/>
+        <location filename="app/timeline/timeline.cpp" line="1878"/>
         <source>No room to add the clips here.</source>
         <translation>Qui non c&apos;è spazio per aggiungere le clip.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="2008"/>
+        <location filename="app/timeline/timeline.cpp" line="2126"/>
         <source>Not possible inside a transition. Move the playhead.</source>
         <translation>Non è possibile dentro una transizione. Sposta la testina.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="2011"/>
+        <location filename="app/timeline/timeline.cpp" line="2129"/>
         <source>Overwrite</source>
         <translation>Sovrascrittura</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="2011"/>
+        <location filename="app/timeline/timeline.cpp" line="2129"/>
         <source>Insert</source>
         <translation>Inserimento</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="2154"/>
+        <location filename="app/timeline/timeline.cpp" line="2272"/>
         <source>Slip: %1 s</source>
         <translation>Slip: %1 s</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="2341"/>
+        <location filename="app/timeline/timeline.cpp" line="2459"/>
         <source>Remove effects</source>
         <translation>Rimuovi effetti</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="2358"/>
+        <location filename="app/timeline/timeline.cpp" line="2476"/>
         <source>Disable effects</source>
         <translation>Disattiva effetti</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="2358"/>
+        <location filename="app/timeline/timeline.cpp" line="2476"/>
         <source>Enable effects</source>
         <translation>Attiva effetti</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="1611"/>
+        <location filename="app/timeline/timeline.cpp" line="1729"/>
         <source>Not enough tracks to paste these clips.</source>
         <translation>Non ci sono abbastanza tracce per incollare queste clip.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="1662"/>
+        <location filename="app/timeline/timeline.cpp" line="1780"/>
         <source>No room to paste the clips here.</source>
         <translation>Qui non c&apos;è spazio per incollare le clip.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="1621"/>
-        <location filename="app/timeline/timeline.cpp" line="1808"/>
+        <location filename="app/timeline/timeline.cpp" line="1739"/>
+        <location filename="app/timeline/timeline.cpp" line="1926"/>
         <source>A timeline can not be used inside itself.</source>
         <translation>Una timeline non può essere usata dentro se stessa.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="1819"/>
+        <location filename="app/timeline/timeline.cpp" line="1937"/>
         <source>No room to put the timeline here.</source>
         <translation>Qui non c&apos;è spazio per la timeline.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3868"/>
+        <location filename="app/timeline/timeline.cpp" line="3986"/>
         <source>Add transitions</source>
         <translation>Aggiungi transizioni</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3868"/>
+        <location filename="app/timeline/timeline.cpp" line="3986"/>
         <source>Add a transition</source>
         <translation>Aggiungi una transizione</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3841"/>
+        <location filename="app/timeline/timeline.cpp" line="3959"/>
         <source>The clips have no more media than what they show: there is nothing to make a transition with.</source>
         <translation>Le clip non hanno altro materiale oltre a quello mostrato: non si può creare una transizione.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3842"/>
+        <location filename="app/timeline/timeline.cpp" line="3960"/>
         <source>Not enough media beyond the cut for a transition.</source>
         <translation>Non c&apos;è abbastanza materiale oltre il taglio per una transizione.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3933"/>
+        <location filename="app/timeline/timeline.cpp" line="4051"/>
         <source>The transition could not be made here.</source>
         <translation>Impossibile creare la transizione qui.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3956"/>
+        <location filename="app/timeline/timeline.cpp" line="4074"/>
         <source>Shortened to what the media beyond the cuts allows.</source>
         <translation>Accorciata a quanto consente il materiale oltre i tagli.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3972"/>
+        <location filename="app/timeline/timeline.cpp" line="4090"/>
         <source>No cut to join: put the playhead on a cut between two clips, or select clips which follow each other.</source>
         <translation>Nessun taglio da unire: metti la testina su un taglio tra due clip, oppure seleziona clip consecutive.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="722"/>
+        <location filename="app/timeline/timeline.cpp" line="732"/>
         <source>Transition with the previous clip...</source>
         <translation>Transizione con la clip precedente...</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="724"/>
+        <location filename="app/timeline/timeline.cpp" line="734"/>
         <source>Transition with the next clip...</source>
         <translation>Transizione con la clip successiva...</translation>
     </message>
     <message numerus="yes">
-        <location filename="app/timeline/timeline.cpp" line="3989"/>
+        <location filename="app/timeline/timeline.cpp" line="4107"/>
         <source>%n transition(s) set</source>
         <translation>
             <numerusform>%n transizione impostata</numerusform>
@@ -5893,83 +5905,83 @@ Vuoi sovrascriverlo?</translation>
         </translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="696"/>
-        <location filename="app/timeline/timeline.cpp" line="3993"/>
+        <location filename="app/timeline/timeline.cpp" line="706"/>
+        <location filename="app/timeline/timeline.cpp" line="4111"/>
         <source>The transition is already as asked.</source>
         <translation>La transizione è già come richiesta.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="736"/>
+        <location filename="app/timeline/timeline.cpp" line="746"/>
         <source>Mute sound</source>
         <translation>Disattivazione audio</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="736"/>
+        <location filename="app/timeline/timeline.cpp" line="746"/>
         <source>Unmute sound</source>
         <translation>Riattivazione audio</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="737"/>
+        <location filename="app/timeline/timeline.cpp" line="747"/>
         <source>Mute picture</source>
         <translation>Occultamento immagine</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="737"/>
+        <location filename="app/timeline/timeline.cpp" line="747"/>
         <source>Unmute picture</source>
         <translation>Ripristino immagine</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="567"/>
+        <location filename="app/timeline/timeline.cpp" line="577"/>
         <source>Mute sound of the track</source>
         <translation>Disattiva l&apos;audio della traccia</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="567"/>
+        <location filename="app/timeline/timeline.cpp" line="577"/>
         <source>Unmute sound of the track</source>
         <translation>Riattiva l&apos;audio della traccia</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="569"/>
+        <location filename="app/timeline/timeline.cpp" line="579"/>
         <source>Mute picture of the track</source>
         <translation>Nascondi l&apos;immagine della traccia</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="569"/>
+        <location filename="app/timeline/timeline.cpp" line="579"/>
         <source>Unmute picture of the track</source>
         <translation>Mostra l&apos;immagine della traccia</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3812"/>
+        <location filename="app/timeline/timeline.cpp" line="3930"/>
         <source>The clips are too short for a transition of that length.</source>
         <translation>Le clip sono troppo corte per una transizione di quella durata.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3824"/>
+        <location filename="app/timeline/timeline.cpp" line="3942"/>
         <source>The clips which follow cannot be moved earlier here.</source>
         <translation>Qui le clip successive non possono essere anticipate.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3824"/>
+        <location filename="app/timeline/timeline.cpp" line="3942"/>
         <source>The clips of the other tracks cannot be moved earlier by as much.</source>
         <translation>Le clip delle altre tracce non possono essere anticipate di altrettanto.</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="721"/>
+        <location filename="app/timeline/timeline.cpp" line="731"/>
         <source>Transitions between the selected clips...</source>
         <translation>Transizioni tra le clip selezionate...</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="3618"/>
+        <location filename="app/timeline/timeline.cpp" line="3736"/>
         <source>Change the transitions</source>
         <translation>Modifica le transizioni</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="740"/>
+        <location filename="app/timeline/timeline.cpp" line="750"/>
         <source>Save as a compound effect...</source>
         <translation>Salva come effetto composto...</translation>
     </message>
     <message>
-        <location filename="app/timeline/timeline.cpp" line="2463"/>
+        <location filename="app/timeline/timeline.cpp" line="2581"/>
         <source>Add %1</source>
         <translation>Aggiungi %1</translation>
     </message>

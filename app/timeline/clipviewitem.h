@@ -58,6 +58,8 @@ private:
 	QPointF moveStartMouse;
 	int moveResize;
 	bool firstMove;
+	// between the press of the left button and its release: a move which comes after is none of the drag
+	bool dragging;
 	bool multiMove;
 	bool allTracks;
 	// Alt: roll or slip

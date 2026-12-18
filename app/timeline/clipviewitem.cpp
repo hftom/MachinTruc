@@ -43,6 +43,7 @@ ClipViewItem::ClipViewItem( Clip *c, double scale ) : AbstractViewItem(),
 	moveStartLength( 0 ),
 	moveResize( 0 ),
 	firstMove( true ),
+	dragging( false ),
 	multiMove( false ),
 	allTracks( false ),
 	altDrag( false ),
@@ -521,6 +522,7 @@ void ClipViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 	}
 	
 	firstMove = true;
+	dragging = true;
 	altDrag = event->modifiers() & Qt::AltModifier;
 	multiMove = event->modifiers() & Qt::ShiftModifier;
 	// Ctrl+Shift: all tracks
@@ -548,6 +550,10 @@ void ClipViewItem::mousePressEvent( QGraphicsSceneMouseEvent *event )
 
 void ClipViewItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 {
+	// The scene may still send moves to the item when the drag is over (the event loop turns while the release is handled):
+	// they would move the pictures of the clips with the press of the drag, when the clips have been moved already.
+	if ( !dragging )
+		return;
 	// Ctrl is part of the move of all tracks
 	bool unsnap = (event->modifiers() & Qt::ControlModifier) && !allTracks;
 	if ( firstMove && !unsnap && fabs( event->scenePos().x() - moveStartMouse.x() ) < SNAPWIDTH )
@@ -572,9 +578,14 @@ void ClipViewItem::mouseMoveEvent( QGraphicsSceneMouseEvent *event )
 
 void ClipViewItem::mouseReleaseEvent( QGraphicsSceneMouseEvent *event )
 {
-	Q_UNUSED( event );
+	// the other buttons do not end the drag
+	if ( event->button() != Qt::LeftButton )
+		return;
 	
-	if ( firstMove )
+	// before anything which lets the events through
+	bool wasDragging = dragging;
+	dragging = false;
+	if ( !wasDragging || firstMove )
 		return;
 	Timeline* t = (Timeline*)scene();
 	if ( altDrag && moveResize )

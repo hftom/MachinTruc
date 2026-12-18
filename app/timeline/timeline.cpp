@@ -1,4 +1,10 @@
+#include <QDateTime>
 #include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QGuiApplication>
+#include <QStandardPaths>
+#include <QTextStream>
 #include <QMimeData>
 #include <QInputDialog>
 #include <QMessageBox>
@@ -56,8 +62,12 @@ Timeline::Timeline( TopWindow *parent, QUndoStack *stack ) : QGraphicsScene(),
 	anchorX( 0 ),
 	slipping( NULL ),
 	slipOrigin( 0 ),
-	undoStack(stack)
+	undoStack(stack),
+	inconsistencyReported( false )
 {
+	checkTimer.setSingleShot( true );
+	checkTimer.setInterval( 500 );
+	connect( &checkTimer, &QTimer::timeout, this, &Timeline::checkViews );
 	ovdTimer.setSingleShot( true );
 	ovdTimer.setInterval( 200 );
 	connect( &ovdTimer, &QTimer::timeout, this, &Timeline::commitOvdDrag );
@@ -1008,8 +1018,11 @@ void Timeline::updateMovingTransitions( bool remove )
 void Timeline::clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipStartPos, QPointF clipStartMouse, bool unsnap, bool multiMove, bool allTracks )
 {
 	// chosen once, as the items already moved may pass others which stay
-	if ( allTracks && movingItems.isEmpty() )
+	if ( allTracks && movingItems.isEmpty() ) {
 		collectMovingItems( clip->getPosition() );
+		noteEdit( QString( "move of all tracks starts: %1 clips from %2, track %3" ).arg( movingItems.count() ).arg( clip->getPosition() )
+			.arg( getTrack( clip->sceneBoundingRect().topLeft() ) ) );
+	}
 
 	double newPos = ( mouse.x() * currentZoom ) - ( (clipStartMouse.x() * currentZoom) - clipStartPos );
 		
@@ -1032,7 +1045,13 @@ void Timeline::clipItemCanMove( ClipViewItem *clip, QPointF mouse, double clipSt
 		}
 	}
 	else if ( multiMove ) {
-		if ( scene->canMoveMulti( clip->getClip(), clip->getClip()->length(), newPos, itemTrack ) ) {
+		bool allowed = scene->canMoveMulti( clip->getClip(), clip->getClip()->length(), newPos, itemTrack );
+		// the last event of the drag, for the report of a check which fails
+		lastMoveEvent = QString( "%1 buttons %2 newPos %3 shown %4 allowed %5" ).arg( QTime::currentTime().toString( "hh:mm:ss.zzz" ) )
+			.arg( (int)QGuiApplication::mouseButtons() ).arg( newPos ).arg( clip->getPosition() ).arg( allowed );
+		if ( QGuiApplication::mouseButtons() == Qt::NoButton )
+			noteEdit( "move event without a mouse button: " + lastMoveEvent );
+		if ( allowed ) {
 			double start = clip->getPosition();
 			double delta = newPos - start;
 			updateTransitions( clip, true );
@@ -1067,6 +1086,7 @@ void Timeline::clipItemMoved( ClipViewItem *clip, QPointF clipStartMouse, bool m
 		movingItems.clear();
 		Clip *dragged = clip->getClip();
 		double delta = clip->getPosition() - dragged->position();
+		noteEdit( QString( "move of all tracks released: from %1 to %2" ).arg( dragged->position() ).arg( clip->getPosition() ) );
 		if ( qAbs( delta ) < scene->getProfile().getVideoFrameDuration() / 4.0 )
 			return;
 		// the same move as the one of a track, on each of them, undone at once
@@ -1091,6 +1111,8 @@ void Timeline::clipItemMoved( ClipViewItem *clip, QPointF clipStartMouse, bool m
 	int oldTrack = multiMove ? newTrack : getTrack( clipStartMouse );
 	Clip *c = clip->getClip();
 	double oldPos = c->position();
+	noteEdit( QString( "move released: multi %1, track %2 to %3, from %4 to %5" ).arg( multiMove ).arg( oldTrack ).arg( newTrack )
+		.arg( oldPos ).arg( clip->getPosition() ) );
 	Transition *oldTrans = c->getTransition() ? new Transition(c->getTransition()) : NULL;
 	Transition *tail = multiMove ? NULL : scene->getTailTransition(c, oldTrack);
 	Transition *oldTail = tail ? new Transition(tail) : NULL;
@@ -1345,12 +1367,140 @@ ClipViewItem* Timeline::getClipViewItem(Clip *clip, int track)
 
 void Timeline::updateAfterEdit(bool doFrame, bool doLength)
 {
+	noteEdit( undoStack && undoStack->index() > 0 ? undoStack->text( undoStack->index() - 1 ) : QString( "-" ) );
+	checkTimer.start();
 	if (doLength) {
 		updateLength();
 	}
 	if (doFrame) {
 		emit updateFrame();
 	}
+}
+
+
+
+// the clips in tenths of seconds as shown and, after a slash when it is not the same, as they are
+QString Timeline::snapshot()
+{
+	QString text;
+	if ( !scene )
+		return text;
+	for ( int t = 0; t < scene->tracks.count() && t < tracks.count(); ++t ) {
+		text += QString( " %1:" ).arg( t );
+		for ( int i = 0; i < scene->tracks.at( t )->clipCount(); ++i ) {
+			Clip *c = scene->tracks.at( t )->clipAt( i );
+			ClipViewItem *item = getClipViewItem( c, t );
+			QString shown = item ? QString::number( qRound( item->getPosition() / 100000 ) ) : QString( "?" );
+			QString real = QString::number( qRound( c->position() / 100000 ) );
+			text += shown == real ? shown : shown + "/" + real;
+			text += ",";
+		}
+	}
+	return text;
+}
+
+
+
+void Timeline::noteEdit( const QString &what )
+{
+	recentEdits.append( QString( "%1 zoom %2/%3 %4 |%5" ).arg( QTime::currentTime().toString( "hh:mm:ss.zzz" ) )
+		.arg( zoom ).arg( currentZoom ).arg( what ).arg( snapshot() ) );
+	while ( recentEdits.count() > 40 )
+		recentEdits.removeFirst();
+}
+
+
+
+QStringList Timeline::viewMismatches()
+{
+	QStringList list;
+	if ( !scene || scene->tracks.count() != tracks.count() ) {
+		list << "tracks of the scene and of the timeline differ";
+		return list;
+	}
+	const double tolerance = 1000;
+	for ( int t = 0; t < tracks.count(); ++t ) {
+		int views = 0;
+		foreach ( QGraphicsItem *item, tracks.at( t )->childItems() )
+			views += item->data( DATAITEMTYPE ).toInt() == TYPECLIP;
+		if ( views != scene->tracks.at( t )->clipCount() )
+			list << QString( "track %1: %2 clips shown for %3 clips" ).arg( t ).arg( views ).arg( scene->tracks.at( t )->clipCount() );
+		for ( int i = 0; i < scene->tracks.at( t )->clipCount(); ++i ) {
+			Clip *c = scene->tracks.at( t )->clipAt( i );
+			ClipViewItem *item = getClipViewItem( c, t );
+			if ( !item ) {
+				list << QString( "track %1 clip %2: nothing shown" ).arg( t ).arg( i );
+				continue;
+			}
+			if ( qAbs( item->getPosition() - c->position() ) > tolerance || qAbs( item->getLength() - c->length() ) > tolerance )
+				list << QString( "track %1 clip %2: shown %3+%4, is %5+%6" ).arg( t ).arg( i )
+					.arg( item->getPosition() ).arg( item->getLength() ).arg( c->position() ).arg( c->length() );
+			else if ( qAbs( item->x() * currentZoom - c->position() ) > tolerance )
+				list << QString( "track %1 clip %2: drawn at %3 for %4, as the scale of the timeline is %5" ).arg( t ).arg( i )
+					.arg( item->x() * currentZoom ).arg( c->position() ).arg( currentZoom );
+		}
+	}
+	return list;
+}
+
+
+
+QString Timeline::viewsReport( const QStringList &mismatches )
+{
+	QString text;
+	QTextStream out( &text );
+	out << "==== " << QDateTime::currentDateTime().toString( Qt::ISODate ) << " the clips shown are not where the clips are\n";
+	foreach ( const QString &m, mismatches )
+		out << "  " << m << "\n";
+	out << "zoom " << zoom << ", shown " << currentZoom << ", frame " << scene->getProfile().getVideoFrameDuration() << "\n";
+	out << "last event of a move: " << lastMoveEvent << "\n";
+	out << "last edits:\n";
+	foreach ( const QString &e, recentEdits )
+		out << "  " << e << "\n";
+	out << "tracks (clip: scene position+length, shown position+length):\n";
+	for ( int t = 0; t < scene->tracks.count() && t < tracks.count(); ++t ) {
+		for ( int i = 0; i < scene->tracks.at( t )->clipCount(); ++i ) {
+			Clip *c = scene->tracks.at( t )->clipAt( i );
+			ClipViewItem *item = getClipViewItem( c, t );
+			out << "  " << t << "/" << i << " " << c->position() << "+" << c->length();
+			if ( item )
+				out << "  " << item->getPosition() << "+" << item->getLength();
+			out << "\n";
+		}
+	}
+	return text;
+}
+
+
+
+// mouse buttons down, or a zoom going on: the pictures are not meant to be in step then
+void Timeline::checkViews()
+{
+	if ( !scene || ( QGuiApplication::mouseButtons() & Qt::LeftButton ) || !movingItems.isEmpty() || zoomAnim->state() == QAbstractAnimation::Running ) {
+		checkTimer.start();
+		return;
+	}
+	QStringList mismatches = viewMismatches();
+	if ( mismatches.isEmpty() )
+		return;
+	QString dir = QStandardPaths::writableLocation( QStandardPaths::AppLocalDataLocation );
+	QDir().mkpath( dir );
+	QString path = dir + "/timeline-diagnostic.log";
+	QFile file( path );
+	if ( file.open( QIODevice::Append | QIODevice::Text ) ) {
+		file.write( viewsReport( mismatches ).toUtf8() );
+		file.close();
+	}
+	if ( inconsistencyReported )
+		return;
+	inconsistencyReported = true;
+	QMessageBox *box = new QMessageBox( QMessageBox::Warning, tr("Timeline"),
+		tr("The clips shown in the timeline are not where the clips really are: the playback follows the second. "
+			"The details were written to this file, please send it:\n%1").arg( QDir::toNativeSeparators( path ) ),
+		QMessageBox::Ok, (QWidget*)topParent );
+	box->setAttribute( Qt::WA_DeleteOnClose );
+	box->setWindowModality( Qt::NonModal );
+	box->show();
 }
 
 
@@ -2954,6 +3104,8 @@ void Timeline::commandRemoveClip(QList<Clip*> clips, QList<int> ltracks)
 
 void Timeline::commandMoveClip(Clip *clip, bool multi, int oldTrack, int newTrack, double pos, Transition *trans, Transition *tail)
 {
+	noteEdit( QString( "command of a move (undo, redo): multi %1, track %2 to %3, from %4 to %5" ).arg( multi ).arg( oldTrack ).arg( newTrack )
+		.arg( clip->position() ).arg( pos ) );
 	ClipViewItem *cv = getClipViewItem(clip, oldTrack);
 	if ( cv ) {
 		updateTransitions( cv, true );

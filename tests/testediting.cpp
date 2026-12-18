@@ -5,6 +5,8 @@
 #include <QGraphicsView>
 #include <QGraphicsSceneMouseEvent>
 #include <QGraphicsSceneWheelEvent>
+#include <QMessageBox>
+#include <QStandardPaths>
 
 #include "gui/focusguard.h"
 #include "gui/projectclipspage.h"
@@ -187,6 +189,109 @@ void TestEditing::rippleTrim()
 	CHECK_LAYOUT( "0+15(100) 15+20(100) 45+20(100)", "10+15(100) 55+20(100)" );
 	undo();
 	CHECK_LAYOUT( START0, START1 );
+}
+
+
+
+// a move of a clip and of what follows it: the pictures of the clips stay where the clips are
+void TestEditing::shiftDragKeepsTheViewsWhereTheClipsAre()
+{
+	const double moves[] = { 3, 7.3, -3, -5.37, 0.2, 12.77, -9.99 };
+	for ( int variant = 0; variant < 3; ++variant ) {
+		for ( double seconds : moves ) {
+			reset();
+			Clips t;
+			if ( variant == 1 ) {
+				overlap( t.b, 0, 18 );
+				overlap( t.c, 0, 36 );
+			}
+			if ( variant == 2 )
+				overlap( t.c, 0, 46 );
+			Clip *dragged = variant == 0 ? t.b : t.c;
+			drag( dragged, 0, seconds, Qt::ShiftModifier );
+			QVERIFY2( viewsAgree(), qPrintable( QString( "variant %1, %2 s" ).arg( variant ).arg( seconds ) ) );
+			reset();
+			Clips u;
+			if ( variant == 1 ) {
+				overlap( u.b, 0, 18 );
+				overlap( u.c, 0, 36 );
+			}
+			if ( variant == 2 )
+				overlap( u.c, 0, 46 );
+			drag( variant == 0 ? u.b : u.c, 0, seconds, Qt::ShiftModifier | Qt::ControlModifier );
+			QVERIFY2( viewsAgree(), qPrintable( QString( "all tracks, variant %1, %2 s" ).arg( variant ).arg( seconds ) ) );
+		}
+	}
+}
+
+
+
+// when the clips shown are not where the clips are, the details are kept in a file and the user is told
+void TestEditing::viewsOutOfStepAreReported()
+{
+	QStandardPaths::setTestModeEnabled( true );
+	QString path = QStandardPaths::writableLocation( QStandardPaths::AppLocalDataLocation ) + "/timeline-diagnostic.log";
+	QFile::remove( path );
+	Timeline *timeline = get()->timeline;
+	Clips t;
+	// everything in step: nothing written, nothing shown
+	QMetaObject::invokeMethod( timeline, "checkViews", Qt::DirectConnection );
+	QVERIFY( !QFile::exists( path ) );
+	QVERIFY( QApplication::activeModalWidget() == NULL );
+
+	// a picture which is not where its clip is
+	view( t.b )->moveDelta( 3 * SECONDS );
+	QVERIFY( !viewsAgree() );
+	QMetaObject::invokeMethod( timeline, "checkViews", Qt::DirectConnection );
+	QFile file( path );
+	QVERIFY( file.open( QIODevice::ReadOnly ) );
+	QString report = QString::fromUtf8( file.readAll() );
+	QVERIFY2( report.contains( "track 0 clip 1: shown" ), qPrintable( report ) );
+	QVERIFY( report.contains( "last edits:" ) );
+	// the user is told, once
+	QList<QMessageBox*> boxes;
+	foreach ( QWidget *w, QApplication::topLevelWidgets() ) {
+		if ( QMessageBox *box = qobject_cast<QMessageBox*>( w ) )
+			boxes << box;
+	}
+	QCOMPARE( boxes.count(), 1 );
+	QMetaObject::invokeMethod( timeline, "checkViews", Qt::DirectConnection );
+	boxes.clear();
+	foreach ( QWidget *w, QApplication::topLevelWidgets() ) {
+		if ( QMessageBox *box = qobject_cast<QMessageBox*>( w ) )
+			boxes << box;
+	}
+	QCOMPARE( boxes.count(), 1 );
+	boxes.first()->close();
+	QTest::qWait( 50 );
+	view( t.b )->moveDelta( -3 * SECONDS );
+	QFile::remove( path );
+	QStandardPaths::setTestModeEnabled( false );
+}
+
+
+
+// the scene can send a move to the clip when the drag is over, with the press of the drag: it moves nothing
+void TestEditing::moveAfterTheReleaseMovesNothing()
+{
+	for ( int variant = 0; variant < 3; ++variant ) {
+		reset();
+		Clips t;
+		Qt::KeyboardModifiers modifiers = variant == 0 ? Qt::NoModifier : variant == 1 ? Qt::ShiftModifier : Qt::ShiftModifier | Qt::ControlModifier;
+		ClipViewItem *item = view( t.b );
+		QPointF from = item->mapToScene( item->rect().center() );
+		drag( t.b, 0, 7, modifiers );
+		QVERIFY( viewsAgree() );
+		QString layout0 = layout( 0 );
+		// as if the mouse went on
+		QGraphicsSceneMouseEvent late( QEvent::GraphicsSceneMouseMove );
+		late.setButtons( Qt::LeftButton );
+		late.setModifiers( modifiers );
+		late.setScenePos( from + QPointF( 3 * SECONDS / get()->timeline->zoom, 0 ) );
+		item->mouseMoveEvent( &late );
+		QCOMPARE( layout( 0 ), layout0 );
+		QVERIFY2( viewsAgree(), qPrintable( QString( "variant %1" ).arg( variant ) ) );
+	}
 }
 
 
