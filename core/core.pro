@@ -29,6 +29,7 @@ SOURCES = \
 	engine/composer.cpp \
 	engine/track.cpp \
 	engine/glworkcontext.cpp \
+	engine/textureblit.cpp \
 	engine/metronom.cpp \
 	engine/glresource.cpp \
 	engine/movitchain.cpp \
@@ -137,6 +138,7 @@ HEADERS = \
 	engine/composer.h \
 	engine/track.h \
 	engine/glworkcontext.h \
+	engine/textureblit.h \
 	engine/metronom.h \
 	engine/glresource.h \
 	engine/movitchain.h \

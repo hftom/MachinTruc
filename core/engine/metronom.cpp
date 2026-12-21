@@ -7,6 +7,7 @@
 #include "engine/metronom.h"
 
 #include <QOpenGLFramebufferObject>
+#include "engine/textureblit.h"
 
 // 1 frame in composer
 // 1 in opengl
@@ -372,6 +373,8 @@ void Metronom::runRender()
 {
 	Frame *f;
 	QOpenGLFramebufferObject *fb = NULL;
+	// what it makes belongs to the context, which is current here
+	TextureBlit *blit = new TextureBlit;
 	// Double PBO : pbo[pboIndex] reçoit le DMA courant,
 	// pbo[1-pboIndex] contient le DMA de la frame précédente (déjà terminé).
 	GLuint pbo[2] = { 0, 0 };
@@ -395,13 +398,6 @@ void Metronom::runRender()
 			int h = f->profile.getVideoHeight();
 			if ( !pbo[0] ) {
 				fb = new QOpenGLFramebufferObject( w, h );
-				glViewport( 0, 0, w, h );
-				glMatrixMode( GL_PROJECTION );
-				glLoadIdentity();
-				glOrtho( 0.0, w, 0.0, h, -1.0, 1.0 );
-				glMatrixMode( GL_MODELVIEW );
-				glEnable( GL_TEXTURE_2D );
-				glActiveTexture( GL_TEXTURE0 );
 
 				glGenBuffers(2, pbo);
 				for ( int i = 0; i < 2; ++i ) {
@@ -416,13 +412,9 @@ void Metronom::runRender()
 
 			// 1. Blit la texture de la frame courante dans le FBO
 			fb->bind();
-			glBindTexture( GL_TEXTURE_2D, f->fbo()->texture() );
-			glBegin( GL_QUADS );
-				glTexCoord2f( 0, 1 ); glVertex3f( 0, 0, 0.);
-				glTexCoord2f( 0, 0 ); glVertex3f( 0, h, 0.);
-				glTexCoord2f( 1, 0 ); glVertex3f( w, h, 0.);
-				glTexCoord2f( 1, 1 ); glVertex3f( w, 0, 0.);
-			glEnd();
+			glViewport( 0, 0, w, h );
+			// upside down: the rows of the texture go upward, the ones which are read go downward
+			blit->draw( f->fbo()->texture(), -1.0, 1.0, 1.0, -1.0 );
 			glPixelStorei( GL_PACK_ALIGNMENT, 1 );
 
 			// 2. Lance le DMA GPU→RAM de la frame courante (asynchrone)
@@ -509,6 +501,7 @@ void Metronom::runRender()
 		glDeleteBuffers( 2, pbo );
 	if ( fb )
 		delete fb;
+	delete blit;
 }
 
 

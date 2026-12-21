@@ -20,6 +20,16 @@ GLWorkContext::GLWorkContext( QOpenGLContext *shared, const QSurfaceFormat &form
 
 
 
+void GLWorkContext::setDefaultFormat()
+{
+	QSurfaceFormat format;
+	format.setVersion( 3, 3 );
+	format.setProfile( QSurfaceFormat::CoreProfile );
+	QSurfaceFormat::setDefaultFormat( format );
+}
+
+
+
 GLWorkContext::~GLWorkContext()
 {
 	delete glContext;

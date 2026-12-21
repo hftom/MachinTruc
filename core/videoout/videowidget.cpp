@@ -17,6 +17,7 @@
 #include "videoout/videowidget.h"
 
 #include <QOpenGLContext>
+#include "engine/textureblit.h"
 
 namespace {
 class SimpleFileIconProvider : public QFileIconProvider {
@@ -72,7 +73,8 @@ VideoWidget::VideoWidget( QWidget *parent ) : QOpenGLWidget( parent ),
 	scopePbo( 0 ),
 	zoom( 1.0 ),
 	panning( false ),
-	panned( false )
+	panned( false ),
+	blit( NULL )
 {
 	mainInstance = this;
 	QSurfaceFormat fmt = format();
@@ -100,6 +102,12 @@ VideoWidget::~VideoWidget()
 {
 	if ( mainInstance == this )
 		mainInstance = NULL;
+	if ( blit ) {
+		// what it holds belongs to the context
+		makeCurrent();
+		delete blit;
+		doneCurrent();
+	}
 }
 
 
@@ -180,25 +188,17 @@ void VideoWidget::initializeGL()
 
 
 
-void VideoWidget::resizeGL( int width, int height )
+void VideoWidget::resizeGL( int, int )
 {
-	glViewport( 0, 0, width, height );
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	glOrtho(0.0, width, 0.0, height, -1.0, 1.0);
-	glMatrixMode(GL_MODELVIEW);
+	// the viewport is set by openglDraw
 }
 
 
 
 void VideoWidget::openglDraw()
 {
-	glMatrixMode(GL_MODELVIEW);
-	glPushMatrix();
-	
 	// The state of this context is not ours alone: QPainter (the overlays of the previous paint) and the
-	// composition of the window by Qt leave theirs, and the fixed pipeline below would draw the picture with it.
-	glUseProgram( 0 );
+	// composition of the window by Qt leave theirs, and the picture would be drawn with it.
 	glBindBuffer( GL_ARRAY_BUFFER, 0 );
 	glDisable( GL_BLEND );
 	glDisable( GL_DEPTH_TEST );
@@ -206,21 +206,15 @@ void VideoWidget::openglDraw()
 	glDisable( GL_STENCIL_TEST );
 	glDisable( GL_CULL_FACE );
 	glColorMask( GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE );
-	glActiveTexture( GL_TEXTURE0 );
-	glColor4f( 1.0f, 1.0f, 1.0f, 1.0f );
-	glTexEnvi( GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE );
 
 	glClearColor( 0.2f, 0.2f, 0.2f, 0.0f );
-	glEnable( GL_TEXTURE_2D );
 	
 	int w = width();
 	int h = height();
 
-	glViewport( 0, 0, w, h );
-	glMatrixMode( GL_PROJECTION );
-	glLoadIdentity();
-	glOrtho( 0.0, w, 0.0, h, -1.0, 1.0 );
-	glMatrixMode( GL_MODELVIEW );
+	// in pixels of the device, which are more than the ones of the widget on a high density screen
+	qreal ratio = devicePixelRatioF();
+	glViewport( 0, 0, qRound( w * ratio ), qRound( h * ratio ) );
 
 	GLfloat war = (GLfloat)w / (GLfloat)h;
 
@@ -238,31 +232,16 @@ void VideoWidget::openglDraw()
 	}
 
 	glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
-	glPushMatrix();
 	// the widget may have changed of size; the rows go upward here
 	clampView();
-	glTranslatef( w / 2.0 + viewOffset.x(), h / 2.0 - viewOffset.y(), 0 );
-	glScalef( w / 2.0 * zoom, h / 2.0 * zoom, 1.0 );
 	
 	if ( lastFrame && lastFrame->fbo() ) {
-		glBindTexture( GL_TEXTURE_2D, lastFrame->fbo()->texture() );
-		glBegin( GL_QUADS );
-			glTexCoord2f( 0, 0 );
-			glVertex3f( left, top, 0 );
-			glTexCoord2f( 0, 1 );
-			glVertex3f( left, bottom, 0 );
-			glTexCoord2f( 1, 1 );
-			glVertex3f( right, bottom, 0 );
-			glTexCoord2f( 1, 0 );
-			glVertex3f( right, top, 0 );
-		glEnd();
+		if ( !blit )
+			blit = new TextureBlit;
+		// the picture is placed in the coordinates of the framebuffer, from -1 to 1
+		double ox = viewOffset.x() * 2.0 / w, oy = -viewOffset.y() * 2.0 / h;
+		blit->draw( lastFrame->fbo()->texture(), ox + left * zoom, oy + top * zoom, ox + right * zoom, oy + bottom * zoom );
 	}
-
-	glPopMatrix();
-	
-	glDisable( GL_TEXTURE_2D );
-	glMatrixMode(GL_MODELVIEW);
-	glPopMatrix();
 }
 
 
@@ -371,36 +350,15 @@ QImage VideoWidget::lastImage()
 	
 	makeCurrent();
 	
-	glMatrixMode(GL_MODELVIEW);
-	glPushMatrix();
-	glEnable( GL_TEXTURE_2D );
-	
 	int h = lastFrame->glHeight;
 	int w = lastFrame->glWidth * lastFrame->glSAR;
 	QOpenGLFramebufferObject fb( w, h );
 	fb.bind();
 	glViewport( 0, 0, w, h );
-	glMatrixMode( GL_PROJECTION );
-	glLoadIdentity();
-	glOrtho( 0.0, w, 0.0, h, -1.0, 1.0 );
-	glMatrixMode( GL_MODELVIEW );
-	glActiveTexture( GL_TEXTURE0 );
-	glBindTexture( GL_TEXTURE_2D, lastFrame->fbo()->texture() );
-	glBegin( GL_QUADS );
-		glTexCoord2f( 0, 0 );
-		glVertex3f( 0, 0, 0.);
-		glTexCoord2f( 0, 1 );
-		glVertex3f( 0, h, 0.);
-		glTexCoord2f( 1, 1 );
-		glVertex3f( w, h, 0.);
-		glTexCoord2f( 1, 0 );
-		glVertex3f( w, 0, 0.);
-	glEnd();
+	if ( !blit )
+		blit = new TextureBlit;
+	blit->draw( lastFrame->fbo()->texture(), -1.0, -1.0, 1.0, 1.0 );
 	fb.release();
-	
-	glDisable( GL_TEXTURE_2D );
-	glMatrixMode(GL_MODELVIEW);
-	glPopMatrix();
 
 	return fb.toImage();
 }

@@ -1453,6 +1453,76 @@ void TestPlayback::thumbnailsOfSourcesAreMadeOnce()
 
 // The picture drawn again while paused is the one on screen, not the one which the composer, ahead of it, is about to make: for what
 // moves with the time (the rolling credits) the screen would jump forward when pausing, then back when playing again.
+// the pictures of an export are read from the texture of the composer, rows upward, and written from the top
+void TestPlayback::exportedPictureIsUpright()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+
+	QImage image( 640, 360, QImage::Format_RGB32 );
+	image.fill( Qt::black );
+	{
+		QPainter painter( &image );
+		painter.fillRect( 0, 0, 640, 180, Qt::white );
+	}
+	QVERIFY( image.save( "halves.png" ) );
+	InputImage probe;
+	Profile profile;
+	QVERIFY( probe.probe( "halves.png", &profile ) );
+	profile.setStreamDuration( 10 * SECONDS );
+	static Source *source = new Source( InputBase::IMAGE, "halves.png", profile );
+
+	// alone on the timeline, the other clips being put back afterwards
+	p->sampler->switchMode( true );
+	Scene *scene = p->sampler->getCurrentScene();
+	QList< QPair<Clip*, int> > others;
+	for ( int t = 0; t < scene->tracks.count(); ++t ) {
+		while ( scene->tracks[t]->clipCount() ) {
+			others << qMakePair( scene->tracks[t]->clipAt( 0 ), t );
+			scene->removeClip( others.last().first );
+		}
+	}
+	Clip *clip = scene->createClip( source, 0, 0, 10 * SECONDS );
+	scene->addClip( clip, 0 );
+	p->sampler->updateFrame();
+	p->sampler->slideSeek( 0 );
+	p->waitFrames( 1 );
+
+	Metronom *metronom = p->sampler->getMetronom();
+	metronom->setRenderMode( true );
+	p->sampler->play( true, false );
+	Frame *f = NULL;
+	for ( int i = 0; i < 500 && !f; ++i ) {
+		f = metronom->encodeVideoFrames.dequeue();
+		if ( !f )
+			QTest::qWait( 10 );
+	}
+	int top = -1, bottom = -1;
+	if ( f ) {
+		int w = f->profile.getVideoWidth(), h = f->profile.getVideoHeight();
+		top = f->data()[(h / 4) * w + w / 2];
+		bottom = f->data()[(3 * h / 4) * w + w / 2];
+		f->release();
+	}
+	p->sampler->play( false );
+	QTest::qWait( 300 );
+	while ( (f = metronom->encodeVideoFrames.dequeue()) )
+		f->release();
+	metronom->setRenderMode( false );
+
+	scene->removeClip( clip );
+	for ( auto &other : others )
+		scene->addClip( other.first, other.second );
+	p->sampler->updateFrame();
+	QTest::qWait( 500 );
+
+	QVERIFY2( top > 200 && bottom < 50, qPrintable( QString( "top %1, bottom %2" ).arg( top ).arg( bottom ) ) );
+}
+
+
+
 void TestPlayback::pictureDrawnAgainWhilePausedIsTheOneShown()
 {
 	if ( !TestWindow::available() )

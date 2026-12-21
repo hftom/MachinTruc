@@ -5,6 +5,7 @@
 
 #include "engine/frame.h"
 #include "engine/glworkcontext.h"
+#include "engine/textureblit.h"
 
 #include <QOpenGLFramebufferObject>
 
@@ -322,6 +323,8 @@ private:
 
 	GLuint scopeReadFbo, scopeDrawFbo, scopeRenderBuffer, scopePbo;
 	QSize scopeSize;
+	// draws the picture, made in the context of the widget
+	TextureBlit *blit;
 
 signals:
 	void colorPicked( const QColor &color );

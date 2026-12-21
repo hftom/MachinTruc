@@ -22,6 +22,10 @@ public:
 	GLWorkContext( QOpenGLContext *shared, const QSurfaceFormat &format, QObject *parent = NULL );
 	~GLWorkContext();
 
+	// the format of every context of the program: core profile 3.3, which is also what macOS gives.
+	// To be set before the QApplication is created.
+	static void setDefaultFormat();
+
 	bool isValid() const;
 	bool isSharing() const;
 	bool makeCurrent();

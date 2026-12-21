@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 
 #include "AutoTest.h"
+#include "engine/glworkcontext.h"
 
 
 
@@ -27,6 +28,7 @@ int main( int argc, char *argv[] )
 	QCoreApplication::setAttribute( Qt::AA_DontUseNativeDialogs );
 	// as the application
 	QCoreApplication::setAttribute( Qt::AA_ShareOpenGLContexts );
+	GLWorkContext::setDefaultFormat();
 	// the tests write their files here
 	QFile::copy( QString( TESTDIR ) + "/test.mp4", home.path() + "/test.mp4" );
 	QDir::setCurrent( home.path() );

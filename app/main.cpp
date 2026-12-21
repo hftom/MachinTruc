@@ -56,6 +56,7 @@ int SDL_main(int argc, char **argv)
 
 	// the contexts of the video widget and of the engine see each other's textures
 	QCoreApplication::setAttribute( Qt::AA_ShareOpenGLContexts );
+	GLWorkContext::setDefaultFormat();
 
 	QApplication app(argc, argv);
 	//qDebug() << QStyleFactory::keys();
