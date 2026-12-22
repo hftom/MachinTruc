@@ -26,6 +26,7 @@ private slots:
 	void speedCurveDialogFollowsTheMouse();
 	void speedCurveEndsWhereTheClipEnds();
 	void speedWindowKeepsTheCurve();
+	void mixingThePicturesIsPartOfTheEdit();
 	void slip();
 	void insert();
 	void overwrite();

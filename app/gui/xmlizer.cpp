@@ -113,6 +113,7 @@ Clip* XMLizer::readClip( QDomElement &element, QList<Source*> *sourcesList, QLis
 	}
 	clip->setAudioMuted( element.attribute( "audioMuted" ).toInt() != 0 );
 	clip->setVideoMuted( element.attribute( "videoMuted" ).toInt() != 0 );
+	clip->setSpeedBlend( element.attribute( "speedBlend" ).toInt() != 0 );
 	
 	for ( int i = 0; i < nodes.count(); ++i ) {
 		QDomElement e = nodes.at( i ).toElement();
@@ -602,6 +603,8 @@ void XMLizer::writeClip( QDomDocument &document, QDomNode &parent, Clip *clip )
 			keys.appendChild( k );
 		}
 	}
+	if ( clip->speedBlend() )
+		n1.setAttribute( "speedBlend", 1 );
 	if ( clip->audioMuted() )
 		n1.setAttribute( "audioMuted", 1 );
 	if ( clip->videoMuted() )

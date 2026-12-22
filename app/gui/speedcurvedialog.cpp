@@ -418,7 +418,7 @@ void SpeedGraph::paintEvent( QPaintEvent *event )
 
 
 
-SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double length, double used, bool reversed )
+SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double length, double used, bool reversed, bool mixPictures )
 	: QDialog( parent ), clipLength( length ), usedLength( used ), settingFields( false )
 {
 	setWindowTitle( tr("Speed ramp") );
@@ -470,6 +470,12 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 	reverse = new QCheckBox( tr("Reverse"), this );
 	reverse->setChecked( reversed );
 	bottom->addWidget( reverse );
+	blend = new QCheckBox( tr("Mix the pictures when slow"), this );
+	blend->setChecked( mixPictures );
+	blend->setToolTip( tr("Where the clip goes slower than its file, a picture is a mix of the two pictures of the file around its moment, "
+		"instead of the nearest one shown again and again. The motion is smoother, a fast one a little blurred. "
+		"Not for a clip played backward: its pictures stay as they are.") );
+	bottom->addWidget( blend );
 	bottom->addStretch( 1 );
 	lengthLabel = new QLabel( this );
 	bottom->addWidget( lengthLabel );
@@ -488,9 +494,26 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 	connect( addButton, SIGNAL(clicked()), this, SLOT(addPoint()) );
 	connect( removeButton, SIGNAL(clicked()), this, SLOT(removePoint()) );
 	connect( flat, SIGNAL(clicked()), this, SLOT(flatten()) );
+	connect( reverse, SIGNAL(toggled(bool)), this, SLOT(reverseChanged()) );
 
 	followCurve();
 	selectionChanged();
+	reverseChanged();
+}
+
+
+
+// the pictures of a clip which is read backward cannot be mixed
+void SpeedCurveDialog::reverseChanged()
+{
+	blend->setEnabled( !reverse->isChecked() );
+}
+
+
+
+bool SpeedCurveDialog::blends() const
+{
+	return blend->isChecked();
 }
 
 

@@ -85,11 +85,13 @@ class SpeedCurveDialog : public QDialog
 	Q_OBJECT
 public:
 	// `length` is the length of the clip, `used` the length of its file it goes through and which stays the same
-	SpeedCurveDialog( QWidget *parent, const TimeMap &map, double length, double used, bool reversed );
+	SpeedCurveDialog( QWidget *parent, const TimeMap &map, double length, double used, bool reversed, bool blend = false );
 
 	// a constant speed if all the points are at the same one
 	TimeMap timeMap() const;
 	bool isReversed() const;
+	// the pictures of the slow parts are mixed
+	bool blends() const;
 	// the length of the clip with this curve, for the same part of the file
 	double newLength() const;
 
@@ -101,13 +103,14 @@ private slots:
 	void addPoint();
 	void flatten();
 	void followCurve();
+	void reverseChanged();
 
 private:
 	void showLength();
 	SpeedGraph *graph;
 	QDoubleSpinBox *timeBox, *speedBox;
 	QPushButton *addButton, *removeButton;
-	QCheckBox *reverse;
+	QCheckBox *reverse, *blend;
 	QLabel *lengthLabel;
 	double clipLength, usedLength;
 	bool settingFields;

@@ -321,6 +321,159 @@ void TestInputFF::pictureFollowsAChangingSpeed()
 
 
 
+// the colour of a picture, as the first values of its planes
+static void firstValues( Frame *f, int width, int height, int &y, int &v )
+{
+	y = f->data()[0];
+	v = f->data()[width * height * 5 / 4];
+}
+
+
+
+void TestInputFF::mixOfTwoPictures()
+{
+	for ( int bits : { 8, 10 } ) {
+		Frame a, b, mix;
+		int w = 4, h = 2;
+		a.setVideoFrame( Frame::YUV420P, w, h, 1.0, false, false, 1000, 40000, 0, 0, bits );
+		b.setVideoFrame( Frame::YUV420P, w, h, 1.0, false, false, 41000, 40000, 0, 0, bits );
+		int size = Frame::videoSize( Frame::YUV420P, w, h, bits );
+		QCOMPARE( size, w * h * 3 / 2 * (bits > 8 ? 2 : 1) );
+		if ( bits > 8 ) {
+			uint16_t *pa = (uint16_t*)a.data(), *pb = (uint16_t*)b.data();
+			for ( int i = 0; i < size / 2; ++i ) {
+				pa[i] = 100 + i;
+				pb[i] = 900 + 3 * i;
+			}
+		}
+		else {
+			for ( int i = 0; i < size; ++i ) {
+				a.data()[i] = 10 + i;
+				b.data()[i] = 250 - i;
+			}
+		}
+		QVERIFY( Frame::mixVideo( &mix, &a, &b, 0.25 ) );
+		QCOMPARE( mix.type(), (int)Frame::YUV420P );
+		QCOMPARE( mix.profile.getVideoWidth(), w );
+		QCOMPARE( mix.pts(), 1000.0 );
+		for ( int i = 0; i < (bits > 8 ? size / 2 : size); ++i ) {
+			double x = bits > 8 ? ((uint16_t*)a.data())[i] : a.data()[i];
+			double y = bits > 8 ? ((uint16_t*)b.data())[i] : b.data()[i];
+			double got = bits > 8 ? ((uint16_t*)mix.data())[i] : mix.data()[i];
+			QVERIFY2( qAbs( got - (x + 0.25 * (y - x)) ) <= 1.0, qPrintable( QString( "%1 bits, value %2" ).arg( bits ).arg( i ) ) );
+		}
+		// the ends are the pictures
+		Frame first, last;
+		QVERIFY( Frame::mixVideo( &first, &a, &b, 0 ) );
+		QVERIFY( Frame::mixVideo( &last, &a, &b, 1 ) );
+		QCOMPARE( memcmp( first.data(), a.data(), size ), 0 );
+		QCOMPARE( memcmp( last.data(), b.data(), size ), 0 );
+		// not the same kind of picture: nothing is made
+		Frame other, none;
+		other.setVideoFrame( Frame::YUV444P, w, h, 1.0, false, false, 0, 40000, 0, 0, bits );
+		QVERIFY( !Frame::mixVideo( &none, &a, &other, 0.5 ) );
+		QVERIFY( !none.getBuffer() );
+	}
+}
+
+
+
+// the pictures of a clip which goes slower than its file are mixed with the next one, when asked
+void TestInputFF::slowPicturesCanBeMixed_data()
+{
+	QTest::addColumn<double>( "speed" );
+	QTest::addColumn<bool>( "blend" );
+	QTest::newRow( "slow, mixed" ) << 0.25 << true;
+	QTest::newRow( "slow, not mixed" ) << 0.25 << false;
+	QTest::newRow( "very slow, mixed" ) << 0.1 << true;
+	QTest::newRow( "fast, mixed: nothing to mix" ) << 2.0 << true;
+}
+
+
+
+void TestInputFF::slowPicturesCanBeMixed()
+{
+	QFETCH( double, speed );
+	QFETCH( bool, blend );
+	const double frame = 40000;
+	const int n = VIDEOTESTNFRAMES;
+
+	// what the pictures of the file are
+	int ys[n], vs[n];
+	{
+		InputFF *in = new InputFF();
+		Profile prof;
+		in->probe( VIDEOTEST, &prof );
+		in->setProfile( prof, prof );
+		in->openSeekPlay( VIDEOTEST, prof.getStreamStartTime() );
+		for ( int i = 0; i < n; ++i ) {
+			Frame *f = in->getVideoFrame();
+			QVERIFY( f );
+			firstValues( f, prof.getVideoWidth(), prof.getVideoHeight(), ys[i], vs[i] );
+			delete f;
+		}
+		in->play( false );
+		delete in;
+	}
+	// the picture must not be the same two times in a row for the test to mean something
+	for ( int i = 1; i < n; ++i )
+		QVERIFY( ys[i] != ys[i - 1] || vs[i] != vs[i - 1] );
+
+	InputFF *in = new InputFF();
+	Profile prof;
+	in->probe( VIDEOTEST, &prof );
+	SourceTiming timing;
+	timing.map.setConstant( speed );
+	timing.start = 0;
+	timing.length = n * frame;
+	timing.frame = frame;
+	timing.blend = blend;
+	Profile outProf = prof;
+	// as the sampler does: a picture of the project lasts that much of the file
+	outProf.setVideoFrameRate( 25.0 / speed );
+	outProf.setVideoFrameDuration( MICROSECOND / outProf.getVideoFrameRate() );
+	in->setProfile( prof, outProf );
+	in->setSourceTiming( timing );
+	in->openSeekPlay( VIDEOTEST, 0 );
+
+	int count = n * frame / (frame * speed) - 1;
+	int mixed = 0;
+	for ( int k = 0; k < count; ++k ) {
+		Frame *f = in->getVideoFrame();
+		QVERIFY2( f, qPrintable( QString::number( k ) ) );
+		int y, v;
+		firstValues( f, prof.getVideoWidth(), prof.getVideoHeight(), y, v );
+		delete f;
+		// the moment of the middle of the picture, in pictures of the file
+		double moment = (k + 0.5) * speed;
+		int i = qMin( (int)moment, n - 1 );
+		double w = moment - i;
+		bool slow = speed < 1;
+		if ( !blend || !slow || i == n - 1 )
+			w = 0;
+		double ey = ys[i] + w * ((i + 1 < n ? ys[i + 1] : ys[i]) - ys[i]);
+		double ev = vs[i] + w * ((i + 1 < n ? vs[i + 1] : vs[i]) - vs[i]);
+		if ( blend && slow ) {
+			QVERIFY2( qAbs( y - ey ) <= 2 && qAbs( v - ev ) <= 2, qPrintable( QString( "picture %1: %2 %3, expected %4 %5" ).arg( k ).arg( y ).arg( v ).arg( ey ).arg( ev ) ) );
+			if ( y != ys[i] || v != vs[i] )
+				++mixed;
+		}
+		else {
+			// a picture of the file, whole
+			bool found = false;
+			for ( int j = 0; j < n; ++j )
+				found = found || (ys[j] == y && vs[j] == v);
+			QVERIFY2( found, qPrintable( QString( "picture %1: %2 %3 is not one of the file" ).arg( k ).arg( y ).arg( v ) ) );
+		}
+	}
+	if ( blend && speed < 1 )
+		QVERIFY2( mixed > count / 2, qPrintable( QString::number( mixed ) ) );
+	in->play( false );
+	delete in;
+}
+
+
+
 void TestInputFF::readSomeTakesWhatIsThere()
 {
 	AudioFrameList list;

@@ -41,9 +41,20 @@ InputFF::~InputFF()
 
 
 
+void InputFF::dropBlend()
+{
+	delete blendCur;
+	delete blendNext;
+	blendCur = blendNext = NULL;
+	blendEof = false;
+}
+
+
+
 void InputFF::flush()
 {
 	Frame *f;
+	dropBlend();
 	while ( (f = reorderedVideoFrames.dequeue()) )
 		delete f;
 	while ( !backwardVideoFrames.isEmpty() )
@@ -146,6 +157,10 @@ double InputFF::seekTo( double p )
 			videoResampler.reset( outProfile.getVideoFrameDuration() );
 			videoResampler.setTiming( timed ? &timing : NULL, false );
 			videoResampler.setPosition( f->pts() );
+			if ( blendOn() ) {
+				blendCur = f;
+				return f->pts();
+			}
 			resample( f );
 			return f->pts();
 		}
@@ -273,7 +288,13 @@ void InputFF::runForward()
 	while ( running ) {
 		doWait = 1;
 
-		if ( decoder->haveVideo && !eofVideo ) {
+		if ( decoder->haveVideo && !eofVideo && blendOn() ) {
+			if ( reorderedVideoFrames.count() < 3 ) {
+				emitBlended();
+				doWait = 0;
+			}
+		}
+		else if ( decoder->haveVideo && !eofVideo ) {
 			if ( reorderedVideoFrames.count() < 3 ) {
 				f = new Frame();
 				// resample if necessary
@@ -547,6 +568,73 @@ void InputFF::runBackward()
 			usleep( 1000 );
 		}
 	}
+}
+
+
+
+// The picture of the next moment of the clip: where it falls between two pictures of the file, a mix of them. When the clip goes
+// at least as fast as the file, the one which comes first.
+void InputFF::emitBlended()
+{
+	if ( !blendCur ) {
+		eofVideo = true;
+		return;
+	}
+	double dur = (decoder->doYadif > FFDecoder::Yadif1X) ? blendCur->profile.getVideoFrameDuration() / 2.0 : blendCur->profile.getVideoFrameDuration();
+	double width = videoResampler.outputDuration;
+	double moment = videoResampler.outputPts + width / 2;
+	// the pictures around the moment
+	for ( ;; ) {
+		if ( !blendNext && !blendEof ) {
+			Frame *n = new Frame();
+			mmiIncrement();
+			n->mmi = mmi;
+			n->mmiProvider = mmiProvider;
+			if ( decoder->decodeVideo( n ) )
+				blendNext = n;
+			else {
+				delete n;
+				blendEof = true;
+			}
+		}
+		if ( blendNext && blendNext->pts() <= moment ) {
+			delete blendCur;
+			blendCur = blendNext;
+			blendNext = NULL;
+			lastFrame.set( blendCur );
+			continue;
+		}
+		break;
+	}
+	// the end of the file: the last picture is shown for as long as it lasts
+	if ( !blendNext && moment >= blendCur->pts() + dur ) {
+		eofVideo = true;
+		return;
+	}
+
+	double w = 0;
+	if ( blendNext && width < dur * 0.999 ) {
+		double span = blendNext->pts() - blendCur->pts();
+		if ( span > 0 )
+			w = qBound( 0.0, (moment - blendCur->pts()) / span, 1.0 );
+	}
+	Frame *f = new Frame();
+	// a mix too close to a picture of the file is that picture, which is not made again
+	if ( w >= 1.0 / 64 && Frame::mixVideo( f, blendCur, blendNext, w ) ) {
+		// each one is a picture of its own
+		f->mmi = 0x40000000 + (++blendId & 0x3fffffff);
+	}
+	else {
+		f->setSharedBuffer( blendCur->getBuffer() );
+		f->setVideoFrame( (Frame::DataType)blendCur->type(), blendCur->profile.getVideoWidth(), blendCur->profile.getVideoHeight(),
+			blendCur->profile.getVideoSAR(), blendCur->profile.getVideoInterlaced(), blendCur->profile.getVideoTopFieldFirst(),
+			blendCur->pts(), blendCur->profile.getVideoFrameDuration(), blendCur->orientation(), 0, blendCur->bitDepth );
+		f->profile = blendCur->profile;
+		f->mmi = blendCur->mmi;
+	}
+	f->mmiProvider = mmiProvider;
+	reorderedVideoFrames.enqueue( f );
+	videoResampler.advance( false );
 }
 
 

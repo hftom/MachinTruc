@@ -1523,6 +1523,80 @@ void TestPlayback::exportedPictureIsUpright()
 
 
 
+// a clip at a quarter of the speed, exported: its pictures are those of the file shown again, or mixed when asked
+void TestPlayback::slowClipIsMixedInTheExport()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+
+	QFile::remove( "slowvideo.mp4" );
+	QVERIFY( QFile::copy( "test.mp4", "slowvideo.mp4" ) );
+	InputFF probe;
+	Profile profile;
+	QVERIFY( probe.probe( "slowvideo.mp4", &profile ) );
+	static Source *source = new Source( InputBase::FFMPEG, "slowvideo.mp4", profile );
+
+	p->sampler->switchMode( true );
+	Scene *scene = p->sampler->getCurrentScene();
+	QList< QPair<Clip*, int> > others;
+	for ( int t = 0; t < scene->tracks.count(); ++t ) {
+		while ( scene->tracks[t]->clipCount() ) {
+			others << qMakePair( scene->tracks[t]->clipAt( 0 ), t );
+			scene->removeClip( others.last().first );
+		}
+	}
+
+	// the 14 pictures of the file, shown for 4 each; the values of the middle of the pictures which come out
+	auto exported = [&]( bool blend ) {
+		QList<int> values;
+		Clip *clip = scene->createClip( source, 0, 0, 14 * SECONDS / 25 * 4 );
+		clip->setSpeed( 0.25 );
+		clip->setSpeedBlend( blend );
+		scene->addClip( clip, 0 );
+		p->sampler->updateFrame();
+		p->sampler->slideSeek( 0 );
+		p->waitFrames( 1 );
+		Metronom *metronom = p->sampler->getMetronom();
+		metronom->setRenderMode( true );
+		p->sampler->play( true, false );
+		for ( int i = 0; i < 1000 && values.count() < 40; ++i ) {
+			Frame *f = metronom->encodeVideoFrames.dequeue();
+			if ( !f ) {
+				QTest::qWait( 10 );
+				continue;
+			}
+			int w = f->profile.getVideoWidth(), h = f->profile.getVideoHeight();
+			values << f->data()[(h / 2) * w + w / 2];
+			f->release();
+		}
+		p->sampler->play( false );
+		QTest::qWait( 300 );
+		Frame *f;
+		while ( (f = metronom->encodeVideoFrames.dequeue()) )
+			f->release();
+		metronom->setRenderMode( false );
+		scene->removeClip( clip );
+		return values;
+	};
+	QList<int> plain = exported( false );
+	QList<int> mixed = exported( true );
+
+	for ( auto &other : others )
+		scene->addClip( other.first, other.second );
+	p->sampler->updateFrame();
+	QTest::qWait( 500 );
+
+	QCOMPARE( plain.count(), 40 );
+	QCOMPARE( mixed.count(), 40 );
+	// a picture of the file shown 4 times: about 10 different values in 40 pictures, and a lot more when they are mixed
+	QVERIFY2( QSet<int>( plain.begin(), plain.end() ).count() <= 12, qPrintable( QString::number( QSet<int>( plain.begin(), plain.end() ).count() ) ) );
+	QVERIFY2( QSet<int>( mixed.begin(), mixed.end() ).count() >= 25, qPrintable( QString::number( QSet<int>( mixed.begin(), mixed.end() ).count() ) ) );
+}
+
+
+
 void TestPlayback::pictureDrawnAgainWhilePausedIsTheOneShown()
 {
 	if ( !TestWindow::available() )

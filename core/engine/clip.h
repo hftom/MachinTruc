@@ -17,13 +17,15 @@
 // the sides cannot give it back (a part of the speed curve which was cut off is gone).
 struct ClipState
 {
-	ClipState() : start( 0 ), speed( 1 ) {}
-	bool operator==( const ClipState &o ) const { return start == o.start && speed == o.speed && map == o.map; }
+	ClipState() : start( 0 ), speed( 1 ), blend( false ) {}
+	bool operator==( const ClipState &o ) const { return start == o.start && speed == o.speed && map == o.map && blend == o.blend; }
 	bool operator!=( const ClipState &o ) const { return !(*this == o); }
 
 	double start;
 	double speed;
 	TimeMap map;
+	// the pictures of a slow clip are mixed with the next ones (see Clip::speedBlend)
+	bool blend;
 };
 
 
@@ -63,6 +65,10 @@ public:
 	double sourceShift( double move ) const;
 	// the first d of the clip are taken off (d < 0: added): the speed goes on from there
 	void trimHead( double d ) { timeMap.trimHead( d ); }
+	// When the clip goes slower than its file, the picture shown is a mix of the two pictures of the file
+	// around its moment, instead of the nearest one shown again and again.
+	bool speedBlend() const { return blendFrames; }
+	void setSpeedBlend( bool b ) { blendFrames = b; }
 	ClipState state() const;
 	void setState( const ClipState &s );
 	// how much longer the clip is when `room` of the file is added at one end of it
@@ -96,6 +102,7 @@ private:
 	
 	double speed;
 	TimeMap timeMap;
+	bool blendFrames;
 	bool soundOff, pictureOff;
 };
 

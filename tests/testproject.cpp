@@ -360,7 +360,7 @@ void TestProject::speedCurveIsSavedAndReadBack()
 		QString c = clipText( position, 8000000, "speed=\"" + speed + "\"" );
 		return c.replace( "</Clip>", more + "</Clip>" );
 	};
-	ProjectText p( "<Scene><Track0>" + clipWith( 0, "1", keys ) + clipWith( 9000000, "-1", keys ) + clipWith( 18000000, "2", QString() )
+	ProjectText p( "<Scene><Track0>" + clipWith( 0, "1", keys ).replace( "<Clip ", "<Clip speedBlend=\"1\" " ) + clipWith( 9000000, "-1", keys ) + clipWith( 18000000, "2", QString() )
 		// a curve which makes no sense is not one: speed of the clip is all there is
 		+ clipWith( 27000000, "1", "<SpeedKeys><Key time=\"0\" speed=\"-3\"/><Key time=\"1000000\" speed=\"nan\"/></SpeedKeys>" )
 		+ "</Track0></Scene>" );
@@ -379,6 +379,8 @@ void TestProject::speedCurveIsSavedAndReadBack()
 	};
 	checkRamp( track->clipAt( 0 ), 1.0 );
 	checkRamp( track->clipAt( 1 ), -1.0 );
+	QVERIFY( track->clipAt( 0 )->speedBlend() );
+	QVERIFY( !track->clipAt( 1 )->speedBlend() );
 	QVERIFY( track->clipAt( 2 )->getTimeMap().isConstant() );
 	QCOMPARE( track->clipAt( 2 )->getSpeed(), 2.0 );
 	QVERIFY( track->clipAt( 3 )->getTimeMap().isConstant() );
@@ -407,6 +409,7 @@ void TestProject::speedCurveIsSavedAndReadBack()
 		Clip *copy = XMLizer::readClip( element, &sources, &builtin, project.sceneList[0], readError );
 		QVERIFY( copy && !readError );
 		QVERIFY( copy->getTimeMap() == c->getTimeMap() );
+		QCOMPARE( copy->speedBlend(), c->speedBlend() );
 		QCOMPARE( copy->getSpeed(), c->getSpeed() );
 		QCOMPARE( copy->start(), c->start() );
 		QCOMPARE( copy->length(), c->length() );

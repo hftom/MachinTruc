@@ -73,6 +73,11 @@ public:
 
 	void setVideoFrame( DataType t, int w, int h, double sar, bool il, bool tff, double p, double d, int rot = 0, int size = 0, int bits = 8 );
 	void setVideoFrame( Frame *src );
+	// the size in bytes of the data of a picture, 0 if its data are not in memory
+	static int videoSize( DataType t, int w, int h, int bits );
+	// A picture which is the mix of two others of the same kind: a for w = 0, b for w = 1. False when they
+	// cannot be mixed (not the same size or format, or no data); dst is then left as it was.
+	static bool mixVideo( Frame *dst, Frame *a, Frame *b, double w );
 	void setFBO( FBO *f );
 	FBO* fbo() { return fb; }
 	void setPBO( PBO *p );

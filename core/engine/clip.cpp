@@ -12,6 +12,7 @@ Clip::Clip( Source *src, double posInTrackPTS, double strt, double len )
 	transition( NULL ),
 	speed( 1 ),
 	timeMap( 1 ),
+	blendFrames( false ),
 	soundOff( false ),
 	pictureOff( false )
 {
@@ -169,6 +170,7 @@ ClipState Clip::state() const
 	s.start = clipStart;
 	s.speed = speed;
 	s.map = timeMap;
+	s.blend = blendFrames;
 	return s;
 }
 
@@ -179,4 +181,5 @@ void Clip::setState( const ClipState &s )
 	clipStart = s.start;
 	speed = s.speed;
 	timeMap = s.map;
+	blendFrames = s.blend;
 }

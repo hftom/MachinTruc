@@ -102,21 +102,77 @@ void Frame::setVideoFrame( DataType t, int w, int h, double sar, bool il, bool t
 	pPTS = p;
 	pOrientation = rot;
 
-	if (!size) {
-		size = w * h;
-		int bytes = bitDepth > 8 ? 2 : 1;
-		switch ( pType ) {
-			case YUV420P : size = size * 3 / 2 * bytes; break;
-			case YUV422P : size *= 2 * bytes; break;
-			case YUV444P : size *= 3 * bytes; break;
-			case RGBA : size *= 4; break;
-			case RGB : size *= 3; break;
-			default : size = 0;
-		}
-	}
+	if (!size)
+		size = videoSize( (DataType)pType, w, h, bitDepth );
 
 	if ( size > 0 && !buffer )
 		buffer = BufferPool::globalInstance()->getBuffer( size );
+}
+
+
+
+// A picture is mixed for each picture of a slow clip: the loops are made to be vectorized.
+#if defined(__GNUC__) && !defined(__clang__)
+#define VECTORIZED __attribute__((optimize("O3")))
+#else
+#define VECTORIZED
+#endif
+
+static VECTORIZED void mix8( uint8_t *d, const uint8_t *a, const uint8_t *b, int n, int k )
+{
+	for ( int i = 0; i < n; ++i )
+		d[i] = (a[i] * (256 - k) + b[i] * k + 128) >> 8;
+}
+
+
+
+static VECTORIZED void mix16( uint16_t *d, const uint16_t *a, const uint16_t *b, int n, int k )
+{
+	for ( int i = 0; i < n; ++i )
+		d[i] = (a[i] * (256 - k) + b[i] * k + 128) >> 8;
+}
+
+
+
+int Frame::videoSize( DataType t, int w, int h, int bits )
+{
+	int size = w * h;
+	int bytes = bits > 8 ? 2 : 1;
+	switch ( t ) {
+		case YUV420P : return size * 3 / 2 * bytes;
+		case YUV422P : return size * 2 * bytes;
+		case YUV444P : return size * 3 * bytes;
+		case RGBA : return size * 4;
+		case RGB : return size * 3;
+		default : return 0;
+	}
+}
+
+
+
+bool Frame::mixVideo( Frame *dst, Frame *a, Frame *b, double w )
+{
+	if ( !a->getBuffer() || !b->getBuffer() || a->type() != b->type() || a->bitDepth != b->bitDepth )
+		return false;
+	int width = a->profile.getVideoWidth(), height = a->profile.getVideoHeight();
+	if ( width != b->profile.getVideoWidth() || height != b->profile.getVideoHeight() )
+		return false;
+	int size = videoSize( (DataType)a->type(), width, height, a->bitDepth );
+	if ( size <= 0 )
+		return false;
+	dst->setVideoFrame( (DataType)a->type(), width, height, a->profile.getVideoSAR(), a->profile.getVideoInterlaced(),
+		a->profile.getVideoTopFieldFirst(), a->pts(), a->profile.getVideoFrameDuration(), a->orientation(), size, a->bitDepth );
+	dst->profile = a->profile;
+	if ( !dst->getBuffer() )
+		return false;
+
+	// 8 bits of weight: the planes of a picture mix as they are, whatever their layout
+	int k = qBound( 0, (int)(w * 256 + 0.5), 256 );
+	if ( a->bitDepth > 8 )
+		mix16( (uint16_t*)dst->data(), (const uint16_t*)a->data(), (const uint16_t*)b->data(), size / 2, k );
+	else
+		mix8( dst->data(), a->data(), b->data(), size, k );
+	return true;
 }
 
 

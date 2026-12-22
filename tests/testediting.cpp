@@ -14,6 +14,7 @@
 #include "gui/appdrag.h"
 #include "gui/speedcurvedialog.h"
 #include <QInputDialog>
+#include <QCheckBox>
 #include "gui/mimetypes.h"
 #include "timeline/transitionviewitem.h"
 #include "timeline/typeitem.h"
@@ -595,6 +596,26 @@ void TestEditing::speedCurveDialogFollowsTheMouse()
 	QVERIFY( qAbs( dialog.newLength() - 5 * SECONDS ) < 1 );
 	QVERIFY( !dialog.isReversed() );
 	QVERIFY( !(QApplication::mouseButtons() & Qt::LeftButton) );
+
+	// the pictures are mixed if asked, and not for a clip which is read backward
+	QVERIFY( !dialog.blends() );
+	QCheckBox *mix = nullptr;
+	QCheckBox *reverse = nullptr;
+	for ( QCheckBox *c : dialog.findChildren<QCheckBox*>() ) {
+		if ( c->text().contains( "Mix" ) )
+			mix = c;
+		else
+			reverse = c;
+	}
+	QVERIFY( mix && reverse );
+	QVERIFY( mix->isEnabled() );
+	mix->setChecked( true );
+	QVERIFY( dialog.blends() );
+	reverse->setChecked( true );
+	QVERIFY( dialog.isReversed() );
+	QVERIFY( !mix->isEnabled() );
+	SpeedCurveDialog asked( NULL, TimeMap( 0.5 ), 10 * SECONDS, 5 * SECONDS, false, true );
+	QVERIFY( asked.blends() );
 }
 
 
@@ -704,6 +725,50 @@ void TestEditing::speedWindowKeepsTheCurve()
 	QCOMPARE( stack->index(), steps + 1 );
 	undo();
 	QVERIFY( t.e->state() == curved );
+}
+
+
+
+// the option which mixes the pictures of a slow clip is saved with the clip, undone, and goes to the parts of a split
+void TestEditing::mixingThePicturesIsPartOfTheEdit()
+{
+	Clips t;
+	Timeline *tl = get()->timeline;
+	QUndoStack *stack = get()->undoGroup.activeStack();
+	QVERIFY( !t.e->speedBlend() );
+	TimeMap half( 0.5 );
+
+	// with a speed
+	tl->applyClipSpeed( view( t.e ), 0.5, half, 1 );
+	QVERIFY( t.e->speedBlend() );
+	QCOMPARE( t.e->length(), 40 * SECONDS );
+	undo();
+	QVERIFY( !t.e->speedBlend() );
+	redo();
+	QVERIFY( t.e->speedBlend() );
+
+	// alone: the same speed, the same length
+	int steps = stack->index();
+	tl->applyClipSpeed( view( t.e ), 0.5, half, 0 );
+	QVERIFY( !t.e->speedBlend() );
+	QCOMPARE( t.e->length(), 40 * SECONDS );
+	QCOMPARE( stack->index(), steps + 1 );
+	undo();
+	QVERIFY( t.e->speedBlend() );
+	// not asked: as it is
+	tl->applyClipSpeed( view( t.e ), 0.25, TimeMap( 0.25 ) );
+	QVERIFY( t.e->speedBlend() );
+	undo();
+
+	// a copy, and the two parts of a split, have it
+	Scene *scene = get()->sampler->getCurrentScene();
+	Clip *copy = scene->duplicateClip( t.e );
+	QVERIFY( copy->speedBlend() );
+	delete copy;
+	Clip *second = scene->sceneSplitClip( t.e, 1, t.e->position() + 10 * SECONDS );
+	QVERIFY( second );
+	QVERIFY( second->speedBlend() );
+	QVERIFY( t.e->speedBlend() );
 }
 
 
