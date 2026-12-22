@@ -130,3 +130,14 @@ void TimeMap::trimHead( double d )
 	}
 	keys = QList<Key>() << first << rest;
 }
+
+
+
+double SourceTiming::slotWidth( double p, bool sourceForward ) const
+{
+	// the time of the clip at p
+	double t = map.timeOfSpan( reversed ? start + length - p : p - start );
+	// the clip goes on in the same direction as the file does, unless it is reversed
+	bool clipForward = sourceForward != reversed;
+	return clipForward ? map.span( t, t + frame ) : map.span( t - frame, t );
+}

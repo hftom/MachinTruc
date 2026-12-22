@@ -801,13 +801,15 @@ InputBase* Sampler::getClipInput( Clip *c, double pts, Scene *scene, ScenePlayer
 {
 	InputBase *in = getInput( c->getSource()->getFileName(), c->getSource()->getType() );
 	double speed = c->getSpeed();
-	double absSpeed = qAbs( speed );
+	// along a clip which does not go at one speed, the mean one
+	double absSpeed = qAbs( c->sourceShift( 1.0 ) );
+	bool varies = !c->getTimeMap().isConstant();
 	Profile p = c->getProfile();
 	Profile cur = scene->getProfile();
 	p.setAudioChannels( cur.getAudioChannels() );
 	p.setAudioLayout( cur.getAudioLayout() );
 	p.setAudioFormat( cur.getAudioFormat() );
-	if ( speed != 1 ) {
+	if ( speed != 1 || varies ) {
 		p.setVideoFrameRate( cur.getVideoFrameRate() / absSpeed );
 		p.setVideoFrameDuration( MICROSECOND / p.getVideoFrameRate() );
 		p.setAudioSampleRate( cur.getAudioSampleRate() / absSpeed );
@@ -848,6 +850,13 @@ InputBase* Sampler::getClipInput( Clip *c, double pts, Scene *scene, ScenePlayer
 	printf("%f %s cpos:%f, cstart:%f, seek:%f\n", pts, c->sourcePath().toLatin1().data(), c->position(), c->start(), pos);
 
 	in->setSpeed( c->getSpeed() );
+	SourceTiming timing;
+	timing.map = c->getTimeMap();
+	timing.start = c->start();
+	timing.length = c->sourceLength();
+	timing.frame = cur.getVideoFrameDuration();
+	timing.reversed = speed < 0;
+	in->setSourceTiming( timing );
 	if (in->getType() == InputBase::GLSL) {
 		p.setVideoWidth(cur.getVideoWidth());
 		p.setVideoHeight(cur.getVideoHeight());

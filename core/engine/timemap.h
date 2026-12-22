@@ -54,4 +54,26 @@ private:
 	QList<Key> keys;
 };
 
+
+
+// What a clip hands to the input which reads its file, so that it can pick the pictures
+// of the file which the pictures of the project show: where the clip starts in the file, how
+// much of it it uses, and the speed along it.
+struct SourceTiming
+{
+	SourceTiming() : start( 0 ), length( 0 ), frame( 0 ), reversed( false ) {}
+
+	TimeMap map;
+	// where the clip starts in the file, and how much of it it uses
+	double start, length;
+	// the duration of a picture of the project
+	double frame;
+	// the clip goes through the file from its end to its start
+	bool reversed;
+
+	// What a picture of the project covers of the file, the one which comes at the time p of the file,
+	// as the file is read forward or backward.
+	double slotWidth( double p, bool sourceForward ) const;
+};
+
 #endif // TIMEMAP_H

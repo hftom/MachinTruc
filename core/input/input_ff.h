@@ -174,23 +174,47 @@ class VideoResampler
 {
 public:
 	VideoResampler()
-		: repeatPTS( 0 )
+		: repeatPTS( 0 ),
+		timing( NULL ),
+		backward( false )
 	{
 		reset( 40000 );
 	}
 	void reset( double dur ) {
 		outputPts = 0;
 		outputDuration = dur;
+		lastDuration = dur;
 		repeat = 0;
+	}
+	// Along a clip which does not go at one speed, what a picture of the project covers of the file changes
+	// from one to the next: it is asked of the timing, which is not kept here. NULL: the duration is the
+	// same all along.
+	void setTiming( const SourceTiming *t, bool back ) {
+		timing = t;
+		backward = back;
+	}
+	// where the next picture is, in the file
+	void setPosition( double pts ) {
+		outputPts = pts;
+		refresh();
 	}
 	void setRepeat( double pts, int r ) {
 		repeat = r;
 		repeatPTS = pts;
 	}
-	void duplicate( Frame *f, bool backward = false ) {
+	// to the next picture
+	void advance( bool back ) {
+		lastDuration = outputDuration;
+		if ( back )
+			outputPts -= outputDuration;
+		else
+			outputPts += outputDuration;
+		refresh();
+	}
+	void duplicate( Frame *f, bool back = false ) {
 		Q_UNUSED( f );
 		double pts;
-		if ( backward )
+		if ( back )
 			pts = repeatPTS - outputDuration;
 		else
 			pts = repeatPTS + outputDuration;
@@ -198,17 +222,42 @@ public:
 			setRepeat( pts, repeat - 1 );
 		else
 			setRepeat( 0, 0 );
-		if ( backward )
-			outputPts -= outputDuration;
-		else
-			outputPts += outputDuration;
+		advance( back );
+	}
+	// how many more pictures the frame which is shown fills, when delta of it is left after the first one
+	int repeatCount( double delta, bool back ) const {
+		if ( !timing )
+			return (delta + 1) / outputDuration;
+		int count = 0;
+		double p = back ? outputPts - outputDuration : outputPts + outputDuration;
+		double left = delta;
+		while ( count < 100000 ) {
+			double w = timing->slotWidth( p, !back );
+			if ( left + 1 < w )
+				break;
+			++count;
+			left -= w;
+			p += back ? -w : w;
+		}
+		return count;
 	}
 
 	double outputPts;
 	double outputDuration;
+	// the one which the last picture had
+	double lastDuration;
 
 	int repeat;
 	double repeatPTS;
+
+private:
+	void refresh() {
+		if ( timing )
+			outputDuration = timing->slotWidth( outputPts, !backward );
+	}
+
+	const SourceTiming *timing;
+	bool backward;
 };
 
 
@@ -242,11 +291,26 @@ public:
 
 	void osp( QString fn, double p, bool backward );
 
+	// how the clip goes through the file; given while the thread runs, it is taken at the next start like the profiles
+	void setSourceTiming( const SourceTiming &t ) override {
+		if ( isRunning() ) {
+			QMutexLocker ml( &profileMutex );
+			pendingTiming = t;
+			timingPending = true;
+			return;
+		}
+		applyTiming( t );
+	}
+
 protected:
 	void applyProfile( const Profile &in, const Profile &out ) {
 		InputBase::setProfile( in, out );
 		decoder->setProfile( in, out );
 		audioFrameList.reset( out );
+	}
+	void applyTiming( const SourceTiming &t ) {
+		timing = t;
+		timed = !t.map.isConstant();
 	}
 	void run();
 
@@ -290,6 +354,10 @@ private:
 	QMutex profileMutex;
 	Profile pendingIn, pendingOut;
 	bool profilePending = false;
+	// the speed along the clip, when it is not the same all along
+	SourceTiming timing, pendingTiming;
+	bool timed = false;
+	bool timingPending = false;
 };
 
 #endif // INPUTFF_H

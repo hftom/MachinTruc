@@ -4,6 +4,7 @@
 #include <QThread>
 
 #include "engine/frame.h"
+#include "engine/timemap.h"
 
 
 
@@ -41,6 +42,8 @@ public:
 	void setUsed( bool b ) { usedByClip = b; }
 	
 	void setSpeed( double s ) { speed = s; }
+	// how the clip goes through the file, for the inputs which care (the speed may change along it)
+	virtual void setSourceTiming( const SourceTiming &t ) { Q_UNUSED( t ); }
 
 	// mmi (memory management indicator) gives some indication to the video composer about this frame data.
 	// Call mmiSeek when seeking, then if data is the same than previous frame call mmiDuplicate

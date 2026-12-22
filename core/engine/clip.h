@@ -37,6 +37,8 @@ public:
 	void setSpeed( double s ) { speed = s; timeMap.setConstant( qAbs( s ) ); }
 	// how fast the file goes by along the clip, without the direction
 	const TimeMap & getTimeMap() const { return timeMap; }
+	// a speed which changes along the clip; the direction stays the one of setSpeed (its sign)
+	void setTimeMap( const TimeMap &map ) { timeMap = map; }
 	// the length of file used by the clip from its time t0 to t1 (0 is its first picture)
 	double sourceSpan( double t0, double t1 ) const { return timeMap.span( t0, t1 ); }
 	// the length of file used by the clip

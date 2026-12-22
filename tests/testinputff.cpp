@@ -242,6 +242,85 @@ void TestInputFF::resampleHalfFrameRate()
 
 
 
+// the pictures of a clip which speeds up or slows down are those which the file has where the clip is
+void TestInputFF::pictureFollowsAChangingSpeed_data()
+{
+	QTest::addColumn<double>( "from" );
+	QTest::addColumn<double>( "to" );
+	QTest::addColumn<bool>( "reversed" );
+	QTest::newRow( "speeds up" ) << 0.5 << 1.8 << false;
+	QTest::newRow( "slows down" ) << 1.6 << 0.3 << false;
+	QTest::newRow( "reversed, speeds up" ) << 0.5 << 1.5 << true;
+	QTest::newRow( "reversed, slows down" ) << 1.4 << 0.4 << true;
+}
+
+
+
+void TestInputFF::pictureFollowsAChangingSpeed()
+{
+	QFETCH( double, from );
+	QFETCH( double, to );
+	QFETCH( bool, reversed );
+	const double frame = 40000;
+
+	InputFF *in = new InputFF();
+	Profile prof;
+	in->probe( VIDEOTEST, &prof );
+	// the clip uses the 14 pictures of the file
+	SourceTiming timing;
+	timing.map.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, from ) << TimeMap::Key( 12 * frame, to ) );
+	timing.start = 0;
+	timing.length = VIDEOTESTNFRAMES * frame;
+	timing.frame = frame;
+	timing.reversed = reversed;
+	// the length of the clip: the end of the file is where it ends
+	double clipLength = timing.map.timeOfSpan( timing.length );
+	int count = clipLength / frame;
+	QVERIFY( count > 8 );
+
+	Profile outProf = prof;
+	double mean = timing.length / clipLength;
+	outProf.setVideoFrameRate( 25.0 / mean );
+	outProf.setVideoFrameDuration( MICROSECOND / outProf.getVideoFrameRate() );
+	in->setProfile( prof, outProf );
+	in->setSourceTiming( timing );
+	in->openSeekPlay( VIDEOTEST, reversed ? timing.length - frame : 0, reversed );
+
+	// where the picture of the slot k should be
+	auto expected = [&]( int k ) {
+		double end = timing.map.span( 0, (k + 1) * frame );
+		// the file has no more pictures than it has
+		return qBound( 0.0, reversed ? (timing.length - end) / frame : end / frame - 1, VIDEOTESTNFRAMES - 1.0 );
+	};
+	int last = -1;
+	for ( int k = 0; k < count; ++k ) {
+		Frame *f = in->getVideoFrame();
+		QVERIFY2( f, qPrintable( QString::number( k ) ) );
+		int color = f->data()[0] + 2 * f->data()[prof.getVideoWidth() * prof.getVideoHeight() * 5 / 4];
+		delete f;
+		int index = -1;
+		for ( int i = 0; i < VIDEOTESTNFRAMES; ++i ) {
+			if ( frameColors[i] == color )
+				index = i;
+		}
+		QVERIFY2( index >= 0, qPrintable( QString( "slot %1" ).arg( k ) ) );
+		// a picture is taken for the slot when its end is within the width of the slot of that of the slot
+		double width = timing.map.span( k * frame, (k + 1) * frame ) / frame;
+		// (a reversed clip starts from the picture before the last, which is one more picture of difference)
+		QVERIFY2( qAbs( index - expected( k ) ) <= (reversed ? 1.0 : 0.75) + width, qPrintable( QString( "slot %1: picture %2, expected %3" ).arg( k ).arg( index ).arg( expected( k ) ) ) );
+		// never back, whatever the speed
+		if ( last >= 0 )
+			QVERIFY2( reversed ? index <= last : index >= last, qPrintable( QString( "slot %1: %2 after %3" ).arg( k ).arg( index ).arg( last ) ) );
+		last = index;
+	}
+	// the clip ends with the file
+	QVERIFY2( reversed ? last <= 2 : last >= VIDEOTESTNFRAMES - 3, qPrintable( QString::number( last ) ) );
+	in->play( false );
+	delete in;
+}
+
+
+
 void TestInputFF::memLeakTest()
 {
 	/*int numInputs = 10;

@@ -54,6 +54,7 @@ void InputFF::flush()
 	lastFrame.set( NULL );
 	audioFrameList.reset( outProfile );
 	videoResampler.reset( outProfile.getVideoFrameDuration() );
+	videoResampler.setTiming( timed ? &timing : NULL, playBackward );
 	eofVideo = eofAudio = false;
 	backwardEof = false;
 	forwardAudioSamples = 0;
@@ -114,7 +115,8 @@ double InputFF::seekTo( double p )
 		if ( ok && f->getBuffer() ) {
 			backwardVideoFrames.append( f );
 			videoResampler.reset( outProfile.getVideoFrameDuration() );
-			videoResampler.outputPts = p;
+			videoResampler.setTiming( timed ? &timing : NULL, true );
+			videoResampler.setPosition( p );
 			return f->pts();
 		}
 		else {
@@ -138,7 +140,8 @@ double InputFF::seekTo( double p )
 		if ( ok && f->getBuffer() ) {
 			lastFrame.set( f );
 			videoResampler.reset( outProfile.getVideoFrameDuration() );
-			videoResampler.outputPts = f->pts();
+			videoResampler.setTiming( timed ? &timing : NULL, false );
+			videoResampler.setPosition( f->pts() );
 			resample( f );
 			return f->pts();
 		}
@@ -190,6 +193,10 @@ void InputFF::osp( QString fn, double p, bool backward )
 		if ( profilePending ) {
 			profilePending = false;
 			applyProfile( pendingIn, pendingOut );
+		}
+		if ( timingPending ) {
+			timingPending = false;
+			applyTiming( pendingTiming );
 		}
 	}
 	seekAndPlayPTS = p;
@@ -465,7 +472,7 @@ void InputFF::runBackward()
 					lastFrame.set( f );
 					resampleBackward( f );
 				}
-				bpts = videoResampler.outputPts + videoResampler.outputDuration;
+				bpts = videoResampler.outputPts + videoResampler.lastDuration;
 			}
 
 			// we don't want to freeze for ever in broken streams
@@ -551,9 +558,9 @@ void InputFF::resample( Frame *f )
 		// this frame will be duplicated (delta / videoResampler.outputDuration) times
 		//printf("duplicate, delta=%f, f->pts=%f, outputPts=%f\n", delta, f->pts(), videoResampler.outputPts);
 		// add some to delta to prevent subduplicate
-		videoResampler.setRepeat( f->pts(), (delta + 1) / videoResampler.outputDuration );
+		videoResampler.setRepeat( f->pts(), videoResampler.repeatCount( delta, false ) );
 		reorderedVideoFrames.enqueue( f );
-		videoResampler.outputPts += videoResampler.outputDuration;
+		videoResampler.advance( false );
 	}
 	else if ( delta <= -videoResampler.outputDuration ) {
 		// skip
@@ -562,7 +569,7 @@ void InputFF::resample( Frame *f )
 	}
 	else {
 		reorderedVideoFrames.enqueue( f );
-		videoResampler.outputPts += videoResampler.outputDuration;
+		videoResampler.advance( false );
 	}
 }
 
@@ -576,9 +583,9 @@ void InputFF::resampleBackward( Frame *f )
 		// this frame will be duplicated (delta / videoResampler.outputDuration) times
 		//printf("duplicate, delta=%f, f->pts=%f, outputPts=%f\n", delta, f->pts(), videoResampler.outputPts);
 		// add some to delta to prevent subduplicate
-		videoResampler.setRepeat( f->pts(), (delta + 1) / videoResampler.outputDuration );
+		videoResampler.setRepeat( f->pts(), videoResampler.repeatCount( delta, true ) );
 		reorderedVideoFrames.enqueue( f );
-		videoResampler.outputPts -= videoResampler.outputDuration;
+		videoResampler.advance( true );
 	}
 	else if ( delta <= -videoResampler.outputDuration ) {
 		// skip
@@ -587,7 +594,7 @@ void InputFF::resampleBackward( Frame *f )
 	}
 	else {
 		reorderedVideoFrames.enqueue( f );
-		videoResampler.outputPts -= videoResampler.outputDuration;
+		videoResampler.advance( true );
 	}
 }
 
