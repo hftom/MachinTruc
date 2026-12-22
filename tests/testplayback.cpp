@@ -6,6 +6,7 @@
 #include <QImage>
 #include <QTimer>
 
+#include "engine/flowinterpolator.h"
 #include "testplayback.h"
 #include "testwindow.h"
 #include "engine/sampler.h"
@@ -1549,11 +1550,12 @@ void TestPlayback::slowClipIsMixedInTheExport()
 	}
 
 	// the 14 pictures of the file, shown for 4 each; the values of the middle of the pictures which come out
-	auto exported = [&]( bool blend, bool reversed ) {
+	auto exported = [&]( bool blend, bool reversed, bool flow = false ) {
 		QList<int> values;
 		Clip *clip = scene->createClip( source, 0, 0, 14 * SECONDS / 25 * 4 );
 		clip->setSpeed( reversed ? -0.25 : 0.25 );
 		clip->setSpeedBlend( blend );
+		clip->setSpeedFlow( flow );
 		scene->addClip( clip, 0 );
 		p->sampler->updateFrame();
 		p->sampler->slideSeek( 0 );
@@ -1584,16 +1586,29 @@ void TestPlayback::slowClipIsMixedInTheExport()
 	QList<int> mixed = exported( true, false );
 	QList<int> plainBack = exported( false, true );
 	QList<int> mixedBack = exported( true, true );
+	int madeBefore = FlowInterpolator::made();
+	QList<int> flowed = exported( true, false, true );
+	QList<int> flowedBack = exported( true, true, true );
+	// by the optical flow, not by the mix which stands for it where it cannot be made
+	QVERIFY( FlowInterpolator::made() >= madeBefore + 60 );
 
 	for ( auto &other : others )
 		scene->addClip( other.first, other.second );
 	p->sampler->updateFrame();
 	QTest::qWait( 500 );
 
+	// the file has no motion: the pictures by the optical flow are the mix. Its colors are made apart from the chain of the composer:
+	// its matrix and its range must give what that chain gives
+	for ( int i = 0; i < 40; ++i ) {
+		QVERIFY2( qAbs( flowed[i] - mixed[i] ) <= 3, qPrintable( QString( "forward, picture %1: %2 and %3" ).arg( i ).arg( flowed[i] ).arg( mixed[i] ) ) );
+		QVERIFY2( qAbs( flowedBack[i] - mixedBack[i] ) <= 3, qPrintable( QString( "reversed, picture %1: %2 and %3" ).arg( i ).arg( flowedBack[i] ).arg( mixedBack[i] ) ) );
+	}
+
 	// a picture of the file shown 4 times: about 10 different values in 40 pictures, and a lot more when they are mixed,
 	// whichever way the clip goes
 	struct { const char *what; QList<int> values; bool mix; } runs[] = {
-		{ "forward", plain, false }, { "forward, mixed", mixed, true }, { "reversed", plainBack, false }, { "reversed, mixed", mixedBack, true } };
+		{ "forward", plain, false }, { "forward, mixed", mixed, true }, { "reversed", plainBack, false }, { "reversed, mixed", mixedBack, true },
+		{ "forward, optical flow", flowed, true }, { "reversed, optical flow", flowedBack, true } };
 	for ( auto &run : runs ) {
 		QVERIFY2( run.values.count() == 40, run.what );
 		int distinct = QSet<int>( run.values.begin(), run.values.end() ).count();

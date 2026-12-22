@@ -31,6 +31,7 @@ SOURCES = \
 	engine/track.cpp \
 	engine/glworkcontext.cpp \
 	engine/textureblit.cpp \
+	engine/flowinterpolator.cpp \
 	engine/metronom.cpp \
 	engine/glresource.cpp \
 	engine/movitchain.cpp \
@@ -145,6 +146,7 @@ HEADERS = \
 	engine/metronom.h \
 	engine/glresource.h \
 	engine/movitchain.h \
+	engine/flowinterpolator.h \
 	engine/transition.h \
 	engine/thumbnailer.h \
 	engine/playbackbuffer.h \

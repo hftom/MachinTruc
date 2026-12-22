@@ -2,6 +2,7 @@
 #include <movit/flat_input.h>
 
 #include "engine/movitchain.h"
+#include "engine/flowinterpolator.h"
 
 #define OFFSET_BUFFER(i) ((uint8_t*)NULL + (i))
 
@@ -9,6 +10,7 @@
 
 MovitInput::MovitInput()
 	: input( NULL ),
+	flow( NULL ),
 	mmi( -1 )
 {
 }
@@ -17,6 +19,7 @@ MovitInput::MovitInput()
 
 MovitInput::~MovitInput()
 {
+	delete flow;
 }
 
 
@@ -88,7 +91,18 @@ bool MovitInput::process( Frame *src, double pts, GLResource *gl)
 		return true;
 	
 	mmi = src->mmi ? src->mmi : ++src->mmi;
-	
+
+	if ( src->isFlow() ) {
+		// the picture between two of the file is a texture, made now
+		if ( !flow )
+			flow = new FlowInterpolator();
+		unsigned int tex = flow->render( src );
+		if ( !tex )
+			return false;
+		static_cast<FlatInput*>( input )->set_texture_num( tex );
+		return true;
+	}
+
 	int w = src->profile.getVideoWidth();
 	int h = src->profile.getVideoHeight();
 	int bytes = src->bitDepth > 8 ? 2 : 1;
@@ -210,6 +224,14 @@ Input* MovitInput::getMovitInput( Frame *src )
 			break;
 	}
 
+	if ( src->isFlow() ) {
+		// the colors the interpolator makes of the planes, which have the gamma and the primaries of the pictures; a texture
+		// of 8 bits, which Movit must not take for one of sRGB, that it decodes by itself
+		GLenum type = input_format.gamma_curve == GAMMA_sRGB ? GL_FLOAT : GL_UNSIGNED_BYTE;
+		input = new FlatInput( input_format, FORMAT_RGBA_POSTMULTIPLIED_ALPHA, type, src->profile.getVideoWidth(), src->profile.getVideoHeight() );
+		return input;
+	}
+
 	if (src->type() < Frame::RGBA) {
 		ycbcr_format.num_levels = pow(2, src->bitDepth);
 		GLenum glType = src->bitDepth > 8 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_BYTE;
@@ -268,6 +290,8 @@ QString MovitInput::getDescriptor( Frame *src )
 	QString s = QString(" %1 %2 %3 %4 %5 %6 %7").arg( src->profile.getVideoWidth() ).arg( src->profile.getVideoHeight() ).arg( src->profile.getVideoColorSpace() )
 		.arg( src->profile.getVideoColorPrimaries() ).arg( src->profile.getVideoColorFullRange() ).arg( src->profile.getVideoChromaLocation() )
 		.arg( src->profile.getVideoGammaCurve() );
+	if ( src->isFlow() )
+		return "FLOW" + QString::number( src->type() ) + s;
 	switch ( src->type() ) {
 		case Frame::YUV420P: return "YUV420P" + QString::number(src->bitDepth) + s;
 		case Frame::YUV422P: return "YUV422P" + QString::number(src->bitDepth) + s;

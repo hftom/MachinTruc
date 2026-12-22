@@ -78,6 +78,15 @@ public:
 	// A picture which is the mix of two others of the same kind: a for w = 0, b for w = 1. False when they
 	// cannot be mixed (not the same size or format, or no data); dst is then left as it was.
 	static bool mixVideo( Frame *dst, Frame *a, Frame *b, double w );
+	// A picture which is the two others, one after the other in its memory (the first is what a reader of the picture
+	// sees), with the weight w of the second: the composer makes the picture between them from the motion it finds from
+	// one to the other (see FlowInterpolator). Same conditions as mixVideo. The numbers are those of the pictures (their
+	// "mmi", with the provider of dst), which tell the composer that it has them already.
+	static bool pairVideo( Frame *dst, Frame *a, Frame *b, double w );
+	bool isFlow() const { return flowB != 0; }
+	// of a pair of pictures (isFlow)
+	double flowWeight;
+	quint32 flowA, flowB;
 	void setFBO( FBO *f );
 	FBO* fbo() { return fb; }
 	void setPBO( PBO *p );

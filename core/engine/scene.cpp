@@ -197,6 +197,7 @@ Clip* Scene::duplicateClip(Clip *c)
 	nc->setSpeed( c->getSpeed() );
 	nc->setTimeMap( c->getTimeMap() );
 	nc->setSpeedBlend( c->speedBlend() );
+	nc->setSpeedFlow( c->speedFlow() );
 	nc->setAudioMuted( c->audioMuted() );
 	nc->setVideoMuted( c->videoMuted() );
 	Transition *t = c->getTransition();
@@ -309,6 +310,7 @@ Clip* Scene::sceneSplitClip( Clip *clip, int track, double pts )
 	nc->setSpeed( clip->getSpeed() );
 	nc->setTimeMap( secondMap );
 	nc->setSpeedBlend( clip->speedBlend() );
+	nc->setSpeedFlow( clip->speedFlow() );
 	double newPos = nc->position();
 	nc->setPosition( newPos );
 	nc->setAudioMuted( clip->audioMuted() );

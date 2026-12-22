@@ -858,6 +858,7 @@ InputBase* Sampler::getClipInput( Clip *c, double pts, Scene *scene, ScenePlayer
 	timing.frame = cur.getVideoFrameDuration();
 	timing.reversed = speed < 0;
 	timing.blend = c->speedBlend();
+	timing.flow = c->speedFlow();
 	in->setSourceTiming( timing );
 	if (in->getType() == InputBase::GLSL) {
 		p.setVideoWidth(cur.getVideoWidth());

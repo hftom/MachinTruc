@@ -68,6 +68,10 @@ private:
 
 
 
+class FlowInterpolator;
+
+
+
 class MovitInput
 {
 public:
@@ -84,6 +88,8 @@ private:
 	void setPixelData8(Frame *src, int size, int stride[], GLResource *gl );
 	void setPixelData16(Frame *src, int size,int stride[],  GLResource *gl );
 	Input *input;
+	// of a picture which is made from the motion between two of the file (Frame::isFlow)
+	FlowInterpolator *flow;
 	qint64 mmi;
 	QString mmiProvider;
 };

@@ -17,8 +17,8 @@
 // the sides cannot give it back (a part of the speed curve which was cut off is gone).
 struct ClipState
 {
-	ClipState() : start( 0 ), speed( 1 ), blend( false ) {}
-	bool operator==( const ClipState &o ) const { return start == o.start && speed == o.speed && map == o.map && blend == o.blend; }
+	ClipState() : start( 0 ), speed( 1 ), blend( false ), flow( false ) {}
+	bool operator==( const ClipState &o ) const { return start == o.start && speed == o.speed && map == o.map && blend == o.blend && flow == o.flow; }
 	bool operator!=( const ClipState &o ) const { return !(*this == o); }
 
 	double start;
@@ -26,6 +26,8 @@ struct ClipState
 	TimeMap map;
 	// the pictures of a slow clip are mixed with the next ones (see Clip::speedBlend)
 	bool blend;
+	// and by the optical flow between them (see Clip::speedFlow)
+	bool flow;
 };
 
 
@@ -69,6 +71,10 @@ public:
 	// around its moment, instead of the nearest one shown again and again.
 	bool speedBlend() const { return blendFrames; }
 	void setSpeedBlend( bool b ) { blendFrames = b; }
+	// The mix of the two pictures is made along their motion, found by the optical flow between them, so that what
+	// moves goes through the moments between them instead of fading. Only where the pictures are mixed.
+	bool speedFlow() const { return flowFrames; }
+	void setSpeedFlow( bool b ) { flowFrames = b; }
 	ClipState state() const;
 	void setState( const ClipState &s );
 	// how much longer the clip is when `room` of the file is added at one end of it
@@ -102,7 +108,7 @@ private:
 	
 	double speed;
 	TimeMap timeMap;
-	bool blendFrames;
+	bool blendFrames, flowFrames;
 	bool soundOff, pictureOff;
 };
 

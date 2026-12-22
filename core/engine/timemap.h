@@ -63,7 +63,7 @@ private:
 // much of it it uses, and the speed along it.
 struct SourceTiming
 {
-	SourceTiming() : start( 0 ), length( 0 ), frame( 0 ), reversed( false ), blend( false ) {}
+	SourceTiming() : start( 0 ), length( 0 ), frame( 0 ), reversed( false ), blend( false ), flow( false ) {}
 
 	TimeMap map;
 	// where the clip starts in the file, and how much of it it uses
@@ -74,6 +74,8 @@ struct SourceTiming
 	bool reversed;
 	// a picture of a clip which goes slower than its file is a mix of the two pictures of the file around its moment
 	bool blend;
+	// the mix follows the optical flow between the two pictures
+	bool flow;
 
 	// What a picture of the project covers of the file, the one which comes at the time p of the file,
 	// as the file is read forward or backward.

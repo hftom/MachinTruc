@@ -124,7 +124,7 @@ public:
 	// the windows of the speed of a clip, a number or a curve
 	void askClipSpeed( ClipViewItem *cv );
 	void askSpeedCurve( ClipViewItem *cv );
-	void applyClipSpeed( ClipViewItem *cv, double speed, const TimeMap &map, int blend = -1 );
+	void applyClipSpeed( ClipViewItem *cv, double speed, const TimeMap &map, int blend = -1, int flow = -1 );
 	
 	void trackPressed( QPointF p );
 	// the track under this point becomes the active one

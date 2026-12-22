@@ -1,6 +1,7 @@
 // kate: tab-indent on; indent-width 4; mixedindent off; indent-mode cstyle; remove-trailing-space on;
 
 #include <stdio.h>
+#include <string.h>
 
 #include "frame.h"
 
@@ -12,6 +13,9 @@ Frame::Frame( MQueue<Frame*> *origin )
 	sample( NULL ),
 	isDuplicate( false ),
 	editing( false ),
+	flowWeight( 0 ),
+	flowA( 0 ),
+	flowB( 0 ),
 	pType( Frame::NONE ),
 	fb( NULL ),
 	pb( NULL ),
@@ -70,6 +74,7 @@ void Frame::release()
 	}
 
 	mmi = 0;
+	flowA = flowB = 0;
 	audioReversed = false;
 	isDuplicate = false;
 
@@ -172,6 +177,31 @@ bool Frame::mixVideo( Frame *dst, Frame *a, Frame *b, double w )
 		mix16( (uint16_t*)dst->data(), (const uint16_t*)a->data(), (const uint16_t*)b->data(), size / 2, k );
 	else
 		mix8( dst->data(), a->data(), b->data(), size, k );
+	return true;
+}
+
+
+
+bool Frame::pairVideo( Frame *dst, Frame *a, Frame *b, double w )
+{
+	if ( !a->getBuffer() || !b->getBuffer() || a->type() != b->type() || a->bitDepth != b->bitDepth || !a->mmi || !b->mmi )
+		return false;
+	int width = a->profile.getVideoWidth(), height = a->profile.getVideoHeight();
+	if ( width != b->profile.getVideoWidth() || height != b->profile.getVideoHeight() )
+		return false;
+	int size = videoSize( (DataType)a->type(), width, height, a->bitDepth );
+	if ( size <= 0 )
+		return false;
+	dst->setVideoFrame( (DataType)a->type(), width, height, a->profile.getVideoSAR(), a->profile.getVideoInterlaced(),
+		a->profile.getVideoTopFieldFirst(), a->pts(), a->profile.getVideoFrameDuration(), a->orientation(), size * 2, a->bitDepth );
+	dst->profile = a->profile;
+	if ( !dst->getBuffer() )
+		return false;
+	memcpy( dst->data(), a->data(), size );
+	memcpy( dst->data() + size, b->data(), size );
+	dst->flowWeight = w;
+	dst->flowA = a->mmi;
+	dst->flowB = b->mmi;
 	return true;
 }
 
