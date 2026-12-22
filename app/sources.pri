@@ -24,6 +24,7 @@ SOURCES += \
 	$$PWD/gui/renderingdialog.cpp \
 	$$PWD/gui/addtransitiondialog.cpp \
 	$$PWD/gui/projectprofiledialog.cpp \
+	$$PWD/gui/speedcurvedialog.cpp \
 	$$PWD/gui/projectfile.cpp \
 	$$PWD/gui/xmlizer.cpp \
 	$$PWD/gui/clipboard.cpp \
@@ -86,6 +87,7 @@ HEADERS += \
 	$$PWD/gui/renderingdialog.h \
 	$$PWD/gui/addtransitiondialog.h \
 	$$PWD/gui/projectprofiledialog.h \
+	$$PWD/gui/speedcurvedialog.h \
 	$$PWD/gui/projectfile.h \
 	$$PWD/gui/xmlizer.h \
 	$$PWD/gui/clipboard.h \

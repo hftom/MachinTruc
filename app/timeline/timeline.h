@@ -121,6 +121,10 @@ public:
 	// what the pointer is over, a HintBar::Context
 	void hover( int context ) { emit hovered( context ); }
 	void clipRightClick( ClipViewItem *cv );
+	// the windows of the speed of a clip, a number or a curve
+	void askClipSpeed( ClipViewItem *cv );
+	void askSpeedCurve( ClipViewItem *cv );
+	void applyClipSpeed( ClipViewItem *cv, double speed, const TimeMap &map );
 	
 	void trackPressed( QPointF p );
 	// the track under this point becomes the active one
@@ -186,7 +190,7 @@ public:
 	void commandResizeClip(Clip *clip, bool resizeStart, int track, double position, double length, Transition *trans);
 	// gives a clip back what an edit changed of it (when it is not what it was: nothing to do for a clip with one speed)
 	void restoreClipState( Clip *clip, int track, const ClipState &state );
-	void commandClipSpeed(Clip *c, int track, double speed, double length, Transition *tail);
+	void commandClipSpeed(Clip *c, int track, const ClipState &target, double length, Transition *tail);
 	void commandSplitClip(Clip *c, Clip *c1, Clip *c2, int track, Transition *trans, Transition *tail, bool redo);
 	void commandEffectAddRemove(QList<Clip*> clips, QList<int> ltracks, QList< QSharedPointer<Filter> > filters, bool isVideo, QList<int> indexes, bool remove);
 	void commandTrackAddRemove(int index, bool remove, bool noparent = false);

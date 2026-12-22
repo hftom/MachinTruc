@@ -12,6 +12,8 @@
 #include "gui/projectclipspage.h"
 #include "engine/filtercollection.h"
 #include "gui/appdrag.h"
+#include "gui/speedcurvedialog.h"
+#include <QInputDialog>
 #include "gui/mimetypes.h"
 #include "timeline/transitionviewitem.h"
 #include "timeline/typeitem.h"
@@ -45,6 +47,13 @@ struct Clips
 
 const char *START0 = "0+20(100) 20+20(100) 50+20(100)";
 const char *START1 = "10+15(100) 60+20(100)";
+
+// QTest leaves the button of a double click pressed for the whole application, which is not what a mouse does
+void doubleClick( QWidget *widget, const QPoint &position )
+{
+	QTest::mouseDClick( widget, Qt::LeftButton, Qt::NoModifier, position );
+	QTest::mouseRelease( widget, Qt::LeftButton, Qt::NoModifier, position );
+}
 
 void undo() { get()->undoGroup.activeStack()->undo(); }
 void redo() { get()->undoGroup.activeStack()->redo(); }
@@ -445,6 +454,256 @@ void TestEditing::undoGivesTheSpeedCurveBack()
 			QVERIFY2( !t.b->getTimeMap().isConstant(), qPrintable( what ) );
 		}
 	}
+}
+
+
+
+// the same part of the file at another speed: the clip gets longer or shorter, and the undo gives all back
+void TestEditing::speedCurveChangesTheLengthOfTheClip()
+{
+	Clips t;
+	Timeline *tl = get()->timeline;
+	const double frame = SECONDS / 25;
+	// on track 1, nothing follows e
+	ClipState before = t.e->state();
+	double used = t.e->sourceLength();
+	QCOMPARE( used, 20 * SECONDS );
+
+	// half the speed: twice the length
+	tl->applyClipSpeed( view( t.e ), 0.5, TimeMap( 0.5 ) );
+	QCOMPARE( t.e->length(), 40 * SECONDS );
+	// the last clip of the timeline is longer: so is the timeline, which the playhead has to be able to follow
+	auto timelineCovers = [&]( Clip *clip ) {
+		ClipViewItem *v = view( clip );
+		return tl->sceneRect().width() >= v->pos().x() + v->rect().width();
+	};
+	QVERIFY( timelineCovers( t.e ) );
+	QVERIFY( t.e->getTimeMap().isConstant() );
+	QVERIFY( viewsAgree() );
+	undo();
+	QCOMPARE( t.e->length(), 20 * SECONDS );
+	QVERIFY( t.e->state() == before );
+	redo();
+	QCOMPARE( t.e->length(), 40 * SECONDS );
+	QVERIFY( timelineCovers( t.e ) );
+	undo();
+
+	// from normal to twice as fast: the 20 s of the file take 14.6 s, as the speed goes up
+	TimeMap ramp;
+	ramp.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, 1 ) << TimeMap::Key( 20 * SECONDS, 2 ) );
+	tl->applyClipSpeed( view( t.e ), 1.0, ramp );
+	QVERIFY( !t.e->getTimeMap().isConstant() );
+	QVERIFY( qAbs( t.e->length() - 14.6410 * SECONDS ) <= frame );
+	// what it goes through of the file is what it did
+	QVERIFY( qAbs( t.e->sourceLength() - 20 * SECONDS ) <= 2 * frame );
+	QCOMPARE( t.e->start(), before.start );
+	QVERIFY( viewsAgree() );
+	ClipState curved = t.e->state();
+	double curvedLength = t.e->length();
+	undo();
+	QVERIFY( t.e->state() == before );
+	QCOMPARE( t.e->length(), 20 * SECONDS );
+	redo();
+	QVERIFY( t.e->state() == curved );
+	QCOMPARE( t.e->length(), curvedLength );
+
+	// the same curve again changes nothing
+	int steps = get()->undoGroup.activeStack()->index();
+	tl->applyClipSpeed( view( t.e ), 1.0, ramp );
+	QCOMPARE( get()->undoGroup.activeStack()->index(), steps );
+
+	// reversed: the same curve and the same part of the file, read from its end
+	double start = t.e->start();
+	tl->applyClipSpeed( view( t.e ), -1.0, ramp );
+	QVERIFY( t.e->getSpeed() < 0 );
+	QVERIFY( !t.e->getTimeMap().isConstant() );
+	QCOMPARE( t.e->start(), start );
+	QCOMPARE( t.e->length(), curvedLength );
+	undo();
+	QVERIFY( t.e->state() == curved );
+
+	// and plain again
+	tl->applyClipSpeed( view( t.e ), 2.0, TimeMap( 2.0 ) );
+	QVERIFY( t.e->getTimeMap().isConstant() );
+	QCOMPARE( t.e->getSpeed(), 2.0 );
+	QVERIFY( qAbs( t.e->length() - 10 * SECONDS ) <= frame );
+	undo();
+	QVERIFY( t.e->state() == curved );
+	undo();
+	QVERIFY( t.e->state() == before );
+	QCOMPARE( t.e->length(), 20 * SECONDS );
+}
+
+
+
+// the window of the speed: its curve is made with the mouse or with the fields, and says how long the clip becomes
+void TestEditing::speedCurveDialogFollowsTheMouse()
+{
+	// 10 s of the clip, which goes through 20 s of its file: twice as fast
+	SpeedCurveDialog dialog( NULL, TimeMap( 2.0 ), 10 * SECONDS, 20 * SECONDS, false );
+	dialog.show();
+	SpeedGraph *graph = dialog.findChild<SpeedGraph*>();
+	QVERIFY( graph );
+	QCOMPARE( graph->keyList().count(), 2 );
+	QVERIFY( dialog.timeMap().isConstant() );
+	QCOMPARE( dialog.newLength(), 10 * SECONDS );
+
+	// a point added on the curve, where nothing is: the speed there is the one of the curve
+	QPoint a = graph->keyPosition( 0 ), b = graph->keyPosition( 1 );
+	QPoint middle( (a.x() + b.x()) / 2, a.y() );
+	doubleClick( graph, middle );
+	QCOMPARE( graph->keyList().count(), 3 );
+	QCOMPARE( graph->current(), 1 );
+	QVERIFY( qAbs( graph->keyList()[1].speed - 2.0 ) < 0.05 );
+	QVERIFY( dialog.timeMap().isConstant() );
+
+	// the point pulled up: faster there, so the clip is shorter
+	QPoint p = graph->keyPosition( 1 );
+	QTest::mousePress( graph, Qt::LeftButton, Qt::NoModifier, p );
+	// sent to the widget, the pointer of the desktop stays where it is
+	QMouseEvent move( QEvent::MouseMove, QPoint( p.x(), p.y() - 40 ), Qt::NoButton, Qt::LeftButton, Qt::NoModifier );
+	QApplication::sendEvent( graph, &move );
+	QTest::mouseRelease( graph, Qt::LeftButton, Qt::NoModifier, QPoint( p.x(), p.y() - 40 ) );
+	QVERIFY( graph->keyList()[1].speed > 2.5 );
+	QVERIFY( !dialog.timeMap().isConstant() );
+	QVERIFY( dialog.newLength() < 10 * SECONDS );
+	// the time stayed, the first point is where it was
+	QVERIFY( qAbs( graph->keyList()[1].time - 5 * SECONDS ) < 0.2 * SECONDS );
+	QCOMPARE( graph->keyList()[0].time, 0.0 );
+
+	// the fields move the selected point
+	graph->setKey( 1, 4 * SECONDS, 3.0 );
+	QCOMPARE( graph->keyList()[1].time, 4 * SECONDS );
+	QCOMPARE( graph->keyList()[1].speed, 3.0 );
+	// not before the first point, nor beyond the next
+	graph->setKey( 1, 50 * SECONDS, 3.0 );
+	QVERIFY( graph->keyList()[1].time < graph->keyList()[2].time );
+	graph->setKey( 0, 3 * SECONDS, 2.0 );
+	QCOMPARE( graph->keyList()[0].time, 0.0 );
+
+	// a point goes with the right button, but never down to less than two
+	QTest::mouseClick( graph, Qt::RightButton, Qt::NoModifier, graph->keyPosition( 1 ) );
+	QCOMPARE( graph->keyList().count(), 2 );
+	QVERIFY( !graph->removeKey( 1 ) );
+	QVERIFY( !graph->removeKey( 0 ) );
+
+	// every point at the same speed is not a curve
+	graph->setKey( 0, 0, 4.0 );
+	graph->setKey( 1, 0, 4.0 );
+	QVERIFY( dialog.timeMap().isConstant() );
+	QCOMPARE( dialog.timeMap().constantSpeed(), 4.0 );
+	QVERIFY( qAbs( dialog.newLength() - 5 * SECONDS ) < 1 );
+	QVERIFY( !dialog.isReversed() );
+	QVERIFY( !(QApplication::mouseButtons() & Qt::LeftButton) );
+}
+
+
+
+// the end of a clip goes at the speed which is asked, and the clip gets as long as it needs
+void TestEditing::speedCurveEndsWhereTheClipEnds()
+{
+	// 20 s of the file, as they are
+	SpeedCurveDialog dialog( NULL, TimeMap( 1.0 ), 20 * SECONDS, 20 * SECONDS, false );
+	dialog.show();
+	SpeedGraph *graph = dialog.findChild<SpeedGraph*>();
+	QVERIFY( graph );
+	// a slow end: the last point down to the lowest speed, which takes the clip beyond its old end
+	graph->setKey( 1, 0, 0.01 );
+	QCOMPARE( graph->keyList().count(), 2 );
+	QCOMPARE( graph->keyList()[1].speed, 0.01 );
+	// 20 s of the file at a speed which goes from 1 to 0.01: twice that
+	QVERIFY( qAbs( graph->keyList()[1].time - 2 * 20 * SECONDS / 1.01 ) < 0.001 * SECONDS );
+	QVERIFY( qAbs( dialog.newLength() - graph->keyList()[1].time ) < 0.001 * SECONDS );
+	TimeMap m = dialog.timeMap();
+	QVERIFY( !m.isConstant() );
+	QVERIFY( qAbs( m.span( 0, dialog.newLength() ) - 20 * SECONDS ) < 0.001 * SECONDS );
+
+	// a point on the way: the end is where the file is used up, and it moves
+	QPoint a = graph->keyPosition( 0 ), b = graph->keyPosition( 1 );
+	doubleClick( graph, QPoint( (a.x() + b.x()) / 2, a.y() ) );
+	QCOMPARE( graph->keyList().count(), 3 );
+	double end = dialog.newLength();
+	graph->setKey( 1, graph->keyList()[1].time, 1.0 );
+	// faster on the way, so the file is used up sooner
+	QVERIFY( dialog.newLength() < end );
+	QVERIFY( qAbs( dialog.timeMap().span( 0, dialog.newLength() ) - 20 * SECONDS ) < 0.001 * SECONDS );
+	// the point cannot be taken beyond the end: it stops where the file is used up
+	graph->setKey( 1, 1000 * SECONDS, 1.0 );
+	QVERIFY( graph->keyList()[1].time < graph->keyList()[2].time );
+	QVERIFY( qAbs( dialog.timeMap().span( 0, dialog.newLength() ) - 20 * SECONDS ) < 0.001 * SECONDS );
+	// the first point
+	graph->setKey( 0, 0, 0.5 );
+	QCOMPARE( graph->keyList()[0].time, 0.0 );
+	QVERIFY( qAbs( dialog.timeMap().span( 0, dialog.newLength() ) - 20 * SECONDS ) < 0.001 * SECONDS );
+	// the end and the beginning are not taken off
+	QVERIFY( !graph->removeKey( 0 ) );
+	QVERIFY( !graph->removeKey( graph->keyList().count() - 1 ) );
+	QVERIFY( graph->removeKey( 1 ) );
+	QCOMPARE( graph->keyList().count(), 2 );
+	QVERIFY( qAbs( dialog.timeMap().span( 0, dialog.newLength() ) - 20 * SECONDS ) < 0.001 * SECONDS );
+
+	// a clip which has a curve opens on it, up to its end
+	TimeMap ramp;
+	ramp.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, 1 ) << TimeMap::Key( 10 * SECONDS, 1 ) << TimeMap::Key( 100 * SECONDS, 0.5 ) );
+	double used = ramp.span( 0, 16 * SECONDS );
+	SpeedCurveDialog again( NULL, ramp, 16 * SECONDS, used, false );
+	SpeedGraph *g = again.findChild<SpeedGraph*>();
+	QCOMPARE( g->keyList().count(), 3 );
+	QVERIFY( qAbs( g->keyList().last().time - 16 * SECONDS ) < 0.001 * SECONDS );
+	QVERIFY( qAbs( again.newLength() - 16 * SECONDS ) < 0.001 * SECONDS );
+}
+
+
+
+// the window of the speed of a clip gives back the mean speed of a curve: that is not a new speed
+void TestEditing::speedWindowKeepsTheCurve()
+{
+	Clips t;
+	Timeline *tl = get()->timeline;
+	TimeMap ramp;
+	ramp.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, 1 ) << TimeMap::Key( 20 * SECONDS, 2 ) );
+	tl->applyClipSpeed( view( t.e ), 1.0, ramp );
+	ClipState curved = t.e->state();
+	double length = t.e->length();
+	QUndoStack *stack = get()->undoGroup.activeStack();
+	int steps = stack->index();
+
+	// the window is answered while it is open: closed, as it is, or with a number
+	enum { CANCEL, ACCEPT, SET };
+	bool found = false;
+	auto ask = [&]( int how, double value = 0 ) {
+		found = false;
+		QTimer::singleShot( 0, [&, how, value]() {
+			QInputDialog *d = qobject_cast<QInputDialog*>( QApplication::activeModalWidget() );
+			if ( !d )
+				return;
+			found = true;
+			if ( how == CANCEL )
+				d->reject();
+			else {
+				if ( how == SET )
+					d->setDoubleValue( value );
+				d->accept();
+			}
+		} );
+		tl->askClipSpeed( view( t.e ) );
+		QVERIFY( found );
+	};
+	ask( CANCEL );
+	QVERIFY( t.e->state() == curved );
+	QCOMPARE( stack->index(), steps );
+	ask( ACCEPT );
+	QVERIFY( t.e->state() == curved );
+	QCOMPARE( t.e->length(), length );
+	QCOMPARE( stack->index(), steps );
+
+	// another speed is another speed
+	ask( SET, 2.0 );
+	QVERIFY( t.e->getTimeMap().isConstant() );
+	QCOMPARE( t.e->getSpeed(), 2.0 );
+	QCOMPARE( stack->index(), steps + 1 );
+	undo();
+	QVERIFY( t.e->state() == curved );
 }
 
 

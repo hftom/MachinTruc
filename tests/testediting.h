@@ -22,6 +22,10 @@ private slots:
 	void rightClickDuringADrag();
 	void roll();
 	void undoGivesTheSpeedCurveBack();
+	void speedCurveChangesTheLengthOfTheClip();
+	void speedCurveDialogFollowsTheMouse();
+	void speedCurveEndsWhereTheClipEnds();
+	void speedWindowKeepsTheCurve();
 	void slip();
 	void insert();
 	void overwrite();

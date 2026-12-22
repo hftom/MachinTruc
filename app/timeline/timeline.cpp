@@ -38,6 +38,7 @@
 #include "gui/presets.h"
 #include "gui/topwindow.h"
 #include "gui/addclipsdialog.h"
+#include "gui/speedcurvedialog.h"
 #include "timeline/timeline.h"
 
 #define MINTRACKLENGTH 300
@@ -716,6 +717,7 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 
 	QMenu menu;
 	QAction *speedAction = menu.addAction( tr("Clip speed") );
+	QAction *rampAction = menu.addAction( tr("Speed ramp...") );
 	Cut before, after;
 	bool hasBefore = cutBefore( cv, before ), hasAfter = cutAfter( cv, after );
 	// several clips selected which follow each other: all their cuts at once
@@ -731,6 +733,7 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 	transitionEnd->setEnabled( hasAfter );
 	// the files of a timeline would go by at their own speed: it is shown as it is
 	speedAction->setEnabled( cv->getClip()->getType() != InputBase::TIMELINE );
+	rampAction->setEnabled( speedAction->isEnabled() );
 	menu.addSeparator();
 	// all the selected clips: cut unless they all are cut already
 	QList<Clip*> chosen = selectedClips();
@@ -777,57 +780,96 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 		QTimer::singleShot( 0, this, [this, cuts](){ addTransitionAt( cuts ); } );
 		return;
 	}
-	if ( action != speedAction ) {
+	if ( action != speedAction && action != rampAction ) {
 		// later: the clip is still handling the click
 		QMetaObject::invokeMethod( this, "deleteClips", Qt::QueuedConnection,
 			Q_ARG( bool, action != del ), Q_ARG( bool, action == rippleAll ) );
 		return;
 	}
 
+	if ( action == rampAction )
+		askSpeedCurve( cv );
+	else
+		askClipSpeed( cv );
+}
+
+
+
+void Timeline::askSpeedCurve( ClipViewItem *cv )
+{
 	Clip *c = cv->getClip();
-	double oldSpeed = c->getSpeed();
-	double oldLength = c->length();
-	ClipState oldState = c->state();
-	// a clip which goes at a speed which changes is shown at the mean one, and any speed given makes it a plain one
-	bool wasRamp = !c->getTimeMap().isConstant();
-	double shown = wasRamp ? c->sourceShift( 1.0 ) : oldSpeed;
-	double speed = QInputDialog::getDouble( topParent, tr("Clip speed"), tr("Set a negative value to reverse."), shown, -10.0, 10.0, 2 );
+	SpeedCurveDialog dialog( topParent, c->getTimeMap(), c->length(), c->sourceLength(), c->getSpeed() < 0 );
+	if ( dialog.exec() != QDialog::Accepted )
+		return;
+	TimeMap map = dialog.timeMap();
+	double speed = map.isConstant() ? map.constantSpeed() : 1.0;
+	applyClipSpeed( cv, dialog.isReversed() ? -speed : speed, map );
+}
+
+
+
+void Timeline::askClipSpeed( ClipViewItem *cv )
+{
+	Clip *c = cv->getClip();
+	// a clip which goes at a speed which changes is shown at the mean one
+	bool curved = !c->getTimeMap().isConstant();
+	double shown = curved ? c->sourceShift( 1.0 ) : c->getSpeed();
+	bool ok = false;
+	double speed = QInputDialog::getDouble( topParent, tr("Clip speed"), tr("Set a negative value to reverse."), shown, -10.0, 10.0, 2, &ok );
+	if ( !ok )
+		return;
+	// the mean speed given back is not a new speed: the curve stays
+	if ( curved && qAbs( speed - shown ) < 0.005 )
+		return;
 	if ( speed == 0 )
 		speed = 0.01;
-	if ( speed != shown || (wasRamp && speed != 0) ) {
-		double newLength = (1.0 / qAbs(speed)) * c->length() / (1.0 / qAbs(shown));
-		int track = getTrack( cv->sceneBoundingRect().topLeft() );
-		// set new speed now, since scene->canResize needs it
-		// and restore oldSpeed if we can't resize
-		// We set a positive speed so that scene->canResize
-		// does not change clip->start
-		c->setSpeed( qAbs(speed) );
-		Transition *tail = scene->getTailTransition(c, track);
-		Transition *oldTail = tail ? new Transition(tail) : NULL;
-		if ( scene->canResize( c, newLength, track ) ) {
-			updateTransitions( cv, true );
-			cv->setLength( newLength );
-			updateTransitions( cv, false );
-			scene->resize( c, newLength, track );
-			// set the real speed now
-			c->setSpeed( speed );
-			clipThumbRequest( cv, true );
-			clipThumbRequest( cv, false );
-			// force scene update
-			scene->changed();
-			UndoClipSpeed *u = new UndoClipSpeed(this, c, track, oldSpeed, speed, oldLength, c->length(), oldTail, scene->getTailTransition(c, track), true, oldState, c->state());
-			undoStack->push(u);
-			// the command has its own copy
-			delete oldTail;
-			QTimer::singleShot ( 1, this, SIGNAL(updateFrame()) );
-			QTimer::singleShot ( 1, this, SLOT(updateLength()) );
-		}
-		else {
-			delete oldTail;
-			QMessageBox::warning( topParent, tr("Warning"), tr("There is not enougth room to resize this clip. Move next clips and try again.") );
-			// the curve of a clip is lost by setting a speed
-			c->setState( oldState );
-		}
+	applyClipSpeed( cv, speed, TimeMap( qAbs(speed) ) );
+}
+
+
+
+// The clip goes through the same part of its file at this speed (the direction is the sign of `speed`,
+// a speed which changes has 1 or -1), so it gets longer or shorter.
+void Timeline::applyClipSpeed( ClipViewItem *cv, double speed, const TimeMap &map )
+{
+	Clip *c = cv->getClip();
+	ClipState oldState = c->state();
+	ClipState wanted = oldState;
+	wanted.speed = speed;
+	wanted.map = map;
+	if ( wanted == oldState )
+		return;
+	double oldLength = c->length();
+	double newLength = map.timeOfSpan( c->sourceLength() );
+	int track = getTrack( cv->sceneBoundingRect().topLeft() );
+	// set the new speed now, since scene->canResize needs it, and restore the clip if we can't resize
+	// We set a positive speed so that scene->canResize does not change clip->start
+	ClipState during = wanted;
+	during.speed = qAbs( speed );
+	c->setState( during );
+	Transition *tail = scene->getTailTransition(c, track);
+	Transition *oldTail = tail ? new Transition(tail) : NULL;
+	if ( scene->canResize( c, newLength, track ) ) {
+		updateTransitions( cv, true );
+		cv->setLength( newLength );
+		updateTransitions( cv, false );
+		scene->resize( c, newLength, track );
+		// the real speed now
+		scene->setClipState( c, wanted );
+		clipThumbRequest( cv, true );
+		clipThumbRequest( cv, false );
+		UndoClipSpeed *u = new UndoClipSpeed(this, c, track, oldLength, c->length(), oldTail, scene->getTailTransition(c, track), true, oldState, c->state());
+		undoStack->push(u);
+		// the command has its own copy
+		delete oldTail;
+		// the timeline is as long as its last clip
+		updateAfterEdit( true, true );
+	}
+	else {
+		delete oldTail;
+		QMessageBox::warning( topParent, tr("Warning"), tr("There is not enougth room to resize this clip. Move next clips and try again.") );
+		// the curve of a clip is lost by setting a speed
+		c->setState( oldState );
 	}
 }
 
@@ -3051,10 +3093,14 @@ void Timeline::commandResizeClip(Clip *clip, bool resizeStart, int track, double
 
 
 
-void Timeline::commandClipSpeed(Clip *c, int track, double speed, double length, Transition *tail)
+void Timeline::commandClipSpeed(Clip *c, int track, const ClipState &target, double length, Transition *tail)
 {
 	ClipViewItem *cv = getClipViewItem(c, track);
-	c->setSpeed( qAbs(speed) );
+	// forward while it is resized, so that the start of the clip does not move
+	ClipState during = target;
+	during.speed = qAbs( target.speed );
+	during.start = c->start();
+	c->setState( during );
 	updateTransitions( cv, true );
 	cv->setLength( length );
 	updateTransitions( cv, false );
@@ -3063,12 +3109,10 @@ void Timeline::commandClipSpeed(Clip *c, int track, double speed, double length,
 	if (next) {
 		next->setTransition(tail ? new Transition(tail) : NULL);
 	}
-	// set the real speed now
-	c->setSpeed( speed );
+	// the real speed now
+	scene->setClipState( c, target );
 	clipThumbRequest( cv, true );
 	clipThumbRequest( cv, false );
-	// force scene update
-	scene->changed();
 
 	updateAfterEdit(true, true);
 }
