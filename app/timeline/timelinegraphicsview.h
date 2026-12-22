@@ -42,8 +42,10 @@ protected:
 	
 	virtual void scrollContentsBy( int dx, int dy ) {
 		QGraphicsView::scrollContentsBy( dx, dy );
-		// the ruler stays on top: what is moved with the rest must be drawn again
-		if ( dy )
+		// the ruler stays on top: what is moved with the rest must be drawn again. And the playhead,
+		// moved by the same event which scrolls the view to follow it: the view moves the picture of
+		// where it was (and its tint) along, which then stays
+		if ( dx || dy )
 			viewport()->update();
 		emit scrolled( mapToScene( 0, 0 ).y() );
 		updateMargin();
