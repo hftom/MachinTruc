@@ -383,10 +383,14 @@ void TestInputFF::slowPicturesCanBeMixed_data()
 {
 	QTest::addColumn<double>( "speed" );
 	QTest::addColumn<bool>( "blend" );
-	QTest::newRow( "slow, mixed" ) << 0.25 << true;
-	QTest::newRow( "slow, not mixed" ) << 0.25 << false;
-	QTest::newRow( "very slow, mixed" ) << 0.1 << true;
-	QTest::newRow( "fast, mixed: nothing to mix" ) << 2.0 << true;
+	QTest::addColumn<bool>( "reversed" );
+	QTest::newRow( "slow, mixed" ) << 0.25 << true << false;
+	QTest::newRow( "slow, not mixed" ) << 0.25 << false << false;
+	QTest::newRow( "very slow, mixed" ) << 0.1 << true << false;
+	QTest::newRow( "fast, mixed: nothing to mix" ) << 2.0 << true << false;
+	QTest::newRow( "reversed, slow, mixed" ) << 0.25 << true << true;
+	QTest::newRow( "reversed, slow, not mixed" ) << 0.25 << false << true;
+	QTest::newRow( "reversed, fast, mixed: nothing to mix" ) << 2.0 << true << true;
 }
 
 
@@ -395,6 +399,7 @@ void TestInputFF::slowPicturesCanBeMixed()
 {
 	QFETCH( double, speed );
 	QFETCH( bool, blend );
+	QFETCH( bool, reversed );
 	const double frame = 40000;
 	const int n = VIDEOTESTNFRAMES;
 
@@ -433,8 +438,11 @@ void TestInputFF::slowPicturesCanBeMixed()
 	outProf.setVideoFrameRate( 25.0 / speed );
 	outProf.setVideoFrameDuration( MICROSECOND / outProf.getVideoFrameRate() );
 	in->setProfile( prof, outProf );
+	timing.reversed = reversed;
 	in->setSourceTiming( timing );
-	in->openSeekPlay( VIDEOTEST, 0 );
+	// a reversed clip starts at the last picture
+	double first = reversed ? (n - 1) * frame : 0;
+	in->openSeekPlay( VIDEOTEST, first, reversed );
 
 	int count = n * frame / (frame * speed) - 1;
 	int mixed = 0;
@@ -445,12 +453,18 @@ void TestInputFF::slowPicturesCanBeMixed()
 		firstValues( f, prof.getVideoWidth(), prof.getVideoHeight(), y, v );
 		delete f;
 		// the moment of the middle of the picture, in pictures of the file
-		double moment = (k + 0.5) * speed;
+		double moment = reversed ? (n - 1) - (k + 0.5) * speed : (k + 0.5) * speed;
+		// before the first picture of the file there is nothing to mix it with
+		if ( moment < 0 )
+			break;
 		int i = qMin( (int)moment, n - 1 );
 		double w = moment - i;
 		bool slow = speed < 1;
 		if ( !blend || !slow || i == n - 1 )
 			w = 0;
+		// not mixed and reversed: the nearest, which the picture before the moment is not always
+		if ( !blend && reversed )
+			i = qBound( 0, qRound( moment ), n - 1 );
 		double ey = ys[i] + w * ((i + 1 < n ? ys[i + 1] : ys[i]) - ys[i]);
 		double ev = vs[i] + w * ((i + 1 < n ? vs[i + 1] : vs[i]) - vs[i]);
 		if ( blend && slow ) {
@@ -468,6 +482,70 @@ void TestInputFF::slowPicturesCanBeMixed()
 	}
 	if ( blend && speed < 1 )
 		QVERIFY2( mixed > count / 2, qPrintable( QString::number( mixed ) ) );
+	in->play( false );
+	delete in;
+}
+
+
+
+// a file whose pictures get lighter by 2 at each one: where a mixed picture is tells in its lightness, across the blocks the file is read by
+void TestInputFF::mixedPicturesFollowTheMoment_data()
+{
+	QTest::addColumn<double>( "speed" );
+	QTest::addColumn<bool>( "reversed" );
+	QTest::newRow( "forward" ) << 0.2 << false;
+	QTest::newRow( "forward, not aligned" ) << 0.37 << false;
+	QTest::newRow( "backward" ) << 0.2 << true;
+	QTest::newRow( "backward, not aligned" ) << 0.37 << true;
+}
+
+
+
+void TestInputFF::mixedPicturesFollowTheMoment()
+{
+	QFETCH( double, speed );
+	QFETCH( bool, reversed );
+	const double frame = 40000;
+	const int n = 100;
+
+	InputFF *in = new InputFF();
+	Profile prof;
+	QVERIFY( in->probe( "ramp.mp4", &prof ) );
+	SourceTiming timing;
+	timing.map.setConstant( speed );
+	timing.start = 0;
+	timing.length = n * frame;
+	timing.frame = frame;
+	timing.blend = true;
+	timing.reversed = reversed;
+	Profile outProf = prof;
+	outProf.setVideoFrameRate( 25.0 / speed );
+	outProf.setVideoFrameDuration( MICROSECOND / outProf.getVideoFrameRate() );
+	in->setProfile( prof, outProf );
+	in->setSourceTiming( timing );
+	in->openSeekPlay( "ramp.mp4", reversed ? (n - 1) * frame : 0, reversed );
+
+	int count = (n - 2) / speed;
+	double previous = -1;
+	int worst = 0;
+	QSet<int> values;
+	for ( int k = 0; k < count; ++k ) {
+		Frame *f = in->getVideoFrame();
+		QVERIFY2( f, qPrintable( QString::number( k ) ) );
+		int y = f->data()[0];
+		delete f;
+		double moment = reversed ? (n - 1) - (k + 0.5) * speed : (k + 0.5) * speed;
+		double expected = 16 + 2 * qBound( 0.0, moment, n - 1.0 );
+		worst = qMax( worst, (int)qAbs( y - expected ) );
+		values << y;
+		QVERIFY2( qAbs( y - expected ) <= 3, qPrintable( QString( "picture %1: %2, expected %3" ).arg( k ).arg( y ).arg( expected ) ) );
+		// never a step: the next picture is a little further
+		if ( previous >= 0 )
+			QVERIFY2( reversed ? y <= previous + 1 : y >= previous - 1, qPrintable( QString( "picture %1: %2 after %3" ).arg( k ).arg( y ).arg( previous ) ) );
+		previous = y;
+	}
+	// the 100 pictures of the file are 100 lightnesses, two apart; mixed, nearly all of the ones between come too
+	QVERIFY2( values.count() > 150, qPrintable( QString::number( values.count() ) ) );
 	in->play( false );
 	delete in;
 }

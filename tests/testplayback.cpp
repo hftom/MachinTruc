@@ -1549,10 +1549,10 @@ void TestPlayback::slowClipIsMixedInTheExport()
 	}
 
 	// the 14 pictures of the file, shown for 4 each; the values of the middle of the pictures which come out
-	auto exported = [&]( bool blend ) {
+	auto exported = [&]( bool blend, bool reversed ) {
 		QList<int> values;
 		Clip *clip = scene->createClip( source, 0, 0, 14 * SECONDS / 25 * 4 );
-		clip->setSpeed( 0.25 );
+		clip->setSpeed( reversed ? -0.25 : 0.25 );
 		clip->setSpeedBlend( blend );
 		scene->addClip( clip, 0 );
 		p->sampler->updateFrame();
@@ -1580,19 +1580,28 @@ void TestPlayback::slowClipIsMixedInTheExport()
 		scene->removeClip( clip );
 		return values;
 	};
-	QList<int> plain = exported( false );
-	QList<int> mixed = exported( true );
+	QList<int> plain = exported( false, false );
+	QList<int> mixed = exported( true, false );
+	QList<int> plainBack = exported( false, true );
+	QList<int> mixedBack = exported( true, true );
 
 	for ( auto &other : others )
 		scene->addClip( other.first, other.second );
 	p->sampler->updateFrame();
 	QTest::qWait( 500 );
 
-	QCOMPARE( plain.count(), 40 );
-	QCOMPARE( mixed.count(), 40 );
-	// a picture of the file shown 4 times: about 10 different values in 40 pictures, and a lot more when they are mixed
-	QVERIFY2( QSet<int>( plain.begin(), plain.end() ).count() <= 12, qPrintable( QString::number( QSet<int>( plain.begin(), plain.end() ).count() ) ) );
-	QVERIFY2( QSet<int>( mixed.begin(), mixed.end() ).count() >= 25, qPrintable( QString::number( QSet<int>( mixed.begin(), mixed.end() ).count() ) ) );
+	// a picture of the file shown 4 times: about 10 different values in 40 pictures, and a lot more when they are mixed,
+	// whichever way the clip goes
+	struct { const char *what; QList<int> values; bool mix; } runs[] = {
+		{ "forward", plain, false }, { "forward, mixed", mixed, true }, { "reversed", plainBack, false }, { "reversed, mixed", mixedBack, true } };
+	for ( auto &run : runs ) {
+		QVERIFY2( run.values.count() == 40, run.what );
+		int distinct = QSet<int>( run.values.begin(), run.values.end() ).count();
+		if ( run.mix )
+			QVERIFY2( distinct >= 25, qPrintable( QString( "%1: %2" ).arg( run.what ).arg( distinct ) ) );
+		else
+			QVERIFY2( distinct <= 12, qPrintable( QString( "%1: %2" ).arg( run.what ).arg( distinct ) ) );
+	}
 }
 
 

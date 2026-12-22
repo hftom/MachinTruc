@@ -23,6 +23,8 @@ private slots:
 	void pictureFollowsAChangingSpeed();
 	void slowPicturesCanBeMixed_data();
 	void slowPicturesCanBeMixed();
+	void mixedPicturesFollowTheMoment_data();
+	void mixedPicturesFollowTheMoment();
 	void mixOfTwoPictures();
 	void soundFollowsAChangingSpeed_data();
 	void soundFollowsAChangingSpeed();

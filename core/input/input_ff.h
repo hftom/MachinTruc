@@ -341,8 +341,11 @@ private:
 	void resample( Frame *f );
 	void resampleBackward( Frame *f );
 	// The pictures of a slow clip mixed: only forward, where the next picture of the file can be waited for.
-	bool blendOn() const { return timing.blend && !playBackward; }
+	bool blendOn() const { return timing.blend; }
 	void emitBlended();
+	void blendBackward();
+	// the picture for a moment between the pictures a (before it) and b (after it, or none) of the file
+	Frame* blendedPicture( Frame *a, Frame *b, double moment, double width, double dur );
 	void dropBlend();
 
 	void runForward();
@@ -372,9 +375,12 @@ private:
 	LastDecodedFrame lastFrame;
 	VideoResampler videoResampler;
 	// the pictures of the file which come before and after the moment of the next picture, and a number for each mix
+	// (backward: blendNext is the picture above the moment, kept from a block of the file to the next)
 	Frame *blendCur = NULL, *blendNext = NULL;
 	bool blendEof = false;
 	quint32 blendId = 0;
+	// where the moments of a backward clip have got to
+	double blendMoment = 0;
 
 	AudioFrameList audioFrameList;
 

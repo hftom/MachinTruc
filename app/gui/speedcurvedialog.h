@@ -103,7 +103,6 @@ private slots:
 	void addPoint();
 	void flatten();
 	void followCurve();
-	void reverseChanged();
 
 private:
 	void showLength();

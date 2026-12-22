@@ -31,6 +31,8 @@ int main( int argc, char *argv[] )
 	GLWorkContext::setDefaultFormat();
 	// the tests write their files here
 	QFile::copy( QString( TESTDIR ) + "/test.mp4", home.path() + "/test.mp4" );
+	// 100 pictures, each a little lighter than the one before
+	QFile::copy( QString( TESTDIR ) + "/ramp.mp4", home.path() + "/ramp.mp4" );
 	QDir::setCurrent( home.path() );
 
 	QApplication app( argc, argv );

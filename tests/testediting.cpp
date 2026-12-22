@@ -597,7 +597,7 @@ void TestEditing::speedCurveDialogFollowsTheMouse()
 	QVERIFY( !dialog.isReversed() );
 	QVERIFY( !(QApplication::mouseButtons() & Qt::LeftButton) );
 
-	// the pictures are mixed if asked, and not for a clip which is read backward
+	// the pictures are mixed if asked, whichever way the clip goes
 	QVERIFY( !dialog.blends() );
 	QCheckBox *mix = nullptr;
 	QCheckBox *reverse = nullptr;
@@ -613,7 +613,8 @@ void TestEditing::speedCurveDialogFollowsTheMouse()
 	QVERIFY( dialog.blends() );
 	reverse->setChecked( true );
 	QVERIFY( dialog.isReversed() );
-	QVERIFY( !mix->isEnabled() );
+	QVERIFY( mix->isEnabled() );
+	QVERIFY( dialog.blends() );
 	SpeedCurveDialog asked( NULL, TimeMap( 0.5 ), 10 * SECONDS, 5 * SECONDS, false, true );
 	QVERIFY( asked.blends() );
 }

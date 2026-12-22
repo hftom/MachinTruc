@@ -5533,11 +5533,11 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <location filename="app/gui/speedcurvedialog.cpp" line="475"/>
-        <source>Where the clip goes slower than its file, a picture is a mix of the two pictures of the file around its moment, instead of the nearest one shown again and again. The motion is smoother, a fast one a little blurred. Not for a clip played backward: its pictures stay as they are.</source>
-        <translation>Là où le clip va plus lentement que son fichier, une image est un mélange des deux images du fichier qui l'entourent, au lieu de l'image la plus proche montrée encore et encore. Le mouvement est plus fluide, un mouvement rapide un peu flou. Pas pour un clip lu à l'envers : ses images restent telles quelles.</translation>
+        <source>Where the clip goes slower than its file, a picture is a mix of the two pictures of the file around its moment, instead of the nearest one shown again and again. The motion is smoother, a fast one a little blurred.</source>
+        <translation>Là où le clip va plus lentement que son fichier, une image est un mélange des deux images du fichier qui l&apos;entourent, au lieu de l&apos;image la plus proche montrée encore et encore. Le mouvement est plus fluide, un mouvement rapide un peu flou.</translation>
     </message>
     <message>
-        <location filename="app/gui/speedcurvedialog.cpp" line="573"/>
+        <location filename="app/gui/speedcurvedialog.cpp" line="562"/>
         <source>Clip length: %1 s, was %2 s</source>
         <translation>Durée du clip : %1 s, avant %2 s</translation>
     </message>
