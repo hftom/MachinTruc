@@ -321,6 +321,121 @@ void TestInputFF::pictureFollowsAChangingSpeed()
 
 
 
+void TestInputFF::readSomeTakesWhatIsThere()
+{
+	AudioFrameList list;
+	int bps = list.getBytesPerSample();
+	for ( int i = 0; i < 3; ++i ) {
+		AudioFrame *af = new AudioFrame( bps, 48000 );
+		uint8_t *d = af->write( 0, 100 );
+		memset( d, i + 1, 100 * bps );
+		af->writeDone( i * 1000, 100 );
+		list.append( af );
+	}
+	QVector<uint8_t> out( 400 * bps, 0 );
+	// part of a frame, then the rest of it and the beginning of the next one
+	QCOMPARE( list.readSome( out.data(), 30 ), 30 );
+	QCOMPARE( (int)out[29 * bps], 1 );
+	QCOMPARE( list.readSome( out.data(), 100 ), 100 );
+	QCOMPARE( (int)out[69 * bps], 1 );
+	QCOMPARE( (int)out[70 * bps], 2 );
+	QCOMPARE( (int)out[99 * bps], 2 );
+	// no more than there is
+	QCOMPARE( list.readSome( out.data(), 400 ), 170 );
+	QCOMPARE( (int)out[0], 2 );
+	QCOMPARE( (int)out[69 * bps], 2 );
+	QCOMPARE( (int)out[70 * bps], 3 );
+	QCOMPARE( list.readSome( out.data(), 400 ), 0 );
+	QCOMPARE( list.count(), 0 );
+}
+
+
+
+// a sound which rises with time, so that what is read tells where in the file it was
+void TestInputFF::soundFollowsAChangingSpeed_data()
+{
+	QTest::addColumn<double>( "from" );
+	QTest::addColumn<double>( "to" );
+	QTest::addColumn<bool>( "reversed" );
+	QTest::newRow( "speeds up" ) << 0.5 << 2.0 << false;
+	QTest::newRow( "slows down" ) << 2.0 << 0.5 << false;
+	QTest::newRow( "reversed" ) << 0.7 << 1.8 << true;
+}
+
+
+
+void TestInputFF::soundFollowsAChangingSpeed()
+{
+	QFETCH( double, from );
+	QFETCH( double, to );
+	QFETCH( bool, reversed );
+	const int RATE = 48000;
+	const int SECONDS = 12;
+	// the value of the sample n is n / 20, the file lasts 12 s: 0 to 28800
+	QString path = QDir::currentPath() + "/rising.wav";
+	{
+		QFile file( path );
+		QVERIFY( file.open( QIODevice::WriteOnly ) );
+		QByteArray data;
+		for ( int n = 0; n < RATE * SECONDS; ++n ) {
+			qint16 v = n / 20;
+			data.append( (const char*)&v, 2 );
+		}
+		QDataStream header( &file );
+		header.setByteOrder( QDataStream::LittleEndian );
+		file.write( "RIFF" );
+		header << (quint32)(36 + data.size());
+		file.write( "WAVEfmt " );
+		header << (quint32)16 << (quint16)1 << (quint16)1 << (quint32)RATE << (quint32)(RATE * 2) << (quint16)2 << (quint16)16;
+		file.write( "data" );
+		header << (quint32)data.size();
+		file.write( data );
+	}
+
+	InputFF *in = new InputFF();
+	Profile prof;
+	QVERIFY( in->probe( path, &prof ) );
+	Profile outProf = prof;
+	outProf.setAudioFormat( Profile::SAMPLE_FMT_32F );
+	outProf.setAudioSampleRate( RATE );
+	// stereo, as the project: the mono file is made two (each at 0.707 of it)
+	outProf.setAudioChannels( 2 );
+	outProf.setAudioLayout( Profile::LAYOUT_STEREO );
+	in->setProfile( prof, outProf );
+
+	SourceTiming timing;
+	timing.map.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, from ) << TimeMap::Key( 5 * MICROSECOND, to ) );
+	timing.start = 0;
+	timing.length = SECONDS * MICROSECOND;
+	timing.frame = 40000;
+	timing.reversed = reversed;
+	in->setSourceTiming( timing );
+	// a reversed clip, played forward, reads the file from its end: from the last picture, as the sampler does
+	double from0 = reversed ? timing.length - timing.frame : 0;
+	in->openSeekPlay( path, from0, reversed );
+
+	double t0 = timing.map.timeOfSpan( reversed ? timing.start + timing.length - from0 : from0 );
+	int j = 0;
+	for ( int k = 0; k < 40; ++k ) {
+		Frame *f = in->getAudioFrame( 1920 );
+		QVERIFY( f );
+		const float *d = (const float*)f->data();
+		for ( int i = 0; i < 1920; ++i, ++j ) {
+			double t = t0 + j * (double)MICROSECOND / RATE;
+			double moved = timing.map.span( t0, t ) * RATE / MICROSECOND;
+			double expectedSample = reversed ? from0 * RATE / MICROSECOND - moved : from0 * RATE / MICROSECOND + moved;
+			double got = d[i * 2] * 32768.0 * 20.0 / 0.70710678;
+			// the value of the file is a step of 20 samples
+			QVERIFY2( qAbs( got - expectedSample ) < 50, qPrintable( QString( "sample %1: at %2 for %3" ).arg( j ).arg( got ).arg( expectedSample ) ) );
+		}
+		delete f;
+	}
+	in->play( false );
+	delete in;
+}
+
+
+
 void TestInputFF::memLeakTest()
 {
 	/*int numInputs = 10;

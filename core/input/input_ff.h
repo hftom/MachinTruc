@@ -9,6 +9,7 @@
 
 #include "input.h"
 #include "ffdecoder.h"
+#include "varispeed.h"
 
 // buffer at most N audio output frames.
 #define NUMINPUTFRAMES 5
@@ -96,6 +97,26 @@ public:
 			nSamples += ns;
 			d += blen;
 			delete frame;
+		}
+		return nSamples;
+	}
+	// reads what is there, at most maxSamples, without waiting
+	int readSome( uint8_t *dst, int maxSamples ) {
+		QMutexLocker ml( &mutex );
+		int nSamples = 0;
+		while ( !list.isEmpty() && nSamples < maxSamples ) {
+			AudioFrame *frame = list.first();
+			int ns = qMin( frame->available, maxSamples - nSamples );
+			int blen = ns * bytesPerSample;
+			memcpy( dst + nSamples * bytesPerSample, frame->buffer->data() + frame->bufOffset, blen );
+			nSamples += ns;
+			if ( ns < frame->available ) {
+				frame->bufOffset += blen;
+				frame->available -= ns;
+				frame->bufPts += (double)ns * MICROSECOND / (double)sampleRate;
+				break;
+			}
+			delete list.takeFirst();
 		}
 		return nSamples;
 	}
@@ -316,6 +337,7 @@ protected:
 
 private:
 	void flush();
+	void resetVarispeed( double p );
 	void resample( Frame *f );
 	void resampleBackward( Frame *f );
 
@@ -356,6 +378,8 @@ private:
 	bool profilePending = false;
 	// the speed along the clip, when it is not the same all along
 	SourceTiming timing, pendingTiming;
+	// the sound of a clip which does not go at one speed
+	VarispeedReader varispeed;
 	bool timed = false;
 	bool timingPending = false;
 };

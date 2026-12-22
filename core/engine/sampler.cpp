@@ -812,7 +812,8 @@ InputBase* Sampler::getClipInput( Clip *c, double pts, Scene *scene, ScenePlayer
 	if ( speed != 1 || varies ) {
 		p.setVideoFrameRate( cur.getVideoFrameRate() / absSpeed );
 		p.setVideoFrameDuration( MICROSECOND / p.getVideoFrameRate() );
-		p.setAudioSampleRate( cur.getAudioSampleRate() / absSpeed );
+		// a clip which does not go at one speed has the sound at the one of the file, which the input then reads as the clip goes
+		p.setAudioSampleRate( varies ? cur.getAudioSampleRate() : cur.getAudioSampleRate() / absSpeed );
 	}
 	else {
 		p.setVideoFrameRate( cur.getVideoFrameRate() );

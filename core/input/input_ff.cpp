@@ -102,6 +102,8 @@ double InputFF::seekTo( double p )
 		Frame *f = new Frame( NULL );
 		AudioFrame *af = new AudioFrame( audioFrameList.getBytesPerSample(), outProfile.getAudioSampleRate() );
 		bool ok = decoder->seekTo( target, f, af );
+		if ( timed )
+			resetVarispeed( p );
 		if ( af->buffer ) {
 			backwardAudioFrames.append( af );
 			backwardAudioSamples += af->available;
@@ -128,6 +130,8 @@ double InputFF::seekTo( double p )
 		Frame *f = new Frame();
 		AudioFrame *af = new AudioFrame( audioFrameList.getBytesPerSample(), outProfile.getAudioSampleRate() );
 		bool ok = decoder->seekTo( p, f, af );
+		if ( timed )
+			resetVarispeed( p );
 		if ( af->buffer ) {
 			audioFrameList.append( af );
 			forwardAudioSamples += af->available;
@@ -630,12 +634,35 @@ Frame* InputFF::getVideoFrame()
 
 
 
+void InputFF::resetVarispeed( double p )
+{
+	varispeed.reset( timing, p, !playBackward, outProfile.getAudioSampleRate(), outProfile.getAudioChannels(),
+		outProfile.getAudioFormat() == Profile::SAMPLE_FMT_32F );
+}
+
+
+
 Frame* InputFF::getAudioFrame( int nSamples )
 {
 	SemaphoreLocker sem( semaphore );
 
 	if ( !decoder->haveAudio ) {
 		return NULL;
+	}
+
+	if ( timed ) {
+		// the sound of the file at its own speed is there: it is read at the one of the clip
+		Frame *f = new Frame();
+		f->setAudioFrame( outProfile.getAudioChannels(), outProfile.getAudioSampleRate(), Profile::bytesPerChannel( &outProfile ), nSamples, audioFrameList.readPts() );
+		int n = varispeed.read( f->data(), nSamples,
+			[this]( uint8_t *dst, int max ) { return audioFrameList.readSome( dst, max ); },
+			[this]() { return eofAudio && !audioFrameList.readable( 1 ); } );
+		if ( !n ) {
+			delete f;
+			return NULL;
+		}
+		f->audioReversed = speed < 0 ? !playBackward : playBackward;
+		return f;
 	}
 
 	Frame *f = new Frame();

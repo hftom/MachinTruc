@@ -21,6 +21,9 @@ private slots:
 	void resampleHalfFrameRate();
 	void pictureFollowsAChangingSpeed_data();
 	void pictureFollowsAChangingSpeed();
+	void soundFollowsAChangingSpeed_data();
+	void soundFollowsAChangingSpeed();
+	void readSomeTakesWhatIsThere();
 	void memLeakTest();
 	void decoderStartsWithNothing();
 	void imageOfAnyWidthIsNotSkewed();

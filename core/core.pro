@@ -40,6 +40,7 @@ SOURCES = \
 	\
 	input/ffdecoder.cpp \
 	input/input_ff.cpp \
+	input/varispeed.cpp \
 	input/input_image.cpp \
 	input/input_glsl.cpp \
 	input/input_timeline.cpp \
@@ -151,6 +152,7 @@ HEADERS = \
 	input/input.h \
 	input/ffdecoder.h \
 	input/input_ff.h \
+	input/varispeed.h \
 	input/input_image.h \
 	input/input_glsl.h \
 	input/input_timeline.h \

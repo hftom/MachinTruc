@@ -12,6 +12,12 @@ private slots:
 	void beyondTheKeysTheSpeedStays();
 	void takingOffTheHeadKeepsTheRest();
 	void keysAreKeptSane();
+	void soundOfAConstantSpeed();
+	void soundFollowsARamp();
+	void soundOfAClipGoingBackward();
+	void soundEndsWithTheFile();
+	void soundIsTheSameWhateverComesInChunks();
+	void soundOf16Bits();
 };
 
 DECLARE_TEST(TestTimeMap)
