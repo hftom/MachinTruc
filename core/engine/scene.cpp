@@ -463,11 +463,11 @@ bool Scene::canResizeStart( Clip *clip, double &newPos, double endPos, int track
 	if ( newLength < profile.getVideoFrameDuration() )
 		return false;
 	if ( clip->getSpeed() < 0 ) {
-		if ( clip->getSource()->isTimed() && clip->start() + (newLength * qAbs(clip->getSpeed())) > end )
+		if ( clip->getSource()->isTimed() && clip->start() + clip->sourceSpan( clip->length() - newLength, clip->length() ) > end )
 			return false;
 	}
 	else {
-		if ( clip->getSource()->isTimed() && clip->start() + ((newPos - clip->position()) * qAbs(clip->getSpeed())) < start )
+		if ( clip->getSource()->isTimed() && clip->start() + clip->sourceSpan( 0, newPos - clip->position() ) < start )
 			return false;
 	}
 	
@@ -505,7 +505,8 @@ void Scene::resizeStart( Clip *clip, double newPos, double newLength, int track 
 	t->removeClip( clip );
 	t->insertClipAt( clip, insert );
 	if ( clip->getSource()->isTimed() && clip->getSpeed() >= 0 )
-		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
+		clip->setStart( clip->start() + clip->sourceSpan( 0, clip->length() - newLength ) );
+	clip->trimHead( clip->length() - newLength );
 	clip->setLength( newLength );
 	clip->setPosition( newPos );
 	updateTransitions( clip, track, margin );
@@ -621,12 +622,13 @@ double Scene::maxLength( Clip *clip, bool atStart )
 	if ( !clip->getSource()->isTimed() )
 		return 1e15;
 	double frame = profile.getVideoFrameDuration();
-	double speed = qAbs( clip->getSpeed() );
 	double first = clip->getSource()->getProfile().getStreamStartTime();
 	double last = first + clip->getSource()->getProfile().getStreamDuration();
-	// the end of the file part which moves: reversed clips play it backward
+	// the end of the file part which moves: reversed clips play it backward. What is left of the
+	// file on that side is used at the speed of the clip there.
 	bool movesIn = atStart == (clip->getSpeed() >= 0);
-	double max = movesIn ? clip->length() + (clip->start() - first) / speed : (last - clip->start()) / speed;
+	double room = movesIn ? clip->start() - first : last - (clip->start() + clip->sourceLength());
+	double max = clip->length() + clip->timeForRoom( room, atStart );
 	return qint64( (max + frame / 4.0) / frame ) * frame;
 }
 
@@ -673,12 +675,11 @@ double Scene::slipStart( Clip *clip, double delta )
 {
 	if ( !clip->getSource()->isTimed() )
 		return clip->start();
-	double speed = clip->getSpeed();
-	double used = clip->length() * qAbs( speed );
+	double used = clip->sourceLength();
 	double first = clip->getSource()->getProfile().getStreamStartTime();
 	double last = first + clip->getSource()->getProfile().getStreamDuration() - used;
 	double move = delta < 0 ? -nearestPTS( -delta, profile.getVideoFrameDuration() ) : nearestPTS( delta, profile.getVideoFrameDuration() );
-	return qBound( first, clip->start() - move * speed, qMax( first, last ) );
+	return qBound( first, clip->start() - clip->sourceShift( move ), qMax( first, last ) );
 }
 
 
@@ -714,8 +715,13 @@ bool Scene::canTrim( Clip *clip, int track, bool atStart, double &newLength, boo
 void Scene::trimClip( Clip *clip, bool atStart, double newLength )
 {
 	QMutexLocker ml( &mutex );
-	if ( clip->getSource()->isTimed() && atStart == (clip->getSpeed() >= 0) )
-		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
+	if ( clip->getSource()->isTimed() && atStart == (clip->getSpeed() >= 0) ) {
+		// what is taken off the side of the beginning of the file
+		double off = atStart ? clip->sourceSpan( 0, clip->length() - newLength ) : clip->sourceSpan( newLength, clip->length() );
+		clip->setStart( clip->start() + off );
+	}
+	if ( atStart )
+		clip->trimHead( clip->length() - newLength );
 	clip->setLength( newLength );
 	forgetInput( clip );
 	changed();
@@ -733,13 +739,13 @@ bool Scene::canResize( Clip *clip, double &newLength, int track )
 		return false;
 	}
 	if ( clip->getSpeed() < 0 ) {
-		if ( clip->getSource()->isTimed() && clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) < start ) {
+		if ( clip->getSource()->isTimed() && clip->start() + clip->sourceSpan( newLength, clip->length() ) < start ) {
 			qDebug() << "canResize: clip start would be before stream start";
 			return false;
 		}
 	}
 	else {
-		if ( clip->getSource()->isTimed() && clip->start() + (newLength * qAbs(clip->getSpeed())) > end + margin ) {
+		if ( clip->getSource()->isTimed() && clip->start() + clip->sourceLength( newLength ) > end + margin ) {
 			qDebug() << "clip->start" << clip->start();
 			qDebug() << "newLength" << newLength;
 			qDebug() << "clip->getSpeed()" << clip->getSpeed();
@@ -766,7 +772,7 @@ void Scene::resize( Clip *clip, double newLength, int track )
 	removeTransitions( clip, track, track, tracks.at(track)->indexOf( clip ), clip->position(), newLength, margin );
 	double old = clip->position() + clip->length();
 	if ( clip->getSource()->isTimed() && clip->getSpeed() < 0 )
-		clip->setStart( clip->start() + ((clip->length() - newLength) * qAbs(clip->getSpeed())) );
+		clip->setStart( clip->start() + clip->sourceSpan( newLength, clip->length() ) );
 	clip->setLength( newLength );
 	updateTransitions( clip, track, margin );
 	forgetInput( clip );

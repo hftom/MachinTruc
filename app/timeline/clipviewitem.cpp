@@ -112,7 +112,7 @@ bool ClipViewItem::setThumb( ThumbRequest res )
 			startThumb = res.thumb;
 		}
 	}
-	else if ( res.thumbPTS == clip->start() + (clip->length() * qAbs(clip->getSpeed())) - clip->getProfile().getVideoFrameDuration() ) {
+	else if ( res.thumbPTS == clip->start() + clip->sourceLength() - clip->getProfile().getVideoFrameDuration() ) {
 		if ( clip->getSpeed() < 0 ) {
 			isStart = true;
 			startThumb = res.thumb;
@@ -174,8 +174,8 @@ void ClipViewItem::drawFilmstrip( QPainter *painter, const QRectF &inside, const
 
 	if ( tileWidth < 2 )
 		return;
-	double speed = clip->getSpeed();
-	double used = length * qAbs( speed );
+	bool reversed = clip->getSpeed() < 0;
+	double used = clip->sourceLength( length );
 	int from = qMax( 0, (int)((exposed.left() - inside.left()) / tileWidth) );
 	int to = (int)((qMin( exposed.right(), inside.right() ) - inside.left()) / tileWidth);
 	painter->save();
@@ -185,8 +185,8 @@ void ClipViewItem::drawFilmstrip( QPainter *painter, const QRectF &inside, const
 		QRectF tile( inside.left() + k * tileWidth, inside.top(), tileWidth, inside.height() );
 		if ( strip ) {
 			// the image of the middle of the tile
-			double t = qBound( 0.0, (k + 0.5) * tileWidth * scaleFactor, length ) * qAbs( speed );
-			if ( speed < 0 )
+			double t = clip->sourceLength( qBound( 0.0, (k + 0.5) * tileWidth * scaleFactor, length ) );
+			if ( reversed )
 				t = used - t;
 			painter->drawImage( tile, strip->image( strip->indexAt( clip->start() + t ) ) );
 		}
@@ -246,8 +246,8 @@ void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
 	painter->fillRect( QRectF( first, area.top(), last - first + 1, area.height() ), QColor( 0, 0, 0, 130 ) );
 	painter->setRenderHint( QPainter::Antialiasing, false );
 
-	double speed = clip->getSpeed();
-	double used = length * qAbs( speed );
+	bool reversed = clip->getSpeed() < 0;
+	double used = clip->sourceLength( length );
 	int count = data->wavePeak.size();
 	QVector<QLineF> peaks, levels, loud;
 	for ( int x = first; x <= last; ++x ) {
@@ -256,8 +256,8 @@ void ClipViewItem::drawWaveform( QPainter *painter, const QRectF &exposed )
 		if ( t1 <= t0 )
 			continue;
 		// and the same part in the file
-		double s0 = t0 * qAbs( speed ), s1 = t1 * qAbs( speed );
-		if ( speed < 0 ) {
+		double s0 = clip->sourceLength( t0 ), s1 = clip->sourceLength( t1 );
+		if ( reversed ) {
 			double tmp = used - s1;
 			s1 = used - s0;
 			s0 = tmp;

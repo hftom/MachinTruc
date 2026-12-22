@@ -263,6 +263,84 @@ void TestTimeline::slipShowsAnotherPart()
 
 
 
+// a clip at another speed uses a part of the file which is as many times as long: what the edits move in the file
+void TestTimeline::speedScalesWhatTheFileGives()
+{
+	const double frame = SECOND / 25;
+	for ( double speed : { 2.0, -2.0, 0.5, -0.5 } ) {
+		QString what = QString::number( speed );
+		bool forward = speed > 0;
+		double s = qAbs( speed );
+		// the file lasts 100 s, the clip uses 10 s of it from 10 s: 8 s of the timeline at speed 1
+		auto fresh = [&]( Timeline3 &t ) {
+			t.longClip->setStart( 10 * SECOND );
+			t.longClip->setSpeed( speed );
+		};
+		{
+			Timeline3 t( InputBase::FFMPEG );
+			fresh( t );
+			// the room in the file, on the side of the end of the clip and on the other
+			double tail = qint64( ((100 * SECOND - 10 * SECOND) / s + frame / 4) / frame ) * frame;
+			double head = qint64( ((8 * SECOND) + (10 * SECOND) / s + frame / 4) / frame ) * frame;
+			QCOMPARE( t.scene->maxLength( t.longClip, false ), forward ? tail : head );
+			QCOMPARE( t.scene->maxLength( t.longClip, true ), forward ? head : tail );
+		}
+		{
+			Timeline3 t( InputBase::FFMPEG );
+			fresh( t );
+			// the end of the clip, taken to the end of the file
+			double len = (100 * SECOND - (forward ? 10 * SECOND : 0)) / s;
+			double fits = len;
+			double tooLong = len + 2 * frame;
+			if ( !forward ) {
+				// reversed: the clip starts at the end of what it uses, its end goes down to the start of the file
+				fits = (10 * SECOND + 8 * SECOND * s) / s;
+				tooLong = fits + 2 * frame;
+			}
+			QVERIFY2( t.scene->canResize( t.longClip, fits, 1 ), qPrintable( what ) );
+			QVERIFY2( !t.scene->canResize( t.longClip, tooLong, 1 ), qPrintable( what ) );
+		}
+		{
+			Timeline3 t( InputBase::FFMPEG );
+			fresh( t );
+			// a part of 8 s of the timeline is 8 * s of the file: slipped, it stays in the file
+			double used = 8 * SECOND * s;
+			QCOMPARE( t.scene->slipStart( t.longClip, 1 * SECOND ), qBound( 0.0, 10 * SECOND - (forward ? 1 : -1) * s * SECOND, 100 * SECOND - used ) );
+			QCOMPARE( t.scene->slipStart( t.longClip, -1 * SECOND ), qBound( 0.0, 10 * SECOND + (forward ? 1 : -1) * s * SECOND, 100 * SECOND - used ) );
+			QCOMPARE( t.scene->slipStart( t.longClip, 1000 * SECOND ), forward ? 0.0 : 100 * SECOND - used );
+		}
+		{
+			// the part which is left out at the side of the beginning of the file moves the start
+			Timeline3 t( InputBase::FFMPEG );
+			fresh( t );
+			t.scene->trimClip( t.longClip, forward, 6 * SECOND );
+			QCOMPARE( t.longClip->length(), 6 * SECOND );
+			QCOMPARE( t.longClip->start(), 10 * SECOND + 2 * SECOND * s );
+			// the other side leaves it
+			Timeline3 u( InputBase::FFMPEG );
+			fresh( u );
+			u.scene->trimClip( u.longClip, !forward, 6 * SECOND );
+			QCOMPARE( u.longClip->start(), 10 * SECOND );
+		}
+		{
+			Timeline3 t( InputBase::FFMPEG );
+			fresh( t );
+			t.scene->resize( t.longClip, 6 * SECOND, 1 );
+			QCOMPARE( t.longClip->start(), forward ? 10 * SECOND : 10 * SECOND + 2 * SECOND * s );
+			Timeline3 u( InputBase::FFMPEG );
+			fresh( u );
+			// from the left: the position moves, the end stays at 9 s
+			double newPos = 3 * SECOND;
+			bool can = u.scene->canResizeStart( u.longClip, newPos, 9 * SECOND, 1 );
+			QVERIFY2( can, qPrintable( what ) );
+			u.scene->resizeStart( u.longClip, newPos, 6 * SECOND, 1 );
+			QCOMPARE( u.longClip->start(), forward ? 10 * SECOND + 2 * SECOND * s : 10 * SECOND );
+		}
+	}
+}
+
+
+
 void TestTimeline::jumpsStopAtTheZone()
 {
 	Timeline3 t;

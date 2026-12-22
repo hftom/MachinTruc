@@ -18,6 +18,7 @@ SOURCES = main.cpp \
 	testpresets.cpp \
 	testproject.cpp \
 	testtimeline.cpp \
+	testtimemap.cpp \
 	testeffects.cpp \
 	teststabilize.cpp \
 	testapplication.cpp \
@@ -38,6 +39,7 @@ HEADERS = AutoTest.h \
 	testpresets.h \
 	testproject.h \
 	testtimeline.h \
+	testtimemap.h \
 	testeffects.h \
 	teststabilize.h \
 	testapplication.h \

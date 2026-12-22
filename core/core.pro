@@ -23,6 +23,7 @@ SOURCES = \
 	engine/source.cpp \
 	engine/cut.cpp \
 	engine/clip.cpp \
+	engine/timemap.cpp \
 	engine/sampler.cpp \
 	engine/scene.cpp \
 	engine/sceneplayer.cpp \
@@ -132,6 +133,7 @@ HEADERS = \
 	engine/source.h \
 	engine/cut.h \
 	engine/clip.h \
+	engine/timemap.h \
 	engine/scene.h \
 	engine/sceneplayer.h \
 	engine/sampler.h \

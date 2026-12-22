@@ -9,6 +9,7 @@
 #include "vfx/glfilter.h"
 #include "afx/audiofilter.h"
 #include "input/input.h"
+#include "engine/timemap.h"
 
 
 
@@ -31,8 +32,22 @@ public:
 	double length();
 	void setLength( double len );
 	
+	// negative: the file is played backward
 	double getSpeed() { return speed; }
-	void setSpeed( double s ) { speed = s; }
+	void setSpeed( double s ) { speed = s; timeMap.setConstant( qAbs( s ) ); }
+	// how fast the file goes by along the clip, without the direction
+	const TimeMap & getTimeMap() const { return timeMap; }
+	// the length of file used by the clip from its time t0 to t1 (0 is its first picture)
+	double sourceSpan( double t0, double t1 ) const { return timeMap.span( t0, t1 ); }
+	// the length of file used by the clip
+	double sourceLength() const { return timeMap.span( 0, clipLength ); }
+	double sourceLength( double clipTime ) const { return timeMap.span( 0, clipTime ); }
+	// the file moved under the clip by a move of this size along it (signed like the speed)
+	double sourceShift( double move ) const;
+	// the first d of the clip are taken off (d < 0: added): the speed goes on from there
+	void trimHead( double d ) { timeMap.trimHead( d ); }
+	// how much longer the clip is when `room` of the file is added at one end of it
+	double timeForRoom( double room, bool atStart ) const;
 	
 	InputBase::InputType getType() { return source->getType(); }
 	
@@ -61,6 +76,7 @@ private:
 	Transition *transition;
 	
 	double speed;
+	TimeMap timeMap;
 	bool soundOff, pictureOff;
 };
 

@@ -2847,7 +2847,7 @@ void Timeline::clipThumbRequest( ClipViewItem *it, bool start )
 	double pts = c->start();
 	bool neg = c->getSpeed() < 0;
 	if ( (neg && start) || (!neg && !start) ) {
-		pts = c->start() + (c->length() * qAbs(c->getSpeed())) - c->getProfile().getVideoFrameDuration();
+		pts = c->start() + c->sourceLength() - c->getProfile().getVideoFrameDuration();
 	}
 
 	topParent->clipThumbRequest( ThumbRequest( (void*)it, c->getType(), c->sourcePath(), c->getProfile(), pts ) );

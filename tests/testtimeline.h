@@ -15,6 +15,7 @@ private slots:
 	void rippleTrimLimits();
 	void rollMovesTheCut();
 	void slipShowsAnotherPart();
+	void speedScalesWhatTheFileGives();
 	void jumpsStopAtTheZone();
 	void playersReadTheSameSceneApart();
 	void editsTellEveryPlayer();

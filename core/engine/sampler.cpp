@@ -822,27 +822,27 @@ InputBase* Sampler::getClipInput( Clip *c, double pts, Scene *scene, ScenePlayer
 	if ( playBackward ) {
 		if ( speed < 0 ) {
 			if ( pts < c->position() + c->length() )
-				pos = c->start() + ((c->position() + c->length() - pts) * absSpeed);
+				pos = c->start() + c->sourceSpan( pts - c->position(), c->length() );
 			else
 				pos = c->start();
 		}
 		else {
 			if ( pts < c->position() + c->length() )
-				pos = c->start() + ((pts - c->position()) * absSpeed);
+				pos = c->start() + c->sourceSpan( 0, pts - c->position() );
 			else
-				pos = c->start() + (c->length() * absSpeed) - cur.getVideoFrameDuration();
+				pos = c->start() + c->sourceLength() - cur.getVideoFrameDuration();
 		}
 	}
 	else {
 		if ( speed < 0 ) {
-			pos = c->start() + (c->length() * absSpeed) - cur.getVideoFrameDuration();
+			pos = c->start() + c->sourceLength() - cur.getVideoFrameDuration();
 			if ( c->position() < pts )
-				pos -= (pts - c->position()) * absSpeed;
+				pos -= c->sourceSpan( 0, pts - c->position() );
 		}
 		else {
 			pos = c->start();
 			if ( c->position() < pts )
-				pos += (pts - c->position()) * absSpeed;
+				pos += c->sourceSpan( 0, pts - c->position() );
 		}
 	}
 	printf("%f %s cpos:%f, cstart:%f, seek:%f\n", pts, c->sourcePath().toLatin1().data(), c->position(), c->start(), pos);
@@ -1109,7 +1109,7 @@ static void setAnalysisClip( const QList< QSharedPointer<AudioFilter> > &filters
 	for ( int i = 0; i < filters.count(); ++i ) {
 		AudioAnalyzedFilter *f = dynamic_cast<AudioAnalyzedFilter*>( filters[i].data() );
 		if ( f )
-			f->setClip( c->sourcePath(), c->start(), c->length() * qAbs( c->getSpeed() ) );
+			f->setClip( c->sourcePath(), c->start(), c->sourceLength() );
 	}
 }
 

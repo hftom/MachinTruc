@@ -1,0 +1,142 @@
+#include <math.h>
+
+#include "engine/timemap.h"
+
+#include "testtimemap.h"
+
+
+
+namespace {
+const double SECOND = 1000000;
+
+TimeMap ramp()
+{
+	TimeMap map;
+	map.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, 1 ) << TimeMap::Key( 10 * SECOND, 3 )
+		<< TimeMap::Key( 14 * SECOND, 3 ) << TimeMap::Key( 20 * SECOND, 0.5 ) );
+	return map;
+}
+}
+
+
+
+void TestTimeMap::constantSpeedIsAMultiplication()
+{
+	// the arithmetic of a clip which has one speed: the same numbers as ever
+	for ( double speed : { 0.01, 0.5, 1.0, 2.0, 3.3, 10.0 } ) {
+		TimeMap map( speed );
+		QVERIFY( map.isConstant() );
+		QCOMPARE( map.constantSpeed(), speed );
+		QCOMPARE( map.speedAt( 5 * SECOND ), speed );
+		QCOMPARE( map.span( 0, 8 * SECOND ), 8 * SECOND * speed );
+		QCOMPARE( map.span( 2 * SECOND, 8 * SECOND ), (8 * SECOND - 2 * SECOND) * speed );
+		QCOMPARE( map.span( 8 * SECOND, 2 * SECOND ), -(6 * SECOND * speed) );
+		QCOMPARE( map.timeOfSpan( 4 * SECOND ), 4 * SECOND / speed );
+		QCOMPARE( map.timeOfSpan( -4 * SECOND ), -4 * SECOND / speed );
+	}
+}
+
+
+
+void TestTimeMap::rampIsTheIntegralOfTheSpeed()
+{
+	TimeMap map = ramp();
+	QVERIFY( !map.isConstant() );
+	QCOMPARE( map.speedAt( 0 ), 1.0 );
+	QCOMPARE( map.speedAt( 5 * SECOND ), 2.0 );
+	QCOMPARE( map.speedAt( 10 * SECOND ), 3.0 );
+	QCOMPARE( map.speedAt( 12 * SECOND ), 3.0 );
+	QCOMPARE( map.speedAt( 17 * SECOND ), 1.75 );
+	// 1 to 2 over 5 s, then 2 to 3, 3 for 4 s, 3 to 0.5 over 6 s
+	QVERIFY( qAbs( map.span( 0, 5 * SECOND ) - 7.5 * SECOND ) < 1e-3 );
+	QVERIFY( qAbs( map.span( 0, 10 * SECOND ) - 20 * SECOND ) < 1e-3 );
+	QVERIFY( qAbs( map.span( 10 * SECOND, 14 * SECOND ) - 12 * SECOND ) < 1e-3 );
+	QVERIFY( qAbs( map.span( 14 * SECOND, 20 * SECOND ) - 10.5 * SECOND ) < 1e-3 );
+	QVERIFY( qAbs( map.span( 0, 20 * SECOND ) - 42.5 * SECOND ) < 1e-3 );
+	// parts add up, either way
+	QVERIFY( qAbs( map.span( 3 * SECOND, 16 * SECOND ) - (map.span( 3 * SECOND, 9 * SECOND ) + map.span( 9 * SECOND, 16 * SECOND )) ) < 1e-3 );
+	QVERIFY( qAbs( map.span( 16 * SECOND, 3 * SECOND ) + map.span( 3 * SECOND, 16 * SECOND ) ) < 1e-3 );
+}
+
+
+
+void TestTimeMap::timeOfSpanIsTheOtherWay()
+{
+	TimeMap map = ramp();
+	for ( double t = -3 * SECOND; t < 30 * SECOND; t += 0.37 * SECOND ) {
+		double s = map.span( 0, t );
+		QVERIFY2( qAbs( map.timeOfSpan( s ) - t ) < 1e-3, qPrintable( QString::number( t ) ) );
+	}
+	// and with a ramp which slows down to the end
+	TimeMap down;
+	down.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, 4 ) << TimeMap::Key( 8 * SECOND, 0.25 ) );
+	for ( double t = 0; t < 12 * SECOND; t += 0.11 * SECOND )
+		QVERIFY2( qAbs( down.timeOfSpan( down.span( 0, t ) ) - t ) < 1e-3, qPrintable( QString::number( t ) ) );
+}
+
+
+
+void TestTimeMap::beyondTheKeysTheSpeedStays()
+{
+	TimeMap map = ramp();
+	QCOMPARE( map.speedAt( 30 * SECOND ), 0.5 );
+	QCOMPARE( map.speedAt( -5 * SECOND ), 1.0 );
+	QVERIFY( qAbs( map.span( 20 * SECOND, 30 * SECOND ) - 5 * SECOND ) < 1e-3 );
+	QVERIFY( qAbs( map.span( -4 * SECOND, 0 ) - 4 * SECOND ) < 1e-3 );
+	QVERIFY( qAbs( map.timeOfSpan( map.span( 0, 20 * SECOND ) + 2 * SECOND ) - 24 * SECOND ) < 1e-3 );
+}
+
+
+
+void TestTimeMap::takingOffTheHeadKeepsTheRest()
+{
+	// what is left plays as before: the same file for the same time of the clip
+	for ( double d : { 0.0, 2.5 * SECOND, 10 * SECOND, 12 * SECOND, 19 * SECOND, 20 * SECOND, 25 * SECOND } ) {
+		TimeMap map = ramp(), whole = ramp();
+		map.trimHead( d );
+		for ( double t = 0; t < 12 * SECOND; t += 1.3 * SECOND ) {
+			QVERIFY2( qAbs( map.span( 0, t ) - whole.span( d, d + t ) ) < 1e-3, qPrintable( QString( "%1 %2" ).arg( d ).arg( t ) ) );
+			QVERIFY2( qAbs( map.speedAt( t ) - whole.speedAt( d + t ) ) < 1e-9, qPrintable( QString( "%1 %2" ).arg( d ).arg( t ) ) );
+		}
+	}
+	// everything gone but the last speed: one speed again
+	TimeMap map = ramp();
+	map.trimHead( 25 * SECOND );
+	QVERIFY( map.isConstant() );
+	QCOMPARE( map.constantSpeed(), 0.5 );
+	// made longer on the head, the first speed going on
+	TimeMap longer = ramp();
+	longer.trimHead( -4 * SECOND );
+	QCOMPARE( longer.speedAt( 2 * SECOND ), 1.0 );
+	QVERIFY( qAbs( longer.span( 4 * SECOND, 8 * SECOND ) - ramp().span( 0, 4 * SECOND ) ) < 1e-3 );
+	// a constant one does not change
+	TimeMap one( 2 );
+	one.trimHead( 3 * SECOND );
+	QVERIFY( one.isConstant() );
+	QCOMPARE( one.constantSpeed(), 2.0 );
+}
+
+
+
+void TestTimeMap::keysAreKeptSane()
+{
+	TimeMap map;
+	// a single key is a speed
+	map.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 5, 2 ) );
+	QVERIFY( map.isConstant() );
+	QCOMPARE( map.constantSpeed(), 2.0 );
+	map.setKeys( QList<TimeMap::Key>() );
+	QCOMPARE( map.constantSpeed(), 1.0 );
+	// never stopped, nor going back; the first key is the start of the clip; no two keys at the same time
+	map.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 3 * SECOND, 0 ) << TimeMap::Key( 3 * SECOND, -2 ) << TimeMap::Key( SECOND, 5 ) );
+	QList<TimeMap::Key> keys = map.keyList();
+	QCOMPARE( keys.count(), 3 );
+	QCOMPARE( keys[0].time, 0.0 );
+	for ( int i = 0; i < keys.count(); ++i ) {
+		QVERIFY( keys[i].speed >= TimeMap::MINSPEED );
+		if ( i )
+			QVERIFY( keys[i].time > keys[i - 1].time );
+	}
+	QVERIFY( !isnan( map.span( 0, 10 * SECOND ) ) && map.span( 0, 10 * SECOND ) > 0 );
+	QVERIFY( qAbs( map.timeOfSpan( map.span( 0, 2 * SECOND ) ) - 2 * SECOND ) < 1e-3 );
+}

@@ -11,6 +11,7 @@ Clip::Clip( Source *src, double posInTrackPTS, double strt, double len )
 	frameDuration( MICROSECOND / 25.0 ),
 	transition( NULL ),
 	speed( 1 ),
+	timeMap( 1 ),
 	soundOff( false ),
 	pictureOff( false )
 {
@@ -142,4 +143,20 @@ void Clip::removeTransition()
 	if ( transition )
 		delete transition;
 	transition = NULL;
+}
+
+
+
+double Clip::sourceShift( double move ) const
+{
+	// a clip which has a single speed has no mean to calculate
+	double mean = timeMap.isConstant() ? timeMap.constantSpeed() : (clipLength > 0 ? timeMap.span( 0, clipLength ) / clipLength : timeMap.speedAt( 0 ));
+	return move * (speed < 0 ? -mean : mean);
+}
+
+
+
+double Clip::timeForRoom( double room, bool atStart ) const
+{
+	return room / timeMap.speedAt( atStart ? 0 : clipLength );
 }
