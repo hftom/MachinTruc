@@ -180,11 +180,22 @@ Clip* Scene::createClip( Source *src, double posInTrackPTS, double strt, double 
 
 
 
+void Scene::setClipState( Clip *clip, const ClipState &state )
+{
+	QMutexLocker ml( &mutex );
+	clip->setState( state );
+	forgetInput( clip );
+	changed();
+}
+
+
+
 Clip* Scene::duplicateClip(Clip *c)
 {
 	Clip *nc = createClip( c->getSource(), c->position(), c->start(), c->length() );
 	nc->setFrameDuration( profile.getVideoFrameDuration() );
 	nc->setSpeed( c->getSpeed() );
+	nc->setTimeMap( c->getTimeMap() );
 	nc->setAudioMuted( c->audioMuted() );
 	nc->setVideoMuted( c->videoMuted() );
 	Transition *t = c->getTransition();
@@ -280,9 +291,22 @@ Clip* Scene::sceneSplitClip( Clip *clip, int track, double pts )
 
 	double oldLength = clip->length();
 	double newLength = pts - clip->position();
+	// the part which comes second is the end of the file of a clip which plays forward, the beginning of it
+	// of one which is reversed (which is the one the first part loses); at the speed of the clip there, and as fast
+	bool timed = clip->getSource()->isTimed();
+	double oldStart = clip->start();
+	TimeMap secondMap = clip->getTimeMap();
+	secondMap.trimHead( newLength );
+	double secondStart = oldStart;
+	if ( timed && clip->getSpeed() >= 0 )
+		secondStart = oldStart + clip->sourceSpan( 0, newLength );
+	else if ( !timed )
+		secondStart = oldStart + newLength;
 	
 	resize( clip, newLength, track );
-	Clip *nc = createClip( clip->getSource(), pts, clip->start() + newLength, oldLength - newLength );
+	Clip *nc = createClip( clip->getSource(), pts, secondStart, oldLength - newLength );
+	nc->setSpeed( clip->getSpeed() );
+	nc->setTimeMap( secondMap );
 	double newPos = nc->position();
 	nc->setPosition( newPos );
 	nc->setAudioMuted( clip->audioMuted() );

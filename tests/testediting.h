@@ -21,6 +21,7 @@ private slots:
 	void moveToAnotherTrackAtTheSameTime();
 	void rightClickDuringADrag();
 	void roll();
+	void undoGivesTheSpeedCurveBack();
 	void slip();
 	void insert();
 	void overwrite();

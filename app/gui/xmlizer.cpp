@@ -22,6 +22,7 @@ Clip* XMLizer::readClip( QDomElement &element, QList<Source*> *sourcesList, QLis
 	double startTime = 0;
 	double length = 0;
 	double speed = 1;
+	QList<TimeMap::Key> speedKeys;
 	bool okName = false, okPos = false, okStart = false, okLen = false;
 	Clip *clip = NULL;
 	
@@ -53,6 +54,15 @@ Clip* XMLizer::readClip( QDomElement &element, QList<Source*> *sourcesList, QLis
 		else if ( e.tagName() == "Length" ) {
 			length = e.text().toDouble();
 			okLen = true;
+		}
+		else if ( e.tagName() == "SpeedKeys" ) {
+			// a speed which changes along the clip
+			for ( QDomElement k = e.firstChildElement( "Key" ); !k.isNull(); k = k.nextSiblingElement( "Key" ) ) {
+				double time = number( k.attribute( "time" ), -1 ), keySpeed = number( k.attribute( "speed" ), -1 );
+				if ( time < 0 || keySpeed <= 0 )
+					continue;
+				speedKeys << TimeMap::Key( time, qBound( TimeMap::MINSPEED, keySpeed, 10.0 ) );
+			}
 		}
 	}
 
@@ -94,6 +104,13 @@ Clip* XMLizer::readClip( QDomElement &element, QList<Source*> *sourcesList, QLis
 	
 	// a timeline is not shown at another speed
 	clip->setSpeed( clip->getSource()->getType() == InputBase::TIMELINE ? 1.0 : speed );
+	if ( speedKeys.count() >= 2 && clip->getSource()->getType() != InputBase::TIMELINE ) {
+		// the speed attribute only says which way: the speed is in the keys
+		clip->setSpeed( speed < 0 ? -1.0 : 1.0 );
+		TimeMap map;
+		map.setKeys( speedKeys );
+		clip->setTimeMap( map );
+	}
 	clip->setAudioMuted( element.attribute( "audioMuted" ).toInt() != 0 );
 	clip->setVideoMuted( element.attribute( "videoMuted" ).toInt() != 0 );
 	
@@ -575,6 +592,16 @@ void XMLizer::writeClip( QDomDocument &document, QDomNode &parent, Clip *clip )
 
 	if ( clip->getSpeed() != 1.0 )
 		n1.setAttribute( "speed", QString::number( clip->getSpeed(), 'e', 17 ) );
+	if ( !clip->getTimeMap().isConstant() ) {
+		QDomElement keys = document.createElement( "SpeedKeys" );
+		n1.appendChild( keys );
+		foreach ( const TimeMap::Key &key, clip->getTimeMap().keyList() ) {
+			QDomElement k = document.createElement( "Key" );
+			k.setAttribute( "time", QString::number( key.time, 'e', 17 ) );
+			k.setAttribute( "speed", QString::number( key.speed, 'e', 17 ) );
+			keys.appendChild( k );
+		}
+	}
 	if ( clip->audioMuted() )
 		n1.setAttribute( "audioMuted", 1 );
 	if ( clip->videoMuted() )

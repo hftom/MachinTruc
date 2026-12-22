@@ -36,6 +36,23 @@ void TimeMap::setKeys( const QList<Key> &list )
 
 
 
+bool TimeMap::operator==( const TimeMap &other ) const
+{
+	if ( isConstant() != other.isConstant() )
+		return false;
+	if ( isConstant() )
+		return constant == other.constant;
+	if ( keys.count() != other.keys.count() )
+		return false;
+	for ( int i = 0; i < keys.count(); ++i ) {
+		if ( keys[i].time != other.keys[i].time || keys[i].speed != other.keys[i].speed )
+			return false;
+	}
+	return true;
+}
+
+
+
 double TimeMap::speedAt( double t ) const
 {
 	if ( isConstant() )

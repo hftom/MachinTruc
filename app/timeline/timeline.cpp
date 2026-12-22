@@ -787,11 +787,15 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 	Clip *c = cv->getClip();
 	double oldSpeed = c->getSpeed();
 	double oldLength = c->length();
-	double speed = QInputDialog::getDouble( topParent, tr("Clip speed"), tr("Set a negative value to reverse."), oldSpeed, -10.0, 10.0, 2 );
+	ClipState oldState = c->state();
+	// a clip which goes at a speed which changes is shown at the mean one, and any speed given makes it a plain one
+	bool wasRamp = !c->getTimeMap().isConstant();
+	double shown = wasRamp ? c->sourceShift( 1.0 ) : oldSpeed;
+	double speed = QInputDialog::getDouble( topParent, tr("Clip speed"), tr("Set a negative value to reverse."), shown, -10.0, 10.0, 2 );
 	if ( speed == 0 )
 		speed = 0.01;
-	if ( speed != oldSpeed ) {
-		double newLength = (1.0 / qAbs(speed)) * c->length() / (1.0 / qAbs(oldSpeed));
+	if ( speed != shown || (wasRamp && speed != 0) ) {
+		double newLength = (1.0 / qAbs(speed)) * c->length() / (1.0 / qAbs(shown));
 		int track = getTrack( cv->sceneBoundingRect().topLeft() );
 		// set new speed now, since scene->canResize needs it
 		// and restore oldSpeed if we can't resize
@@ -811,7 +815,7 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 			clipThumbRequest( cv, false );
 			// force scene update
 			scene->changed();
-			UndoClipSpeed *u = new UndoClipSpeed(this, c, track, oldSpeed, speed, oldLength, c->length(), oldTail, scene->getTailTransition(c, track), true);
+			UndoClipSpeed *u = new UndoClipSpeed(this, c, track, oldSpeed, speed, oldLength, c->length(), oldTail, scene->getTailTransition(c, track), true, oldState, c->state());
 			undoStack->push(u);
 			// the command has its own copy
 			delete oldTail;
@@ -821,7 +825,8 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 		else {
 			delete oldTail;
 			QMessageBox::warning( topParent, tr("Warning"), tr("There is not enougth room to resize this clip. Move next clips and try again.") );
-			c->setSpeed( oldSpeed );
+			// the curve of a clip is lost by setting a speed
+			c->setState( oldState );
 		}
 	}
 }
@@ -1165,6 +1170,7 @@ void Timeline::clipItemResized( ClipViewItem *clip, int way )
 	Clip *c = clip->getClip();
 	double oldPos = c->position();
 	double oldLen = c->length();
+	ClipState oldState = c->state();
 	if ( way == 2 ) {
 		Transition *trans = scene->getTailTransition(c, track);
 		oldTrans = trans ? new Transition(trans) : NULL;
@@ -1184,7 +1190,7 @@ void Timeline::clipItemResized( ClipViewItem *clip, int way )
 	}
 	
 	clipThumbRequest( clip, way != 2 );
-	UndoClipResize *u = new UndoClipResize(this, c,  way != 2, track, oldPos, c->position(), oldLen, c->length(), oldTrans, newTrans, true);
+	UndoClipResize *u = new UndoClipResize(this, c,  way != 2, track, oldPos, c->position(), oldLen, c->length(), oldTrans, newTrans, true, oldState, c->state());
 	undoStack->push(u);
 	if (oldTrans) delete oldTrans;
 	
@@ -2995,6 +3001,22 @@ void Timeline::commandMoveClip(Clip *clip, bool multi, int oldTrack, int newTrac
 		updateTransitions( cv, false );
 		
 		updateAfterEdit(true, true);
+	}
+}
+
+
+
+void Timeline::restoreClipState( Clip *clip, int track, const ClipState &state )
+{
+	if ( clip->state() == state )
+		return;
+	scene->setClipState( clip, state );
+	// the pictures at its ends are not those of the part of the file it shows now
+	ClipViewItem *cv = getClipViewItem( clip, track );
+	if ( cv ) {
+		clipThumbRequest( cv, true );
+		clipThumbRequest( cv, false );
+		cv->update();
 	}
 }
 

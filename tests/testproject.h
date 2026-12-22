@@ -15,6 +15,7 @@ private slots:
 	void headerNumbersMustBeNumbers();
 	void trackNumbersAreChecked();
 	void clipsWhichCannotBePlacedAreRefused();
+	void speedCurveIsSavedAndReadBack();
 	void timelinesShowingThemselvesAreBroken();
 	void duplicateTimelineIdsAreMadeDifferent();
 	void customShaderIsKeptByTheProject();

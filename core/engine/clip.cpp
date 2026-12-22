@@ -160,3 +160,23 @@ double Clip::timeForRoom( double room, bool atStart ) const
 {
 	return room / timeMap.speedAt( atStart ? 0 : clipLength );
 }
+
+
+
+ClipState Clip::state() const
+{
+	ClipState s;
+	s.start = clipStart;
+	s.speed = speed;
+	s.map = timeMap;
+	return s;
+}
+
+
+
+void Clip::setState( const ClipState &s )
+{
+	clipStart = s.start;
+	speed = s.speed;
+	timeMap = s.map;
+}

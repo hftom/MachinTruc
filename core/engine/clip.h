@@ -13,6 +13,21 @@
 
 
 
+// What of a clip the edits of its ends and of its speed change, and which undoing them must bring back as it was:
+// the sides cannot give it back (a part of the speed curve which was cut off is gone).
+struct ClipState
+{
+	ClipState() : start( 0 ), speed( 1 ) {}
+	bool operator==( const ClipState &o ) const { return start == o.start && speed == o.speed && map == o.map; }
+	bool operator!=( const ClipState &o ) const { return !(*this == o); }
+
+	double start;
+	double speed;
+	TimeMap map;
+};
+
+
+
 class Clip
 {
 public:
@@ -48,6 +63,8 @@ public:
 	double sourceShift( double move ) const;
 	// the first d of the clip are taken off (d < 0: added): the speed goes on from there
 	void trimHead( double d ) { timeMap.trimHead( d ); }
+	ClipState state() const;
+	void setState( const ClipState &s );
 	// how much longer the clip is when `room` of the file is added at one end of it
 	double timeForRoom( double room, bool atStart ) const;
 	

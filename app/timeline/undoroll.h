@@ -18,15 +18,29 @@ public:
 		right = b;
 		trackNumber = track;
 		delta = move;
+		oldLeft = a->state();
+		oldRight = b->state();
+		haveNewState = false;
 		setText(QObject::tr("Roll"));
 	}
 
 	void redo() {
 		timeline->commandRoll(left, right, trackNumber, delta);
+		if ( !haveNewState ) {
+			newLeft = left->state();
+			newRight = right->state();
+			haveNewState = true;
+		}
+		else {
+			timeline->restoreClipState(left, trackNumber, newLeft);
+			timeline->restoreClipState(right, trackNumber, newRight);
+		}
 	}
 
 	void undo() {
 		timeline->commandRoll(left, right, trackNumber, -delta);
+		timeline->restoreClipState(left, trackNumber, oldLeft);
+		timeline->restoreClipState(right, trackNumber, oldRight);
 	}
 
 private:
@@ -34,6 +48,8 @@ private:
 	Clip *left, *right;
 	int trackNumber;
 	double delta;
+	ClipState oldLeft, oldRight, newLeft, newRight;
+	bool haveNewState;
 };
 
 

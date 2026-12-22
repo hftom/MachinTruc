@@ -12,7 +12,7 @@ class UndoClipResize : public QUndoCommand
 {
 public:
 	UndoClipResize(Timeline *t, Clip *c, bool start, int track, double oldPos, double newPos, double oldLen, double newLen,
-				 Transition *oldTrans, Transition *newTrans, bool alreadyResized) {
+				 Transition *oldTrans, Transition *newTrans, bool alreadyResized, const ClipState &oldClip, const ClipState &newClip) {
 		clip = c;
 		timeline = t;
 		oldTransition = oldTrans ? new Transition(oldTrans) : NULL;
@@ -24,6 +24,8 @@ public:
 		newLength = newLen;
 		firstRedo = alreadyResized;
 		resizeStart = start;
+		oldState = oldClip;
+		newState = newClip;
 		setText(QObject::tr("Resize clip"));
 	}
 	
@@ -38,11 +40,13 @@ public:
 		}
 		else {
 			timeline->commandResizeClip(clip, resizeStart, trackNumber, newPosition, newLength, newTransition);
+			timeline->restoreClipState(clip, trackNumber, newState);
 		}
 	}
 	
 	void undo() {
 		timeline->commandResizeClip(clip, resizeStart, trackNumber, oldPosition, oldLength, oldTransition);
+		timeline->restoreClipState(clip, trackNumber, oldState);
 	}
 	
 private:
@@ -52,6 +56,7 @@ private:
 	Clip *clip;
 	Timeline *timeline;
 	Transition *oldTransition, *newTransition;
+	ClipState oldState, newState;
 };
 
 #endif // UNDO_CLIP_RESIZE_H

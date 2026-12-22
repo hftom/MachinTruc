@@ -393,6 +393,62 @@ void TestEditing::roll()
 
 
 
+namespace {
+
+// the speed of a clip changes along it, from 1 to 2 (reversed: the other way round for the file)
+void speedUp( Clip *clip, bool reversed )
+{
+	clip->setSpeed( reversed ? -1.0 : 1.0 );
+	TimeMap m;
+	m.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, 1 ) << TimeMap::Key( clip->length(), 2 ) );
+	clip->setTimeMap( m );
+}
+
+}
+
+// what an edit takes off a clip which goes at a changing speed comes back with the undo, curve included
+void TestEditing::undoGivesTheSpeedCurveBack()
+{
+	for ( int reversed = 0; reversed < 2; ++reversed ) {
+		for ( int how = 0; how < 4; ++how ) {
+			reset();
+			Clips t;
+			speedUp( t.a, reversed );
+			speedUp( t.b, reversed );
+			ClipState a = t.a->state(), b = t.b->state();
+			double lengthA = t.a->length(), lengthB = t.b->length();
+			QVERIFY( !a.map.isConstant() );
+			QString what = QString( "%1 %2" ).arg( reversed ? "reversed" : "forward" ).arg( how );
+			switch ( how ) {
+				case 0: drag( t.b, 1, 5 ); break;
+				case 1: drag( t.b, 2, -5 ); break;
+				case 2: drag( t.b, 1, 5, Qt::ShiftModifier ); break;
+				default: drag( t.b, 1, -5, Qt::AltModifier ); break;
+			}
+			ClipState a2 = t.a->state(), b2 = t.b->state();
+			// something was done to the clips
+			QVERIFY2( a2 != a || b2 != b || t.a->length() != lengthA || t.b->length() != lengthB, qPrintable( what ) );
+			double lengthA2 = t.a->length(), lengthB2 = t.b->length();
+			undo();
+			QCOMPARE( t.a->length(), lengthA );
+			QCOMPARE( t.b->length(), lengthB );
+			QVERIFY2( t.a->state() == a, qPrintable( what ) );
+			QVERIFY2( t.b->state() == b, qPrintable( what ) );
+			redo();
+			QCOMPARE( t.a->length(), lengthA2 );
+			QCOMPARE( t.b->length(), lengthB2 );
+			QVERIFY2( t.a->state() == a2, qPrintable( what ) );
+			QVERIFY2( t.b->state() == b2, qPrintable( what ) );
+			undo();
+			QVERIFY2( t.b->state() == b, qPrintable( what ) );
+			// still a curve and not another speed
+			QVERIFY2( !t.b->getTimeMap().isConstant(), qPrintable( what ) );
+		}
+	}
+}
+
+
+
 void TestEditing::slip()
 {
 	Clips t;

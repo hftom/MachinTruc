@@ -11,7 +11,7 @@
 class UndoClipSpeed : public QUndoCommand
 {
 public:
-	UndoClipSpeed(Timeline *t, Clip *c, int track, double oldSpeed, double newSpeed, double oldLen, double newLen, Transition *oldTail, Transition *newTail, bool alreadySet) {
+	UndoClipSpeed(Timeline *t, Clip *c, int track, double oldSpeed, double newSpeed, double oldLen, double newLen, Transition *oldTail, Transition *newTail, bool alreadySet, const ClipState &oldClip, const ClipState &newClip) {
 		clip = c;
 		timeline = t;
 		oldTailTransition = oldTail ? new Transition(oldTail) : NULL;
@@ -22,6 +22,8 @@ public:
 		oldLength = oldLen;
 		newLength = newLen;
 		firstRedo = alreadySet;
+		oldState = oldClip;
+		newState = newClip;
 		setText(QObject::tr("Clip speed"));
 	}
 	
@@ -36,11 +38,13 @@ public:
 		}
 		else {
 			timeline->commandClipSpeed(clip, trackNumber, newClipSpeed, newLength, newTailTransition);
+			timeline->restoreClipState(clip, trackNumber, newState);
 		}
 	}
 	
 	void undo() {
 		timeline->commandClipSpeed(clip, trackNumber, oldClipSpeed, oldLength, oldTailTransition);
+		timeline->restoreClipState(clip, trackNumber, oldState);
 	}
 	
 private:
@@ -51,6 +55,7 @@ private:
 	Clip *clip;
 	Timeline *timeline;
 	Transition *oldTailTransition, *newTailTransition;
+	ClipState oldState, newState;
 };
 
 #endif // UNDO_CLIP_SPEED_H

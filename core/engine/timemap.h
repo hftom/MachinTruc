@@ -36,6 +36,8 @@ public:
 	// at least two keys, the first one at time 0, in order of time; speeds are kept above MINSPEED
 	void setKeys( const QList<Key> &list );
 	QList<Key> keyList() const { return keys; }
+	bool operator==( const TimeMap &other ) const;
+	bool operator!=( const TimeMap &other ) const { return !(*this == other); }
 
 	double speedAt( double t ) const;
 	// the length of file between the times t0 and t1 of the clip, negative if t1 < t0

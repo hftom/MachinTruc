@@ -352,6 +352,70 @@ void TestProject::clipsWhichCannotBePlacedAreRefused()
 
 
 
+// a clip which goes faster and faster, forward and reversed: what is written is what comes back
+void TestProject::speedCurveIsSavedAndReadBack()
+{
+	const QString keys = "<SpeedKeys><Key time=\"0\" speed=\"0.5\"/><Key time=\"2000000\" speed=\"3\"/><Key time=\"5000000\" speed=\"1.25\"/></SpeedKeys>";
+	auto clipWith = [&]( double position, const QString &speed, const QString &more ) {
+		QString c = clipText( position, 8000000, "speed=\"" + speed + "\"" );
+		return c.replace( "</Clip>", more + "</Clip>" );
+	};
+	ProjectText p( "<Scene><Track0>" + clipWith( 0, "1", keys ) + clipWith( 9000000, "-1", keys ) + clipWith( 18000000, "2", QString() )
+		// a curve which makes no sense is not one: speed of the clip is all there is
+		+ clipWith( 27000000, "1", "<SpeedKeys><Key time=\"0\" speed=\"-3\"/><Key time=\"1000000\" speed=\"nan\"/></SpeedKeys>" )
+		+ "</Track0></Scene>" );
+	ProjectFile project;
+	QVERIFY( project.loadProject( p.file.fileName(), QList<Source*>() ) );
+	Track *track = project.sceneList[0]->tracks[0];
+	QCOMPARE( track->clipCount(), 4 );
+	auto checkRamp = [&]( Clip *c, double sign ) {
+		QCOMPARE( c->getSpeed(), sign );
+		QVERIFY( !c->getTimeMap().isConstant() );
+		QList<TimeMap::Key> k = c->getTimeMap().keyList();
+		QCOMPARE( k.count(), 3 );
+		QCOMPARE( k[1].time, 2000000.0 );
+		QCOMPARE( k[1].speed, 3.0 );
+		QCOMPARE( k[2].speed, 1.25 );
+	};
+	checkRamp( track->clipAt( 0 ), 1.0 );
+	checkRamp( track->clipAt( 1 ), -1.0 );
+	QVERIFY( track->clipAt( 2 )->getTimeMap().isConstant() );
+	QCOMPARE( track->clipAt( 2 )->getSpeed(), 2.0 );
+	QVERIFY( track->clipAt( 3 )->getTimeMap().isConstant() );
+
+	// written, then read again
+	QDomDocument document;
+	QDomElement root = document.createElement( "Test" );
+	document.appendChild( root );
+	for ( int i = 0; i < 3; ++i )
+		XMLizer::writeClip( document, root, track->clipAt( i ) );
+	QString text = document.toString();
+	QVERIFY( text.contains( "SpeedKeys" ) );
+	QCOMPARE( text.count( "<SpeedKeys>" ), 2 );
+	for ( int i = 0; i < 2; ++i ) {
+		Clip *c = track->clipAt( i );
+		QDomDocument one;
+		QDomElement r = one.createElement( "Test" );
+		one.appendChild( r );
+		XMLizer::writeClip( one, r, c );
+		QDomDocument back;
+		back.setContent( one.toString() );
+		QDomElement element = back.documentElement().firstChildElement();
+		bool readError = false;
+		QList<Source*> sources = project.sourcesList;
+		QList<Source*> builtin;
+		Clip *copy = XMLizer::readClip( element, &sources, &builtin, project.sceneList[0], readError );
+		QVERIFY( copy && !readError );
+		QVERIFY( copy->getTimeMap() == c->getTimeMap() );
+		QCOMPARE( copy->getSpeed(), c->getSpeed() );
+		QCOMPARE( copy->start(), c->start() );
+		QCOMPARE( copy->length(), c->length() );
+		delete copy;
+	}
+}
+
+
+
 void TestProject::timelinesShowingThemselvesAreBroken()
 {
 	// a shows b which shows a, and c shows itself: reading them used to go on for ever

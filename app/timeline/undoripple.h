@@ -24,15 +24,29 @@ public:
 		clips = followers;
 		trackNumbers = followerTracks;
 		delta = move;
+		haveNewState = false;
+		if ( c )
+			oldState = c->state();
 		setText(c ? QObject::tr("Trim clip") : QObject::tr("Close the gap"));
 	}
 
 	void redo() {
 		timeline->commandRipple(clip, trackNumber, atStart, newLength, clips, trackNumbers, delta);
+		if ( clip ) {
+			// what the trim made of the clip is known once it is done
+			if ( !haveNewState ) {
+				newState = clip->state();
+				haveNewState = true;
+			}
+			else
+				timeline->restoreClipState(clip, trackNumber, newState);
+		}
 	}
 
 	void undo() {
 		timeline->commandRipple(clip, trackNumber, atStart, oldLength, clips, trackNumbers, -delta);
+		if ( clip )
+			timeline->restoreClipState(clip, trackNumber, oldState);
 	}
 
 private:
@@ -43,6 +57,8 @@ private:
 	double oldLength, newLength, delta;
 	QList<Clip*> clips;
 	QList<int> trackNumbers;
+	ClipState oldState, newState;
+	bool haveNewState;
 };
 
 #endif // UNDO_RIPPLE_H

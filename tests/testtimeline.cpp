@@ -263,6 +263,58 @@ void TestTimeline::slipShowsAnotherPart()
 
 
 
+// the two parts of a clip which goes at a speed, or at one which changes, use what the clip used, one after the other
+void TestTimeline::splitKeepsTheSpeed()
+{
+	for ( int kind = 0; kind < 4; ++kind ) {
+		bool ramp = kind >= 2;
+		bool forward = kind % 2 == 0;
+		QString what = QString( "%1 %2" ).arg( ramp ? "ramp" : "constant", forward ? "forward" : "reversed" );
+		Timeline3 t( InputBase::FFMPEG );
+		Clip *c = t.longClip;
+		c->setStart( 10 * SECOND );
+		c->setSpeed( forward ? 2.0 : -2.0 );
+		if ( ramp ) {
+			c->setSpeed( forward ? 1.0 : -1.0 );
+			TimeMap m;
+			m.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, 1 ) << TimeMap::Key( 8 * SECOND, 3 ) );
+			c->setTimeMap( m );
+		}
+		TimeMap whole = c->getTimeMap();
+		double oldStart = c->start();
+		double length = c->length();
+		double firstLength = 3 * SECOND;
+		double used = c->sourceSpan( 0, length );
+		double head = c->sourceSpan( 0, firstLength );
+		double tail = c->sourceSpan( firstLength, length );
+		QVERIFY( qAbs( head + tail - used ) < 1 );
+		Clip *second = t.scene->sceneSplitClip( c, 1, c->position() + firstLength );
+		QVERIFY2( second, qPrintable( what ) );
+		QCOMPARE( c->length(), firstLength );
+		QCOMPARE( second->length(), length - firstLength );
+		QCOMPARE( second->getSpeed(), c->getSpeed() );
+		QVERIFY2( qAbs( c->sourceSpan( 0, firstLength ) - head ) < 1, qPrintable( what ) );
+		QVERIFY2( qAbs( second->sourceSpan( 0, second->length() ) - tail ) < 1, qPrintable( what ) );
+		// the speed goes on where the first part stops
+		for ( double x : { 0.0, 1.0, 2.5, 5.0 } ) {
+			double at = x * SECOND;
+			QVERIFY2( qAbs( second->getTimeMap().speedAt( at ) - whole.speedAt( firstLength + at ) ) < 1e-9, qPrintable( what ) );
+			QVERIFY2( qAbs( second->sourceSpan( 0, at ) - whole.span( firstLength, firstLength + at ) ) < 1, qPrintable( what ) );
+		}
+		if ( forward ) {
+			QVERIFY2( qAbs( c->start() - oldStart ) < 1, qPrintable( what ) );
+			QVERIFY2( qAbs( second->start() - (oldStart + head) ) < 1, qPrintable( what ) );
+		}
+		else {
+			// reversed: the second part goes through the beginning of what the clip used
+			QVERIFY2( qAbs( second->start() - oldStart ) < 1, qPrintable( what ) );
+			QVERIFY2( qAbs( c->start() - (oldStart + tail) ) < 1, qPrintable( what ) );
+		}
+	}
+}
+
+
+
 // a clip at another speed uses a part of the file which is as many times as long: what the edits move in the file
 void TestTimeline::speedScalesWhatTheFileGives()
 {

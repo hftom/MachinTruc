@@ -16,6 +16,7 @@ private slots:
 	void rollMovesTheCut();
 	void slipShowsAnotherPart();
 	void speedScalesWhatTheFileGives();
+	void splitKeepsTheSpeed();
 	void jumpsStopAtTheZone();
 	void playersReadTheSameSceneApart();
 	void editsTellEveryPlayer();

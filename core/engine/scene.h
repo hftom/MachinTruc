@@ -41,6 +41,8 @@ public:
 	
 	Clip* createClip( Source *src, double posInTrackPTS, double strt, double len );
 	Clip* duplicateClip(Clip *c);
+	// what undoing an edit of a clip gives back to it
+	void setClipState( Clip *clip, const ClipState &state );
 	
 	bool effectCanMove( Clip *clip, double &newPos, bool isVideo, int index );
 	void effectMove( Clip *clip, double newPos, bool isVideo, int index );
