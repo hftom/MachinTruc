@@ -459,6 +459,32 @@ void TestEditing::undoGivesTheSpeedCurveBack()
 
 
 
+
+// a clip which plays its whole file can have any speed: the length rounded to a picture must not take it out of the file
+void TestEditing::aClipOfTheWholeFileTakesAnySpeed()
+{
+	Timeline *tl = get()->timeline;
+	const double frame = SECONDS / 25;
+	for ( double fileLength : { 20.0, 20.04, 19.97, 37.3 } ) {
+		for ( double speed : { 0.9, 0.75, 0.5, 0.1, 2.0, 1.5 } ) {
+			QString what = QString( "file %1 s, speed %2" ).arg( fileLength ).arg( speed );
+			Source *source = addSource( "whole", fileLength );
+			Clip *clip = addClip( source, 0, 0, fileLength );
+			double used = clip->sourceLength();
+			// the dialog of a refusal would stop the test
+			tl->applyClipSpeed( view( clip ), speed, TimeMap( speed ) );
+			QVERIFY2( clip->getSpeed() == speed, qPrintable( what ) );
+			// the same part of the file, to a picture, and not more than there is
+			QVERIFY2( qAbs( clip->sourceLength() - used ) <= frame * speed, qPrintable( what ) );
+			QVERIFY2( clip->start() + clip->sourceLength() <= fileLength * SECONDS + frame / 4, qPrintable( what ) );
+			undo();
+			get()->sampler->getCurrentScene()->removeClip( clip );
+		}
+	}
+}
+
+
+
 // the same part of the file at another speed: the clip gets longer or shorter, and the undo gives all back
 void TestEditing::speedCurveChangesTheLengthOfTheClip()
 {

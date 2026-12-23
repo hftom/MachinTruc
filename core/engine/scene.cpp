@@ -759,36 +759,37 @@ void Scene::trimClip( Clip *clip, bool atStart, double newLength )
 
 bool Scene::canResize( Clip *clip, double &newLength, int track )
 {
-	newLength = nearestPTS( newLength, profile.getVideoFrameDuration() );
+	double frame = profile.getVideoFrameDuration();
+	newLength = nearestPTS( newLength, frame );
 	double start = clip->getSource()->getProfile().getStreamStartTime();
 	double end = clip->getSource()->getProfile().getStreamStartTime() + clip->getSource()->getProfile().getStreamDuration();
-	double margin = profile.getVideoFrameDuration() / 4.0;
-	if ( newLength < profile.getVideoFrameDuration() ) {
+	double margin = frame / 4.0;
+	if ( newLength < frame ) {
 		return false;
 	}
-	if ( clip->getSpeed() < 0 ) {
-		if ( clip->getSource()->isTimed() && clip->start() + clip->sourceSpan( newLength, clip->length() ) < start ) {
-			qDebug() << "canResize: clip start would be before stream start";
+	bool timed = clip->getSource()->isTimed();
+	// the part of the file which the clip would go through, so that it does not go out of the file
+	auto outOfFile = [&]( double length ) {
+		if ( !timed )
 			return false;
-		}
-	}
-	else {
-		if ( clip->getSource()->isTimed() && clip->start() + clip->sourceLength( newLength ) > end + margin ) {
-			qDebug() << "clip->start" << clip->start();
-			qDebug() << "newLength" << newLength;
-			qDebug() << "clip->getSpeed()" << clip->getSpeed();
-			qDebug() << "end" << end;
-			qDebug() << "margin" << margin;
-			qDebug() << "canResize: clip end would be after stream end";
-			return false;
-		}
+		if ( clip->getSpeed() < 0 )
+			return clip->start() + clip->sourceSpan( length, clip->length() ) < start;
+		return clip->start() + clip->sourceLength( length ) > end + margin;
+	};
+	// a clip which goes to the end of its file is made longer or shorter by a speed: the length rounded to the
+	// picture above may be a little more than what is left of the file, the one below fits
+	if ( outOfFile( newLength ) && newLength - frame >= frame && !outOfFile( newLength - frame ) )
+		newLength -= frame;
+	if ( outOfFile( newLength ) ) {
+		qDebug() << "canResize: clip" << ( clip->getSpeed() < 0 ? "start would be before stream start" : "end would be after stream end" );
+		return false;
 	}
 	
 	return checkPlacement( clip, track, clip->position(), newLength );
 }
 
 
-	
+
 void Scene::resize( Clip *clip, double newLength, int track )
 {
 	QMutexLocker ml( &mutex );

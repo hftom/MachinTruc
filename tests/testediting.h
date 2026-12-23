@@ -23,6 +23,7 @@ private slots:
 	void roll();
 	void undoGivesTheSpeedCurveBack();
 	void speedCurveChangesTheLengthOfTheClip();
+	void aClipOfTheWholeFileTakesAnySpeed();
 	void speedCurveDialogFollowsTheMouse();
 	void speedCurveEndsWhereTheClipEnds();
 	void pointFieldsCanBeTypedIn();
