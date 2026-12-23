@@ -13,6 +13,7 @@ private slots:
 	void deleteSeveralEffects();
 	void deleteKeyForTheEffects();
 	void effectsCanBeDisabled();
+	void effectsTakeTheRoomOfTheirOwnName();
 	void doubleClickAddsAnEffect();
 	void demonstrationInThePlayer();
 	void statusBarOverTheTimeline();

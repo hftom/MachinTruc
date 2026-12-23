@@ -60,14 +60,16 @@ private:
 	QList<GraphEffectItem*> effectItems();
 	QList< QSharedPointer<Filter> > filtersAt( const QList<int> &indexes );
 	void deleteEffects( const QList<int> &indexes );
-	// where the effect of this rank is, from the top of its picture
-	double slotTop( int rank ) const;
-	double slotHeight() const;
+	// where the effect of this rank is, from the top of its picture: under the ones before it, each with the height of its own name
+	double slotTop( int rank ) const { return topFor( rank, heights ); }
+	static double topFor( int rank, const QList<double> &heights );
+	// the heights of the effects in the list, which are not in the order of the clip while one is being moved
+	static QList<double> heightsOf( const QList<GraphEffectItem*> &items );
 	void bypassEffects( const QList< QSharedPointer<Filter> > &filters, bool bypass );
 
 	bool isAudio;
-	// of an effect with its name, the same for all of the clip
-	double itemHeight;
+	// of each effect with its name, in the order of the clip
+	QList<double> heights;
 	bool keys;
 	int viewHeight;
 	ClipViewItem *currentClip;

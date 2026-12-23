@@ -11,7 +11,6 @@
 
 Graph::Graph( bool audio )
 	: isAudio( audio ),
-	itemHeight( ICONSIZEHEIGHT ),
 	keys( false ),
 	viewHeight( 0 ),
 	currentClip( NULL ),
@@ -23,17 +22,23 @@ Graph::Graph( bool audio )
 
 
 
-double Graph::slotTop( int rank ) const
+double Graph::topFor( int rank, const QList<double> &heights )
 {
-	// under the picture of the clip, then under each other
-	return ITEMSPACING * 3 / 2 + ICONSIZEHEIGHT + rank * slotHeight();
+	// under the picture of the clip, then under each other; a rank which has no height yet is one with a name of one line
+	double y = ITEMSPACING * 3 / 2 + ICONSIZEHEIGHT;
+	for ( int i = 0; i < rank; ++i )
+		y += ( i < heights.count() ? heights.at( i ) : GraphEffectItem::heightFor( "M" ) ) + ITEMSPACING;
+	return y;
 }
 
 
 
-double Graph::slotHeight() const
+QList<double> Graph::heightsOf( const QList<GraphEffectItem*> &items )
 {
-	return itemHeight + ITEMSPACING;
+	QList<double> list;
+	for ( GraphEffectItem *g : items )
+		list << g->rect().height();
+	return list;
 }
 
 
@@ -98,12 +103,12 @@ void Graph::setCurrentClip( ClipViewItem *c )
 		return;
 	}
 	
-	// room for the longest name
-	itemHeight = ICONSIZEHEIGHT;
+	// each one has room for its own name
+	heights.clear();
 	int count = isAudio ? c->getClip()->audioFilters.count() : c->getClip()->videoFilters.count();
 	for ( int i = 0; i < count; ++i ) {
 		QString name = isAudio ? c->getClip()->audioFilters.at( i )->getFilterName() : c->getClip()->videoFilters.at( i )->getFilterName();
-		itemHeight = qMax( itemHeight, GraphEffectItem::heightFor( name ) );
+		heights << GraphEffectItem::heightFor( name );
 	}
 	
 	FilterCollection *fc = FilterCollection::getGlobalInstance();
@@ -125,13 +130,13 @@ void Graph::setCurrentClip( ClipViewItem *c )
 					break;
 				}
 			}
-			GraphEffectItem *g = new GraphEffectItem( name, icon, i, itemHeight );
+			GraphEffectItem *g = new GraphEffectItem( name, icon, i, heights.at( i ) );
 			g->setBypassed( currentClip->getClip()->audioFilters.at( i )->isBypassed() );
 			if ( i == index )
 				it = g;
 			addItem( g );
 			g->setPos( 0, y );
-			y += slotHeight();
+			y += heights.at( i ) + ITEMSPACING;
 		}
 	}
 	else {
@@ -146,13 +151,13 @@ void Graph::setCurrentClip( ClipViewItem *c )
 					break;
 				}
 			}
-			GraphEffectItem *g = new GraphEffectItem( name, icon, i, itemHeight );
+			GraphEffectItem *g = new GraphEffectItem( name, icon, i, heights.at( i ) );
 			g->setBypassed( currentClip->getClip()->videoFilters.at( i )->isBypassed() );
 			if ( i == index )
 				it = g;
 			addItem( g );
 			g->setPos( 0, y );
-			y += slotHeight();
+			y += heights.at( i ) + ITEMSPACING;
 		}
 	}
 	
@@ -395,8 +400,6 @@ void Graph::effectMoved( GraphEffectItem *it, qreal y )
 	int i, j;
 
 	QList<QGraphicsItem*> list = items();
-	y = qMax( y, slotTop( 0 ) );
-	y = qMin( y, slotTop( list.count() - 2 ) );
 	QList<GraphEffectItem*> dragList;
 	for ( i = 0; i < list.count(); ++i ) {
 		GraphItem *e = (GraphItem*)list.at(i);
@@ -412,18 +415,24 @@ void Graph::effectMoved( GraphEffectItem *it, qreal y )
 		}
 	}
 
+	// the others, as they would be without it; it needs the room of its own height
+	const QList<double> others = heightsOf( dragList );
+	const qreal room = it->rect().height() + ITEMSPACING;
+	y = qMax( y, topFor( 0, others ) );
+	y = qMin( y, topFor( dragList.count(), others ) );
+
 	for ( i = 0; i < dragList.count(); ++i ) {
 		GraphEffectItem *g = dragList.at( i );
-		qreal center = slotTop( i );
+		qreal center = topFor( i, others );
 		qreal offset = qAbs( center - y );
-		qreal max = slotHeight() / 2.0;
+		qreal max = room / 2.0;
 		if ( offset >= max ) {
-			g->setY( slotTop( i ) );
+			g->setY( topFor( i, others ) );
 		}
 		else {
-			offset = slotHeight() - (offset * slotHeight() / max);
+			offset = room - (offset * room / max);
 			for ( ; i < dragList.count(); ++i )
-				dragList.at( i )->setY( slotTop( i ) + offset );
+				dragList.at( i )->setY( topFor( i, others ) + offset );
 			break;
 		}
 	}
@@ -503,18 +512,21 @@ void Graph::dragMoveEvent( QGraphicsSceneDragDropEvent *event )
 			QGraphicsScene::dragMoveEvent( event );
 			return;
 		}
+		// an effect of the library, whose name has one line for now
+		const QList<double> others = heightsOf( dragList );
+		const qreal room = GraphEffectItem::heightFor( "M" ) + ITEMSPACING;
 		for ( int i = 0; i < dragList.count(); ++i ) {
 			GraphEffectItem *g = dragList.at( i );
-			qreal center = slotTop( i );
+			qreal center = topFor( i, others );
 			qreal offset = qAbs( center - y );
-			qreal max = slotHeight() / 2.0;
+			qreal max = room / 2.0;
 			if ( offset >= max ) {
-				g->setY( slotTop( i ) );
+				g->setY( topFor( i, others ) );
 			}
 			else {
-				offset = slotHeight() - (offset * slotHeight() / max);
+				offset = room - (offset * room / max);
 				for ( ; i < dragList.count(); ++i )
-					dragList.at( i )->setY( slotTop( i ) + offset );
+					dragList.at( i )->setY( topFor( i, others ) + offset );
 				break;
 			}
 		}
@@ -530,8 +542,9 @@ void Graph::dragLeaveEvent( QGraphicsSceneDragDropEvent *event )
 {
 	const QMimeData *mimeData = event->mimeData();
 	if ( currentClip && mimeData->formats().contains( MIMETYPEEFFECT ) ) {
+		const QList<double> others = heightsOf( dragList );
 		for ( int i = 0; i < dragList.count(); ++i )
-			dragList.at( i )->setY( slotTop( i ) );
+			dragList.at( i )->setY( topFor( i, others ) );
 	}
 	QGraphicsScene::dragLeaveEvent( event );
 }
@@ -546,7 +559,7 @@ void Graph::dropEvent( QGraphicsSceneDragDropEvent *event )
 		qreal y = event->scenePos().y();
 		int index = -1;
 		for ( int i = 0; i < dragList.count(); ++i ) {
-			if ( y <= dragList.at( i )->y() + (itemHeight / 2.0) ) {
+			if ( y <= dragList.at( i )->y() + (dragList.at( i )->rect().height() / 2.0) ) {
 				index = i;
 				break;
 			}

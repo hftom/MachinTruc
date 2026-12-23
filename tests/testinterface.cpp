@@ -245,6 +245,54 @@ void TestInterface::deleteKeyForTheEffects()
 
 
 
+// an effect with a name of two lines does not make room for two lines under the others: each has the room of its own name,
+// and the arrows between them are the same
+void TestInterface::effectsTakeTheRoomOfTheirOwnName()
+{
+	Graphed g;
+	// the effect of the library with the longest name
+	FilterCollection *fc = FilterCollection::getGlobalInstance();
+	QString longest;
+	double most = 0;
+	for ( const FilterEntry &entry : fc->videoFilters ) {
+		QSharedPointer<Filter> f = fc->createVideoFilter( entry.identifier );
+		if ( f.isNull() )
+			continue;
+		double h = GraphEffectItem::heightFor( f->getFilterName() );
+		if ( h > most ) {
+			most = h;
+			longest = entry.identifier;
+		}
+	}
+	const double oneLine = GraphEffectItem::heightFor( "M" );
+	if ( most <= oneLine )
+		QSKIP( "no effect with a name of two lines" );
+	// in the middle of the three which have one line
+	get()->timeline->addFilter( view( g.clips[0] ), longest.toLatin1().data(), 1 );
+	QTest::qWait( 50 );
+
+	QList<GraphEffectItem*> items = g.graph->effectItems();
+	QCOMPARE( items.count(), 4 );
+	int tall = 0;
+	for ( GraphEffectItem *item : items ) {
+		if ( item->rect().height() > oneLine + 1 )
+			++tall;
+		else
+			QCOMPARE( item->rect().height(), oneLine );
+	}
+	QCOMPARE( tall, 1 );
+	QVERIFY( items[1]->rect().height() > oneLine + 1 );
+	// the same space under each one, whatever its height
+	double gap = items[1]->y() - ( items[0]->y() + items[0]->rect().height() );
+	QVERIFY( gap > 0 && gap < 40 );
+	for ( int i = 1; i + 1 < items.count(); ++i ) {
+		double next = items[i + 1]->y() - ( items[i]->y() + items[i]->rect().height() );
+		QVERIFY2( qAbs( next - gap ) < 0.01, qPrintable( QString( "after %1: %2, not %3" ).arg( i ).arg( next ).arg( gap ) ) );
+	}
+}
+
+
+
 void TestInterface::effectsCanBeDisabled()
 {
 	Graphed g;
