@@ -156,7 +156,10 @@ double InputFF::seekTo( double p )
 			lastFrame.set( f );
 			videoResampler.reset( outProfile.getVideoFrameDuration() );
 			videoResampler.setTiming( timed ? &timing : NULL, false );
-			videoResampler.setPosition( f->pts() );
+			// The pictures come from where the clip is asked to start, not from the first picture which was found: that one is on a
+			// picture of the file, up to half of one away. Where the clip is slow that is a long time (5 ms of file are 0.4 s of
+			// the clip at a speed of 0.01) and everything which follows would be that much too early.
+			videoResampler.setPosition( timed ? p : f->pts() );
 			if ( blendOn() ) {
 				blendCur = f;
 				return f->pts();

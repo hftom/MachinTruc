@@ -21,6 +21,7 @@ private slots:
 	void resampleHalfFrameRate();
 	void pictureFollowsAChangingSpeed_data();
 	void pictureFollowsAChangingSpeed();
+	void pictureStartsWhereTheClipIsAskedTo();
 	void slowPicturesCanBeMixed_data();
 	void slowPicturesCanBeMixed();
 	void mixedPicturesFollowTheMoment_data();

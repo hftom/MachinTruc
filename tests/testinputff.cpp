@@ -321,6 +321,58 @@ void TestInputFF::pictureFollowsAChangingSpeed()
 
 
 
+// A clip which starts between two pictures of its file, and begins slowly: its pictures follow the moments of the clip, from the place
+// which was asked, not from the picture which was found there. A gap of 15 ms of file is 0.3 s of the clip at a speed of 0.05, and
+// every picture after it would be that much too early.
+void TestInputFF::pictureStartsWhereTheClipIsAskedTo()
+{
+	const double frame = 40000;
+	// not on a picture of the file: the nearest one is before it
+	const double start = 3 * frame + 15000;
+
+	InputFF *in = new InputFF();
+	Profile prof;
+	in->probe( VIDEOTEST, &prof );
+	SourceTiming timing;
+	timing.map.setKeys( QList<TimeMap::Key>() << TimeMap::Key( 0, 0.05 ) << TimeMap::Key( 1.5 * MICROSECOND, 0.5 ) );
+	timing.start = start;
+	timing.length = 8 * frame;
+	timing.frame = frame;
+	double clipLength = timing.map.timeOfSpan( timing.length );
+	int count = clipLength / frame;
+	QVERIFY( count > 20 );
+
+	Profile outProf = prof;
+	outProf.setVideoFrameRate( 25.0 * timing.map.constantSpeed() );
+	outProf.setVideoFrameDuration( MICROSECOND / outProf.getVideoFrameRate() );
+	in->setProfile( prof, outProf );
+	in->setSourceTiming( timing );
+	in->openSeekPlay( VIDEOTEST, start, false );
+
+	int worst = 0;
+	for ( int k = 0; k < count; ++k ) {
+		Frame *f = in->getVideoFrame();
+		QVERIFY2( f, qPrintable( QString::number( k ) ) );
+		int color = f->data()[0] + 2 * f->data()[prof.getVideoWidth() * prof.getVideoHeight() * 5 / 4];
+		delete f;
+		int index = -1;
+		for ( int i = 0; i < VIDEOTESTNFRAMES; ++i ) {
+			if ( frameColors[i] == color )
+				index = i;
+		}
+		QVERIFY2( index >= 0, qPrintable( QString( "slot %1" ).arg( k ) ) );
+		// the picture of the file at or before the beginning or the end of the slot
+		int low = (int)floor( ( start + timing.map.span( 0, k * frame ) ) / frame );
+		int high = (int)floor( ( start + timing.map.span( 0, (k + 1) * frame ) ) / frame );
+		worst = qMax( worst, qMax( low - index, index - high ) );
+		QVERIFY2( index >= low && index <= high, qPrintable( QString( "slot %1: picture %2, the file is at %3 to %4 there" ).arg( k ).arg( index ).arg( low ).arg( high ) ) );
+	}
+	in->play( false );
+	delete in;
+}
+
+
+
 // the colour of a picture, as the first values of its planes
 static void firstValues( Frame *f, int width, int height, int &y, int &v )
 {
