@@ -101,17 +101,20 @@ private slots:
 	void pointEdited();
 	void removePoint();
 	void addPoint();
-	void flatten();
+	void setConstantSpeed( double s );
 	void followCurve();
 
 private:
 	void showLength();
 	SpeedGraph *graph;
-	QDoubleSpinBox *timeBox, *speedBox;
+	QDoubleSpinBox *timeBox, *speedBox, *allBox;
 	QPushButton *addButton, *removeButton;
 	QCheckBox *reverse, *blend;
 	QLabel *lengthLabel;
 	double clipLength, usedLength;
+	// the curve as it was given, to return it when nothing was changed
+	QList<TimeMap::Key> initialKeys;
+	TimeMap original;
 	bool settingFields;
 };
 

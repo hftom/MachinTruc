@@ -121,9 +121,8 @@ public:
 	// what the pointer is over, a HintBar::Context
 	void hover( int context ) { emit hovered( context ); }
 	void clipRightClick( ClipViewItem *cv );
-	// the windows of the speed of a clip, a number or a curve
+	// the window of the speed of a clip: a number, or a curve
 	void askClipSpeed( ClipViewItem *cv );
-	void askSpeedCurve( ClipViewItem *cv );
 	void applyClipSpeed( ClipViewItem *cv, double speed, const TimeMap &map, int blend = -1 );
 	
 	void trackPressed( QPointF p );

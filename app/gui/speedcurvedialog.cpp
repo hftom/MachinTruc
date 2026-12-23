@@ -1,4 +1,5 @@
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
@@ -421,12 +422,28 @@ void SpeedGraph::paintEvent( QPaintEvent *event )
 SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double length, double used, bool reversed, bool mixPictures )
 	: QDialog( parent ), clipLength( length ), usedLength( used ), settingFields( false )
 {
-	setWindowTitle( tr("Speed ramp") );
+	// the one of the menu, translated there
+	setWindowTitle( QCoreApplication::translate( "Timeline", "Clip speed" ) );
 	QVBoxLayout *layout = new QVBoxLayout( this );
 	QLabel *help = new QLabel( tr("Double-click on the curve to add a point, drag a point to change its time and speed, right-click on a point to remove it. "
 		"The last point is the end of the clip: its speed is the one the clip ends at, and the clip gets as long as it needs to go through the same part of its file."), this );
 	help->setWordWrap( true );
 	layout->addWidget( help );
+
+	// the usual case: one speed for the whole clip, typed and validated
+	QHBoxLayout *quick = new QHBoxLayout();
+	quick->addWidget( new QLabel( tr("Speed of the clip"), this ) );
+	allBox = new QDoubleSpinBox( this );
+	allBox->setToolTip( tr("The same speed all along the clip. With a curve, the mean speed is shown: a speed typed here replaces the curve.") );
+	allBox->setDecimals( 2 );
+	allBox->setRange( TimeMap::MINSPEED, SpeedGraph::MAXSPEED );
+	allBox->setSingleStep( 0.1 );
+	allBox->setSuffix( "x" );
+	// a number which is being typed is not a speed yet
+	allBox->setKeyboardTracking( false );
+	quick->addWidget( allBox );
+	quick->addStretch( 1 );
+	layout->addLayout( quick );
 
 	graph = new SpeedGraph( this );
 	graph->setUsed( used );
@@ -441,6 +458,8 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 		list << TimeMap::Key( 0, map.speedAt( 0 ) );
 	list << TimeMap::Key( end, map.speedAt( end ) );
 	graph->setKeys( list );
+	initialKeys = graph->keyList();
+	original = map;
 	layout->addWidget( graph, 1 );
 
 	QHBoxLayout *fields = new QHBoxLayout();
@@ -459,11 +478,9 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 	fields->addWidget( speedBox );
 	addButton = new QPushButton( tr("Add a point"), this );
 	removeButton = new QPushButton( tr("Remove the point"), this );
-	QPushButton *flat = new QPushButton( tr("Constant speed"), this );
 	fields->addWidget( addButton );
 	fields->addWidget( removeButton );
 	fields->addStretch( 1 );
-	fields->addWidget( flat );
 	layout->addLayout( fields );
 
 	QHBoxLayout *bottom = new QHBoxLayout();
@@ -492,10 +509,12 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 	connect( speedBox, SIGNAL(valueChanged(double)), this, SLOT(pointEdited()) );
 	connect( addButton, SIGNAL(clicked()), this, SLOT(addPoint()) );
 	connect( removeButton, SIGNAL(clicked()), this, SLOT(removePoint()) );
-	connect( flat, SIGNAL(clicked()), this, SLOT(flatten()) );
+	connect( allBox, SIGNAL(valueChanged(double)), this, SLOT(setConstantSpeed(double)) );
 
 	followCurve();
 	selectionChanged();
+	allBox->setFocus();
+	allBox->selectAll();
 }
 
 
@@ -517,6 +536,12 @@ bool SpeedCurveDialog::isReversed() const
 TimeMap SpeedCurveDialog::timeMap() const
 {
 	QList<TimeMap::Key> keys = graph->keyList();
+	// not touched: the curve of the clip, as it was
+	bool untouched = keys.count() == initialKeys.count();
+	for ( int i = 0; untouched && i < keys.count(); ++i )
+		untouched = keys[i].time == initialKeys[i].time && keys[i].speed == initialKeys[i].speed;
+	if ( untouched )
+		return original;
 	bool same = true;
 	for ( const TimeMap::Key &k : keys )
 		same = same && qAbs( k.speed - keys.first().speed ) < 1e-9;
@@ -559,7 +584,13 @@ void SpeedCurveDialog::followCurve()
 
 void SpeedCurveDialog::showLength()
 {
-	lengthLabel->setText( tr("Clip length: %1 s, was %2 s").arg( newLength() / SECOND, 0, 'f', 2 ).arg( clipLength / SECOND, 0, 'f', 2 ) );
+	double end = newLength();
+	lengthLabel->setText( tr("Clip length: %1 s, was %2 s").arg( end / SECOND, 0, 'f', 2 ).arg( clipLength / SECOND, 0, 'f', 2 ) );
+	// the speed of the whole clip: the mean one, when it changes
+	if ( end > 0 ) {
+		QSignalBlocker blocker( allBox );
+		allBox->setValue( usedLength / end );
+	}
 }
 
 
@@ -619,9 +650,8 @@ void SpeedCurveDialog::addPoint()
 
 
 
-void SpeedCurveDialog::flatten()
+void SpeedCurveDialog::setConstantSpeed( double s )
 {
-	double s = graph->keyList().at( qMax( 0, graph->current() ) ).speed;
 	QList<TimeMap::Key> keys;
 	keys << TimeMap::Key( 0, s ) << TimeMap::Key( usedLength / s, s );
 	graph->setKeys( keys );

@@ -6,7 +6,6 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QMimeData>
-#include <QInputDialog>
 #include <QMessageBox>
 #include <QScrollBar>
 
@@ -717,7 +716,6 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 
 	QMenu menu;
 	QAction *speedAction = menu.addAction( tr("Clip speed") );
-	QAction *rampAction = menu.addAction( tr("Speed ramp...") );
 	Cut before, after;
 	bool hasBefore = cutBefore( cv, before ), hasAfter = cutAfter( cv, after );
 	// several clips selected which follow each other: all their cuts at once
@@ -733,7 +731,6 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 	transitionEnd->setEnabled( hasAfter );
 	// the files of a timeline would go by at their own speed: it is shown as it is
 	speedAction->setEnabled( cv->getClip()->getType() != InputBase::TIMELINE );
-	rampAction->setEnabled( speedAction->isEnabled() );
 	menu.addSeparator();
 	// all the selected clips: cut unless they all are cut already
 	QList<Clip*> chosen = selectedClips();
@@ -780,22 +777,19 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 		QTimer::singleShot( 0, this, [this, cuts](){ addTransitionAt( cuts ); } );
 		return;
 	}
-	if ( action != speedAction && action != rampAction ) {
+	if ( action != speedAction ) {
 		// later: the clip is still handling the click
 		QMetaObject::invokeMethod( this, "deleteClips", Qt::QueuedConnection,
 			Q_ARG( bool, action != del ), Q_ARG( bool, action == rippleAll ) );
 		return;
 	}
 
-	if ( action == rampAction )
-		askSpeedCurve( cv );
-	else
-		askClipSpeed( cv );
+	askClipSpeed( cv );
 }
 
 
 
-void Timeline::askSpeedCurve( ClipViewItem *cv )
+void Timeline::askClipSpeed( ClipViewItem *cv )
 {
 	Clip *c = cv->getClip();
 	SpeedCurveDialog dialog( topParent, c->getTimeMap(), c->length(), c->sourceLength(), c->getSpeed() < 0, c->speedBlend() );
@@ -804,26 +798,6 @@ void Timeline::askSpeedCurve( ClipViewItem *cv )
 	TimeMap map = dialog.timeMap();
 	double speed = map.isConstant() ? map.constantSpeed() : 1.0;
 	applyClipSpeed( cv, dialog.isReversed() ? -speed : speed, map, dialog.blends() );
-}
-
-
-
-void Timeline::askClipSpeed( ClipViewItem *cv )
-{
-	Clip *c = cv->getClip();
-	// a clip which goes at a speed which changes is shown at the mean one
-	bool curved = !c->getTimeMap().isConstant();
-	double shown = curved ? c->sourceShift( 1.0 ) : c->getSpeed();
-	bool ok = false;
-	double speed = QInputDialog::getDouble( topParent, tr("Clip speed"), tr("Set a negative value to reverse."), shown, -10.0, 10.0, 2, &ok );
-	if ( !ok )
-		return;
-	// the mean speed given back is not a new speed: the curve stays
-	if ( curved && qAbs( speed - shown ) < 0.005 )
-		return;
-	if ( speed == 0 )
-		speed = 0.01;
-	applyClipSpeed( cv, speed, TimeMap( qAbs(speed) ) );
 }
 
 

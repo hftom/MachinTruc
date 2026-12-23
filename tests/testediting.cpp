@@ -13,7 +13,7 @@
 #include "engine/filtercollection.h"
 #include "gui/appdrag.h"
 #include "gui/speedcurvedialog.h"
-#include <QInputDialog>
+#include <QDoubleSpinBox>
 #include <QCheckBox>
 #include "gui/mimetypes.h"
 #include "timeline/transitionviewitem.h"
@@ -588,6 +588,18 @@ void TestEditing::speedCurveDialogFollowsTheMouse()
 	QVERIFY( !graph->removeKey( 1 ) );
 	QVERIFY( !graph->removeKey( 0 ) );
 
+	// the speed of the whole clip is typed: all the points at that speed, the clip as long as it needs
+	QDoubleSpinBox *all = dialog.findChildren<QDoubleSpinBox*>().first();
+	QCOMPARE( all->suffix(), QString( "x" ) );
+	all->setValue( 3.0 );
+	QCOMPARE( graph->keyList().count(), 2 );
+	QVERIFY( dialog.timeMap().isConstant() );
+	QCOMPARE( dialog.timeMap().constantSpeed(), 3.0 );
+	QVERIFY( qAbs( dialog.newLength() - 20 * SECONDS / 3 ) < 1 );
+	// the field shows the mean speed of a curve
+	graph->setKey( 0, 0, 1.0 );
+	QVERIFY( qAbs( all->value() - 20 * SECONDS / dialog.newLength() ) < 0.01 );
+
 	// every point at the same speed is not a curve
 	graph->setKey( 0, 0, 4.0 );
 	graph->setKey( 1, 0, 4.0 );
@@ -677,7 +689,7 @@ void TestEditing::speedCurveEndsWhereTheClipEnds()
 
 
 
-// the window of the speed of a clip gives back the mean speed of a curve: that is not a new speed
+// the window of the speed of a clip: closed, or validated as it is, it leaves the curve of the clip; a speed typed in it is a plain one
 void TestEditing::speedWindowKeepsTheCurve()
 {
 	Clips t;
@@ -696,15 +708,17 @@ void TestEditing::speedWindowKeepsTheCurve()
 	auto ask = [&]( int how, double value = 0 ) {
 		found = false;
 		QTimer::singleShot( 0, [&, how, value]() {
-			QInputDialog *d = qobject_cast<QInputDialog*>( QApplication::activeModalWidget() );
+			SpeedCurveDialog *d = qobject_cast<SpeedCurveDialog*>( QApplication::activeModalWidget() );
 			if ( !d )
 				return;
 			found = true;
 			if ( how == CANCEL )
 				d->reject();
 			else {
-				if ( how == SET )
-					d->setDoubleValue( value );
+				if ( how == SET ) {
+					// the field of the speed of the whole clip, the first one
+					d->findChildren<QDoubleSpinBox*>().first()->setValue( value );
+				}
 				d->accept();
 			}
 		} );
@@ -726,6 +740,7 @@ void TestEditing::speedWindowKeepsTheCurve()
 	QCOMPARE( stack->index(), steps + 1 );
 	undo();
 	QVERIFY( t.e->state() == curved );
+	QCOMPARE( t.e->length(), length );
 }
 
 
