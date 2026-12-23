@@ -792,19 +792,19 @@ void Timeline::clipRightClick( ClipViewItem *cv )
 void Timeline::askClipSpeed( ClipViewItem *cv )
 {
 	Clip *c = cv->getClip();
-	SpeedCurveDialog dialog( topParent, c->getTimeMap(), c->length(), c->sourceLength(), c->getSpeed() < 0, c->speedBlend() );
+	SpeedCurveDialog dialog( topParent, c->getTimeMap(), c->length(), c->sourceLength(), c->getSpeed() < 0, c->speedBlend(), c->speedFlow() );
 	if ( dialog.exec() != QDialog::Accepted )
 		return;
 	TimeMap map = dialog.timeMap();
 	double speed = map.isConstant() ? map.constantSpeed() : 1.0;
-	applyClipSpeed( cv, dialog.isReversed() ? -speed : speed, map, dialog.blends() );
+	applyClipSpeed( cv, dialog.isReversed() ? -speed : speed, map, dialog.blends(), dialog.flows() );
 }
 
 
 
 // The clip goes through the same part of its file at this speed (the direction is the sign of `speed`,
 // a speed which changes has 1 or -1), so it gets longer or shorter.
-void Timeline::applyClipSpeed( ClipViewItem *cv, double speed, const TimeMap &map, int blend )
+void Timeline::applyClipSpeed( ClipViewItem *cv, double speed, const TimeMap &map, int blend, int flow )
 {
 	Clip *c = cv->getClip();
 	ClipState oldState = c->state();
@@ -814,6 +814,8 @@ void Timeline::applyClipSpeed( ClipViewItem *cv, double speed, const TimeMap &ma
 	// -1: as the clip has it
 	if ( blend >= 0 )
 		wanted.blend = blend != 0;
+	if ( flow >= 0 )
+		wanted.flow = flow != 0;
 	if ( wanted == oldState )
 		return;
 	double oldLength = c->length();

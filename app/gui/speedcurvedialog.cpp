@@ -419,7 +419,7 @@ void SpeedGraph::paintEvent( QPaintEvent *event )
 
 
 
-SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double length, double used, bool reversed, bool mixPictures )
+SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double length, double used, bool reversed, bool mixPictures, bool useFlow )
 	: QDialog( parent ), clipLength( length ), usedLength( used ), settingFields( false )
 {
 	// the one of the menu, translated there
@@ -492,6 +492,13 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 	blend->setToolTip( tr("Where the clip goes slower than its file, a picture is a mix of the two pictures of the file around its moment, "
 		"instead of the nearest one shown again and again. The motion is smoother, a fast one a little blurred.") );
 	bottom->addWidget( blend );
+	flow = new QCheckBox( tr("by optical flow"), this );
+	flow->setChecked( useFlow );
+	flow->setEnabled( mixPictures );
+	flow->setToolTip( tr("The mix follows the motion between the two pictures instead of fading from one to the other: what moves goes "
+		"through the moments between them. Slower to compute, and it can show flaws where things cross or appear.") );
+	connect( blend, SIGNAL(toggled(bool)), flow, SLOT(setEnabled(bool)) );
+	bottom->addWidget( flow );
 	bottom->addStretch( 1 );
 	lengthLabel = new QLabel( this );
 	bottom->addWidget( lengthLabel );
@@ -522,6 +529,13 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 bool SpeedCurveDialog::blends() const
 {
 	return blend->isChecked();
+}
+
+
+
+bool SpeedCurveDialog::flows() const
+{
+	return blend->isChecked() && flow->isChecked();
 }
 
 

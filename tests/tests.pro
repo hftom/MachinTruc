@@ -27,7 +27,8 @@ SOURCES = main.cpp \
 	testsources.cpp \
 	testinterface.cpp \
 	testplayback.cpp \
-	testtimelines.cpp
+	testtimelines.cpp \
+	testflow.cpp
 
 HEADERS = AutoTest.h \
 	testutil.h \
@@ -48,7 +49,8 @@ HEADERS = AutoTest.h \
 	testsources.h \
 	testinterface.h \
 	testplayback.h \
-	testtimelines.h
+	testtimelines.h \
+	testflow.h
 
 # the whole application, to open its main window
 include( ../app/sources.pri )

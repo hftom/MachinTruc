@@ -587,8 +587,23 @@ Frame* InputFF::blendedPicture( Frame *a, Frame *b, double moment, double width,
 			w = qBound( 0.0, (moment - a->pts()) / span, 1.0 );
 	}
 	Frame *f = new Frame();
+	// the pictures of the file have their number, given when they are first used
+	auto number = [this]( Frame *p ) {
+		if ( !p->mmi ) {
+			mmiIncrement();
+			p->mmi = mmi;
+		}
+	};
+	// where the clip is slower than its file, all its pictures are made from the motion, those which fall on a picture of the file
+	// too: a picture of another kind would be a chain of the composer of another kind, built again each time
+	bool slow = b && width < dur * 0.999;
+	if ( w >= 1.0 / 64 || ( timing.flow && slow ) ) {
+		number( a );
+		number( b );
+	}
+	f->mmiProvider = mmiProvider;
 	// a mix too close to a picture of the file is that picture, which is not made again
-	if ( w >= 1.0 / 64 && Frame::mixVideo( f, a, b, w ) ) {
+	if ( ( timing.flow && slow && Frame::pairVideo( f, a, b, w ) ) || ( w >= 1.0 / 64 && Frame::mixVideo( f, a, b, w ) ) ) {
 		// each one is a picture of its own
 		f->mmi = 0x40000000 + (++blendId & 0x3fffffff);
 	}

@@ -613,13 +613,22 @@ void TestEditing::speedCurveDialogFollowsTheMouse()
 	QVERIFY( !dialog.blends() );
 	QCheckBox *mix = nullptr;
 	QCheckBox *reverse = nullptr;
+	QCheckBox *flow = nullptr;
 	for ( QCheckBox *c : dialog.findChildren<QCheckBox*>() ) {
 		if ( c->text().contains( "Mix" ) )
 			mix = c;
+		else if ( c->text().contains( "optical flow" ) )
+			flow = c;
 		else
 			reverse = c;
 	}
-	QVERIFY( mix && reverse );
+	QVERIFY( mix && reverse && flow );
+	// the optical flow is a way to mix: it is asked after the mix is
+	QVERIFY( !flow->isEnabled() );
+	QVERIFY( !dialog.flows() );
+	flow->setChecked( true );
+	QVERIFY( !dialog.flows() );
+	flow->setChecked( false );
 	QVERIFY( mix->isEnabled() );
 	mix->setChecked( true );
 	QVERIFY( dialog.blends() );
@@ -627,8 +636,18 @@ void TestEditing::speedCurveDialogFollowsTheMouse()
 	QVERIFY( dialog.isReversed() );
 	QVERIFY( mix->isEnabled() );
 	QVERIFY( dialog.blends() );
-	SpeedCurveDialog asked( NULL, TimeMap( 0.5 ), 10 * SECONDS, 5 * SECONDS, false, true );
+	QVERIFY( flow->isEnabled() );
+	QVERIFY( !dialog.flows() );
+	flow->setChecked( true );
+	QVERIFY( dialog.flows() );
+	mix->setChecked( false );
+	QVERIFY( !dialog.flows() );
+	SpeedCurveDialog asked( NULL, TimeMap( 0.5 ), 10 * SECONDS, 5 * SECONDS, false, true, true );
 	QVERIFY( asked.blends() );
+	QVERIFY( asked.flows() );
+	SpeedCurveDialog mixOnly( NULL, TimeMap( 0.5 ), 10 * SECONDS, 5 * SECONDS, false, true );
+	QVERIFY( mixOnly.blends() );
+	QVERIFY( !mixOnly.flows() );
 }
 
 
@@ -776,15 +795,30 @@ void TestEditing::mixingThePicturesIsPartOfTheEdit()
 	QVERIFY( t.e->speedBlend() );
 	undo();
 
-	// a copy, and the two parts of a split, have it
+	// by the optical flow, it is a part of the edit too
+	QVERIFY( !t.e->speedFlow() );
+	tl->applyClipSpeed( view( t.e ), 0.5, half, 1, 1 );
+	QVERIFY( t.e->speedBlend() && t.e->speedFlow() );
+	undo();
+	QVERIFY( t.e->speedBlend() && !t.e->speedFlow() );
+	redo();
+	QVERIFY( t.e->speedFlow() );
+	// not asked: as it is
+	tl->applyClipSpeed( view( t.e ), 0.5, half, 1 );
+	QVERIFY( t.e->speedFlow() );
+
+	// a copy, and the two parts of a split, have them
 	Scene *scene = get()->sampler->getCurrentScene();
 	Clip *copy = scene->duplicateClip( t.e );
 	QVERIFY( copy->speedBlend() );
+	QVERIFY( copy->speedFlow() );
 	delete copy;
 	Clip *second = scene->sceneSplitClip( t.e, 1, t.e->position() + 10 * SECONDS );
 	QVERIFY( second );
 	QVERIFY( second->speedBlend() );
+	QVERIFY( second->speedFlow() );
 	QVERIFY( t.e->speedBlend() );
+	QVERIFY( t.e->speedFlow() );
 }
 
 
