@@ -8,7 +8,9 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 # each time it runs, so they have to be known here whatever the shell has
 ffmpeg=${FFMPEG_PREFIX:-$HOME/opt/ffmpeg6}
 [ -d "$ffmpeg/lib/pkgconfig" ] && export PKG_CONFIG_PATH="$ffmpeg/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-qmake=/usr/lib/qt5/bin/qmake
+# the tests are built with the Qt of the build, the qmake which made its Makefile; else Qt 5 if it is there
+qmake=$(sed -n 's/^QMAKE *= *//p' "$root/build/Makefile" 2>/dev/null | head -1)
+[ -x "$qmake" ] || qmake=/usr/lib/qt5/bin/qmake
 [ -x "$qmake" ] || qmake=qmake
 
 build() {

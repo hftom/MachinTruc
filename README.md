@@ -13,6 +13,8 @@ MachinTruc is a free, non-linear video editor. Effects are computed by the graph
 - Several video and audio tracks, with thumbnails and waveforms
 - Several timelines, which can be placed inside one another
 - Keyframe animation, undo/redo, automatic recovery
+- Slow motion, fast motion, reverse and speed ramps; the pictures of a slow clip can be mixed, or made
+  from the motion between the pictures of the file (optical flow, on the GPU) for a smoother result
 - Zoom in the preview to place texts and shapes precisely
 
 **Video**
@@ -51,19 +53,21 @@ Builds for **Linux** and **Windows** are on https://machintruc.hftom.fr
 You need:
 
 - a C++ compiler with OpenMP
-- Qt 5 (with the OpenGL module)
+- Qt 5.15, or Qt 6.2 or later (with the OpenGL module)
 - FFmpeg 6 or later (libavformat, libavcodec, libavutil, libavfilter, libswresample, libswscale)
 - [Movit](https://git.sesse.net/?p=movit) and libepoxy
 - SDL2, libexif
 - X11 (on Linux)
 
-On Debian and its derivatives:
+On Debian and its derivatives, with Qt 6:
 
 ```sh
-sudo apt install build-essential pkg-config qtbase5-dev libqt5opengl5-dev \
+sudo apt install build-essential pkg-config qt6-base-dev qmake6 libgl-dev \
     libmovit-dev libepoxy-dev libsdl2-dev libexif-dev libx11-dev \
     libavformat-dev libavcodec-dev libavutil-dev libavfilter-dev libswresample-dev libswscale-dev
 ```
+
+or with Qt 5: `qtbase5-dev libqt5opengl5-dev` instead of `qt6-base-dev qmake6 libgl-dev`.
 
 Check that your distribution ships FFmpeg 6 or later. Then:
 
@@ -71,12 +75,13 @@ Check that your distribution ships FFmpeg 6 or later. Then:
 git clone https://github.com/hftom/MachinTruc
 cd MachinTruc
 mkdir build && cd build
-qmake ..
+qmake6 ..          # qmake with Qt 5
 make -j$(nproc)
 ./machintruc
 ```
 
-If `qmake` is not the one of Qt 5, call it by its full path, for instance `/usr/lib/qt5/bin/qmake`.
+If your system has several versions of Qt, call the `qmake` of the one you want by its full path, for instance
+`/usr/lib/qt5/bin/qmake`.
 
 ### Tests
 
@@ -85,6 +90,7 @@ tests/runtests                      # everything (takes a few minutes)
 tests/runtests -suite TestAudio     # one suite
 ```
 
+The tests are built with the Qt of `build/` (the `qmake` which made its Makefile).
 If FFmpeg was built apart, set `FFMPEG_PREFIX` to where it is installed.
 
 ## Contributing
