@@ -150,18 +150,30 @@ bool GLStabilize::process( const QList<Effect*> &el, double pts, Frame *src, Pro
 		}
 	}
 	if ( transforms.size() > 1 ) {
-		double srcpts = src->pts();
-		double d =  transforms.at( 1 ).pts - transforms.first().pts;
-		int nframe = ((srcpts - transforms.first().pts) / d) + 0.5;
-		nframe = qMax( qMin( nframe, transforms.count() - 1 ), 0 );
+		double step = transforms.at( 1 ).pts - transforms.first().pts;
+		// the transform of the picture of the file at srcpts
+		auto transformAt = [&]( double srcpts ) {
+			int nframe = ((srcpts - transforms.first().pts) / step) + 0.5;
+			nframe = qMax( qMin( nframe, transforms.count() - 1 ), 0 );
 
-		d /= 4.0;
-		while ( (transforms.at( nframe ).pts - srcpts) > d && nframe > 0 )
-			--nframe;
-		while ( (srcpts - transforms.at( nframe ).pts) > d && nframe < transforms.count() - 1 )
-			++nframe;
-
-		StabilizeTransform ts = transforms.at( nframe );
+			double d = step / 4.0;
+			while ( (transforms.at( nframe ).pts - srcpts) > d && nframe > 0 )
+				--nframe;
+			while ( (srcpts - transforms.at( nframe ).pts) > d && nframe < transforms.count() - 1 )
+				++nframe;
+			return transforms.at( nframe );
+		};
+		StabilizeTransform ts = transformAt( src->pts() );
+		// a picture made from two of the file, in a slow clip: the transform goes from the one of the first to the one of the
+		// second as the picture does, or it would change all at once, when the pictures of the file change
+		if ( src->blendWeight > 0 ) {
+			StabilizeTransform tb = transformAt( src->blendPts );
+			double w = src->blendWeight;
+			ts.x += ( tb.x - ts.x ) * w;
+			ts.y += ( tb.y - ts.y ) * w;
+			ts.alpha += ( tb.alpha - ts.alpha ) * w;
+			ts.zoom += ( tb.zoom - ts.zoom ) * w;
+		}
 		double st = getParamValue( strength, pts ).toDouble();
 		double rad = ts.alpha * st;
 		double zoom = 1.0 - ((ts.zoom * st) / 100.0);

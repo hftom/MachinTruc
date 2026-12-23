@@ -1262,6 +1262,48 @@ void TestEffects::cropHandles()
 
 
 
+// a picture made from two of the file (a slow clip) is moved as much as the picture is between them, not as the first one until the
+// pictures of the file change: with the weight 1/2 it is as moved as halfway
+void TestEffects::stabilizeFollowsAPictureMadeFromTwo()
+{
+	if ( !ready )
+		QSKIP( "no OpenGL" );
+	QImage source( W, H, QImage::Format_ARGB32 );
+	unsigned seed = 777;
+	for ( int y = 0; y < H; ++y ) {
+		for ( int x = 0; x < W; ++x ) {
+			seed = seed * 1664525u + 1013904223u;
+			int v = 60 + ( ( seed >> 16 ) % 120 );
+			source.setPixel( x, y, qRgb( v, v, v ) );
+		}
+	}
+	const double step = MICROSECOND / 25;
+	// the first picture is not moved, the second is by 8 pixels; the one between them by 4 (and not by 0, nor 8)
+	auto made = [&]( double firstShift, double secondShift, double weight ) {
+		QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLStabilize" );
+		GLStabilize *stab = static_cast<GLStabilize*>( f.data() );
+		stab->transforms << StabilizeTransform( 0, firstShift, 0, 0, 0 ) << StabilizeTransform( step, secondShift, 0, 0, 0 )
+			<< StabilizeTransform( 2 * step, secondShift, 0, 0, 0 );
+		Chain chain( gl( f ), source, NULL, 0, NULL );
+		chain.frame.setPts( 0 );
+		chain.frame.blendPts = weight > 0 ? step : 0;
+		chain.frame.blendWeight = weight;
+		chain.process( 0 );
+		return chain.render().mirrored();
+	};
+	QImage between = made( 0, 8, 0.5 );
+	QImage halfway = made( 4, 4, 0 );
+	QImage first = made( 0, 8, 0 );
+	QVERIFY( maxDifference( between, halfway ) <= 2 );
+	QVERIFY( maxDifference( between, first ) > 20 );
+	// a picture of the file keeps its own transform
+	QImage second = made( 0, 8, 1 );
+	QImage secondShifted = made( 8, 8, 0 );
+	QVERIFY( maxDifference( second, secondShifted ) <= 2 );
+}
+
+
+
 // the picture moved by a fraction of a pixel and zoomed keeps its fine detail
 void TestEffects::stabilizeKeepsTheDetail()
 {

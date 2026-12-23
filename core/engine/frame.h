@@ -87,6 +87,9 @@ public:
 	// of a pair of pictures (isFlow)
 	double flowWeight;
 	quint32 flowA, flowB;
+	// of a picture made from two of the file (mixVideo, pairVideo): the pts of the second one and its weight. What
+	// follows a picture of the file, like the stabilization, has to follow the moment which this one stands for
+	double blendPts, blendWeight;
 	void setFBO( FBO *f );
 	FBO* fbo() { return fb; }
 	void setPBO( PBO *p );

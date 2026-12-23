@@ -15,6 +15,8 @@ Frame::Frame( MQueue<Frame*> *origin )
 	editing( false ),
 	flowWeight( 0 ),
 	flowA( 0 ),
+	blendPts( 0 ),
+	blendWeight( 0 ),
 	flowB( 0 ),
 	pType( Frame::NONE ),
 	fb( NULL ),
@@ -75,6 +77,7 @@ void Frame::release()
 
 	mmi = 0;
 	flowA = flowB = 0;
+	blendPts = blendWeight = 0;
 	audioReversed = false;
 	isDuplicate = false;
 
@@ -177,6 +180,8 @@ bool Frame::mixVideo( Frame *dst, Frame *a, Frame *b, double w )
 		mix16( (uint16_t*)dst->data(), (const uint16_t*)a->data(), (const uint16_t*)b->data(), size / 2, k );
 	else
 		mix8( dst->data(), a->data(), b->data(), size, k );
+	dst->blendPts = b->pts();
+	dst->blendWeight = w;
 	return true;
 }
 
@@ -202,6 +207,8 @@ bool Frame::pairVideo( Frame *dst, Frame *a, Frame *b, double w )
 	dst->flowWeight = w;
 	dst->flowA = a->mmi;
 	dst->flowB = b->mmi;
+	dst->blendPts = b->pts();
+	dst->blendWeight = w;
 	return true;
 }
 

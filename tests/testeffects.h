@@ -45,6 +45,7 @@ private slots:
 	void lensBlurIsMadeSmallWhenLarge();
 	void lensBlur();
 	void stabilizeKeepsTheDetail();
+	void stabilizeFollowsAPictureMadeFromTwo();
 	void neutralSettingsChangeNothing();
 	void chromaKeyLeavesOutTheShrinkBlurWhenItIsNotNeeded();
 	void chromaKeyRemovesTheScreen();
