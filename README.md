@@ -34,8 +34,9 @@ MachinTruc is a free, non-linear video editor. Effects are computed by the graph
 - Histogram, waveform, RGB parade, vectorscope, audio spectrum, level meter with LUFS
 
 **Export**
-- H.264, HEVC or MPEG-2, at constant quality or constant bit rate, with a choice of encoder
-  (NVENC included when your FFmpeg has it)
+- H.264, HEVC or MPEG-2, at constant quality or constant bit rate, with a choice of encoder: the
+  software ones, and the hardware ones your FFmpeg has and your machine can use (NVIDIA NVENC,
+  Intel Quick Sync, AMD AMF, VAAPI on Linux); only the ones which work are listed
 - The whole timeline, the marked zone, or from the playhead
 
 The interface is available in English, French, Spanish, German, Italian and Brazilian Portuguese,
