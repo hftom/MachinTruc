@@ -8,6 +8,11 @@
 
 
 
+// The pyramid goes down until its smaller side is under this many points. The scheme finds a motion of about a point at a level,
+// so the top of the pyramid sets the biggest motion which can be found: a quarter of the width of the picture or so at 8, where
+// it was a third of that with 24.
+static const int MINLEVEL = 8;
+
 static const char *VS = R"(#version 330 core
 void main() {
 	vec2 p = vec2( ( gl_VertexID << 1 ) & 2, gl_VertexID & 2 );
@@ -23,13 +28,21 @@ void main() {
 	o = texelFetch( plane, ivec2( gl_FragCoord.xy ), 0 ).r * norm;
 })";
 
-// half size: the point is between four of the source, the linear filter makes their average
+// half size, from a smoothed picture: the point is between four of the source, and the 3x3 of linear reads around it make the
+// weights 1 3 3 1 along each axis. Without that the coarse levels are aliased: what is thinner than two points is a
+// different picture at each level, and the scheme, which follows what the pictures have in common, loses the big motions.
 static const char *FS_DOWN = R"(#version 330 core
 uniform sampler2D src;
 uniform vec2 dstSize;
 out float o;
 void main() {
-	o = texture( src, gl_FragCoord.xy / dstSize ).r;
+	vec2 c = gl_FragCoord.xy / dstSize;
+	vec2 px = 1.0 / vec2( textureSize( src, 0 ) );
+	float a = 0.0;
+	for ( int j = -1; j <= 1; ++j )
+		for ( int i = -1; i <= 1; ++i )
+			a += texture( src, c + vec2( i, j ) * px ).r * float( ( 2 - abs( i ) ) * ( 2 - abs( j ) ) );
+	o = a * ( 1.0 / 16.0 );
 })";
 
 // the flow of a coarser level, brought to this one: the same flow, in pixels of the finer level
@@ -45,6 +58,8 @@ void main() {
 // One step of the scheme of Horn and Schunck, at the size of a level: the flow is the average of the ones around it, moved so that the
 // second picture, brought back along it, looks like the first.
 static const char *FS_ITER = R"(#version 330 core
+// the difference of flow, in points of the level, under which two neighbours are taken for the same motion
+#define EDGE 1.0
 uniform sampler2D flow, A, B, meanA, meanB;
 uniform float alpha2;
 out vec2 o;
@@ -56,8 +71,23 @@ void main() {
 	vec2 px = 1.0 / sz;
 	vec2 uv = gl_FragCoord.xy * px;
 	vec2 dx = vec2( px.x, 0.0 ), dy = vec2( 0.0, px.y );
-	vec2 ub = ( texture( flow, uv + dx ).xy + texture( flow, uv - dx ).xy + texture( flow, uv + dy ).xy + texture( flow, uv - dy ).xy ) * ( 1.0 / 6.0 )
-		+ ( texture( flow, uv + dx + dy ).xy + texture( flow, uv - dx + dy ).xy + texture( flow, uv + dx - dy ).xy + texture( flow, uv - dx - dy ).xy ) * ( 1.0 / 12.0 );
+	// The average of the flow around the point, where a neighbour counts the less the more its flow differs from the flow of the point
+	// (by about 1/the difference): the flow of a moving thing does not run onto the still background around it, nor the other way,
+	// and the big motions which are found on the coarse levels are not pulled back by what is around them.
+	vec2 fc = texture( flow, uv ).xy;
+	vec2 acc = vec2( 0.0 );
+	float wsum = 0.0;
+	for ( int j = -1; j <= 1; ++j )
+		for ( int i = -1; i <= 1; ++i ) {
+			if ( i == 0 && j == 0 )
+				continue;
+			vec2 fn = texture( flow, uv + vec2( i, j ) * px ).xy;
+			vec2 dd = fn - fc;
+			float w = ( ( i == 0 || j == 0 ) ? 2.0 : 1.0 ) / sqrt( EDGE * EDGE + dot( dd, dd ) );
+			acc += w * fn;
+			wsum += w;
+		}
+	vec2 ub = acc / wsum;
 	vec2 q = uv + ub * px;
 	float r = texture( B, q ).r + off - texture( A, uv ).r;
 	float gx = ( ( texture( A, uv + dx ).r - texture( A, uv - dx ).r ) + ( texture( B, q + dx ).r - texture( B, q - dx ).r ) ) * 0.25;
@@ -244,7 +274,7 @@ FlowInterpolator::FlowInterpolator()
 	failed( false ),
 	pLuma( 0 ), pDown( 0 ), pUp( 0 ), pIter( 0 ), pMedian( 0 ), pInterp( 0 ), vao( 0 ), fbo( 0 ),
 	levels( 0 ), flowLevel( 0 ),
-	forcedLevel( -1 ), iterations( 24 ), smoothness( 0.05f ),
+	forcedLevel( -1 ), iterations( 24 ), smoothness( 0.01f ),
 	width( 0 ), height( 0 ), chromaWidth( 0 ), chromaHeight( 0 ), bits( 0 ), type( 0 ),
 	flowKeyA( 0 ), flowKeyB( 0 )
 {
@@ -377,7 +407,7 @@ bool FlowInterpolator::setup( Frame *f )
 		sizes.push_back( { lw, lh } );
 		lw = ( lw + 1 ) / 2;
 		lh = ( lh + 1 ) / 2;
-	} while ( std::min( lw, lh ) >= 24 );
+	} while ( std::min( lw, lh ) >= MINLEVEL );
 	levels = sizes.size();
 	flowLevel = forcedLevel >= 0 ? forcedLevel : ( (double)w * h > 2.5e6 ? 1 : 0 );
 	flowLevel = std::min( flowLevel, levels - 1 );

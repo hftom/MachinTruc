@@ -4,6 +4,7 @@
 #include <QOpenGLContext>
 #include <QGuiApplication>
 
+#include <functional>
 #include "engine/frame.h"
 #include "engine/flowinterpolator.h"
 
@@ -69,6 +70,62 @@ struct Context
 	QOpenGLContext context;
 	bool ok;
 };
+
+
+// a texture of all the sizes, like a photograph, the same wherever it is looked at: the picture of an offset of it is a
+// picture moved by that offset. `object` puts a lighter disc on it, which has a texture of its own.
+int noise( int x, int y )
+{
+	quint32 n = (quint32)x * 374761393u + (quint32)y * 668265263u;
+	n = ( n ^ ( n >> 13 ) ) * 1274126177u;
+	return ( n ^ ( n >> 16 ) ) & 255;
+}
+
+double smooth( double x, double y, int cell )
+{
+	int cx = qFloor( x / cell ), cy = qFloor( y / cell );
+	double fx = x / cell - cx, fy = y / cell - cy;
+	fx = fx * fx * ( 3 - 2 * fx );
+	fy = fy * fy * ( 3 - 2 * fy );
+	double a = noise( cx, cy ), b = noise( cx + 1, cy ), c = noise( cx, cy + 1 ), d = noise( cx + 1, cy + 1 );
+	return ( a + ( b - a ) * fx ) * ( 1 - fy ) + ( c + ( d - c ) * fx ) * fy;
+}
+
+int textureAt( int x, int y, int seed )
+{
+	double v = 0, amp = 1, total = 0;
+	for ( int cell = 64; cell >= 2; cell /= 2 ) {
+		v += amp * smooth( x + seed * 1000, y + seed * 777, cell );
+		total += amp;
+		amp *= 0.8;
+	}
+	return qBound( 0, (int)( 128 + ( v / total - 127.5 ) * 2.2 ), 255 );
+}
+
+void texturePicture( Frame *f, int ox, int oy, quint32 mmi, int discX = -1000, int discR = 0 )
+{
+	f->setVideoFrame( Frame::YUV420P, W, H, 1.0, false, false, 0, 40000 );
+	f->bitDepth = 8;
+	f->mmi = mmi;
+	f->mmiProvider = "test";
+	uint8_t *y = f->data();
+	for ( int j = 0; j < H; ++j )
+		for ( int i = 0; i < W; ++i ) {
+			bool in = ( i - discX ) * ( i - discX ) + ( j - H / 2 ) * ( j - H / 2 ) < discR * discR;
+			y[j * W + i] = in ? qBound( 0, textureAt( i - discX + 500, j - H / 2 + 500, 5 ) * 6 / 10 + 120, 255 ) : textureAt( i + ox, j + oy, 1 );
+		}
+	memset( f->data() + W * H, 128, W * H / 2 );
+}
+
+// the mean difference of two grays, in the rectangle
+double meanDifference( const Reader &r, int x0, int y0, int x1, int y1, std::function<int(int,int)> truth )
+{
+	double sum = 0;
+	for ( int y = y0; y < y1; ++y )
+		for ( int x = x0; x < x1; ++x )
+			sum += qAbs( r.at( x, y ) - truth( x, y ) );
+	return sum / ( ( x1 - x0 ) * ( y1 - y0 ) );
+}
 
 }
 
@@ -185,4 +242,89 @@ void TestFlow::theWeightPicksTheEnds()
 	Reader r2( interpolator.render( &next ) );
 	QVERIFY( r2.at( 60, y ) > 170 );
 	QVERIFY( r2.at( 52, y ) < 110 );
+}
+
+
+
+void TestFlow::bigMotionsAreFound_data()
+{
+	QTest::addColumn<int>( "motion" );
+	// in points, of the 160 of the picture: the half of the width and more, which the pyramid of the flow must reach
+	QTest::newRow( "a tenth" ) << 16;
+	QTest::newRow( "a sixth" ) << 28;
+	QTest::newRow( "a quarter" ) << 40;
+}
+
+// the picture moves as a whole; the middle picture is the one moved by half of it, which is known: a mix of the two would be
+// off by what the texture changes over half of the motion
+void TestFlow::bigMotionsAreFound()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	QFETCH( int, motion );
+	Context ctx;
+	QVERIFY( ctx.ok );
+	const int dy = motion / 4;
+	Frame a, b, pair;
+	texturePicture( &a, 0, 0, 1 );
+	texturePicture( &b, motion, dy, 2 );
+	QVERIFY( Frame::pairVideo( &pair, &a, &b, 0.5 ) );
+	FlowInterpolator interpolator;
+	unsigned int tex = interpolator.render( &pair );
+	QVERIFY( tex );
+	Reader r( tex );
+	auto truth = [&]( int x, int y ) { return textureAt( x + motion / 2, y + dy / 2, 1 ); };
+	auto mix = [&]( int x, int y ) { return ( textureAt( x, y, 1 ) + textureAt( x + motion, y + dy, 1 ) ) / 2; };
+	// where both pictures have the same part of the texture
+	int m = motion + 4;
+	double flow = meanDifference( r, m, m, W - m, H - m, truth );
+	double reference = 0;
+	for ( int y = m; y < H - m; ++y )
+		for ( int x = m; x < W - m; ++x )
+			reference += qAbs( mix( x, y ) - truth( x, y ) );
+	reference /= ( W - 2 * m ) * ( H - 2 * m );
+	QVERIFY2( reference > 8, qPrintable( QString( "the motion changes nothing, the test shows nothing: %1" ).arg( reference ) ) );
+	QVERIFY2( flow < reference / 4, qPrintable( QString( "off by %1 gray levels, a mix is off by %2" ).arg( flow ).arg( reference ) ) );
+}
+
+// a lighter disc goes a long way over a still background: the middle picture has it half way, and the background around it is
+// not dragged along with it
+void TestFlow::whatMovesDoesNotDragTheBackground()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Context ctx;
+	QVERIFY( ctx.ok );
+	const int radius = 26, motion = 24, x0 = 50;
+	Frame a, b, pair;
+	texturePicture( &a, 0, 0, 1, x0, radius );
+	texturePicture( &b, 0, 0, 2, x0 + motion, radius );
+	QVERIFY( Frame::pairVideo( &pair, &a, &b, 0.5 ) );
+	FlowInterpolator interpolator;
+	unsigned int tex = interpolator.render( &pair );
+	QVERIFY( tex );
+	Reader r( tex );
+	Frame t;
+	texturePicture( &t, 0, 0, 3, x0 + motion / 2, radius );
+	// the middle one: the points of the disc of the middle, and the still background above it
+	double inside = 0, around = 0;
+	int ni = 0, na = 0;
+	for ( int y = 0; y < H; ++y )
+		for ( int x = 0; x < W; ++x ) {
+			int diff = qAbs( r.at( x, y ) - t.data()[y * W + x] );
+			int dx = x - ( x0 + motion / 2 ), dyy = y - H / 2;
+			if ( dx * dx + dyy * dyy < ( radius - 4 ) * ( radius - 4 ) ) {
+				inside += diff;
+				++ni;
+			}
+			// the background which no disc has been on: above and below
+			else if ( y < H / 2 - radius - 6 || y > H / 2 + radius + 6 ) {
+				around += diff;
+				++na;
+			}
+		}
+	inside /= ni;
+	around /= na;
+	QVERIFY2( inside < 7, qPrintable( QString( "the disc is not where it should be: off by %1" ).arg( inside ) ) );
+	QVERIFY2( around < 1.0, qPrintable( QString( "the background is dragged: off by %1" ).arg( around ) ) );
 }

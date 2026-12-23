@@ -10,7 +10,7 @@
 // iterations by level and a median filter of the flow between levels. The pictures between them are made
 // by warping both with the flow brought to the instant t, and mixed where their flows agree (see interpolate).
 //
-// Options: --iters N (of the finest level, twice as many at each coarser one, 24; --flatiters: the same at all)  --alpha2 X (smoothness, 0.05)  --flowlevel L (the flow is computed down to
+// Options: --iters N (of the finest level, twice as many at each coarser one, 24; --flatiters: the same at all)  --alpha2 X (smoothness, 0.01)  --flowlevel L (the flow is computed down to
 //          the level L of the pyramid, 0 = full size, 1 = half...)  --sigma X (the flows disagree by more than
 //          that, in pixels, the picture is left out of the mix, 1.0)  --viz (writes the flow, in colors, not the pictures)
 //          --vizmax X (length of the flow which is the brightest, 20 pixels)
@@ -42,13 +42,21 @@ void main() {
 	o = dot( c, vec3( 0.299, 0.587, 0.114 ) );
 })";
 
-// half size: the point is between four of the source, the linear filter makes their average
+// half size, from a smoothed picture: the point is between four of the source, and the 3x3 of linear reads around it make the
+// weights 1 3 3 1 along each axis. Without that the coarse levels are aliased: what is thinner than two points is a
+// different picture at each level, and the scheme, which follows what the pictures have in common, loses the big motions.
 static const char *FS_DOWN2 = R"(#version 330 core
 uniform sampler2D src;
 uniform vec2 dstSize;
 out float o;
 void main() {
-	o = texture( src, gl_FragCoord.xy / dstSize ).r;
+	vec2 c = gl_FragCoord.xy / dstSize;
+	vec2 px = 1.0 / vec2( textureSize( src, 0 ) );
+	float a = 0.0;
+	for ( int j = -1; j <= 1; ++j )
+		for ( int i = -1; i <= 1; ++i )
+			a += texture( src, c + vec2( i, j ) * px ).r * float( ( 2 - abs( i ) ) * ( 2 - abs( j ) ) );
+	o = a * ( 1.0 / 16.0 );
 })";
 
 // the flow of a coarser level, brought to this one: the same flow, in pixels of the finer level
@@ -62,6 +70,8 @@ void main() {
 })";
 
 static const char *FS_ITER = R"(#version 330 core
+// the difference of flow, in points of the level, under which two neighbours are taken for the same motion
+#define EDGE 1.0
 uniform sampler2D flow, A, B;
 uniform float alpha2, off;
 out vec2 o;
@@ -70,8 +80,23 @@ void main() {
 	vec2 px = 1.0 / sz;
 	vec2 uv = gl_FragCoord.xy * px;
 	vec2 dx = vec2( px.x, 0.0 ), dy = vec2( 0.0, px.y );
-	vec2 ub = ( texture( flow, uv + dx ).xy + texture( flow, uv - dx ).xy + texture( flow, uv + dy ).xy + texture( flow, uv - dy ).xy ) * ( 1.0 / 6.0 )
-		+ ( texture( flow, uv + dx + dy ).xy + texture( flow, uv - dx + dy ).xy + texture( flow, uv + dx - dy ).xy + texture( flow, uv - dx - dy ).xy ) * ( 1.0 / 12.0 );
+	// The average of the flow around the point, where a neighbour counts the less the more its flow differs from the flow of the point
+	// (by about 1/the difference): the flow of a moving thing does not run onto the still background around it, nor the other way,
+	// and the big motions which are found on the coarse levels are not pulled back by what is around them.
+	vec2 fc = texture( flow, uv ).xy;
+	vec2 acc = vec2( 0.0 );
+	float wsum = 0.0;
+	for ( int j = -1; j <= 1; ++j )
+		for ( int i = -1; i <= 1; ++i ) {
+			if ( i == 0 && j == 0 )
+				continue;
+			vec2 fn = texture( flow, uv + vec2( i, j ) * px ).xy;
+			vec2 dd = fn - fc;
+			float w = ( ( i == 0 || j == 0 ) ? 2.0 : 1.0 ) / sqrt( EDGE * EDGE + dot( dd, dd ) );
+			acc += w * fn;
+			wsum += w;
+		}
+	vec2 ub = acc / wsum;
 	vec2 q = uv + ub * px;
 	float r = texture( B, q ).r + off - texture( A, uv ).r;
 	float gx = ( ( texture( A, uv + dx ).r - texture( A, uv - dx ).r ) + ( texture( B, q + dx ).r - texture( B, q - dx ).r ) ) * 0.25;
@@ -158,7 +183,7 @@ public:
 	bool scaleIters = true;
 	bool meanComp = true;
 	float mean[2] = { 0, 0 };
-	float alpha2 = 0.05f, sigma = 1.0f, vizmax = 20.0f;
+	float alpha2 = 0.01f, sigma = 1.0f, vizmax = 20.0f;
 	bool viz = false;
 
 	GLuint pLuma, pDown, pUp, pIter, pMedian, pInterp, pViz, vao, fbo;
@@ -216,7 +241,7 @@ public:
 
 		int lw = w, lh = h;
 		std::vector<std::pair<int,int>> sizes;
-		do { sizes.push_back( { lw, lh } ); lw = ( lw + 1 ) / 2; lh = ( lh + 1 ) / 2; } while ( qMin( lw, lh ) >= 24 );
+		do { sizes.push_back( { lw, lh } ); lw = ( lw + 1 ) / 2; lh = ( lh + 1 ) / 2; } while ( qMin( lw, lh ) >= 8 );
 		levels = sizes.size();
 		for ( int i = 0; i < 2; ++i ) {
 			rgb[i] = make( GL_RGB8, GL_RGB, GL_UNSIGNED_BYTE, w, h );

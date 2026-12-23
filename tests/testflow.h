@@ -10,6 +10,9 @@ private slots:
 	void whatMovesGoesThroughTheMiddle();
 	void aPictureWithoutMotionIsAMix();
 	void theWeightPicksTheEnds();
+	void bigMotionsAreFound_data();
+	void bigMotionsAreFound();
+	void whatMovesDoesNotDragTheBackground();
 };
 
 DECLARE_TEST(TestFlow)
