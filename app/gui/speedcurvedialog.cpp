@@ -3,6 +3,7 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
@@ -468,6 +469,8 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 	timeBox->setDecimals( 2 );
 	timeBox->setRange( 0, 100000 );
 	timeBox->setSuffix( " s" );
+	// a number being typed is not the answer yet: writing it back would move the cursor, the digits typed next end up elsewhere
+	timeBox->setKeyboardTracking( false );
 	fields->addWidget( timeBox );
 	fields->addWidget( new QLabel( tr("speed"), this ) );
 	speedBox = new QDoubleSpinBox( this );
@@ -475,6 +478,9 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 	speedBox->setRange( TimeMap::MINSPEED, SpeedGraph::MAXSPEED );
 	speedBox->setSingleStep( 0.1 );
 	speedBox->setSuffix( "x" );
+	speedBox->setKeyboardTracking( false );
+	timeBox->installEventFilter( this );
+	speedBox->installEventFilter( this );
 	fields->addWidget( speedBox );
 	addButton = new QPushButton( tr("Add a point"), this );
 	removeButton = new QPushButton( tr("Remove the point"), this );
@@ -483,25 +489,32 @@ SpeedCurveDialog::SpeedCurveDialog( QWidget *parent, const TimeMap &map, double 
 	fields->addStretch( 1 );
 	layout->addLayout( fields );
 
+	// the three boxes one under the other, the length of the clip at the right
 	QHBoxLayout *bottom = new QHBoxLayout();
+	QVBoxLayout *boxes = new QVBoxLayout();
 	reverse = new QCheckBox( tr("Reverse"), this );
 	reverse->setChecked( reversed );
-	bottom->addWidget( reverse );
+	boxes->addWidget( reverse );
 	blend = new QCheckBox( tr("Mix the pictures when slow"), this );
 	blend->setChecked( mixPictures );
 	blend->setToolTip( tr("Where the clip goes slower than its file, a picture is a mix of the two pictures of the file around its moment, "
 		"instead of the nearest one shown again and again. The motion is smoother, a fast one a little blurred.") );
-	bottom->addWidget( blend );
+	boxes->addWidget( blend );
 	flow = new QCheckBox( tr("by optical flow"), this );
 	flow->setChecked( useFlow );
 	flow->setEnabled( mixPictures );
 	flow->setToolTip( tr("The mix follows the motion between the two pictures instead of fading from one to the other: what moves goes "
 		"through the moments between them. Slower to compute, and it can show flaws where things cross or appear.") );
 	connect( blend, SIGNAL(toggled(bool)), flow, SLOT(setEnabled(bool)) );
-	bottom->addWidget( flow );
+	// it belongs to the mix, so it is set back a little
+	QHBoxLayout *flowRow = new QHBoxLayout();
+	flowRow->addSpacing( 22 );
+	flowRow->addWidget( flow );
+	boxes->addLayout( flowRow );
+	bottom->addLayout( boxes );
 	bottom->addStretch( 1 );
 	lengthLabel = new QLabel( this );
-	bottom->addWidget( lengthLabel );
+	bottom->addWidget( lengthLabel, 0, Qt::AlignBottom );
 	layout->addLayout( bottom );
 
 	QDialogButtonBox *buttons = new QDialogButtonBox( QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this );
@@ -592,6 +605,22 @@ void SpeedCurveDialog::followCurve()
 	double end = newLength();
 	graph->setAxis( qMax( clipLength, end ) * 1.05, end );
 	showLength();
+}
+
+
+
+bool SpeedCurveDialog::eventFilter( QObject *object, QEvent *event )
+{
+	if ( event->type() == QEvent::KeyPress && ( object == timeBox || object == speedBox ) ) {
+		int key = static_cast<QKeyEvent*>( event )->key();
+		if ( key == Qt::Key_Return || key == Qt::Key_Enter ) {
+			// what is typed becomes the number of the point, and the window stays
+			static_cast<QDoubleSpinBox*>( object )->interpretText();
+			static_cast<QDoubleSpinBox*>( object )->selectAll();
+			return true;
+		}
+	}
+	return QDialog::eventFilter( object, event );
 }
 
 

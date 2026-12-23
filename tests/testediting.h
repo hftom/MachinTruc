@@ -25,6 +25,7 @@ private slots:
 	void speedCurveChangesTheLengthOfTheClip();
 	void speedCurveDialogFollowsTheMouse();
 	void speedCurveEndsWhereTheClipEnds();
+	void pointFieldsCanBeTypedIn();
 	void speedWindowKeepsTheCurve();
 	void mixingThePicturesIsPartOfTheEdit();
 	void slip();

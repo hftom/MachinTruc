@@ -97,6 +97,10 @@ public:
 	// the length of the clip with this curve, for the same part of the file
 	double newLength() const;
 
+protected:
+	// Return in a field of the point validates the number, and does not press OK
+	bool eventFilter( QObject *object, QEvent *event );
+
 private slots:
 	void curveChanged();
 	void selectionChanged();

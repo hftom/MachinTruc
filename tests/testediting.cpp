@@ -652,6 +652,63 @@ void TestEditing::speedCurveDialogFollowsTheMouse()
 
 
 
+// A number typed in the fields of a point stays as it is typed until it is validated: the window must not take each digit for the
+// answer and write it back, which moves the cursor and the digits typed next end up in the wrong place.
+void TestEditing::pointFieldsCanBeTypedIn()
+{
+	SpeedCurveDialog dialog( NULL, TimeMap( 2.0 ), 10 * SECONDS, 20 * SECONDS, false );
+	dialog.show();
+	SpeedGraph *graph = dialog.findChild<SpeedGraph*>();
+	QVERIFY( graph );
+	QPoint a = graph->keyPosition( 0 ), b = graph->keyPosition( 1 );
+	doubleClick( graph, QPoint( ( a.x() + b.x() ) / 2, a.y() ) );
+	QCOMPARE( graph->keyList().count(), 3 );
+	QCOMPARE( graph->current(), 1 );
+
+	QDoubleSpinBox *time = NULL, *speed = NULL;
+	for ( QDoubleSpinBox *box : dialog.findChildren<QDoubleSpinBox*>() ) {
+		if ( box->suffix() == " s" )
+			time = box;
+		else if ( box->suffix() == "x" && box->isEnabled() && box->maximum() == SpeedGraph::MAXSPEED && box != dialog.findChildren<QDoubleSpinBox*>().first() )
+			speed = box;
+	}
+	QVERIFY( time && speed );
+
+	const QString point = QLocale().decimalPoint();
+	auto typeIn = [&]( QDoubleSpinBox *box, const QString &text ) {
+		box->setFocus();
+		box->selectAll();
+		QString typed;
+		for ( const QChar &c : text ) {
+			QTest::keyClick( box, c.toLatin1() );
+			typed += c;
+			// what is in the field is what has been typed so far, then the suffix
+			QString shown = box->lineEdit()->text();
+			if ( !shown.startsWith( typed ) )
+				return QString( "after \"%1\" the field shows \"%2\"" ).arg( typed ).arg( shown );
+		}
+		return QString();
+	};
+
+	QString error = typeIn( time, QString( "3" ) + point + "75" );
+	QVERIFY2( error.isEmpty(), qPrintable( error ) );
+	QTest::keyClick( time, Qt::Key_Return );
+	QVERIFY2( dialog.isVisible(), "Return in a field of the point closed the window" );
+	QVERIFY2( qAbs( graph->keyList()[1].time - 3.75 * SECONDS ) < 0.01 * SECONDS, qPrintable( QString::number( graph->keyList()[1].time / SECONDS ) ) );
+
+	error = typeIn( speed, QString( "1" ) + point + "25" );
+	QVERIFY2( error.isEmpty(), qPrintable( error ) );
+	QTest::keyClick( speed, Qt::Key_Return );
+	QVERIFY2( qAbs( graph->keyList()[1].speed - 1.25 ) < 0.01, qPrintable( QString::number( graph->keyList()[1].speed ) ) );
+
+	// the arrows still act at once
+	double before = graph->keyList()[1].time;
+	QTest::keyClick( time, Qt::Key_Up );
+	QVERIFY( graph->keyList()[1].time > before );
+}
+
+
+
 // the end of a clip goes at the speed which is asked, and the clip gets as long as it needs
 void TestEditing::speedCurveEndsWhereTheClipEnds()
 {
