@@ -58,9 +58,14 @@ void AudioOutSDL::go()
 	meter.reset();
 	mutex.lock();
 	clearScrub();
+	mutex.unlock();
+	// The device may be running already (it keeps playing silence after the playhead was moved) and SDL_PauseAudio takes the lock
+	// of the device, which the callback holds all the time it waits for sound. So `running` must not be set before: a callback
+	// which begins in between would wait for sound that nobody asks for until this call returns, which it never does.
+	SDL_PauseAudio( 0 );
+	mutex.lock();
 	running = true;
 	mutex.unlock();
-	SDL_PauseAudio( 0 );
 }
 
 

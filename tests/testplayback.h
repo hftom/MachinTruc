@@ -25,6 +25,7 @@ private slots:
 	void soundOfATimelineInsideAnother();
 	void mutedPictureIsNotShown();
 	void mutedSoundIsNotHeard();
+	void playDoesNotWaitForSoundWhileTheDeviceIsHeld();
 	void movingThePlayheadIsHeard();
 	void theLastPositionAskedWins();
 	void latePicturesToldTooLateAreNotCounted();

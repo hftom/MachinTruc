@@ -1151,6 +1151,42 @@ void TestPlayback::mutedSoundIsNotHeard()
 
 
 
+// Pressing play while the callback of the sound has begun: SDL_PauseAudio waits for the device, which the callback holds while it
+// waits for sound, and the sound only comes once play has returned. So go() must not say "running" before it has the device.
+void TestPlayback::playDoesNotWaitForSoundWhileTheDeviceIsHeld()
+{
+	if ( !TestWindow::available() )
+		QSKIP( "no OpenGL" );
+	Player *p = player();
+	QVERIFY( p->ok );
+	AudioOutSDL &ao = p->sampler->getMetronom()->ao;
+	QVERIFY( !ao.running );
+
+	// the device, as the callback would have it
+	SDL_LockAudio();
+	struct Go : public QThread {
+		AudioOutSDL *ao;
+		void run() { ao->go(); }
+	} go;
+	go.ao = &ao;
+	go.start();
+	QTest::qWait( 200 );
+	ao.mutex.lock();
+	bool running = ao.running;
+	ao.mutex.unlock();
+	bool stillWaiting = go.isRunning();
+	SDL_UnlockAudio();
+	QVERIFY( go.wait( 5000 ) );
+	QVERIFY2( stillWaiting, "go() did not wait for the device" );
+	QVERIFY2( !running, "the sound was asked for while go() was still waiting for the device" );
+	ao.mutex.lock();
+	QVERIFY( ao.running );
+	ao.mutex.unlock();
+	ao.stop();
+}
+
+
+
 // the late pictures are told by an event, which can come after the playback has stopped
 void TestPlayback::latePicturesToldTooLateAreNotCounted()
 {
