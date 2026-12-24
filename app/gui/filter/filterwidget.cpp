@@ -89,7 +89,9 @@ FilterWidget::FilterWidget( QWidget *parent, Clip *c, QSharedPointer<Filter> f )
 				break;
 			}
 			case Parameter::PRGBCOLOR: {
-				pw = new ColorChooser( false, this, p, clip != 0 );
+				// the color can be taken on the video, which shows the picture without this effect
+				pw = new PickColor( this, p, filter );
+				connect( pw, SIGNAL(refreshRequest()), this, SIGNAL(updateFrame()) );
 				break;
 			}
 			case Parameter::PRGBACOLOR: {

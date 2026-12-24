@@ -29,6 +29,7 @@ private slots:
 	void meterKeepsTheLastSamples();
 	void spectrumIsInTheScopePanel();
 	void wheelDoesNotChangeTheSettingsOfAnEffect();
+	void colorTakenOnTheVideoSeesThePictureWithoutTheEffect();
 	void transitionLibraryIsOnTheTransitionsPage();
 	void transitionDialogShowsTheTransitionWhichIsThere();
 	void newKeyKeepsTheMarksOnTheirKeys();

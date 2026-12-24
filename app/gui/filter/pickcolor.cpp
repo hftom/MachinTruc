@@ -11,7 +11,8 @@
 
 PickColor::PickColor( QWidget *parent, Parameter *p, QSharedPointer<Filter> f ) : ParameterWidget( parent, p ),
 	filter( f ),
-	picking( false )
+	picking( false ),
+	wasBypassed( false )
 {
 	box = new QBoxLayout( QBoxLayout::LeftToRight );
 	box->setContentsMargins( 0, 0, 0, 0 );
@@ -79,10 +80,18 @@ void PickColor::colorChanged( const QColor &col )
 
 void PickColor::setPicking( bool on )
 {
+	bool was = picking;
 	picking = on;
 	GLMask *mask = dynamic_cast<GLMask*>( filter.data() );
 	if ( mask )
 		mask->setPicking( on );
+	else if ( on ) {
+		// the effect would change, or hide, the color to take: the video is shown without it
+		wasBypassed = filter->isBypassed();
+		filter->setBypassed( true );
+	}
+	else if ( was )
+		filter->setBypassed( wasBypassed );
 	VideoWidget *vw = VideoWidget::instance();
 	if ( !vw )
 		return;

@@ -27,6 +27,7 @@
 #include "gui/fxpage.h"
 #include "gui/fxsettingspage.h"
 #include "gui/graph.h"
+#include "gui/filter/pickcolor.h"
 #include "gui/addtransitiondialog.h"
 #include "audioout/audiometer.h"
 #include "gui/vumeter.h"
@@ -917,6 +918,42 @@ void TestInterface::wheelDoesNotChangeTheSettingsOfAnEffect()
 	QApplication::sendEvent( &alone, &wheel2 );
 	QVERIFY( alone.value() > 50 );
 	qApp->removeEventFilter( &guard );
+}
+
+
+
+// a chroma key which hides the color to take would leave nothing to click on
+void TestInterface::colorTakenOnTheVideoSeesThePictureWithoutTheEffect()
+{
+	QSharedPointer<Filter> f = FilterCollection::getGlobalInstance()->createVideoFilter( "GLChromaKey" );
+	QVERIFY( !f.isNull() );
+	FilterWidget fw( 0, 0, f );
+	QList<PickColor*> pickers = fw.findChildren<PickColor*>();
+	QVERIFY( !pickers.isEmpty() );
+	QPushButton *pick = 0;
+	foreach ( QPushButton *b, pickers.first()->findChildren<QPushButton*>() ) {
+		if ( b->isCheckable() )
+			pick = b;
+	}
+	if ( !pick ) {
+		// the buttons belong to the layout of the widget, not to its children
+		foreach ( QPushButton *b, fw.findChildren<QPushButton*>() ) {
+			if ( b->isCheckable() )
+				pick = b;
+		}
+	}
+	QVERIFY( pick );
+	QVERIFY( !f->isBypassed() );
+	pick->setChecked( true );
+	QVERIFY( f->isBypassed() );
+	pick->setChecked( false );
+	QVERIFY( !f->isBypassed() );
+
+	// an effect which the user turned off stays off
+	f->setBypassed( true );
+	pick->setChecked( true );
+	pick->setChecked( false );
+	QVERIFY( f->isBypassed() );
 }
 
 

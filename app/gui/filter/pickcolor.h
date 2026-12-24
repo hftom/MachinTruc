@@ -37,7 +37,7 @@ private:
 	void setPicking( bool on );
 
 	QSharedPointer<Filter> filter;
-	bool picking;
+	bool picking, wasBypassed;
 	QPushButton *colorBtn, *pickBtn;
 	QBoxLayout *box;
 };
