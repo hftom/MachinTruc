@@ -31,6 +31,7 @@ extern "C" {
 #include "engine/util.h"
 #include "gui/topwindow.h"
 #include "version.h"
+#include <movit/version.h>
 #include "gui/monitorswitch.h"
 #include "timeline/timelineoverview.h"
 #include "effectdemo.h"
@@ -2436,7 +2437,7 @@ void TopWindow::about()
 	QString text = QString( "<h3>MachinTruc %1</h3>" ).arg( machintrucVersion().toHtmlEscaped() )
 		+ "<p>" + tr( "Free software, under the GNU GPL v2." ) + "<br>"
 		+ "<a href=\"https://machintruc.hftom.fr/\">machintruc.hftom.fr</a></p>"
-		+ QString( "<p><small>Qt %1, FFmpeg %2</small></p>" ).arg( qVersion() ).arg( av_version_info() );
+		+ QString( "<p><small>Qt %1, FFmpeg %2, Movit (API %3)</small></p>" ).arg( qVersion() ).arg( av_version_info() ).arg( MOVIT_VERSION );
 	QMessageBox::about( this, tr( "About MachinTruc" ), text );
 }
 
